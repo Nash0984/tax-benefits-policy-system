@@ -59,8 +59,17 @@ def main(argv: list[str] | None = None) -> int:
     sub = parser.add_subparsers(dest="command")
 
     serve_cmd = sub.add_parser("serve", help="Start the multi-page FastAPI web UI and REST API")
-    serve_cmd.add_argument("--host", default="127.0.0.1", help="Bind host (default: 127.0.0.1)")
-    serve_cmd.add_argument("--port", type=int, default=8000, help="Bind port (default: 8000)")
+    serve_cmd.add_argument(
+        "--host",
+        default=os.environ.get("HOST", "127.0.0.1"),
+        help="Bind host (default: $HOST, else 127.0.0.1)",
+    )
+    serve_cmd.add_argument(
+        "--port",
+        type=int,
+        default=int(os.environ.get("PORT", "8000")),
+        help="Bind port (default: $PORT, else 8000)",
+    )
     serve_cmd.add_argument("--reload", action="store_true", help="Enable auto-reload")
     serve_cmd.add_argument(
         "--seed-sql-dev",

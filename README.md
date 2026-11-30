@@ -81,3 +81,6 @@ tax-benefits-policy-system/
    ```bash
    policy-system mcp --seed-sql-dev
    ```
+## Hosted mode
+
+The server reads the PORT and HOST environment variables that hosts such as Render set. Build with `pip install .` and start with `policy-system serve --seed-sql-dev --host 0.0.0.0`.
