@@ -176,6 +176,10 @@ class TestPrimarySourcePolicySystem(unittest.TestCase):
         self.assertNotIn("fna.usda.gov", seed_text)
         self.assertNotIn("kanw.org", seed_text)
         self.assertNotIn("level='", seed_text)  # no cut-off query strings
+        # uscode.house.gov now serves sections at /us/usc/t<title>/s<section>/. The old
+        # view.xhtml addresses and point-in-time /us/usc/119-142/ paths return Page Not Found.
+        self.assertNotIn("uscode.house.gov/view.xhtml", seed_text)
+        self.assertNotRegex(seed_text, r"uscode\.house\.gov/us/usc/\d")
 
     def test_hand_worked_conformance_vectors(self) -> None:
         vectors = load_conformance_vectors(VECTORS_YAML_PATH)
