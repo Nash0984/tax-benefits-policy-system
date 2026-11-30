@@ -877,31 +877,70 @@ class MultiProgramEvaluator:
 
         limit_bps = params[("liheap_income_limit_bps", "default")].value_int
         cite = params[("liheap_income_limit_bps", "default")].citation
-        ceiling = (fpl_100 * limit_bps) // 10_000
-        eligible = gross <= ceiling
+        fpl_ceiling = (fpl_100 * limit_bps) // 10_000
 
+        # 42 U.S.C. 8624(b)(2)(B): the ceiling is the greater of 150 percent of the poverty
+        # level or 60 percent of the State median income. HHS publishes 60 percent of SMI by
+        # household size 1 through 12 (LIHEAP IM Attachment 4). Larger households use the
+        # 12-person figure.
+        household_size = max(1, len(snap_ids))
+        smi_key = ("liheap_smi_60pct_annual_cents", f"hh_size:{min(household_size, 12)}")
+        smi_params = self._repo.resolve_parameters(
+            jurisdiction=case.jurisdiction,
+            as_of=case.as_of_date,
+            keys_and_dimensions=[smi_key],
+            as_of_recorded=case.as_of_recorded,
+        )
+        smi_param = smi_params.get(smi_key)
+        worksheet = [
+            WorksheetLine(
+                step="gross_income",
+                label="Countable Gross Monthly Income",
+                amount_cents=gross,
+                citation=cite,
+            ),
+            WorksheetLine(
+                step="liheap_fpl_test",
+                label="150% of the Poverty Guideline (monthly)",
+                amount_cents=fpl_ceiling,
+                citation=cite,
+            ),
+        ]
+        citations = [cite]
+        ceiling = fpl_ceiling
+        limit_test = "150% of the poverty guideline"
+        if smi_param is not None:
+            smi_monthly = smi_param.value_int // 12
+            worksheet.append(
+                WorksheetLine(
+                    step="liheap_smi_test",
+                    label="60% of State Median Income (monthly)",
+                    amount_cents=smi_monthly,
+                    citation=smi_param.citation,
+                )
+            )
+            citations.append(smi_param.citation)
+            if smi_monthly > fpl_ceiling:
+                ceiling = smi_monthly
+                limit_test = "60% of state median income"
+        worksheet.append(
+            WorksheetLine(
+                step="liheap_limit",
+                label=f"LIHEAP Income Ceiling (set by {limit_test})",
+                amount_cents=ceiling,
+                citation=cite,
+            )
+        )
+        eligible = gross <= ceiling
         return ProgramDetermination(
             program="LIHEAP",
             status="ELIGIBLE" if eligible else "INELIGIBLE",
-            citations=[cite],
-            worksheet=[
-                WorksheetLine(
-                    step="gross_income",
-                    label="Countable Gross Monthly Income",
-                    amount_cents=gross,
-                    citation=cite,
-                ),
-                WorksheetLine(
-                    step="liheap_limit",
-                    label="LIHEAP Income Ceiling",
-                    amount_cents=ceiling,
-                    citation=cite,
-                ),
-            ],
+            citations=citations,
+            worksheet=worksheet,
             reason=(
-                "Household meets LIHEAP income ceiling."
+                f"Household meets the LIHEAP income ceiling set by {limit_test}."
                 if eligible
-                else "Gross income exceeds LIHEAP ceiling."
+                else f"Gross income exceeds the LIHEAP ceiling set by {limit_test}."
             ),
         )
 

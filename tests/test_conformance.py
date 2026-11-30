@@ -462,6 +462,65 @@ class TestPrimarySourcePolicySystem(unittest.TestCase):
         )
         self.assertEqual(pa3_snap.monthly_amount_cents, 47900)
 
+    def _liheap(self, jurisdiction: str, size: int, wages_cents: int, as_of: date):
+        members = [
+            PersonFact(
+                person_id="p1",
+                age=40,
+                is_primary_applicant=True,
+                purchases_and_prepares_together=True,
+                monthly_wages_cents=wages_cents,
+                monthly_unearned_income_cents=0,
+            )
+        ] + [
+            PersonFact(
+                person_id=f"c{i}",
+                age=6,
+                parent_ids=["p1"],
+                claimed_as_dependent_by="p1",
+                purchases_and_prepares_together=True,
+                monthly_wages_cents=0,
+                monthly_unearned_income_cents=0,
+            )
+            for i in range(1, size)
+        ]
+        case = DwellingAndCaseFacts(
+            jurisdiction=jurisdiction,
+            as_of_date=as_of,
+            monthly_rent_or_mortgage_cents=120000,
+            has_heating_cooling_or_liheap_gt_20=True,
+        )
+        return next(
+            r for r in self.evaluator.evaluate_all(members, case).results if r.program == "LIHEAP"
+        )
+
+    def test_liheap_ceiling_is_greater_of_150_percent_fpl_and_60_percent_smi(self) -> None:
+        # 42 U.S.C. 8624(b)(2)(B). LIHEAP IM 2026-01 Attachment 4 (FY 2027): California 60% SMI
+        # for 4 persons is $79,812 a year ($6,651 a month), above 150% of poverty.
+        ca = self._liheap("ca", 4, 600000, date(2026, 11, 27))
+        lines = {w.step: w.amount_cents for w in ca.worksheet}
+        self.assertEqual(lines["liheap_smi_test"], 7981200 // 12)
+        self.assertGreater(lines["liheap_smi_test"], lines["liheap_fpl_test"])
+        self.assertEqual(lines["liheap_limit"], lines["liheap_smi_test"])
+        self.assertEqual(ca.status, "ELIGIBLE")
+        self.assertIn("60% of state median income", ca.reason)
+        # New Mexico 8 persons: 60% SMI is $76,574 a year, below 150% of poverty.
+        nm = self._liheap("nm", 8, 100000, date(2026, 11, 27))
+        lines = {w.step: w.amount_cents for w in nm.worksheet}
+        self.assertEqual(lines["liheap_smi_test"], 7657400 // 12)
+        self.assertGreater(lines["liheap_fpl_test"], lines["liheap_smi_test"])
+        self.assertEqual(lines["liheap_limit"], lines["liheap_fpl_test"])
+        self.assertIn("150% of the poverty guideline", nm.reason)
+        # FY 2026 uses LIHEAP IM 2025-02: Pennsylvania 60% SMI for 3 persons is $63,339.
+        pa = self._liheap("pa", 3, 100000, date(2026, 3, 1))
+        lines = {w.step: w.amount_cents for w in pa.worksheet}
+        self.assertEqual(lines["liheap_smi_test"], 6333900 // 12)
+        # Philadelphia inherits Pennsylvania's figure.
+        phl = self._liheap("phl", 3, 100000, date(2026, 3, 1))
+        self.assertEqual(
+            {w.step: w.amount_cents for w in phl.worksheet}["liheap_smi_test"], 6333900 // 12
+        )
+
     def test_dc_eitc_match_is_100_percent_for_2025_and_85_percent_for_2026(self) -> None:
         # DC Office of Tax and Revenue, DC EITC page: "For Tax Year 2025, the DC EITC equals
         # 100% of your federal EITC". D.C. Code 47-1806.04(f)(1)(B-2)(ii) sets 85% for tax
