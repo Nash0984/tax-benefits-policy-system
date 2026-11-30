@@ -4,7 +4,7 @@ import hashlib
 import json
 import re
 import uuid
-from datetime import date, datetime, timezone
+from datetime import UTC, date, datetime
 from typing import TYPE_CHECKING, Any, Literal, Protocol
 
 from pydantic import BaseModel
@@ -308,7 +308,7 @@ class PolicyRepository:
         chain = self.jurisdiction_chain(jurisdiction)
         if not chain:
             return []
-        recorded_ts = as_of_recorded or datetime.now(timezone.utc)
+        recorded_ts = as_of_recorded or datetime.now(UTC)
         sql = """
         SELECT
             c.chapter_id::text AS chapter_id,
@@ -367,7 +367,7 @@ class PolicyRepository:
         chain = self.jurisdiction_chain(jurisdiction)
         if not chain:
             return []
-        recorded_ts = as_of_recorded or datetime.now(timezone.utc)
+        recorded_ts = as_of_recorded or datetime.now(UTC)
         sql = """
         SELECT
             c.chapter_id::text AS chapter_id,
@@ -431,7 +431,7 @@ class PolicyRepository:
         chain = self.jurisdiction_chain(jurisdiction)
         if not chain or not keys_and_dimensions:
             return {}
-        recorded_ts = as_of_recorded or datetime.now(timezone.utc)
+        recorded_ts = as_of_recorded or datetime.now(UTC)
         wanted_keys = sorted({k for k, _ in keys_and_dimensions})
         sql = """
         SELECT DISTINCT ON (p.param_key, p.dimension)
@@ -475,7 +475,7 @@ class PolicyRepository:
     ) -> list[ParameterRecord]:
         from psycopg.rows import dict_row
 
-        recorded_ts = as_of_recorded or datetime.now(timezone.utc)
+        recorded_ts = as_of_recorded or datetime.now(UTC)
         sql = """
         SELECT
             p.param_id::text AS param_id,
@@ -508,7 +508,7 @@ class PolicyRepository:
     ) -> PolicyChapterRecord:
         from psycopg.rows import dict_row
 
-        now_utc = datetime.now(timezone.utc)
+        now_utc = datetime.now(UTC)
         new_id = str(uuid.uuid4())
         eff_upper = draft.effective_to.isoformat() if draft.effective_to else ""
         eff_range = f"[{draft.effective_from.isoformat()},{eff_upper})"

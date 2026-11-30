@@ -6,7 +6,7 @@ import os
 import re
 import urllib.request
 from collections.abc import Iterator
-from datetime import date, datetime, timezone
+from datetime import UTC, date, datetime
 from typing import TYPE_CHECKING, Any, Literal, Protocol, cast
 
 from fastapi.encoders import jsonable_encoder
@@ -1327,7 +1327,7 @@ class GroundedPolicyChatOrchestrator:
                 workflow_role="mcp_client",
                 jurisdiction=req.jurisdiction,
                 as_of_date=req.as_of_date,
-                as_of_recorded=datetime.now(timezone.utc),
+                as_of_recorded=datetime.now(UTC),
                 input_payload={"message": req.message, "status": "NO_VERIFIED_AUTHORITY"},
                 decision_output={"status": "NO_VERIFIED_AUTHORITY"},
                 citations_used=[],
@@ -1539,7 +1539,7 @@ class GroundedPolicyChatOrchestrator:
                     workflow_role="mcp_client",
                     jurisdiction=req.jurisdiction,
                     as_of_date=req.as_of_date,
-                    as_of_recorded=datetime.now(timezone.utc),
+                    as_of_recorded=datetime.now(UTC),
                     input_payload={"message": req.message},
                     decision_output={
                         "status": "ENTAILMENT_FAILED",
@@ -1579,7 +1579,7 @@ class GroundedPolicyChatOrchestrator:
                 workflow_role="mcp_client",
                 jurisdiction=req.jurisdiction,
                 as_of_date=req.as_of_date,
-                as_of_recorded=datetime.now(timezone.utc),
+                as_of_recorded=datetime.now(UTC),
                 input_payload={"message": req.message},
                 decision_output={"status": "VERIFIED", "synthesis_mode": "LLM_MCP_VERIFIED"},
                 citations_used=[s.citation for s in source_items],
@@ -1618,7 +1618,7 @@ class GroundedPolicyChatOrchestrator:
                 workflow_role="mcp_client",
                 jurisdiction=req.jurisdiction,
                 as_of_date=req.as_of_date,
-                as_of_recorded=datetime.now(timezone.utc),
+                as_of_recorded=datetime.now(UTC),
                 input_payload={"message": req.message},
                 decision_output={
                     "status": "ENTAILMENT_FAILED",
@@ -1648,7 +1648,7 @@ class GroundedPolicyChatOrchestrator:
             workflow_role="mcp_client",
             jurisdiction=req.jurisdiction,
             as_of_date=req.as_of_date,
-            as_of_recorded=datetime.now(timezone.utc),
+            as_of_recorded=datetime.now(UTC),
             input_payload={"message": req.message},
             decision_output={"status": "VERIFIED", "synthesis_mode": "DETERMINISTIC_RULES_ONLY"},
             citations_used=[s.citation for s in source_items],

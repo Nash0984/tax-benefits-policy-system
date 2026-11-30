@@ -2,167 +2,306 @@
 <html lang="en">
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Policy Studio | Living Policy Manual</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Propose a rule change | Living Policy Manual</title>
+  <meta name="description" content="Draft a new version of a rule. The tool checks it before saving and keeps earlier versions." />
+  <link rel="icon" href="data:," />
   <link rel="stylesheet" href="/static/styles.css" />
+  <script>document.documentElement.className += " js";</script>
 </head>
 <body>
-  <header class="topbar">
-    <div class="topbar-inner">
-      <a class="brand" href="/">
-        <span>Living Policy Manual</span>
-        <span class="brand-tag">v2.0 Bi-Temporal</span>
-      </a>
-      <nav class="nav-links" aria-label="Primary workspaces">
-        <a href="/">Overview</a>
-        <a href="/chat">Policy Chat</a>
-        <a href="/navigator">Manual Navigator</a>
-        <a href="/rule-map">Rule Map</a>
-        <a href="/screener">Household Screener</a>
-        <a href="/studio">Policy Studio</a>
-      </nav>
+  <a class="skip-link" href="#main-content">Skip to main content</a>
+  <header class="site-header">
+    <div class="container">
+      <a class="site-name" href="/">Living Policy Manual<span class="site-tagline">Tax and benefit rules, with the source for every figure</span></a>
+      <button type="button" class="menu-button" id="menu-button" aria-expanded="false" aria-controls="site-nav">Menu</button>
     </div>
   </header>
-
-  <section class="context-bar">
-    <div class="context-bar-inner">
-      <div class="context-field">
-        <label for="ctx-jurisdiction">Jurisdiction</label>
-        <select id="ctx-jurisdiction"></select>
-      </div>
-      <div class="context-field">
-        <label for="ctx-as-of">Effective Date</label>
-        <input type="date" id="ctx-as-of" />
-      </div>
-      <div class="context-field">
-        <label for="ctx-audience">Audience Lens</label>
-        <select id="ctx-audience">
-          <option value="caseworker">Caseworker</option>
-          <option value="vita_preparer">VITA Preparer</option>
-          <option value="public">Public Resident</option>
-          <option value="policy_editor">Policy Editor</option>
-        </select>
-      </div>
+  <nav class="site-nav" id="site-nav" aria-label="Main">
+    <div class="container">
+      <ul>
+          <li><a href="/screener">Check a household</a></li>
+          <li><a href="/chat">Ask a policy question</a></li>
+          <li><a href="/navigator">Look up a rule</a></li>
+          <li><a href="/rule-map">Compare years</a></li>
+          <li><a href="/studio" aria-current="page">Propose a rule change</a></li>
+          <li><a href="/#about">About and sources</a></li>
+      </ul>
     </div>
-  </section>
+  </nav>
 
-  <main class="container">
-    <div class="page-header">
-      <h1>Bi-Temporal Policy Studio &amp; QF_LIA Consistency Gate</h1>
-      <p>
-        Publish non-destructive chapter revisions with mandatory verbatim primary authority and
-        automated QF_LIA parameter consistency verification (for example rejecting SNAP gross income
-        limits below the 100% FPL net standard).
-      </p>
-    </div>
+  <main id="main-content" tabindex="-1">
+    <div class="container">
+      <div class="page-intro">
+        <h1>Propose a rule change</h1>
+        <p class="lead">Draft a new version of a rule. Before saving, the tool checks the figure against related limits. Saving adds a new version with its own dates. Earlier versions stay on file.</p>
+      </div>
 
-    <div class="grid-2">
-      <div class="card stack">
-        <h3>Draft Chapter Revision</h3>
-        <div class="form-row">
-          <div class="form-group">
-            <label for="st-slug">Chapter Slug</label>
-            <input type="text" id="st-slug" value="pa-snap-bbce-200" />
+      <div class="alert alert-warning">
+        <p class="alert-heading"><strong>Saved versions are visible to everyone using this site.</strong></p>
+        <p>They appear in Look up a rule. Use this form for real rule text only, and do not enter personal details.</p>
+      </div>
+
+      <div id="error-summary"></div>
+
+      <form id="studio-form" novalidate>
+        <fieldset>
+          <legend>About the rule</legend>
+          <div class="field" id="field-st-slug">
+            <label for="st-slug">Rule ID</label>
+            <span class="field-hint" id="st-slug-hint">Lowercase words joined by hyphens. Use the ID of the rule you are updating.</span>
+            <input type="text" id="st-slug" value="pa-snap-bbce-200" aria-describedby="st-slug-hint" autocomplete="off" spellcheck="false" />
           </div>
-          <div class="form-group">
-            <label for="st-program">Program</label>
-            <input type="text" id="st-program" value="SNAP" />
+          <div class="field-row">
+            <div class="field" id="field-st-program">
+              <label for="st-program">Program</label>
+              <span class="field-hint" id="st-program-hint">As written in the tool, such as SNAP</span>
+              <input type="text" id="st-program" value="SNAP" aria-describedby="st-program-hint" />
+            </div>
+            <div class="field" id="field-st-jur">
+              <label for="st-jur">Jurisdiction</label>
+              <span class="field-hint" id="st-jur-hint">The state, city or territory the rule belongs to</span>
+              <select id="st-jur" aria-describedby="st-jur-hint"><option value="pa">Pennsylvania</option></select>
+            </div>
           </div>
-          <div class="form-group">
-            <label for="st-jur">Jurisdiction Code</label>
-            <input type="text" id="st-jur" value="pa" />
+          <div class="field field-wide" id="field-st-title">
+            <label for="st-title">Title</label>
+            <span class="field-hint" id="st-title-hint">What the rule sets, in a few words</span>
+            <input type="text" id="st-title" value="Pennsylvania SNAP gross income limit for categorically eligible households (200% of the federal poverty level)" aria-describedby="st-title-hint" />
           </div>
-        </div>
-        <div class="form-row">
-          <div class="form-group">
+        </fieldset>
+
+        <fieldset>
+          <legend>Dates the rule applies</legend>
+          <div class="field-row">
+            <div class="field" id="field-st-eff-from">
+              <label for="st-eff-from">First day in effect</label>
+              <span class="field-hint" id="st-eff-from-hint">SNAP figures usually change on October 1</span>
+              <input type="date" id="st-eff-from" value="2026-10-01" aria-describedby="st-eff-from-hint" />
+            </div>
+            <div class="field" id="field-st-eff-last">
+              <label for="st-eff-last">Last day in effect</label>
+              <span class="field-hint" id="st-eff-last-hint">Must be after the first day</span>
+              <input type="date" id="st-eff-last" value="2027-09-30" aria-describedby="st-eff-last-hint" />
+            </div>
+          </div>
+        </fieldset>
+
+        <fieldset>
+          <legend>Source</legend>
+          <div class="field field-wide" id="field-st-cite">
             <label for="st-cite">Citation</label>
-            <input type="text" id="st-cite" value="55 Pa. Code § 501.7 &amp; PA SNAP Handbook § 512.2" />
+            <span class="field-hint" id="st-cite-hint">The code section, regulation or notice, such as 55 Pa. Code &sect; 501.7</span>
+            <input type="text" id="st-cite" value="55 Pa. Code &sect; 501.7 &amp; PA SNAP Handbook &sect; 512.2" aria-describedby="st-cite-hint" />
           </div>
-          <div class="form-group">
-            <label for="st-eff-from">Effective From</label>
-            <input type="date" id="st-eff-from" value="2026-10-01" />
+          <div class="field field-wide" id="field-st-verbatim">
+            <label for="st-verbatim">Exact words from the source</label>
+            <span class="field-hint" id="st-verbatim-hint">Paste the text exactly as the source writes it. Do not summarize.</span>
+            <textarea id="st-verbatim" rows="3" aria-describedby="st-verbatim-hint">Most households must pass a gross income limit less than or equal to 200% of the Federal Poverty Income Guidelines (FPIG).</textarea>
           </div>
-          <div class="form-group">
-            <label for="st-gross-bps">Candidate SNAP Gross Limit (bps)</label>
-            <input type="number" id="st-gross-bps" value="20000" step="500" />
+          <div class="field field-wide" id="field-st-url">
+            <label for="st-url">Link to the source</label>
+            <span class="field-hint" id="st-url-hint">The web address of the official page or document, starting with https://</span>
+            <input type="url" id="st-url" value="https://www.pa.gov/agencies/dhs/resources/snap" aria-describedby="st-url-hint" spellcheck="false" />
           </div>
-        </div>
-        <div class="form-group">
-          <label for="st-title">Title</label>
-          <input type="text" id="st-title" value="Pennsylvania SNAP Broad-Based Categorical Eligibility (200% FPIG)" />
-        </div>
-        <div class="form-group">
-          <label for="st-summary">Plain-Language Summary</label>
-          <textarea id="st-summary" rows="2">Pennsylvania expands SNAP gross income eligibility to 200% of the Federal Poverty Income Guidelines for categorically eligible households.</textarea>
-        </div>
-        <div class="form-group">
-          <label for="st-guide">Practitioner Guidance</label>
-          <textarea id="st-guide" rows="2">Apply 200% FPL gross ceiling and $887 Heating Standard Utility Allowance while verifying 100% FPL net allotment math.</textarea>
-        </div>
-        <div class="form-group">
-          <label for="st-verbatim">Verbatim Governing Authority (Must Be Direct Primary-Source Text)</label>
-          <textarea id="st-verbatim" rows="3">Most households must pass a gross income limit less than or equal to 200% of the Federal Poverty Income Guidelines (FPIG).</textarea>
-        </div>
-        <div class="form-group">
-          <label for="st-url">Primary Source URL</label>
-          <input type="text" id="st-url" value="https://www.pa.gov/agencies/dhs/resources/snap" />
-        </div>
-        <div style="display:flex; gap:0.5rem;">
-          <button id="btn-publish">Verify &amp; Publish Revision</button>
-          <button class="secondary" type="button" id="btn-test-invalid">Test Invalid 90% Gross Limit (Expect Reject)</button>
-        </div>
-      </div>
+        </fieldset>
 
-      <div class="card stack">
-        <h3>Verification &amp; Bi-Temporal Audit Output</h3>
-        <div id="st-output" class="muted">Submit a revision or run the invalid-parameter test to inspect QF_LIA gate results.</div>
-      </div>
+        <fieldset>
+          <legend>Explanation</legend>
+          <div class="field field-wide" id="field-st-summary">
+            <label for="st-summary">Summary in plain words</label>
+            <span class="field-hint" id="st-summary-hint">What the rule means for a resident, in one or two sentences</span>
+            <textarea id="st-summary" rows="2" aria-describedby="st-summary-hint">Pennsylvania lets households with gross income up to 200% of the federal poverty level qualify for SNAP when they are categorically eligible.</textarea>
+          </div>
+          <div class="field field-wide" id="field-st-guide">
+            <label for="st-guide">Guidance for caseworkers and preparers</label>
+            <span class="field-hint" id="st-guide-hint">How to apply the rule in a case</span>
+            <textarea id="st-guide" rows="2" aria-describedby="st-guide-hint">Use the 200% gross income limit and the $887 heating utility allowance. Still check net income against 100% of the poverty level.</textarea>
+          </div>
+        </fieldset>
+
+        <fieldset>
+          <legend>Figure to check</legend>
+          <div class="field" id="field-st-gross-pct">
+            <label for="st-gross-pct">SNAP gross income limit, as a percent of the federal poverty level</label>
+            <span class="field-hint" id="st-gross-pct-hint">For example 200. The check rejects a limit below 100, because the net income limit is 100% of the poverty level.</span>
+            <input type="number" id="st-gross-pct" inputmode="decimal" value="200" step="any" aria-describedby="st-gross-pct-hint" />
+          </div>
+        </fieldset>
+
+        <div class="button-group">
+          <button type="submit" id="btn-publish">Check and save this version</button>
+          <button type="button" class="button-secondary" id="btn-test-invalid">Try the check with a figure that fails (90%)</button>
+        </div>
+      </form>
+
+      <div id="st-output" class="section" tabindex="-1"></div>
     </div>
   </main>
 
+  <footer class="site-footer">
+    <div class="container">
+      <p><strong>Independent tool.</strong> It is not a government website and is not run by any agency. Results are estimates for screening and research. The agency that runs each program makes the final decision.</p>
+      <p>Do not enter names, Social Security numbers or other personal details. The tool does not need them.</p>
+      <ul class="footer-links">
+        <li><a href="/#about">About and sources</a></li>
+        <li><a href="/#how-it-works">How this works</a></li>
+        <li><a href="/docs">API documentation</a></li>
+      </ul>
+    </div>
+  </footer>
+
   <script src="/static/common.js"></script>
   <script>
-    async function submitStudio(overrideBps) {
-      const outEl = document.getElementById("st-output");
-      const bpsVal = overrideBps != null ? overrideBps : Number(document.getElementById("st-gross-bps").value);
-      const payload = {
-        draft: {
-          slug: document.getElementById("st-slug").value.trim(),
-          program: document.getElementById("st-program").value.trim(),
-          jurisdiction_code: document.getElementById("st-jur").value.trim(),
-          citation: document.getElementById("st-cite").value.trim(),
-          title: document.getElementById("st-title").value.trim(),
-          effective_from: document.getElementById("st-eff-from").value,
-          effective_to: "2027-10-01",
-          public_summary: document.getElementById("st-summary").value.trim(),
-          practitioner_guide: document.getElementById("st-guide").value.trim(),
-          verbatim_authority: document.getElementById("st-verbatim").value.trim(),
-          source_url: document.getElementById("st-url").value.trim()
-        },
-        candidate_params: {
-          snap_gross_limit_bps: bpsVal
-        }
-      };
+    var FIELDS = [
+      ["st-slug", "Enter a rule ID."],
+      ["st-program", "Enter the program."],
+      ["st-title", "Enter a title."],
+      ["st-eff-from", "Enter the first day in effect."],
+      ["st-eff-last", "Enter the last day in effect."],
+      ["st-cite", "Enter the citation."],
+      ["st-verbatim", "Enter the exact words from the source."],
+      ["st-url", "Enter the link to the source."],
+      ["st-summary", "Enter a summary in plain words."],
+      ["st-guide", "Enter guidance for caseworkers and preparers."],
+      ["st-gross-pct", "Enter the SNAP gross income limit as a percent."],
+    ];
 
-      try {
-        const res = await PolicyUI.apiPost("/api/v1/studio/chapters", payload);
-        outEl.innerHTML =
-          '<div><span class="badge ok">QF_LIA Consistency Verified &amp; Published</span></div>' +
-          '<p><strong>New Chapter ID:</strong> <span class="mono">' + PolicyUI.escapeHtml(res.chapter_id) + "</span></p>" +
-          "<p><strong>Title:</strong> " + PolicyUI.escapeHtml(res.title) + "</p>" +
-          "<p><strong>Effective From:</strong> " + PolicyUI.escapeHtml(res.effective_from) + "</p>" +
-          '<div class="quote-box">"' + PolicyUI.escapeHtml(res.verbatim_authority) + '"</div>';
-      } catch (err) {
-        outEl.innerHTML =
-          '<div><span class="badge err">Blocked by QF_LIA Consistency Verifier</span></div>' +
-          "<p>" + PolicyUI.escapeHtml(err.message) + "</p>";
+    function val(id) {
+      return document.getElementById(id).value.trim();
+    }
+
+    function setError(id, message) {
+      var wrap = document.getElementById("field-" + id);
+      var input = document.getElementById(id);
+      var old = wrap.querySelector(".error-message");
+      if (old) old.remove();
+      wrap.classList.toggle("field-error", Boolean(message));
+      if (message) {
+        var span = document.createElement("span");
+        span.className = "error-message";
+        span.id = id + "-error";
+        span.textContent = "Error: " + message;
+        input.before(span);
+        input.setAttribute("aria-invalid", "true");
+        input.setAttribute("aria-describedby", id + "-hint " + id + "-error");
+      } else {
+        input.removeAttribute("aria-invalid");
+        input.setAttribute("aria-describedby", id + "-hint");
       }
     }
 
-    document.getElementById("btn-publish").addEventListener("click", () => submitStudio(null));
-    document.getElementById("btn-test-invalid").addEventListener("click", () => submitStudio(9000));
+    function validate() {
+      var errors = [];
+      FIELDS.forEach(function (f) {
+        var message = val(f[0]) ? "" : f[1];
+        if (!message && f[0] === "st-slug" && !/^[a-z0-9]+(-[a-z0-9]+)*$/.test(val(f[0]))) {
+          message = "Use only lowercase letters, numbers and hyphens in the rule ID.";
+        }
+        if (!message && f[0] === "st-url" && !/^https?:\/\/\S+\.\S+/.test(val(f[0]))) {
+          message = "Enter a web address that starts with https://";
+        }
+        if (!message && f[0] === "st-eff-last" && val("st-eff-from") && val("st-eff-last") < val("st-eff-from")) {
+          message = "The last day in effect must be on or after the first day.";
+        }
+        if (!message && f[0] === "st-gross-pct" && (isNaN(Number(val(f[0]))) || Number(val(f[0])) <= 0)) {
+          message = "Enter the limit as a number above 0, such as 200.";
+        }
+        setError(f[0], message);
+        if (message) errors.push({ id: f[0], message: message });
+      });
+      var box = document.getElementById("error-summary");
+      if (errors.length) {
+        box.innerHTML = '<div class="alert alert-error" role="alert" tabindex="-1" id="error-summary-box">' +
+          '<p class="alert-heading"><strong>Fix ' + (errors.length === 1 ? "this problem" : "these " + errors.length + " problems") + " before saving</strong></p><ul>" +
+          errors.map(function (e) { return '<li><a href="#' + e.id + '">' + PolicyUI.escapeHtml(e.message) + "</a></li>"; }).join("") +
+          "</ul></div>";
+        document.getElementById("error-summary-box").focus();
+      } else {
+        box.innerHTML = "";
+      }
+      return !errors.length;
+    }
 
-    PolicyUI.initGlobalHeader("/studio", () => {});
+    function plainServerMessage(message) {
+      return String(message).replace(/(\d+) bps/g, function (_m, n) { return Number(n) / 100 + "%"; });
+    }
+
+    async function submitStudio(overridePct) {
+      var outEl = document.getElementById("st-output");
+      if (overridePct == null && !validate()) return;
+      var pct = overridePct != null ? overridePct : Number(val("st-gross-pct"));
+      var payload = {
+        draft: {
+          slug: val("st-slug"),
+          program: val("st-program"),
+          jurisdiction_code: document.getElementById("st-jur").value,
+          citation: val("st-cite"),
+          title: val("st-title"),
+          effective_from: val("st-eff-from"),
+          effective_to: PolicyUI.shiftIsoDate(val("st-eff-last"), 1),
+          public_summary: val("st-summary"),
+          practitioner_guide: val("st-guide"),
+          verbatim_authority: val("st-verbatim"),
+          source_url: val("st-url"),
+        },
+        candidate_params: { snap_gross_limit_bps: Math.round(pct * 100) },
+      };
+      var buttons = [document.getElementById("btn-publish"), document.getElementById("btn-test-invalid")];
+      buttons.forEach(function (b) { b.disabled = true; });
+      PolicyUI.showLoading(outEl, "Checking the figure" + (overridePct != null ? " (" + pct + "%)" : "") + " and saving.");
+      try {
+        var res = await PolicyUI.apiPost("/api/v1/studio/chapters", payload);
+        PolicyUI.doneLoading(outEl);
+        var lookUp = "/navigator?rule=" + encodeURIComponent(val("st-slug")) +
+          "&jurisdiction=" + encodeURIComponent(res.jurisdiction_code || payload.draft.jurisdiction_code) +
+          "&date=" + encodeURIComponent(res.effective_from);
+        outEl.innerHTML =
+          '<h2 id="result-heading">Result</h2>' +
+          PolicyUI.alertHtml("success", "Saved. The new version passed the check.",
+            "The figure of " + pct + "% fits the related limits. Earlier versions are still on file.") +
+          "<dl><dt><strong>Title</strong></dt><dd>" + PolicyUI.escapeHtml(res.title) + "</dd>" +
+          "<dt><strong>In effect</strong></dt><dd>" + PolicyUI.escapeHtml(PolicyUI.formatPeriod(res.effective_from, res.effective_to)) + "</dd>" +
+          "<dt><strong>Version ID</strong></dt><dd><code>" + PolicyUI.escapeHtml(res.chapter_id) + "</code></dd></dl>" +
+          PolicyUI.sourceHtml({ quote: res.verbatim_authority, citation: res.citation, url: res.source_url }) +
+          '<p><a href="' + PolicyUI.escapeHtml(lookUp) + '">Look up the saved rule</a></p>';
+      } catch (err) {
+        PolicyUI.doneLoading(outEl);
+        outEl.innerHTML =
+          '<h2 id="result-heading">Result</h2>' +
+          PolicyUI.alertHtml("error", "Not saved. The check found a problem.", plainServerMessage(err.message)) +
+          (overridePct != null
+            ? "<p>This is the expected result: a 90% gross income limit is below the 100% net income limit, so the check blocks it. Nothing was saved.</p>"
+            : "<p>Change the figure or the dates and try again. Nothing was saved.</p>");
+      } finally {
+        buttons.forEach(function (b) { b.disabled = false; });
+        PolicyUI.focusHeading(document.getElementById("result-heading") || outEl);
+      }
+    }
+
+    async function loadJurisdictions() {
+      var sel = document.getElementById("st-jur");
+      try {
+        var jurs = await PolicyUI.getJurisdictions();
+        sel.innerHTML = jurs
+          .sort(function (a, b) { return a.name.localeCompare(b.name); })
+          .map(function (j) {
+            return '<option value="' + PolicyUI.escapeHtml(j.code) + '">' + PolicyUI.escapeHtml(j.name) + "</option>";
+          }).join("");
+        sel.value = "pa";
+      } catch (_err) {
+        // Keep the built-in Pennsylvania option.
+      }
+    }
+
+    document.getElementById("studio-form").addEventListener("submit", function (e) {
+      e.preventDefault();
+      submitStudio(null);
+    });
+    document.getElementById("btn-test-invalid").addEventListener("click", function () { submitStudio(90); });
+
+    PolicyUI.initGlobalHeader("/studio", function () {});
+    loadJurisdictions();
   </script>
 </body>
 </html>

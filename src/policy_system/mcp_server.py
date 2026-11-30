@@ -5,7 +5,7 @@ import json
 import re
 import sys
 from collections.abc import Callable
-from typing import Any, Protocol, TextIO
+from typing import Any, Protocol, TextIO, TypeVar, cast
 
 from fastapi.encoders import jsonable_encoder
 from pydantic import BaseModel
@@ -13,7 +13,17 @@ from pydantic import BaseModel
 MCP_PROTOCOL_VERSION = "2024-11-05"
 
 
+_ToolFn = TypeVar("_ToolFn", bound=Callable[..., Any])
+_ResourceFn = TypeVar("_ResourceFn", bound=Callable[..., str])
+
+
 class MCPServerProtocol(Protocol):
+    """The MCP server surface this app uses, met by FastMCP and JsonRpcMCPServer."""
+
+    def tool(self) -> Callable[[_ToolFn], _ToolFn]: ...
+
+    def resource(self, uri_template: str) -> Callable[[_ResourceFn], _ResourceFn]: ...
+
     def run(self) -> None: ...
 
 
@@ -111,8 +121,8 @@ class JsonRpcMCPServer:
         self._tools: dict[str, RegisteredTool] = {}
         self._resource_templates: list[RegisteredResourceTemplate] = []
 
-    def tool(self) -> Callable[[Callable[..., Any]], Callable[..., Any]]:
-        def decorator(fn: Callable[..., Any]) -> Callable[..., Any]:
+    def tool(self) -> Callable[[_ToolFn], _ToolFn]:
+        def decorator(fn: _ToolFn) -> _ToolFn:
             schema, pyd_param = _build_function_schema(fn)
             doc = (inspect.getdoc(fn) or fn.__name__).strip()
             self._tools[fn.__name__] = RegisteredTool(
@@ -126,11 +136,11 @@ class JsonRpcMCPServer:
 
         return decorator
 
-    def resource(self, uri_template: str) -> Callable[[Callable[..., str]], Callable[..., str]]:
+    def resource(self, uri_template: str) -> Callable[[_ResourceFn], _ResourceFn]:
         pattern_str = "^" + re.sub(r"\{([a-zA-Z0-9_]+)\}", r"(?P<\1>[^/]+)", uri_template) + "$"
         compiled = re.compile(pattern_str)
 
-        def decorator(fn: Callable[..., str]) -> Callable[..., str]:
+        def decorator(fn: _ResourceFn) -> _ResourceFn:
             doc = (inspect.getdoc(fn) or fn.__name__).strip()
             self._resource_templates.append(
                 RegisteredResourceTemplate(
@@ -262,7 +272,7 @@ class JsonRpcMCPServer:
         self.serve_streams(sys.stdin, sys.stdout)
 
 
-def create_mcp_server(name: str, instructions: str) -> Any:
+def create_mcp_server(name: str, instructions: str) -> MCPServerProtocol:
     """
     Instantiates FastMCP from mcp>=1.2,<2 when installed, or the complete JSON-RPC 2.0
     JsonRpcMCPServer implementation when running in a standalone minimal environment.
@@ -270,6 +280,6 @@ def create_mcp_server(name: str, instructions: str) -> Any:
     try:
         from mcp.server.fastmcp import FastMCP
 
-        return FastMCP(name=name, instructions=instructions)
+        return cast(MCPServerProtocol, FastMCP(name=name, instructions=instructions))
     except ImportError:
         return JsonRpcMCPServer(name=name, instructions=instructions)

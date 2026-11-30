@@ -4,7 +4,7 @@ import io
 import json
 import os
 import unittest
-from datetime import date, datetime, timezone
+from datetime import UTC, date, datetime
 from pathlib import Path
 from typing import Any
 
@@ -763,11 +763,42 @@ class TestPrimarySourcePolicySystem(unittest.TestCase):
         app, mcp_srv = create_app_and_mcp(lambda: service)
         client = TestClient(app)
 
-        # Verify all 6 multi-page UI routes and static assets
-        for route in ("/", "/chat", "/navigator", "/rule-map", "/screener", "/studio"):
+        # Verify all 6 multi-page UI routes, their shared shell and task-named navigation
+        page_headings = {
+            "/": "Check tax and benefit rules, with the source for every figure",
+            "/screener": "Check what a household may qualify for",
+            "/chat": "Ask a policy question",
+            "/navigator": "Look up a rule",
+            "/rule-map": "Compare a program between two dates",
+            "/studio": "Propose a rule change",
+        }
+        nav_labels = (
+            "Check a household",
+            "Ask a policy question",
+            "Look up a rule",
+            "Compare years",
+            "Propose a rule change",
+            "About and sources",
+        )
+        for route, heading in page_headings.items():
             res = client.get(route)
             self.assertEqual(res.status_code, 200, f"Route {route} failed")
-            self.assertIn("Living Policy Manual", res.text)
+            html = res.text
+            self.assertIn("Living Policy Manual", html)
+            self.assertIn('<html lang="en">', html)
+            self.assertIn('href="#main-content">Skip to main content</a>', html)
+            self.assertIn('<main id="main-content"', html)
+            self.assertEqual(html.count("<h1>"), 1, f"{route} must have one h1")
+            self.assertIn(f"<h1>{heading}</h1>", html)
+            for label in nav_labels:
+                self.assertIn(f">{label}</a>", html)
+            if route != "/":
+                self.assertIn(f'<a href="{route}" aria-current="page">', html)
+            self.assertIn("not a government website", html)
+            # Standalone: no scripts or styles from other sites.
+            self.assertNotRegex(html, r'<(script|link)[^>]+(src|href)="https?://')
+            for banned in ("Maryland", "synthetic", "tenant", "Bi-Temporal", "QF_LIA Consistency"):
+                self.assertNotIn(banned, html, f"{route} contains '{banned}'")
 
         css_res = client.get("/static/styles.css")
         self.assertEqual(css_res.status_code, 200)
@@ -776,6 +807,8 @@ class TestPrimarySourcePolicySystem(unittest.TestCase):
         js_res = client.get("/static/common.js")
         self.assertEqual(js_res.status_code, 200)
         self.assertIn("javascript", js_res.headers["content-type"])
+        # Source links only render web addresses, never "javascript:" ones.
+        self.assertIn("/^https?:\\/\\//i.test(String(url))", js_res.text)
 
         # Provenance summary confirms 100% quote verification & claude-sonnet-5-5 default
         prov_res = client.get("/api/v1/manual/provenance", params={"as_of": "2026-11-29"})
@@ -824,7 +857,7 @@ class TestPrimarySourcePolicySystem(unittest.TestCase):
         )
 
         # Bi-temporal Policy Studio revision preserves historical citation
-        before_ts = datetime(2026, 6, 1, tzinfo=timezone.utc)
+        before_ts = datetime(2026, 6, 1, tzinfo=UTC)
         rev_res = client.post(
             "/api/v1/studio/chapters",
             json=jsonable_encoder(

@@ -1,11 +1,11 @@
 from __future__ import annotations
 
 from collections.abc import Callable, Iterator
-from datetime import date, datetime, timezone
+from datetime import UTC, date, datetime
 from pathlib import Path
-from typing import Any, Literal, cast
+from typing import Annotated, Any, Literal, cast
 
-from fastapi import Depends, FastAPI, HTTPException, Query
+from fastapi import Depends, FastAPI, HTTPException, Query, Request
 from fastapi.encoders import jsonable_encoder
 from fastapi.responses import HTMLResponse, Response, StreamingResponse
 from pydantic import BaseModel, Field
@@ -28,7 +28,7 @@ from policy_system.evaluator import (
     MultiProgramEvaluator,
     WorksheetLine,
 )
-from policy_system.mcp_server import create_mcp_server
+from policy_system.mcp_server import MCPServerProtocol, create_mcp_server
 from policy_system.qc import (
     PayConversionTrace,
     PayFrequency,
@@ -295,7 +295,7 @@ class PolicyService:
         )
 
     def evaluate_household(self, req: EvaluationRequest) -> HumanCenteredEvaluationResponse:
-        recorded_ts = req.case.as_of_recorded or datetime.now(timezone.utc)
+        recorded_ts = req.case.as_of_recorded or datetime.now(UTC)
         raw_eval = self._evaluator.evaluate_all(req.members, req.case)
         active_chapters = self._repo.list_chapters(
             as_of=req.case.as_of_date,
@@ -514,9 +514,18 @@ def _render_ui_page(filename: str) -> HTMLResponse:
     return HTMLResponse(page_path.read_text(encoding="utf-8"))
 
 
+def get_policy_service(request: Request) -> PolicyService:
+    """Returns the PolicyService for this request from the provider stored on the app."""
+    provider = cast(Callable[[], PolicyService], request.app.state.service_provider)
+    return provider()
+
+
+PolicyServiceDep = Annotated[PolicyService, Depends(get_policy_service)]
+
+
 def create_app_and_mcp(
     service_provider: Callable[[], PolicyService],
-) -> tuple[FastAPI, Any]:
+) -> tuple[FastAPI, MCPServerProtocol]:
     """
     Creates the multi-page FastAPI application and MCP server over one PolicyService.
     """
@@ -524,6 +533,7 @@ def create_app_and_mcp(
         title="Living Policy Manual & Multi-Program Rules Engine",
         version="2.0.0",
     )
+    app.state.service_provider = service_provider
     mcp = create_mcp_server(
         name="Living Policy Manual MCP",
         instructions=(
@@ -567,23 +577,26 @@ def create_app_and_mcp(
 
     @app.get("/api/v1/jurisdictions", response_model=list[JurisdictionRecord])
     def api_list_jurisdictions(
-        svc: PolicyService = Depends(service_provider),
+        *,
+        svc: PolicyServiceDep,
     ) -> list[JurisdictionRecord]:
         return svc._repo.list_jurisdictions()
 
     @app.get("/api/v1/manual/provenance", response_model=ProvenanceSummaryResponse)
     def api_provenance_summary(
-        as_of: date = Query(default_factory=lambda: date(2026, 11, 29)),
-        svc: PolicyService = Depends(service_provider),
+        *,
+        as_of: Annotated[date, Query()] = date(2026, 11, 29),
+        svc: PolicyServiceDep,
     ) -> ProvenanceSummaryResponse:
         return svc.provenance_summary(as_of=as_of)
 
     @app.get("/api/v1/manual/chapters", response_model=list[PolicyChapterRecord])
     def api_list_chapters(
-        jurisdiction: str = Query("phl"),
-        as_of: date = Query(default_factory=date.today),
-        program: str | None = Query(None),
-        svc: PolicyService = Depends(service_provider),
+        *,
+        jurisdiction: Annotated[str, Query()] = "phl",
+        as_of: Annotated[date, Query(default_factory=date.today)],
+        program: Annotated[str | None, Query()] = None,
+        svc: PolicyServiceDep,
     ) -> list[PolicyChapterRecord]:
         return svc._repo.list_chapters(as_of=as_of, jurisdiction=jurisdiction, program=program)
 
@@ -592,20 +605,22 @@ def create_app_and_mcp(
         response_model=list[ParameterRecord],
     )
     def api_list_chapter_parameters(
+        *,
         chapter_id: str,
-        as_of: date = Query(default_factory=date.today),
-        svc: PolicyService = Depends(service_provider),
+        as_of: Annotated[date, Query(default_factory=date.today)],
+        svc: PolicyServiceDep,
     ) -> list[ParameterRecord]:
         return svc._repo.list_chapter_parameters(chapter_id=chapter_id, as_of=as_of)
 
     @app.get("/api/v1/manual/search", response_model=ManualSearchResponse)
     def api_search_manual(
-        q: str = Query(..., min_length=1),
-        jurisdiction: str = Query("pa"),
-        as_of: date = Query(default_factory=date.today),
-        audience: AudienceLens = Query("caseworker"),
-        program: str | None = Query(None),
-        svc: PolicyService = Depends(service_provider),
+        *,
+        q: Annotated[str, Query(min_length=1)],
+        jurisdiction: Annotated[str, Query()] = "pa",
+        as_of: Annotated[date, Query(default_factory=date.today)],
+        audience: Annotated[AudienceLens, Query()] = "caseworker",
+        program: Annotated[str | None, Query()] = None,
+        svc: PolicyServiceDep,
     ) -> ManualSearchResponse:
         return svc.search_living_manual(
             query=q,
@@ -617,38 +632,43 @@ def create_app_and_mcp(
 
     @app.get("/api/v1/manual/suggest", response_model=list[RuleSuggestionItem])
     def api_suggest_rules(
-        q: str = Query(""),
-        jurisdiction: str = Query("pa"),
-        as_of: date = Query(date(2026, 11, 29)),
-        svc: PolicyService = Depends(service_provider),
+        *,
+        q: Annotated[str, Query()] = "",
+        jurisdiction: Annotated[str, Query()] = "pa",
+        as_of: Annotated[date, Query()] = date(2026, 11, 29),
+        svc: PolicyServiceDep,
     ) -> list[RuleSuggestionItem]:
         return svc.suggest_rules(query=q, jurisdiction=jurisdiction, as_of=as_of)
 
     @app.get("/api/v1/manual/terms", response_model=list[TermHelpItem])
     def api_list_terms(
-        jurisdiction: str = Query("pa"),
-        as_of: date = Query(date(2026, 11, 29)),
-        svc: PolicyService = Depends(service_provider),
+        *,
+        jurisdiction: Annotated[str, Query()] = "pa",
+        as_of: Annotated[date, Query()] = date(2026, 11, 29),
+        svc: PolicyServiceDep,
     ) -> list[TermHelpItem]:
         return svc.list_terms(jurisdiction=jurisdiction, as_of=as_of)
 
     @app.post("/api/v1/manual/rule-map", response_model=RuleMapResponse)
     def api_build_rule_map(
+        *,
         req: RuleMapRequest,
-        svc: PolicyService = Depends(service_provider),
+        svc: PolicyServiceDep,
     ) -> RuleMapResponse:
         return svc.build_rule_map(req)
 
     @app.get("/api/v1/chat/status", response_model=ChatProviderStatus)
     def api_chat_status(
-        svc: PolicyService = Depends(service_provider),
+        *,
+        svc: PolicyServiceDep,
     ) -> ChatProviderStatus:
         return svc.chat_status()
 
     @app.post("/api/v1/chat", response_model=ChatTurnResponse)
     def api_grounded_chat(
+        *,
         req: ChatRequest,
-        svc: PolicyService = Depends(service_provider),
+        svc: PolicyServiceDep,
     ) -> ChatTurnResponse:
         try:
             return svc.run_grounded_chat(req)
@@ -659,8 +679,9 @@ def create_app_and_mcp(
 
     @app.post("/api/v1/chat/stream")
     def api_grounded_chat_stream(
+        *,
         req: ChatRequest,
-        svc: PolicyService = Depends(service_provider),
+        svc: PolicyServiceDep,
     ) -> StreamingResponse:
         try:
             enforce_no_ssn(req.message)
@@ -680,15 +701,17 @@ def create_app_and_mcp(
 
     @app.post("/api/v1/evaluate", response_model=HumanCenteredEvaluationResponse)
     def api_evaluate_household(
+        *,
         req: EvaluationRequest,
-        svc: PolicyService = Depends(service_provider),
+        svc: PolicyServiceDep,
     ) -> HumanCenteredEvaluationResponse:
         return svc.evaluate_household(req)
 
     @app.post("/api/v1/studio/chapters", response_model=PolicyChapterRecord)
     def api_publish_chapter_revision(
+        *,
         req: StudioPublishRequest | ChapterRevisionDraft,
-        svc: PolicyService = Depends(service_provider),
+        svc: PolicyServiceDep,
     ) -> PolicyChapterRecord:
         try:
             if isinstance(req, StudioPublishRequest):
@@ -699,22 +722,25 @@ def create_app_and_mcp(
 
     @app.get("/api/v1/qc/convert-pay", response_model=PayConversionTrace)
     def api_convert_pay(
-        raw_pay_cents: int = Query(..., ge=0),
-        frequency: PayFrequency = Query("biweekly"),
+        *,
+        raw_pay_cents: Annotated[int, Query(ge=0)],
+        frequency: Annotated[PayFrequency, Query()] = "biweekly",
     ) -> PayConversionTrace:
         return convert_pay_to_monthly_cents(raw_pay_cents=raw_pay_cents, frequency=frequency)
 
     @app.post("/api/v1/qc/pre-issuance", response_model=PreIssuanceQCReport)
     def api_qc_pre_issuance(
+        *,
         req: QCPreIssuanceRequest,
-        svc: PolicyService = Depends(service_provider),
+        svc: PolicyServiceDep,
     ) -> PreIssuanceQCReport:
         return svc.audit_pre_issuance(req)
 
     @app.post("/api/v1/verify/phl-relief", response_model=PropertyReliefComparison)
     def api_compare_phl_relief(
+        *,
         req: PhlReliefCompareRequest,
-        svc: PolicyService = Depends(service_provider),
+        svc: PolicyServiceDep,
     ) -> PropertyReliefComparison:
         return svc.compare_phl_property_relief(req)
 

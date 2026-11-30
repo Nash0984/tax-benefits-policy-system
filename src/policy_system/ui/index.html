@@ -2,180 +2,228 @@
 <html lang="en">
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Overview | Living Policy Manual &amp; Rules Engine</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Tax and benefit rules with sources | Living Policy Manual</title>
+  <meta name="description" content="Check what a household may qualify for and look up tax and benefit rules, with the source for every figure." />
+  <link rel="icon" href="data:," />
   <link rel="stylesheet" href="/static/styles.css" />
+  <script>document.documentElement.className += " js";</script>
 </head>
 <body>
-  <header class="topbar">
-    <div class="topbar-inner">
-      <a class="brand" href="/">
-        <span>Living Policy Manual</span>
-        <span class="brand-tag">v2.0 Bi-Temporal</span>
-      </a>
-      <nav class="nav-links" aria-label="Primary workspaces">
-        <a href="/">Overview</a>
-        <a href="/chat">Policy Chat</a>
-        <a href="/navigator">Manual Navigator</a>
-        <a href="/rule-map">Rule Map</a>
-        <a href="/screener">Household Screener</a>
-        <a href="/studio">Policy Studio</a>
-      </nav>
+  <a class="skip-link" href="#main-content">Skip to main content</a>
+  <header class="site-header">
+    <div class="container">
+      <a class="site-name" href="/">Living Policy Manual<span class="site-tagline">Tax and benefit rules, with the source for every figure</span></a>
+      <button type="button" class="menu-button" id="menu-button" aria-expanded="false" aria-controls="site-nav">Menu</button>
     </div>
   </header>
-
-  <section class="context-bar">
-    <div class="context-bar-inner">
-      <div class="context-field">
-        <label for="ctx-jurisdiction">Jurisdiction</label>
-        <select id="ctx-jurisdiction"></select>
-      </div>
-      <div class="context-field">
-        <label for="ctx-as-of">Effective Date</label>
-        <input type="date" id="ctx-as-of" />
-      </div>
-      <div class="context-field">
-        <label for="ctx-audience">Audience Lens</label>
-        <select id="ctx-audience">
-          <option value="caseworker">Caseworker</option>
-          <option value="vita_preparer">VITA Preparer</option>
-          <option value="public">Public Resident</option>
-          <option value="policy_editor">Policy Editor</option>
-        </select>
-      </div>
+  <nav class="site-nav" id="site-nav" aria-label="Main">
+    <div class="container">
+      <ul>
+          <li><a href="/screener">Check a household</a></li>
+          <li><a href="/chat">Ask a policy question</a></li>
+          <li><a href="/navigator">Look up a rule</a></li>
+          <li><a href="/rule-map">Compare years</a></li>
+          <li><a href="/studio">Propose a rule change</a></li>
+          <li><a href="/#about">About and sources</a></li>
+      </ul>
+    </div>
+  </nav>
+  <section class="settings" aria-labelledby="settings-heading">
+    <div class="container">
+      <form id="settings-form" action="#" onsubmit="return false;">
+        <h2 id="settings-heading">Settings used on every page</h2>
+        <div class="field">
+          <label for="ctx-jurisdiction">Jurisdiction</label>
+          <select id="ctx-jurisdiction" name="jurisdiction">
+            <option value="pa">Pennsylvania</option>
+          </select>
+        </div>
+        <div class="field">
+          <label for="ctx-as-of">Rules in effect on</label>
+          <input type="date" id="ctx-as-of" name="as_of" value="2026-11-29" />
+        </div>
+      </form>
     </div>
   </section>
 
-  <main class="container">
-    <div class="page-header">
-      <h1>Multi-Program Tax &amp; Benefits Policy Platform</h1>
-      <p>
-        Standalone bi-temporal statutory manual, quote-verified policy chat, interactive rule graph,
-        and 14-program household screener. Every stored parameter carries a verbatim primary-source
-        quote, URL, check date, and SHA-256 quote digest.
-      </p>
-    </div>
+  <main id="main-content" tabindex="-1">
+    <div class="container">
+      <div class="page-intro">
+        <h1>Check tax and benefit rules, with the source for every figure</h1>
+        <p class="lead">Use this tool to see what a household may qualify for, look up a rule, or compare a program's figures between two dates. Each amount links to the law, regulation or agency notice it comes from.</p>
+      </div>
 
-    <div class="grid-3" id="summary-metrics">
-      <div class="card">
-        <div class="muted">Active Jurisdictions</div>
-        <div class="stat-value" id="stat-jurs">...</div>
-        <div class="muted">Federal, state, municipal, and territory hierarchy</div>
-      </div>
-      <div class="card">
-        <div class="muted">Quote-Verified Parameters</div>
-        <div class="stat-value" id="stat-params">...</div>
-        <div id="stat-quote-badge"><span class="badge info">Checking SHA-256...</span></div>
-      </div>
-      <div class="card">
-        <div class="muted">Chat Synthesis Engine</div>
-        <div class="stat-value" id="stat-model" style="font-size:1.15rem;">...</div>
-        <div class="muted" id="stat-mode">...</div>
-      </div>
-    </div>
+      <h2 id="tasks-heading">What do you need to do?</h2>
+      <ul class="task-list" aria-labelledby="tasks-heading">
+        <li>
+          <a href="/screener">Check a household</a>
+          <p>Enter income, housing costs and who lives in the home. See which of up to 14 programs the household may qualify for, with amounts and the rules behind them.</p>
+          <p class="who">For caseworkers, benefit navigators and tax preparers</p>
+        </li>
+        <li>
+          <a href="/chat">Ask a policy question</a>
+          <p>Type a question, such as the SNAP income limit for 3 people. The answer quotes the rule it comes from, or says that no stored rule covers it.</p>
+          <p class="who">For anyone</p>
+        </li>
+        <li>
+          <a href="/navigator">Look up a rule</a>
+          <p>Read the rule text and figures for a program, with the exact source quote and check date for each figure.</p>
+          <p class="who">For policy staff, advocates and tax preparers</p>
+        </li>
+        <li>
+          <a href="/rule-map">Compare years</a>
+          <p>See which figures changed between two dates, such as the SNAP update each October 1 or a new tax year, and how a sample benefit changes.</p>
+          <p class="who">For policy staff and trainers</p>
+        </li>
+        <li>
+          <a href="/studio">Propose a rule change</a>
+          <p>Draft a new version of a rule. The tool checks the figure before saving and keeps every earlier version.</p>
+          <p class="who">For agency policy staff</p>
+        </li>
+      </ul>
 
-    <div class="grid-3" style="margin-top:1.25rem;">
-      <div class="card">
-        <h3>1. Grounded Policy Chat</h3>
-        <p class="muted">
-          Searches stored chapter text and parameter source quotes without hardcoded keyword lists.
-          Verifies every dollar figure and percentage against SHA-256 attested primary-source lines.
-        </p>
-        <a class="btn" href="/chat">Open Policy Chat</a>
+      <h2 id="coverage-heading">What the tool covers</h2>
+      <div id="coverage" aria-labelledby="coverage-heading">
+        <p class="loading">Loading what the tool covers.</p>
       </div>
-      <div class="card">
-        <h3>2. Bi-Temporal Manual Navigator</h3>
-        <p class="muted">
-          Inspect verbatim eCFR, IRS Revenue Procedure, USDA FNS COLA, and state/city text across
-          fiscal-year (Oct 1 to Sep 30) and tax-year (Jan 1 to Dec 31) periods.
-        </p>
-        <a class="btn" href="/navigator">Browse Manual</a>
-      </div>
-      <div class="card">
-        <h3>3. Interactive Rule Map</h3>
-        <p class="muted">
-          Trace step-by-step worksheet dependencies, compare FY2026 vs FY2027 COLA changes side by
-          side, and inspect formal QF_LIA cliff and UNSAT core proofs.
-        </p>
-        <a class="btn" href="/rule-map">Inspect Rule Map</a>
-      </div>
-      <div class="card">
-        <h3>4. Household Screener &amp; QC</h3>
-        <p class="muted">
-          Partition one physical roster into SNAP, IRS Tax, and Medicaid MAGI units. Run fiscal-year
-          USDA FNS QC tolerance checks and Philadelphia LOOP vs Homestead 10-year comparisons.
-        </p>
-        <a class="btn" href="/screener">Run Screener</a>
-      </div>
-      <div class="card">
-        <h3>5. Bi-Temporal Policy Studio</h3>
-        <p class="muted">
-          Verify candidate parameter revisions with QF_LIA consistency constraints and publish
-          non-destructive chapter updates without overwriting prior audit history.
-        </p>
-        <a class="btn" href="/studio">Open Policy Studio</a>
-      </div>
-      <div class="card">
-        <h3>6. MCP Server &amp; REST API</h3>
-        <p class="muted">
-          Exposes JSON-RPC 2.0 MCP tools and resources over stdio alongside FastAPI OpenAPI endpoints
-          at <span class="mono">/docs</span>.
-        </p>
-        <a class="btn secondary" href="/docs">Open API Docs</a>
-      </div>
-    </div>
 
-    <div class="card" style="margin-top:1.25rem;">
-      <h2>Jurisdiction Inheritance Hierarchy &amp; Program Coverage</h2>
-      <table class="data-table">
-        <thead>
-          <tr>
-            <th>Code</th>
-            <th>Jurisdiction</th>
-            <th>Level</th>
-            <th>Inherits From</th>
-          </tr>
-        </thead>
-        <tbody id="jur-table-body"></tbody>
-      </table>
+      <h2 id="about">About and sources</h2>
+      <p>The Living Policy Manual stores tax and benefit rules as text and figures. Each figure keeps four things:</p>
+      <ul>
+        <li>the exact words from its source</li>
+        <li>a link to that source</li>
+        <li>the dates the figure applies</li>
+        <li>the date the quote was last checked against the source</li>
+      </ul>
+      <p>Sources include the U.S. Code, the Code of Federal Regulations (CFR), Internal Revenue Service (IRS) publications, notices from the U.S. Department of Agriculture Food and Nutrition Service (FNS), and state and city agency rules and forms.</p>
+      <h3>What the results mean</h3>
+      <ul>
+        <li>Results are estimates for screening and research. They are not decisions.</li>
+        <li>The agency that runs each program decides who qualifies and how much they get.</li>
+        <li>If no stored rule covers a question, the tool says so. It does not guess.</li>
+        <li>This is an independent tool. It is not a government website and is not run by any agency.</li>
+      </ul>
+
+      <h3 id="abbreviations">Abbreviations used in this tool</h3>
+      <dl class="abbreviations">
+        <dt>ACTC</dt><dd>Additional Child Tax Credit, the refundable part of the Child Tax Credit</dd>
+        <dt>AMI</dt><dd>Area median income</dd>
+        <dt>CFR</dt><dd>Code of Federal Regulations</dd>
+        <dt>CHIP</dt><dd>Children's Health Insurance Program</dd>
+        <dt>CTC</dt><dd>Child Tax Credit</dd>
+        <dt>EITC</dt><dd>Earned Income Tax Credit</dd>
+        <dt>FNS</dt><dd>Food and Nutrition Service, the federal agency that runs SNAP</dd>
+        <dt>FPL</dt><dd>Federal poverty level</dd>
+        <dt>IRS</dt><dd>Internal Revenue Service</dd>
+        <dt>LIHEAP</dt><dd>Low Income Home Energy Assistance Program</dd>
+        <dt>LOOP</dt><dd>Longtime Owner Occupants Program, a Philadelphia property tax program</dd>
+        <dt>MAGI</dt><dd>Modified adjusted gross income, the income measure for Medicaid and CHIP</dd>
+        <dt>QC</dt><dd>Quality control, the review of SNAP payments for errors</dd>
+        <dt>SNAP</dt><dd>Supplemental Nutrition Assistance Program, which helps people buy food</dd>
+        <dt>SUA</dt><dd>Standard utility allowance, a set amount for utility costs in SNAP</dd>
+        <dt>VITA</dt><dd>Volunteer Income Tax Assistance, the IRS free tax help program</dd>
+      </dl>
+
+      <h2 id="how-it-works">How this works</h2>
+      <p>This section is for technical reviewers. Engineering terms are in brackets.</p>
+      <h3>Each figure is tied to its source quote</h3>
+      <p>Each stored quote has a fingerprint [SHA-256 hash]. A fingerprint is a short code made from the exact words. If the words change, the code changes. Each time the tool reports counts or answers a question, it checks two things: the quote still matches its fingerprint, and the figure appears in the quote.</p>
+      <p>The tool does not read the source website live. The check date on each figure shows when a person last compared the quote with the source.</p>
+      <p id="quote-status" class="loading">Loading the quote check result.</p>
+      <h3>Every past version is kept</h3>
+      <p>Each rule has a start date and an end date. An edit adds a new version. It never replaces the old one [bi-temporal records]. You can ask what a rule said on any date, and when the tool learned it.</p>
+      <h3>Amounts come from written formulas, not from AI</h3>
+      <p>The household check uses fixed formulas for each program. A math solver [Z3, linear integer arithmetic, QF_LIA] checks that limits fit together and finds the income where SNAP stops. It also checks proposed rule changes before they are saved.</p>
+      <h3>Policy questions</h3>
+      <p id="chat-mode" class="loading">Loading how answers are written.</p>
+      <h3>Other systems can use the same rules</h3>
+      <ul>
+        <li>Web API [REST, JSON]: every page uses the endpoints under <code>/api/v1</code>. See the <a href="/docs">API documentation</a>.</li>
+        <li>AI assistant connection [Model Context Protocol (MCP) server]: assistants can search rules, check a household, run the SNAP quality control check and ask policy questions. Start it with <code>policy-system mcp</code>.</li>
+      </ul>
     </div>
   </main>
+
+  <footer class="site-footer">
+    <div class="container">
+      <p><strong>Independent tool.</strong> It is not a government website and is not run by any agency. Results are estimates for screening and research. The agency that runs each program makes the final decision.</p>
+      <p>Do not enter names, Social Security numbers or other personal details. The tool does not need them.</p>
+      <ul class="footer-links">
+        <li><a href="/#about">About and sources</a></li>
+        <li><a href="/#how-it-works">How this works</a></li>
+        <li><a href="/docs">API documentation</a></li>
+      </ul>
+    </div>
+  </footer>
 
   <script src="/static/common.js"></script>
   <script>
     async function refreshOverview(ctx) {
-      const [prov, status, jurs] = await Promise.all([
-        PolicyUI.apiGet("/api/v1/manual/provenance?as_of=" + encodeURIComponent(ctx.as_of_date)),
-        PolicyUI.apiGet("/api/v1/chat/status"),
-        PolicyUI.apiGet("/api/v1/jurisdictions"),
-      ]);
+      var coverage = document.getElementById("coverage");
+      var quoteStatus = document.getElementById("quote-status");
+      var chatMode = document.getElementById("chat-mode");
+      PolicyUI.showLoading(coverage, "Loading what the tool covers.");
+      try {
+        var results = await Promise.all([
+          PolicyUI.apiGet("/api/v1/manual/provenance?as_of=" + encodeURIComponent(ctx.as_of_date)),
+          PolicyUI.getJurisdictions(),
+        ]);
+        var prov = results[0];
+        var jurs = results[1];
+        var byCode = {};
+        jurs.forEach(function (j) { byCode[j.code] = j; });
+        var programs = prov.programs_covered.map(PolicyUI.programName);
+        var levels = { federal: "Federal", state: "State", municipal: "City", territory: "Territory" };
+        var rows = jurs
+          .slice()
+          .sort(function (a, b) { return a.name.localeCompare(b.name); })
+          .map(function (j) {
+            var parentRec = j.parent_code ? byCode[j.parent_code] : null;
+            var parent = !j.parent_code ? "None" : parentRec && parentRec.level === "federal" ? "Federal rules" : (parentRec || { name: j.parent_code }).name;
+            return (
+              "<tr><td data-label=\"Jurisdiction\">" + PolicyUI.escapeHtml(j.level === "federal" ? "Federal rules (" + j.name + ")" : j.name) + "</td>" +
+              "<td data-label=\"Type\">" + PolicyUI.escapeHtml(levels[j.level] || j.level) + "</td>" +
+              "<td data-label=\"Also uses rules from\">" + PolicyUI.escapeHtml(parent) + "</td></tr>"
+            );
+          })
+          .join("");
+        coverage.innerHTML =
+          '<dl class="facts">' +
+          "<div><dt>Jurisdictions</dt><dd>" + prov.jurisdiction_count + "</dd></div>" +
+          "<div><dt>Programs and rules</dt><dd>" + programs.length + "</dd></div>" +
+          "<div><dt>Rules in effect</dt><dd>" + prov.active_chapter_count + "</dd></div>" +
+          "<div><dt>Figures found in their source quote</dt><dd>" +
+          prov.quote_verified_parameter_count + " of " + prov.active_parameter_count + "</dd></div>" +
+          "</dl>" +
+          "<p>Counts are for rules in effect on " + PolicyUI.escapeHtml(PolicyUI.formatDate(prov.as_of_date)) + ".</p>" +
+          "<p><strong>Programs and rules:</strong> " + PolicyUI.escapeHtml(programs.join(", ")) + ".</p>" +
+          '<div class="table-wrap"><table class="stack"><caption>Jurisdictions in the tool</caption>' +
+          '<thead><tr><th scope="col">Jurisdiction</th><th scope="col">Type</th><th scope="col">Also uses rules from</th></tr></thead>' +
+          "<tbody>" + rows + "</tbody></table></div>";
+        PolicyUI.doneLoading(coverage);
+        quoteStatus.classList.remove("loading");
+        quoteStatus.textContent = prov.all_quotes_verified
+          ? "Result now: all " + prov.active_parameter_count + " figures in effect on " +
+            PolicyUI.formatDate(prov.as_of_date) + " pass both checks."
+          : "Result now: " + (prov.active_parameter_count - prov.quote_verified_parameter_count) +
+            " figures fail a check. Do not rely on them until they are fixed.";
+      } catch (err) {
+        PolicyUI.showError(coverage, "Could not load what the tool covers.", err);
+        quoteStatus.classList.remove("loading");
+        quoteStatus.textContent = "The quote check result could not be loaded. Reload the page to try again.";
+      }
 
-      document.getElementById("stat-jurs").textContent =
-        prov.jurisdiction_count + " (" + prov.programs_covered.length + " programs)";
-      document.getElementById("stat-params").textContent =
-        prov.quote_verified_parameter_count + " / " + prov.active_parameter_count;
-      document.getElementById("stat-quote-badge").innerHTML = prov.all_quotes_verified
-        ? '<span class="badge ok">100% SHA-256 &amp; Quote Verified</span>'
-        : '<span class="badge err">Quote Mismatch Detected</span>';
-
-      document.getElementById("stat-model").textContent =
-        status.active_model || ("Default: " + status.default_claude_model);
-      document.getElementById("stat-mode").textContent = status.llm_configured
-        ? "Live LLM + MCP Entailment Active (" + status.active_provider + ")"
-        : "Deterministic Rules Mode (Set ANTHROPIC_API_KEY for " + status.default_claude_model + ")";
-
-      const tbody = document.getElementById("jur-table-body");
-      tbody.innerHTML = jurs
-        .map(
-          (j) =>
-            "<tr>" +
-            '<td class="mono">' + PolicyUI.escapeHtml(j.code) + "</td>" +
-            "<td>" + PolicyUI.escapeHtml(j.name) + "</td>" +
-            "<td>" + PolicyUI.escapeHtml(j.level) + "</td>" +
-            '<td class="mono">' + PolicyUI.escapeHtml(j.parent_code || "(none - standalone root)") + "</td>" +
-            "</tr>"
-        )
-        .join("");
+      try {
+        var status = await PolicyUI.apiGet("/api/v1/chat/status");
+        chatMode.classList.remove("loading");
+        chatMode.textContent = status.llm_configured
+          ? "An AI model (" + (status.active_model || status.active_provider) + ") writes each answer from the stored rules. Every dollar amount and percentage in the answer must match a stored source quote, or the answer is held back."
+          : "No AI model is connected on this site. Answers are built from stored rule text only. Every dollar amount and percentage must match a stored source quote, or the answer is held back.";
+      } catch (err) {
+        chatMode.classList.remove("loading");
+        chatMode.textContent = "How answers are written could not be loaded. Reload the page to try again.";
+      }
     }
 
     PolicyUI.initGlobalHeader("/", refreshOverview).then(refreshOverview);

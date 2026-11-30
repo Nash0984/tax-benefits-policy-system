@@ -4,14 +4,14 @@ A standalone bi-temporal **Living Policy Manual**, **Quote-Verified Policy Chat*
 
 ## Multi-Page Web Application & MCP Server
 
-The FastAPI application (`policy-system serve`) serves six dedicated browser workspaces backed by one bi-temporal PostgreSQL / SQL-seed repository and stateless integer evaluator:
+The FastAPI application (`policy-system serve`) serves six pages, each named for one user task and built on U.S. Web Design System (USWDS) patterns with self-hosted CSS and no outside scripts, backed by one bi-temporal PostgreSQL / SQL-seed repository and stateless integer evaluator:
 
-1. **Overview (`/`):** Live SHA-256 parameter quote verification summary, active Claude model configuration (`claude-sonnet-5-5` default), and jurisdiction inheritance table.
-2. **Policy Chat (`/chat`, `/api/v1/chat`, `/api/v1/chat/stream`):** Searches stored chapter text and parameter quotes directly without hardcoded keyword lists. Every emitted dollar figure and percentage is checked against SHA-256 verified primary-source quotes or deterministic case worksheets before display.
-3. **Manual Navigator (`/navigator`, `/api/v1/manual/*`):** Inspects verbatim eCFR, IRS Revenue Procedure, USDA FNS COLA, and state/municipal authorities across program-specific effective periods (Oct 1 to Sep 30 for SNAP/Medicaid/CHIP/LIHEAP; Jan 1 to Dec 31 for tax and property relief).
-4. **Interactive Rule Map (`/rule-map`, `/api/v1/manual/rule-map`):** Renders worksheet dependency graphs, FY2026 vs FY2027 parameter diffs, and formal `QF_LIA` cliff and `unsat_core` proofs.
-5. **Household Screener & Pre-Issuance QC (`/screener`, `/api/v1/evaluate`, `/api/v1/qc/*`):** Partitions one roster into SNAP (`7 CFR § 273.1`), IRS Tax (`26 U.S.C. § 152`), and Medicaid MAGI (`42 CFR § 435.603`) units, evaluates IRS EIC Table whole-dollar credits, checks fiscal-year USDA FNS QC error tolerances (`$58` in FY2026, `$59` in FY2027), and compares 10-year Philadelphia Homestead vs LOOP savings.
-6. **Policy Studio (`/studio`, `/api/v1/studio/chapters`):** Verifies candidate parameter edits with `QF_LIA` consistency constraints before recording non-destructive bi-temporal chapter revisions.
+1. **Start page and About and sources (`/`):** Task list for each user, what the tool covers, abbreviations, and a plain "How this works" section for technical reviewers. Live SHA-256 parameter quote verification summary, active Claude model configuration (`claude-sonnet-5-5` default), and jurisdiction inheritance table.
+2. **Ask a policy question (`/chat`, `/api/v1/chat`, `/api/v1/chat/stream`):** Searches stored chapter text and parameter quotes directly without hardcoded keyword lists. Every emitted dollar figure and percentage is checked against SHA-256 verified primary-source quotes or deterministic case worksheets before display.
+3. **Look up a rule (`/navigator`, `/api/v1/manual/*`):** Inspects verbatim eCFR, IRS Revenue Procedure, USDA FNS COLA, and state/municipal authorities across program-specific effective periods (Oct 1 to Sep 30 for SNAP/Medicaid/CHIP/LIHEAP; Jan 1 to Dec 31 for tax and property relief).
+4. **Compare years (`/rule-map`, `/api/v1/manual/rule-map`):** Renders worksheet dependency graphs, FY2026 vs FY2027 parameter diffs, and formal `QF_LIA` cliff and `unsat_core` proofs.
+5. **Check a household (`/screener`, `/api/v1/evaluate`, `/api/v1/qc/*`):** Partitions one roster into SNAP (`7 CFR § 273.1`), IRS Tax (`26 U.S.C. § 152`), and Medicaid MAGI (`42 CFR § 435.603`) units, evaluates IRS EIC Table whole-dollar credits, checks fiscal-year USDA FNS QC error tolerances (`$58` in FY2026, `$59` in FY2027), and compares 10-year Philadelphia Homestead vs LOOP savings.
+6. **Propose a rule change (`/studio`, `/api/v1/studio/chapters`):** Verifies candidate parameter edits with `QF_LIA` consistency constraints before recording non-destructive bi-temporal chapter revisions.
 
 ## Repository Layout
 
