@@ -1,0 +1,640 @@
+from __future__ import annotations
+
+import hashlib
+import json
+import re
+import uuid
+from datetime import date, datetime, timezone
+from typing import TYPE_CHECKING, Any, Literal, Protocol
+
+from pydantic import BaseModel
+
+if TYPE_CHECKING:
+    import psycopg
+
+WorkflowRole = Literal[
+    "caseworker",
+    "vita_preparer",
+    "public",
+    "mcp_client",
+    "policy_editor",
+]
+
+ParameterUnit = Literal[
+    "cents",
+    "bps",
+    "ppm",
+    "count",
+    "boolean_int",
+    "months",
+    "years",
+]
+
+
+class JurisdictionRecord(BaseModel):
+    code: str
+    parent_code: str | None = None
+    name: str
+    level: str
+
+
+class PolicyChapterRecord(BaseModel):
+    chapter_id: str
+    slug: str
+    program: str
+    jurisdiction_code: str
+    citation: str
+    title: str
+    effective_from: date
+    effective_to: date | None = None
+    public_summary: str
+    practitioner_guide: str
+    verbatim_authority: str
+    source_url: str
+
+
+class ParameterRecord(BaseModel):
+    param_id: str
+    chapter_id: str
+    jurisdiction_code: str
+    param_key: str
+    dimension: str
+    value_int: int
+    unit: ParameterUnit
+    effective_from: date
+    effective_to: date | None = None
+    citation: str
+    source_quote: str
+    source_url: str
+    checked_date: date
+    quote_sha256: str
+
+
+class ChapterRevisionDraft(BaseModel):
+    slug: str
+    program: str
+    jurisdiction_code: str
+    citation: str
+    title: str
+    effective_from: date
+    effective_to: date | None = None
+    public_summary: str
+    practitioner_guide: str
+    verbatim_authority: str
+    source_url: str
+
+
+def compute_sha256_hex(text: str) -> str:
+    return hashlib.sha256(text.encode("utf-8")).hexdigest()
+
+
+def candidate_quote_literals(value_int: int, unit: ParameterUnit) -> list[str]:
+    """Builds exact surface forms expected inside a primary-source quote for value_int."""
+    candidates: list[str] = []
+    if unit == "cents":
+        abs_val = abs(value_int)
+        sign = "-" if value_int < 0 else ""
+        dollars, rem = divmod(abs_val, 100)
+        if rem == 0:
+            candidates.extend(
+                [
+                    f"{sign}${dollars:,}",
+                    f"{sign}${dollars}",
+                    f"{sign}${dollars:,}.00",
+                    f"{sign}${dollars}.00",
+                    f"{sign}{dollars:,}",
+                    f"{sign}{dollars}",
+                ]
+            )
+        else:
+            candidates.extend(
+                [
+                    f"{sign}${dollars:,}.{rem:02d}",
+                    f"{sign}${dollars}.{rem:02d}",
+                    f"{sign}{dollars:,}.{rem:02d}",
+                    f"{sign}{dollars}.{rem:02d}",
+                ]
+            )
+    elif unit == "bps":
+        if value_int % 100 == 0:
+            whole_pct = value_int // 100
+            candidates.extend(
+                [
+                    f"{whole_pct}%",
+                    f"{whole_pct} percent",
+                    f"{whole_pct}.0%",
+                    f"{whole_pct}.00%",
+                ]
+            )
+            if 0 < whole_pct < 100:
+                dec = f"{whole_pct / 100:.2f}"
+                candidates.extend([dec, dec.lstrip("0")])
+        else:
+            pct_f = value_int / 100
+            candidates.extend(
+                [
+                    f"{pct_f:g}%",
+                    f"{pct_f:.2f}%",
+                    f"{pct_f:g} percent",
+                    f"{pct_f:.2f} percent",
+                ]
+            )
+    elif unit == "ppm":
+        pct_ppm = value_int / 10_000
+        dec_ppm = value_int / 1_000_000
+        candidates.extend(
+            [
+                f"{pct_ppm:g}%",
+                f"{pct_ppm:.4f}%",
+                f"{dec_ppm:g}",
+                f"{dec_ppm:.6f}".rstrip("0").rstrip("."),
+            ]
+        )
+    else:
+        candidates.append(str(value_int))
+    return candidates
+
+
+def quote_contains_literal(quote: str, literal: str) -> bool:
+    """Checks whether literal appears in quote on standalone numeric boundaries."""
+    escaped = re.escape(literal)
+    pattern = rf"(?<![0-9A-Za-z.]){escaped}(?![0-9])"
+    return re.search(pattern, quote, flags=re.IGNORECASE) is not None
+
+
+def verify_parameter_against_quote(param: ParameterRecord) -> tuple[bool, str]:
+    """
+    Verifies both SHA-256 digest integrity of source_quote and that the stored figure
+    is literally attested inside source_quote.
+    """
+    if not param.source_quote.strip():
+        return False, f"Parameter {param.param_key} ({param.dimension}) has empty source_quote."
+    expected_hash = compute_sha256_hex(param.source_quote)
+    if param.quote_sha256 != expected_hash:
+        return (
+            False,
+            f"Parameter {param.param_key} ({param.dimension}) quote_sha256 mismatch "
+            f"(expected {expected_hash}, got {param.quote_sha256}).",
+        )
+    literals = candidate_quote_literals(param.value_int, param.unit)
+    if any(quote_contains_literal(param.source_quote, lit) for lit in literals):
+        return True, "Verified against source_quote and quote_sha256."
+    return (
+        False,
+        f"Parameter {param.param_key} ({param.dimension}) value {param.value_int} ({param.unit}) "
+        f"not found in source_quote: {param.source_quote!r}",
+    )
+
+
+class PolicyRepositoryProtocol(Protocol):
+    """Dependency-inverted bi-temporal repository contract."""
+
+    def list_jurisdictions(self) -> list[JurisdictionRecord]: ...
+
+    def jurisdiction_chain(self, code: str) -> list[str]: ...
+
+    def list_chapters(
+        self,
+        as_of: date,
+        jurisdiction: str,
+        program: str | None = None,
+        as_of_recorded: datetime | None = None,
+    ) -> list[PolicyChapterRecord]: ...
+
+    def get_chapter_by_slug(
+        self,
+        slug: str,
+        as_of: date,
+        jurisdiction: str,
+        as_of_recorded: datetime | None = None,
+    ) -> PolicyChapterRecord | None: ...
+
+    def search_manual(
+        self,
+        query: str,
+        as_of: date,
+        jurisdiction: str,
+        program: str | None = None,
+        as_of_recorded: datetime | None = None,
+        limit: int = 5,
+    ) -> list[PolicyChapterRecord]: ...
+
+    def resolve_parameters(
+        self,
+        jurisdiction: str,
+        as_of: date,
+        keys_and_dimensions: list[tuple[str, str]],
+        as_of_recorded: datetime | None = None,
+    ) -> dict[tuple[str, str], ParameterRecord]: ...
+
+    def list_chapter_parameters(
+        self,
+        chapter_id: str,
+        as_of: date,
+        as_of_recorded: datetime | None = None,
+    ) -> list[ParameterRecord]: ...
+
+    def publish_chapter_revision(
+        self,
+        draft: ChapterRevisionDraft,
+    ) -> PolicyChapterRecord: ...
+
+    def record_audit_event(
+        self,
+        workflow_role: WorkflowRole,
+        jurisdiction: str,
+        as_of_date: date,
+        as_of_recorded: datetime,
+        input_payload: dict[str, Any],
+        decision_output: dict[str, Any],
+        citations_used: list[str],
+    ) -> str: ...
+
+
+class PolicyRepository:
+    """Bi-temporal PostgreSQL adapter using psycopg v3 and GiST range containment."""
+
+    def __init__(self, conn: psycopg.Connection[Any]) -> None:
+        self._conn = conn
+
+    def list_jurisdictions(self) -> list[JurisdictionRecord]:
+        from psycopg.rows import dict_row
+
+        sql = """
+        SELECT code, parent_code, name, level
+        FROM jurisdictions
+        ORDER BY
+            CASE level
+                WHEN 'municipal' THEN 1
+                WHEN 'state' THEN 2
+                WHEN 'territory' THEN 3
+                ELSE 4
+            END,
+            name ASC;
+        """
+        with self._conn.cursor(row_factory=dict_row) as cur:
+            cur.execute(sql)
+            return [JurisdictionRecord(**row) for row in cur.fetchall()]
+
+    def jurisdiction_chain(self, code: str) -> list[str]:
+        from psycopg.rows import dict_row
+
+        sql = """
+        WITH RECURSIVE chain AS (
+            SELECT code, parent_code, 0 AS depth, ARRAY[code] AS visited
+            FROM jurisdictions
+            WHERE code = %s
+            UNION ALL
+            SELECT j.code, j.parent_code, c.depth + 1, c.visited || j.code
+            FROM jurisdictions j
+            JOIN chain c ON j.code = c.parent_code
+            WHERE NOT (j.code = ANY(c.visited))
+        )
+        SELECT code FROM chain ORDER BY depth ASC;
+        """
+        with self._conn.cursor(row_factory=dict_row) as cur:
+            cur.execute(sql, (code,))
+            return [str(r["code"]) for r in cur.fetchall()]
+
+    def list_chapters(
+        self,
+        as_of: date,
+        jurisdiction: str,
+        program: str | None = None,
+        as_of_recorded: datetime | None = None,
+    ) -> list[PolicyChapterRecord]:
+        from psycopg.rows import dict_row
+
+        chain = self.jurisdiction_chain(jurisdiction)
+        if not chain:
+            return []
+        recorded_ts = as_of_recorded or datetime.now(timezone.utc)
+        sql = """
+        SELECT
+            c.chapter_id::text AS chapter_id,
+            c.slug,
+            c.program,
+            c.jurisdiction_code,
+            c.citation,
+            c.title,
+            lower(c.effective_period) AS effective_from,
+            upper(c.effective_period) AS effective_to,
+            c.public_summary,
+            c.practitioner_guide,
+            c.verbatim_authority,
+            c.source_url
+        FROM policy_chapters c
+        WHERE c.jurisdiction_code = ANY(%s::text[])
+          AND c.effective_period @> %s::date
+          AND c.recorded_period @> %s::timestamptz
+          AND (%s::text IS NULL OR c.program = %s::text)
+        ORDER BY
+            array_position(%s::text[], c.jurisdiction_code) ASC,
+            c.program ASC,
+            c.slug ASC;
+        """
+        with self._conn.cursor(row_factory=dict_row) as cur:
+            cur.execute(sql, (chain, as_of, recorded_ts, program, program, chain))
+            return [PolicyChapterRecord(**row) for row in cur.fetchall()]
+
+    def get_chapter_by_slug(
+        self,
+        slug: str,
+        as_of: date,
+        jurisdiction: str,
+        as_of_recorded: datetime | None = None,
+    ) -> PolicyChapterRecord | None:
+        for ch in self.list_chapters(
+            as_of=as_of,
+            jurisdiction=jurisdiction,
+            as_of_recorded=as_of_recorded,
+        ):
+            if ch.slug == slug:
+                return ch
+        return None
+
+    def search_manual(
+        self,
+        query: str,
+        as_of: date,
+        jurisdiction: str,
+        program: str | None = None,
+        as_of_recorded: datetime | None = None,
+        limit: int = 5,
+    ) -> list[PolicyChapterRecord]:
+        from psycopg.rows import dict_row
+
+        chain = self.jurisdiction_chain(jurisdiction)
+        if not chain:
+            return []
+        recorded_ts = as_of_recorded or datetime.now(timezone.utc)
+        sql = """
+        SELECT
+            c.chapter_id::text AS chapter_id,
+            c.slug,
+            c.program,
+            c.jurisdiction_code,
+            c.citation,
+            c.title,
+            lower(c.effective_period) AS effective_from,
+            upper(c.effective_period) AS effective_to,
+            c.public_summary,
+            c.practitioner_guide,
+            c.verbatim_authority,
+            c.source_url,
+            ts_rank_cd(c.fts_doc, websearch_to_tsquery('english', %s)) AS rank_score
+        FROM policy_chapters c
+        WHERE c.jurisdiction_code = ANY(%s::text[])
+          AND c.effective_period @> %s::date
+          AND c.recorded_period @> %s::timestamptz
+          AND (%s::text IS NULL OR c.program = %s::text)
+          AND (
+              c.fts_doc @@ websearch_to_tsquery('english', %s)
+              OR lower(c.citation) LIKE '%%' || lower(%s) || '%%'
+              OR lower(c.program) LIKE '%%' || lower(%s) || '%%'
+          )
+        ORDER BY
+            rank_score DESC,
+            array_position(%s::text[], c.jurisdiction_code) ASC
+        LIMIT %s;
+        """
+        with self._conn.cursor(row_factory=dict_row) as cur:
+            cur.execute(
+                sql,
+                (
+                    query,
+                    chain,
+                    as_of,
+                    recorded_ts,
+                    program,
+                    program,
+                    query,
+                    query,
+                    query,
+                    chain,
+                    limit,
+                ),
+            )
+            rows = cur.fetchall()
+            cleaned = [{k: v for k, v in r.items() if k != "rank_score"} for r in rows]
+            return [PolicyChapterRecord(**r) for r in cleaned]
+
+    def resolve_parameters(
+        self,
+        jurisdiction: str,
+        as_of: date,
+        keys_and_dimensions: list[tuple[str, str]],
+        as_of_recorded: datetime | None = None,
+    ) -> dict[tuple[str, str], ParameterRecord]:
+        from psycopg.rows import dict_row
+
+        chain = self.jurisdiction_chain(jurisdiction)
+        if not chain or not keys_and_dimensions:
+            return {}
+        recorded_ts = as_of_recorded or datetime.now(timezone.utc)
+        wanted_keys = sorted({k for k, _ in keys_and_dimensions})
+        sql = """
+        SELECT DISTINCT ON (p.param_key, p.dimension)
+            p.param_id::text AS param_id,
+            p.chapter_id::text AS chapter_id,
+            p.jurisdiction_code,
+            p.param_key,
+            p.dimension,
+            p.value_int,
+            p.unit,
+            lower(p.effective_period) AS effective_from,
+            upper(p.effective_period) AS effective_to,
+            p.citation,
+            p.source_quote,
+            p.source_url,
+            p.checked_date,
+            p.quote_sha256
+        FROM parameters p
+        JOIN policy_chapters c ON c.chapter_id = p.chapter_id
+        WHERE p.jurisdiction_code = ANY(%s::text[])
+          AND p.param_key = ANY(%s::text[])
+          AND p.effective_period @> %s::date
+          AND p.recorded_period @> %s::timestamptz
+          AND c.recorded_period @> %s::timestamptz
+        ORDER BY
+            p.param_key ASC,
+            p.dimension ASC,
+            array_position(%s::text[], p.jurisdiction_code) ASC;
+        """
+        with self._conn.cursor(row_factory=dict_row) as cur:
+            cur.execute(sql, (chain, wanted_keys, as_of, recorded_ts, recorded_ts, chain))
+            rows = [ParameterRecord(**row) for row in cur.fetchall()]
+        wanted = set(keys_and_dimensions)
+        return {(r.param_key, r.dimension): r for r in rows if (r.param_key, r.dimension) in wanted}
+
+    def list_chapter_parameters(
+        self,
+        chapter_id: str,
+        as_of: date,
+        as_of_recorded: datetime | None = None,
+    ) -> list[ParameterRecord]:
+        from psycopg.rows import dict_row
+
+        recorded_ts = as_of_recorded or datetime.now(timezone.utc)
+        sql = """
+        SELECT
+            p.param_id::text AS param_id,
+            p.chapter_id::text AS chapter_id,
+            p.jurisdiction_code,
+            p.param_key,
+            p.dimension,
+            p.value_int,
+            p.unit,
+            lower(p.effective_period) AS effective_from,
+            upper(p.effective_period) AS effective_to,
+            p.citation,
+            p.source_quote,
+            p.source_url,
+            p.checked_date,
+            p.quote_sha256
+        FROM parameters p
+        WHERE p.chapter_id = %s::uuid
+          AND p.effective_period @> %s::date
+          AND p.recorded_period @> %s::timestamptz
+        ORDER BY p.param_key ASC, p.dimension ASC;
+        """
+        with self._conn.cursor(row_factory=dict_row) as cur:
+            cur.execute(sql, (chapter_id, as_of, recorded_ts))
+            return [ParameterRecord(**row) for row in cur.fetchall()]
+
+    def publish_chapter_revision(
+        self,
+        draft: ChapterRevisionDraft,
+    ) -> PolicyChapterRecord:
+        from psycopg.rows import dict_row
+
+        now_utc = datetime.now(timezone.utc)
+        new_id = str(uuid.uuid4())
+        eff_upper = draft.effective_to.isoformat() if draft.effective_to else ""
+        eff_range = f"[{draft.effective_from.isoformat()},{eff_upper})"
+
+        close_sql = """
+        UPDATE policy_chapters
+        SET recorded_period = tstzrange(lower(recorded_period), %s::timestamptz, '[)')
+        WHERE slug = %s
+          AND jurisdiction_code = %s
+          AND lower(effective_period) < COALESCE(%s::date, 'infinity'::date)
+          AND COALESCE(upper(effective_period), 'infinity'::date) > %s::date
+          AND upper_inf(recorded_period)
+        RETURNING chapter_id::text AS old_chapter_id;
+        """
+        insert_sql = """
+        INSERT INTO policy_chapters (
+            chapter_id, slug, program, jurisdiction_code, citation, title,
+            effective_period, recorded_period, public_summary, practitioner_guide,
+            verbatim_authority, source_url
+        ) VALUES (
+            %s::uuid, %s, %s, %s, %s, %s,
+            %s::daterange, tstzrange(%s::timestamptz, NULL, '[)'), %s, %s, %s, %s
+        )
+        RETURNING
+            chapter_id::text AS chapter_id,
+            slug, program, jurisdiction_code, citation, title,
+            lower(effective_period) AS effective_from,
+            upper(effective_period) AS effective_to,
+            public_summary, practitioner_guide, verbatim_authority, source_url;
+        """
+        clone_params_sql = """
+        WITH closed_params AS (
+            UPDATE parameters
+            SET recorded_period = tstzrange(lower(recorded_period), %s::timestamptz, '[)')
+            WHERE chapter_id = %s::uuid
+              AND upper_inf(recorded_period)
+            RETURNING
+                jurisdiction_code, param_key, dimension, value_int, unit,
+                citation, source_quote, source_url, checked_date, quote_sha256
+        )
+        INSERT INTO parameters (
+            chapter_id, jurisdiction_code, param_key, dimension, value_int, unit,
+            citation, source_quote, source_url, checked_date, quote_sha256,
+            effective_period, recorded_period
+        )
+        SELECT
+            %s::uuid, jurisdiction_code, param_key, dimension, value_int, unit,
+            citation, source_quote, source_url, checked_date, quote_sha256,
+            %s::daterange, tstzrange(%s::timestamptz, NULL, '[)')
+        FROM closed_params;
+        """
+        with self._conn.cursor(row_factory=dict_row) as cur:
+            cur.execute(
+                close_sql,
+                (
+                    now_utc,
+                    draft.slug,
+                    draft.jurisdiction_code,
+                    draft.effective_to,
+                    draft.effective_from,
+                ),
+            )
+            closed = cur.fetchall()
+            cur.execute(
+                insert_sql,
+                (
+                    new_id,
+                    draft.slug,
+                    draft.program,
+                    draft.jurisdiction_code,
+                    draft.citation,
+                    draft.title,
+                    eff_range,
+                    now_utc,
+                    draft.public_summary,
+                    draft.practitioner_guide,
+                    draft.verbatim_authority,
+                    draft.source_url,
+                ),
+            )
+            created_row = cur.fetchone()
+            for row in closed:
+                cur.execute(
+                    clone_params_sql,
+                    (now_utc, row["old_chapter_id"], new_id, eff_range, now_utc),
+                )
+            assert created_row is not None
+            return PolicyChapterRecord(**created_row)
+
+    def record_audit_event(
+        self,
+        workflow_role: WorkflowRole,
+        jurisdiction: str,
+        as_of_date: date,
+        as_of_recorded: datetime,
+        input_payload: dict[str, Any],
+        decision_output: dict[str, Any],
+        citations_used: list[str],
+    ) -> str:
+        from psycopg.rows import dict_row
+
+        sql = """
+        INSERT INTO audit_events (
+            workflow_role,
+            jurisdiction_code,
+            as_of_date,
+            as_of_recorded,
+            input_payload,
+            decision_output,
+            citations_used
+        ) VALUES (%s, %s, %s, %s, %s::jsonb, %s::jsonb, %s::text[])
+        RETURNING event_id::text AS event_id;
+        """
+        with self._conn.cursor(row_factory=dict_row) as cur:
+            cur.execute(
+                sql,
+                (
+                    workflow_role,
+                    jurisdiction,
+                    as_of_date,
+                    as_of_recorded,
+                    json.dumps(input_payload, default=str),
+                    json.dumps(decision_output, default=str),
+                    citations_used,
+                ),
+            )
+            row = cur.fetchone()
+            assert row is not None
+            return str(row["event_id"])

@@ -1,0 +1,209 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Rule Map | Living Policy Manual</title>
+  <link rel="stylesheet" href="/static/styles.css" />
+</head>
+<body>
+  <header class="topbar">
+    <div class="topbar-inner">
+      <a class="brand" href="/">
+        <span>Living Policy Manual</span>
+        <span class="brand-tag">v2.0 Bi-Temporal</span>
+      </a>
+      <nav class="nav-links" aria-label="Primary workspaces">
+        <a href="/">Overview</a>
+        <a href="/chat">Policy Chat</a>
+        <a href="/navigator">Manual Navigator</a>
+        <a href="/rule-map">Rule Map</a>
+        <a href="/screener">Household Screener</a>
+        <a href="/studio">Policy Studio</a>
+      </nav>
+    </div>
+  </header>
+
+  <section class="context-bar">
+    <div class="context-bar-inner">
+      <div class="context-field">
+        <label for="ctx-jurisdiction">Jurisdiction</label>
+        <select id="ctx-jurisdiction"></select>
+      </div>
+      <div class="context-field">
+        <label for="ctx-as-of">Effective Date</label>
+        <input type="date" id="ctx-as-of" />
+      </div>
+      <div class="context-field">
+        <label for="ctx-audience">Audience Lens</label>
+        <select id="ctx-audience">
+          <option value="caseworker">Caseworker</option>
+          <option value="vita_preparer">VITA Preparer</option>
+          <option value="public">Public Resident</option>
+          <option value="policy_editor">Policy Editor</option>
+        </select>
+      </div>
+    </div>
+  </section>
+
+  <main class="container">
+    <div class="page-header">
+      <h1>Interactive Rule Dependency Graph &amp; Period Diff</h1>
+      <p>
+        Inspect how each statutory parameter feeds downstream worksheet lines, compare two effective
+        dates side by side (such as FY2026 2026-06-15 vs FY2027 2026-11-29), and view formal cliff
+        headroom proofs.
+      </p>
+    </div>
+
+    <div class="card" style="margin-bottom:1.1rem;">
+      <div class="form-row">
+        <div class="form-group">
+          <label for="rm-program">Program</label>
+          <select id="rm-program">
+            <option value="SNAP">SNAP</option>
+            <option value="EITC">EITC</option>
+            <option value="Medicaid">Medicaid</option>
+            <option value="CHIP">CHIP</option>
+            <option value="State Earned Income Tax Credit">State Earned Income Tax Credit</option>
+            <option value="Philadelphia Longtime Owner Occupants Program">Philadelphia LOOP</option>
+          </select>
+        </div>
+        <div class="form-group">
+          <label for="rm-compare-date">Compare Against Date</label>
+          <input type="date" id="rm-compare-date" value="2026-06-15" />
+        </div>
+        <div class="form-group">
+          <label for="rm-wages">Monthly Gross Wages ($)</label>
+          <input type="number" id="rm-wages" value="2000" min="0" step="50" />
+        </div>
+        <div class="form-group">
+          <label for="rm-rent">Monthly Rent / Mortgage ($)</label>
+          <input type="number" id="rm-rent" value="900" min="0" step="50" />
+        </div>
+      </div>
+      <button id="btn-build-map">Compute Rule Graph &amp; Diff</button>
+    </div>
+
+    <div class="notice-bar" id="rm-headline">Loading rule graph...</div>
+
+    <div class="grid-2">
+      <div class="card">
+        <h3>Rule Worksheet Nodes</h3>
+        <div class="rule-grid" id="rm-nodes"></div>
+      </div>
+      <div class="card" id="rm-inspector">
+        <div class="muted">Click any node in the dependency graph to inspect its formula, citation, and verbatim quote.</div>
+      </div>
+    </div>
+  </main>
+
+  <script src="/static/common.js"></script>
+  <script>
+    function inspectNode(node, edges) {
+      const incoming = edges.filter((e) => e.to_id === node.node_id).map((e) => e.from_id);
+      const outgoing = edges.filter((e) => e.from_id === node.node_id).map((e) => e.to_id);
+      document.getElementById("rm-inspector").innerHTML =
+        '<div><span class="badge info">' + PolicyUI.escapeHtml(node.short_label) + "</span></div>" +
+        '<h3 style="margin-top:0.4rem;">' + PolicyUI.escapeHtml(node.title) + "</h3>" +
+        '<div class="stat-value">' + PolicyUI.escapeHtml(node.value_display) + "</div>" +
+        '<div class="muted">' + PolicyUI.escapeHtml(node.diff_note) + "</div>" +
+        '<p><strong>Coded Formula:</strong> <span class="mono">' + PolicyUI.escapeHtml(node.coded_formula) + "</span></p>" +
+        '<p><strong>Reads From:</strong> ' + PolicyUI.escapeHtml(node.reads_from) + "</p>" +
+        '<p><strong>Upstream Nodes:</strong> <span class="mono">' + PolicyUI.escapeHtml(incoming.join(", ") || "Input Fact") + "</span><br/>" +
+        '<strong>Downstream Nodes:</strong> <span class="mono">' + PolicyUI.escapeHtml(outgoing.join(", ") || "Terminal Output") + "</span></p>" +
+        '<div class="quote-box"><strong>' + PolicyUI.escapeHtml(node.citation) + ':</strong><br/>"' + PolicyUI.escapeHtml(node.verbatim_quote) + '"</div>' +
+        '<div><a href="' + PolicyUI.escapeHtml(node.source_url) + '" target="_blank" rel="noopener">Open Primary Source</a></div>';
+    }
+
+    async function loadRuleMap(ctx) {
+      const wagesCents = Math.round(Number(document.getElementById("rm-wages").value || 0) * 100);
+      const rentCents = Math.round(Number(document.getElementById("rm-rent").value || 0) * 100);
+      const prog = document.getElementById("rm-program").value;
+      const compDate = document.getElementById("rm-compare-date").value || null;
+
+      const payload = {
+        program: prog,
+        jurisdiction: ctx.jurisdiction,
+        as_of_date: ctx.as_of_date,
+        compare_as_of_date: compDate,
+        members: [
+          {
+            person_id: "parent",
+            age: 34,
+            is_primary_applicant: true,
+            purchases_and_prepares_together: true,
+            monthly_wages_cents: wagesCents,
+            monthly_unearned_income_cents: 0,
+            annual_investment_income_cents: 0
+          },
+          {
+            person_id: "child_1",
+            age: 8,
+            parent_ids: ["parent"],
+            claimed_as_dependent_by: "parent",
+            purchases_and_prepares_together: true,
+            monthly_wages_cents: 0,
+            monthly_unearned_income_cents: 0
+          },
+          {
+            person_id: "child_2",
+            age: 5,
+            parent_ids: ["parent"],
+            claimed_as_dependent_by: "parent",
+            purchases_and_prepares_together: true,
+            monthly_wages_cents: 0,
+            monthly_unearned_income_cents: 0
+          }
+        ],
+        case: {
+          jurisdiction: ctx.jurisdiction,
+          as_of_date: ctx.as_of_date,
+          monthly_rent_or_mortgage_cents: rentCents,
+          has_heating_cooling_or_liheap_gt_20: true,
+          is_homeowner_primary_residence: true,
+          years_owned_and_occupied: 14,
+          assessment_increase_1yr_bps: 6000,
+          real_estate_taxes_current_or_in_payment_agreement: true,
+          irc_7216_consent_signed: true
+        }
+      };
+
+      const res = await PolicyUI.apiPost("/api/v1/manual/rule-map", payload);
+      document.getElementById("rm-headline").textContent =
+        res.program + " (" + res.jurisdiction.toUpperCase() + " chain: " + res.jurisdiction_chain.join(" -> ") + ") | Current (" +
+        res.as_of_date + "): " + res.headline_benefit_display +
+        (res.compare_benefit_display ? " | Prior (" + res.compare_as_of_date + "): " + res.compare_benefit_display : "") +
+        (res.snap_cliff_summary ? " | " + res.snap_cliff_summary : "");
+
+      const nodesEl = document.getElementById("rm-nodes");
+      nodesEl.innerHTML = res.nodes
+        .map(
+          (n, idx) =>
+            '<div class="rule-node" data-idx="' + idx + '">' +
+            '<div class="mono muted">' + PolicyUI.escapeHtml(n.short_label) + "</div>" +
+            '<div style="font-weight:600;">' + PolicyUI.escapeHtml(n.title) + "</div>" +
+            '<div class="mono" style="font-size:1rem; font-weight:700; margin-top:0.25rem;">' + PolicyUI.escapeHtml(n.value_display) + "</div>" +
+            (n.compare_value_display ? '<div class="muted" style="font-size:0.78rem;">Compare: ' + PolicyUI.escapeHtml(n.compare_value_display) + "</div>" : "") +
+            "</div>"
+        )
+        .join("");
+
+      nodesEl.querySelectorAll(".rule-node").forEach((el) => {
+        el.addEventListener("click", () => {
+          nodesEl.querySelectorAll(".rule-node").forEach((x) => x.classList.remove("selected"));
+          el.classList.add("selected");
+          const item = res.nodes[Number(el.getAttribute("data-idx"))];
+          if (item) inspectNode(item, res.edges);
+        });
+      });
+      if (res.nodes.length) {
+        inspectNode(res.nodes[res.nodes.length - 1], res.edges);
+      }
+    }
+
+    document.getElementById("btn-build-map").addEventListener("click", () => loadRuleMap(PolicyUI.getStoredContext()));
+    PolicyUI.initGlobalHeader("/rule-map", loadRuleMap).then(loadRuleMap);
+  </script>
+</body>
+</html>

@@ -1,0 +1,168 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Policy Studio | Living Policy Manual</title>
+  <link rel="stylesheet" href="/static/styles.css" />
+</head>
+<body>
+  <header class="topbar">
+    <div class="topbar-inner">
+      <a class="brand" href="/">
+        <span>Living Policy Manual</span>
+        <span class="brand-tag">v2.0 Bi-Temporal</span>
+      </a>
+      <nav class="nav-links" aria-label="Primary workspaces">
+        <a href="/">Overview</a>
+        <a href="/chat">Policy Chat</a>
+        <a href="/navigator">Manual Navigator</a>
+        <a href="/rule-map">Rule Map</a>
+        <a href="/screener">Household Screener</a>
+        <a href="/studio">Policy Studio</a>
+      </nav>
+    </div>
+  </header>
+
+  <section class="context-bar">
+    <div class="context-bar-inner">
+      <div class="context-field">
+        <label for="ctx-jurisdiction">Jurisdiction</label>
+        <select id="ctx-jurisdiction"></select>
+      </div>
+      <div class="context-field">
+        <label for="ctx-as-of">Effective Date</label>
+        <input type="date" id="ctx-as-of" />
+      </div>
+      <div class="context-field">
+        <label for="ctx-audience">Audience Lens</label>
+        <select id="ctx-audience">
+          <option value="caseworker">Caseworker</option>
+          <option value="vita_preparer">VITA Preparer</option>
+          <option value="public">Public Resident</option>
+          <option value="policy_editor">Policy Editor</option>
+        </select>
+      </div>
+    </div>
+  </section>
+
+  <main class="container">
+    <div class="page-header">
+      <h1>Bi-Temporal Policy Studio &amp; QF_LIA Consistency Gate</h1>
+      <p>
+        Publish non-destructive chapter revisions with mandatory verbatim primary authority and
+        automated QF_LIA parameter consistency verification (for example rejecting SNAP gross income
+        limits below the 100% FPL net standard).
+      </p>
+    </div>
+
+    <div class="grid-2">
+      <div class="card stack">
+        <h3>Draft Chapter Revision</h3>
+        <div class="form-row">
+          <div class="form-group">
+            <label for="st-slug">Chapter Slug</label>
+            <input type="text" id="st-slug" value="pa-snap-bbce-200" />
+          </div>
+          <div class="form-group">
+            <label for="st-program">Program</label>
+            <input type="text" id="st-program" value="SNAP" />
+          </div>
+          <div class="form-group">
+            <label for="st-jur">Jurisdiction Code</label>
+            <input type="text" id="st-jur" value="pa" />
+          </div>
+        </div>
+        <div class="form-row">
+          <div class="form-group">
+            <label for="st-cite">Citation</label>
+            <input type="text" id="st-cite" value="55 Pa. Code § 501.7 &amp; PA SNAP Handbook § 512.2" />
+          </div>
+          <div class="form-group">
+            <label for="st-eff-from">Effective From</label>
+            <input type="date" id="st-eff-from" value="2026-10-01" />
+          </div>
+          <div class="form-group">
+            <label for="st-gross-bps">Candidate SNAP Gross Limit (bps)</label>
+            <input type="number" id="st-gross-bps" value="20000" step="500" />
+          </div>
+        </div>
+        <div class="form-group">
+          <label for="st-title">Title</label>
+          <input type="text" id="st-title" value="Pennsylvania SNAP Broad-Based Categorical Eligibility (200% FPIG)" />
+        </div>
+        <div class="form-group">
+          <label for="st-summary">Plain-Language Summary</label>
+          <textarea id="st-summary" rows="2">Pennsylvania expands SNAP gross income eligibility to 200% of the Federal Poverty Income Guidelines for categorically eligible households.</textarea>
+        </div>
+        <div class="form-group">
+          <label for="st-guide">Practitioner Guidance</label>
+          <textarea id="st-guide" rows="2">Apply 200% FPL gross ceiling and $887 Heating Standard Utility Allowance while verifying 100% FPL net allotment math.</textarea>
+        </div>
+        <div class="form-group">
+          <label for="st-verbatim">Verbatim Governing Authority (Must Be Direct Primary-Source Text)</label>
+          <textarea id="st-verbatim" rows="3">Most households must pass a gross income limit less than or equal to 200% of the Federal Poverty Income Guidelines (FPIG).</textarea>
+        </div>
+        <div class="form-group">
+          <label for="st-url">Primary Source URL</label>
+          <input type="text" id="st-url" value="https://www.pa.gov/agencies/dhs/resources/snap" />
+        </div>
+        <div style="display:flex; gap:0.5rem;">
+          <button id="btn-publish">Verify &amp; Publish Revision</button>
+          <button class="secondary" type="button" id="btn-test-invalid">Test Invalid 90% Gross Limit (Expect Reject)</button>
+        </div>
+      </div>
+
+      <div class="card stack">
+        <h3>Verification &amp; Bi-Temporal Audit Output</h3>
+        <div id="st-output" class="muted">Submit a revision or run the invalid-parameter test to inspect QF_LIA gate results.</div>
+      </div>
+    </div>
+  </main>
+
+  <script src="/static/common.js"></script>
+  <script>
+    async function submitStudio(overrideBps) {
+      const outEl = document.getElementById("st-output");
+      const bpsVal = overrideBps != null ? overrideBps : Number(document.getElementById("st-gross-bps").value);
+      const payload = {
+        draft: {
+          slug: document.getElementById("st-slug").value.trim(),
+          program: document.getElementById("st-program").value.trim(),
+          jurisdiction_code: document.getElementById("st-jur").value.trim(),
+          citation: document.getElementById("st-cite").value.trim(),
+          title: document.getElementById("st-title").value.trim(),
+          effective_from: document.getElementById("st-eff-from").value,
+          effective_to: "2027-10-01",
+          public_summary: document.getElementById("st-summary").value.trim(),
+          practitioner_guide: document.getElementById("st-guide").value.trim(),
+          verbatim_authority: document.getElementById("st-verbatim").value.trim(),
+          source_url: document.getElementById("st-url").value.trim()
+        },
+        candidate_params: {
+          snap_gross_limit_bps: bpsVal
+        }
+      };
+
+      try {
+        const res = await PolicyUI.apiPost("/api/v1/studio/chapters", payload);
+        outEl.innerHTML =
+          '<div><span class="badge ok">QF_LIA Consistency Verified &amp; Published</span></div>' +
+          '<p><strong>New Chapter ID:</strong> <span class="mono">' + PolicyUI.escapeHtml(res.chapter_id) + "</span></p>" +
+          "<p><strong>Title:</strong> " + PolicyUI.escapeHtml(res.title) + "</p>" +
+          "<p><strong>Effective From:</strong> " + PolicyUI.escapeHtml(res.effective_from) + "</p>" +
+          '<div class="quote-box">"' + PolicyUI.escapeHtml(res.verbatim_authority) + '"</div>';
+      } catch (err) {
+        outEl.innerHTML =
+          '<div><span class="badge err">Blocked by QF_LIA Consistency Verifier</span></div>' +
+          "<p>" + PolicyUI.escapeHtml(err.message) + "</p>";
+      }
+    }
+
+    document.getElementById("btn-publish").addEventListener("click", () => submitStudio(null));
+    document.getElementById("btn-test-invalid").addEventListener("click", () => submitStudio(9000));
+
+    PolicyUI.initGlobalHeader("/studio", () => {});
+  </script>
+</body>
+</html>

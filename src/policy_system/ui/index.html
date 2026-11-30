@@ -1,0 +1,184 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Overview | Living Policy Manual &amp; Rules Engine</title>
+  <link rel="stylesheet" href="/static/styles.css" />
+</head>
+<body>
+  <header class="topbar">
+    <div class="topbar-inner">
+      <a class="brand" href="/">
+        <span>Living Policy Manual</span>
+        <span class="brand-tag">v2.0 Bi-Temporal</span>
+      </a>
+      <nav class="nav-links" aria-label="Primary workspaces">
+        <a href="/">Overview</a>
+        <a href="/chat">Policy Chat</a>
+        <a href="/navigator">Manual Navigator</a>
+        <a href="/rule-map">Rule Map</a>
+        <a href="/screener">Household Screener</a>
+        <a href="/studio">Policy Studio</a>
+      </nav>
+    </div>
+  </header>
+
+  <section class="context-bar">
+    <div class="context-bar-inner">
+      <div class="context-field">
+        <label for="ctx-jurisdiction">Jurisdiction</label>
+        <select id="ctx-jurisdiction"></select>
+      </div>
+      <div class="context-field">
+        <label for="ctx-as-of">Effective Date</label>
+        <input type="date" id="ctx-as-of" />
+      </div>
+      <div class="context-field">
+        <label for="ctx-audience">Audience Lens</label>
+        <select id="ctx-audience">
+          <option value="caseworker">Caseworker</option>
+          <option value="vita_preparer">VITA Preparer</option>
+          <option value="public">Public Resident</option>
+          <option value="policy_editor">Policy Editor</option>
+        </select>
+      </div>
+    </div>
+  </section>
+
+  <main class="container">
+    <div class="page-header">
+      <h1>Multi-Program Tax &amp; Benefits Policy Platform</h1>
+      <p>
+        Standalone bi-temporal statutory manual, quote-verified policy chat, interactive rule graph,
+        and 14-program household screener. Every stored parameter carries a verbatim primary-source
+        quote, URL, check date, and SHA-256 quote digest.
+      </p>
+    </div>
+
+    <div class="grid-3" id="summary-metrics">
+      <div class="card">
+        <div class="muted">Active Jurisdictions</div>
+        <div class="stat-value" id="stat-jurs">...</div>
+        <div class="muted">Federal, state, municipal, and territory hierarchy</div>
+      </div>
+      <div class="card">
+        <div class="muted">Quote-Verified Parameters</div>
+        <div class="stat-value" id="stat-params">...</div>
+        <div id="stat-quote-badge"><span class="badge info">Checking SHA-256...</span></div>
+      </div>
+      <div class="card">
+        <div class="muted">Chat Synthesis Engine</div>
+        <div class="stat-value" id="stat-model" style="font-size:1.15rem;">...</div>
+        <div class="muted" id="stat-mode">...</div>
+      </div>
+    </div>
+
+    <div class="grid-3" style="margin-top:1.25rem;">
+      <div class="card">
+        <h3>1. Grounded Policy Chat</h3>
+        <p class="muted">
+          Searches stored chapter text and parameter source quotes without hardcoded keyword lists.
+          Verifies every dollar figure and percentage against SHA-256 attested primary-source lines.
+        </p>
+        <a class="btn" href="/chat">Open Policy Chat</a>
+      </div>
+      <div class="card">
+        <h3>2. Bi-Temporal Manual Navigator</h3>
+        <p class="muted">
+          Inspect verbatim eCFR, IRS Revenue Procedure, USDA FNS COLA, and state/city text across
+          fiscal-year (Oct 1 to Sep 30) and tax-year (Jan 1 to Dec 31) periods.
+        </p>
+        <a class="btn" href="/navigator">Browse Manual</a>
+      </div>
+      <div class="card">
+        <h3>3. Interactive Rule Map</h3>
+        <p class="muted">
+          Trace step-by-step worksheet dependencies, compare FY2026 vs FY2027 COLA changes side by
+          side, and inspect formal QF_LIA cliff and UNSAT core proofs.
+        </p>
+        <a class="btn" href="/rule-map">Inspect Rule Map</a>
+      </div>
+      <div class="card">
+        <h3>4. Household Screener &amp; QC</h3>
+        <p class="muted">
+          Partition one physical roster into SNAP, IRS Tax, and Medicaid MAGI units. Run fiscal-year
+          USDA FNS QC tolerance checks and Philadelphia LOOP vs Homestead 10-year comparisons.
+        </p>
+        <a class="btn" href="/screener">Run Screener</a>
+      </div>
+      <div class="card">
+        <h3>5. Bi-Temporal Policy Studio</h3>
+        <p class="muted">
+          Verify candidate parameter revisions with QF_LIA consistency constraints and publish
+          non-destructive chapter updates without overwriting prior audit history.
+        </p>
+        <a class="btn" href="/studio">Open Policy Studio</a>
+      </div>
+      <div class="card">
+        <h3>6. MCP Server &amp; REST API</h3>
+        <p class="muted">
+          Exposes JSON-RPC 2.0 MCP tools and resources over stdio alongside FastAPI OpenAPI endpoints
+          at <span class="mono">/docs</span>.
+        </p>
+        <a class="btn secondary" href="/docs">Open API Docs</a>
+      </div>
+    </div>
+
+    <div class="card" style="margin-top:1.25rem;">
+      <h2>Jurisdiction Inheritance Hierarchy &amp; Program Coverage</h2>
+      <table class="data-table">
+        <thead>
+          <tr>
+            <th>Code</th>
+            <th>Jurisdiction</th>
+            <th>Level</th>
+            <th>Inherits From</th>
+          </tr>
+        </thead>
+        <tbody id="jur-table-body"></tbody>
+      </table>
+    </div>
+  </main>
+
+  <script src="/static/common.js"></script>
+  <script>
+    async function refreshOverview(ctx) {
+      const [prov, status, jurs] = await Promise.all([
+        PolicyUI.apiGet("/api/v1/manual/provenance?as_of=" + encodeURIComponent(ctx.as_of_date)),
+        PolicyUI.apiGet("/api/v1/chat/status"),
+        PolicyUI.apiGet("/api/v1/jurisdictions"),
+      ]);
+
+      document.getElementById("stat-jurs").textContent =
+        prov.jurisdiction_count + " (" + prov.programs_covered.length + " programs)";
+      document.getElementById("stat-params").textContent =
+        prov.quote_verified_parameter_count + " / " + prov.active_parameter_count;
+      document.getElementById("stat-quote-badge").innerHTML = prov.all_quotes_verified
+        ? '<span class="badge ok">100% SHA-256 &amp; Quote Verified</span>'
+        : '<span class="badge err">Quote Mismatch Detected</span>';
+
+      document.getElementById("stat-model").textContent =
+        status.active_model || ("Default: " + status.default_claude_model);
+      document.getElementById("stat-mode").textContent = status.llm_configured
+        ? "Live LLM + MCP Entailment Active (" + status.active_provider + ")"
+        : "Deterministic Rules Mode (Set ANTHROPIC_API_KEY for " + status.default_claude_model + ")";
+
+      const tbody = document.getElementById("jur-table-body");
+      tbody.innerHTML = jurs
+        .map(
+          (j) =>
+            "<tr>" +
+            '<td class="mono">' + PolicyUI.escapeHtml(j.code) + "</td>" +
+            "<td>" + PolicyUI.escapeHtml(j.name) + "</td>" +
+            "<td>" + PolicyUI.escapeHtml(j.level) + "</td>" +
+            '<td class="mono">' + PolicyUI.escapeHtml(j.parent_code || "(none - standalone root)") + "</td>" +
+            "</tr>"
+        )
+        .join("");
+    }
+
+    PolicyUI.initGlobalHeader("/", refreshOverview).then(refreshOverview);
+  </script>
+</body>
+</html>

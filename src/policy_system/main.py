@@ -1,0 +1,124 @@
+from __future__ import annotations
+
+import argparse
+import os
+import sys
+from pathlib import Path
+
+from policy_system.api_and_mcp import PolicyService, create_app_and_mcp
+from policy_system.conformance import load_conformance_vectors
+from policy_system.repository import PolicyRepository, PolicyRepositoryProtocol
+from policy_system.seed_repository import SeedSqlMemoryRepository
+from policy_system.settings import load_settings
+
+
+def build_repository(allow_seed_sql_dev: bool = False) -> tuple[PolicyRepositoryProtocol, str]:
+    """
+    Connects strictly to PostgreSQL via DATABASE_URL.
+    Refuses to fall back silently to in-memory seed data unless `--seed-sql-dev`
+    (or `POLICY_SYSTEM_ALLOW_SEED_SQL_DEV=1`) is explicitly passed by the operator.
+    """
+    db_url = os.environ.get("DATABASE_URL", "").strip()
+    if db_url:
+        import psycopg
+
+        conn = psycopg.connect(db_url, autocommit=True)
+        return PolicyRepository(conn), "PostgreSQL (DATABASE_URL)"
+
+    explicit_dev = allow_seed_sql_dev or os.environ.get("POLICY_SYSTEM_ALLOW_SEED_SQL_DEV") == "1"
+    if explicit_dev:
+        return (
+            SeedSqlMemoryRepository(),
+            "Explicit Dev SQL Seed (migrations/002_seed_programs.sql)",
+        )
+
+    raise RuntimeError(
+        "DATABASE_URL is not set. Silent static/in-memory fallbacks are disabled. "
+        "Provide DATABASE_URL for PostgreSQL or pass --seed-sql-dev explicitly for local testing."
+    )
+
+
+def create_default_service() -> PolicyService:
+    repo, _ = build_repository()
+    return PolicyService(repo, settings=load_settings())
+
+
+app, mcp_server = create_app_and_mcp(create_default_service)
+
+
+def main(argv: list[str] | None = None) -> int:
+    parser = argparse.ArgumentParser(
+        prog="policy-system",
+        description="Living Policy Manual & Multi-Program Rules-as-Code Server",
+    )
+    parser.add_argument(
+        "--seed-sql-dev",
+        action="store_true",
+        help="Explicitly run against migrations/002_seed_programs.sql without PostgreSQL",
+    )
+    sub = parser.add_subparsers(dest="command")
+
+    serve_cmd = sub.add_parser("serve", help="Start the multi-page FastAPI web UI and REST API")
+    serve_cmd.add_argument("--host", default="127.0.0.1", help="Bind host (default: 127.0.0.1)")
+    serve_cmd.add_argument("--port", type=int, default=8000, help="Bind port (default: 8000)")
+    serve_cmd.add_argument("--reload", action="store_true", help="Enable auto-reload")
+    serve_cmd.add_argument(
+        "--seed-sql-dev",
+        action="store_true",
+        help="Explicitly allow SQL seed dev repository",
+    )
+
+    mcp_cmd = sub.add_parser("mcp", help="Run the MCP server over stdio for Claude Desktop / IDEs")
+    mcp_cmd.add_argument(
+        "--seed-sql-dev",
+        action="store_true",
+        help="Explicitly allow SQL seed dev repository",
+    )
+
+    info_cmd = sub.add_parser(
+        "info", help="Verify loaded chapters, quote-attested parameters, and conformance vectors"
+    )
+    info_cmd.add_argument(
+        "--seed-sql-dev",
+        action="store_true",
+        help="Explicitly allow SQL seed dev repository",
+    )
+
+    args = parser.parse_args(argv)
+    command = args.command or "serve"
+    use_seed_dev = bool(getattr(args, "seed_sql_dev", False))
+    if use_seed_dev:
+        os.environ["POLICY_SYSTEM_ALLOW_SEED_SQL_DEV"] = "1"
+
+    if command == "mcp":
+        build_repository(allow_seed_sql_dev=use_seed_dev)
+        mcp_server.run()
+        return 0
+
+    if command == "info":
+        repo, mode = build_repository(allow_seed_sql_dev=use_seed_dev)
+        settings = load_settings()
+        root = Path(__file__).resolve().parents[2]
+        vectors = load_conformance_vectors(root / "conformance" / "real_world_vectors.yaml")
+        phl_chain = repo.jurisdiction_chain("phl")
+        print(f"Repository Mode      : {mode}")
+        print(f"Default Claude Model : {settings.default_claude_model}")
+        print(f"Philadelphia Chain   : {' -> '.join(phl_chain)}")
+        print(f"Conformance Vectors  : {len(vectors)} verified statutory vectors ready")
+        return 0
+
+    import uvicorn
+
+    _, mode = build_repository(allow_seed_sql_dev=use_seed_dev)
+    print(f"Starting Living Policy Manual UI & API at http://{args.host}:{args.port} [{mode}]")
+    uvicorn.run(
+        "policy_system.main:app",
+        host=args.host,
+        port=args.port,
+        reload=args.reload,
+    )
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())

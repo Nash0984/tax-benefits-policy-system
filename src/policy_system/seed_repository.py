@@ -1,0 +1,506 @@
+from __future__ import annotations
+
+import re
+from datetime import date, datetime, timezone
+from pathlib import Path
+from typing import Any, cast
+
+from policy_system.repository import (
+    ChapterRevisionDraft,
+    JurisdictionRecord,
+    ParameterRecord,
+    ParameterUnit,
+    PolicyChapterRecord,
+    WorkflowRole,
+    compute_sha256_hex,
+)
+
+
+def _split_sql_statements(sql_text: str) -> list[str]:
+    """Splits SQL text on top-level semicolons outside single-quoted strings and '--' comments."""
+    stmts: list[str] = []
+    buf: list[str] = []
+    in_string = False
+    i = 0
+    n = len(sql_text)
+    while i < n:
+        ch = sql_text[i]
+        if in_string:
+            buf.append(ch)
+            if ch == "'":
+                if i + 1 < n and sql_text[i + 1] == "'":
+                    buf.append("'")
+                    i += 2
+                    continue
+                in_string = False
+            i += 1
+            continue
+
+        if ch == "-" and i + 1 < n and sql_text[i + 1] == "-":
+            while i < n and sql_text[i] != "\n":
+                i += 1
+            continue
+
+        if ch == "'":
+            in_string = True
+            buf.append(ch)
+        elif ch == ";":
+            stmt = "".join(buf).strip()
+            if stmt:
+                stmts.append(stmt)
+            buf = []
+        else:
+            buf.append(ch)
+        i += 1
+
+    trailing = "".join(buf).strip()
+    if trailing:
+        stmts.append(trailing)
+    return stmts
+
+
+def _split_sql_tuples(values_body: str) -> list[list[str]]:
+    """
+    Parses a SQL VALUES (...), (...) body into lists of raw literal tokens,
+    handling escaped single quotes ('') and commas/parentheses/semicolons inside string literals.
+    """
+    rows: list[list[str]] = []
+    in_string = False
+    depth = 0
+    buf: list[str] = []
+    current_row: list[str] = []
+    i = 0
+    n = len(values_body)
+
+    while i < n:
+        ch = values_body[i]
+        if in_string:
+            if ch == "'":
+                if i + 1 < n and values_body[i + 1] == "'":
+                    buf.append("'")
+                    i += 2
+                    continue
+                in_string = False
+                buf.append(ch)
+                i += 1
+                continue
+            buf.append(ch)
+            i += 1
+            continue
+
+        if ch == "-" and i + 1 < n and values_body[i + 1] == "-":
+            while i < n and values_body[i] != "\n":
+                i += 1
+            continue
+
+        if ch == "'":
+            in_string = True
+            buf.append(ch)
+        elif ch == "(":
+            if depth == 0:
+                current_row = []
+                buf = []
+            else:
+                buf.append(ch)
+            depth += 1
+        elif ch == ")":
+            depth -= 1
+            if depth == 0:
+                token = "".join(buf).strip()
+                if token:
+                    current_row.append(token)
+                rows.append(current_row)
+                buf = []
+            else:
+                buf.append(ch)
+        elif ch == "," and depth == 1:
+            current_row.append("".join(buf).strip())
+            buf = []
+        elif depth >= 1:
+            buf.append(ch)
+        i += 1
+
+    return rows
+
+
+def _unquote_sql_str(token: str) -> str:
+    stripped = token.strip()
+    if stripped.startswith("'") and stripped.endswith("'") and len(stripped) >= 2:
+        return stripped[1:-1]
+    return stripped
+
+
+def _parse_daterange(token: str) -> tuple[date, date | None]:
+    raw = _unquote_sql_str(token).strip()
+    if not (raw.startswith("[") and raw.endswith(")")):
+        raise ValueError(f"Expected half-open daterange '[start, end)', got: {raw!r}")
+    left_s, right_s = [part.strip() for part in raw[1:-1].split(",", 1)]
+    eff_from = date.fromisoformat(left_s)
+    eff_to = date.fromisoformat(right_s) if right_s else None
+    return eff_from, eff_to
+
+
+class SeedSqlMemoryRepository:
+    """
+    Explicit SQL-seed repository for automated test suites and explicit `--seed-sql-dev` runs.
+    Validates SHA-256 quote integrity on load and never acts as an implicit DATABASE_URL fallback.
+    """
+
+    def __init__(self, sql_path: Path | None = None) -> None:
+        default_sql = Path(__file__).resolve().parents[2] / "migrations" / "002_seed_programs.sql"
+        target_path = sql_path or default_sql
+        self.jurisdictions: dict[str, str | None] = {}
+        self.jurisdiction_records: list[JurisdictionRecord] = []
+        self.chapters: list[tuple[PolicyChapterRecord, datetime, datetime | None]] = []
+        self.parameters: list[
+            tuple[ParameterRecord, date, date | None, datetime, datetime | None]
+        ] = []
+        self.audit_log: list[dict[str, Any]] = []
+        self._load_seed_sql(target_path.read_text(encoding="utf-8"))
+
+    def _load_seed_sql(self, sql_text: str) -> None:
+        recorded_start = datetime(2026, 1, 1, tzinfo=timezone.utc)
+        header_re = re.compile(
+            r"^\s*INSERT\s+INTO\s+([a-z_]+)\s*(?:\([^)]*\))?\s*VALUES\s*(.*)$",
+            re.IGNORECASE | re.DOTALL,
+        )
+        param_idx = 0
+        for stmt in _split_sql_statements(sql_text):
+            match = header_re.match(stmt)
+            if match is None:
+                continue
+            table = match.group(1).lower()
+            tuples = _split_sql_tuples(match.group(2))
+            if table == "jurisdictions":
+                for row in tuples:
+                    code = _unquote_sql_str(row[0])
+                    parent = None if row[1].upper() == "NULL" else _unquote_sql_str(row[1])
+                    self.jurisdictions[code] = parent
+                    self.jurisdiction_records.append(
+                        JurisdictionRecord(
+                            code=code,
+                            parent_code=parent,
+                            name=_unquote_sql_str(row[2]),
+                            level=_unquote_sql_str(row[3]),
+                        )
+                    )
+            elif table == "policy_chapters":
+                for row in tuples:
+                    eff_from, eff_to = _parse_daterange(row[6])
+                    ch = PolicyChapterRecord(
+                        chapter_id=_unquote_sql_str(row[0]),
+                        slug=_unquote_sql_str(row[1]),
+                        program=_unquote_sql_str(row[2]),
+                        jurisdiction_code=_unquote_sql_str(row[3]),
+                        citation=_unquote_sql_str(row[4]),
+                        title=_unquote_sql_str(row[5]),
+                        effective_from=eff_from,
+                        effective_to=eff_to,
+                        public_summary=_unquote_sql_str(row[7]),
+                        practitioner_guide=_unquote_sql_str(row[8]),
+                        verbatim_authority=_unquote_sql_str(row[9]),
+                        source_url=_unquote_sql_str(row[10]),
+                    )
+                    self.chapters.append((ch, recorded_start, None))
+            elif table == "parameters":
+                for row in tuples:
+                    chapter_id = _unquote_sql_str(row[0])
+                    jur_code = _unquote_sql_str(row[1])
+                    param_key = _unquote_sql_str(row[2])
+                    dimension = _unquote_sql_str(row[3])
+                    value_int = int(row[4])
+                    unit = cast(ParameterUnit, _unquote_sql_str(row[5]))
+                    citation = _unquote_sql_str(row[6])
+                    source_quote = _unquote_sql_str(row[7])
+                    source_url = _unquote_sql_str(row[8])
+                    checked_dt = date.fromisoformat(_unquote_sql_str(row[9]))
+                    quote_sha256 = _unquote_sql_str(row[10])
+                    eff_from, eff_to = _parse_daterange(row[11])
+
+                    actual_sha = compute_sha256_hex(source_quote)
+                    if quote_sha256 != actual_sha:
+                        raise ValueError(
+                            f"Seed SQL quote_sha256 mismatch on ({jur_code}, {param_key}, "
+                            f"{dimension}): expected {actual_sha}, got {quote_sha256}"
+                        )
+
+                    param_rec = ParameterRecord(
+                        param_id=f"param-{param_idx}",
+                        chapter_id=chapter_id,
+                        jurisdiction_code=jur_code,
+                        param_key=param_key,
+                        dimension=dimension,
+                        value_int=value_int,
+                        unit=unit,
+                        effective_from=eff_from,
+                        effective_to=eff_to,
+                        citation=citation,
+                        source_quote=source_quote,
+                        source_url=source_url,
+                        checked_date=checked_dt,
+                        quote_sha256=quote_sha256,
+                    )
+                    param_idx += 1
+                    self.parameters.append((param_rec, eff_from, eff_to, recorded_start, None))
+
+    def list_jurisdictions(self) -> list[JurisdictionRecord]:
+        rank = {"municipal": 1, "state": 2, "territory": 3, "federal": 4}
+        return sorted(self.jurisdiction_records, key=lambda j: (rank.get(j.level, 5), j.name))
+
+    def jurisdiction_chain(self, code: str) -> list[str]:
+        if code not in self.jurisdictions:
+            return []
+        chain: list[str] = []
+        curr: str | None = code
+        while curr is not None:
+            chain.append(curr)
+            curr = self.jurisdictions.get(curr)
+        return chain
+
+    @staticmethod
+    def _in_dates(as_of: date, start: date, end: date | None) -> bool:
+        return start <= as_of and (end is None or as_of < end)
+
+    @staticmethod
+    def _in_recorded(ts: datetime, start: datetime, end: datetime | None) -> bool:
+        return start <= ts and (end is None or ts < end)
+
+    @staticmethod
+    def _periods_overlap(
+        a_start: date,
+        a_end: date | None,
+        b_start: date,
+        b_end: date | None,
+    ) -> bool:
+        a_before_b = a_end is not None and a_end <= b_start
+        b_before_a = b_end is not None and b_end <= a_start
+        return not (a_before_b or b_before_a)
+
+    def list_chapters(
+        self,
+        as_of: date,
+        jurisdiction: str,
+        program: str | None = None,
+        as_of_recorded: datetime | None = None,
+    ) -> list[PolicyChapterRecord]:
+        chain = self.jurisdiction_chain(jurisdiction)
+        if not chain:
+            return []
+        rec_ts = as_of_recorded or datetime.now(timezone.utc)
+        hits = [
+            ch
+            for ch, r_start, r_end in self.chapters
+            if ch.jurisdiction_code in chain
+            and self._in_dates(as_of, ch.effective_from, ch.effective_to)
+            and self._in_recorded(rec_ts, r_start, r_end)
+            and (program is None or ch.program == program)
+        ]
+        hits.sort(key=lambda c: (chain.index(c.jurisdiction_code), c.program, c.slug))
+        return hits
+
+    def get_chapter_by_slug(
+        self,
+        slug: str,
+        as_of: date,
+        jurisdiction: str,
+        as_of_recorded: datetime | None = None,
+    ) -> PolicyChapterRecord | None:
+        for ch in self.list_chapters(
+            as_of=as_of,
+            jurisdiction=jurisdiction,
+            as_of_recorded=as_of_recorded,
+        ):
+            if ch.slug == slug:
+                return ch
+        return None
+
+    def search_manual(
+        self,
+        query: str,
+        as_of: date,
+        jurisdiction: str,
+        program: str | None = None,
+        as_of_recorded: datetime | None = None,
+        limit: int = 5,
+    ) -> list[PolicyChapterRecord]:
+        stop_words = {
+            "the",
+            "and",
+            "for",
+            "with",
+            "can",
+            "how",
+            "what",
+            "are",
+            "does",
+            "from",
+            "into",
+            "our",
+            "your",
+            "this",
+            "that",
+        }
+        tokens = [
+            tok
+            for tok in re.split(r"\W+", query.lower())
+            if len(tok) > 2 and tok not in stop_words
+        ]
+        if not tokens:
+            return []
+        scored: list[tuple[int, int, PolicyChapterRecord]] = []
+        chain = self.jurisdiction_chain(jurisdiction)
+        chapters = self.list_chapters(
+            as_of=as_of,
+            jurisdiction=jurisdiction,
+            program=program,
+            as_of_recorded=as_of_recorded,
+        )
+        for ch in chapters:
+            haystack = (
+                f"{ch.program} {ch.citation} {ch.title} "
+                f"{ch.public_summary} {ch.practitioner_guide} {ch.verbatim_authority}"
+            ).lower()
+            score = 0
+            for tok in tokens:
+                if tok in haystack or (
+                    tok.endswith("s") and len(tok) >= 4 and tok[:-1] in haystack
+                ):
+                    score += 1
+            if score > 0:
+                scored.append((score, -chain.index(ch.jurisdiction_code), ch))
+        scored.sort(key=lambda item: (item[0], item[1]), reverse=True)
+        return [item[2] for item in scored[:limit]]
+
+    def resolve_parameters(
+        self,
+        jurisdiction: str,
+        as_of: date,
+        keys_and_dimensions: list[tuple[str, str]],
+        as_of_recorded: datetime | None = None,
+    ) -> dict[tuple[str, str], ParameterRecord]:
+        chain = self.jurisdiction_chain(jurisdiction)
+        if not chain:
+            return {}
+        rec_ts = as_of_recorded or datetime.now(timezone.utc)
+        wanted = set(keys_and_dimensions)
+        resolved: dict[tuple[str, str], ParameterRecord] = {}
+        for jur in chain:
+            for p_rec, e_start, e_end, r_start, r_end in self.parameters:
+                pair = (p_rec.param_key, p_rec.dimension)
+                if (
+                    pair in wanted
+                    and pair not in resolved
+                    and p_rec.jurisdiction_code == jur
+                    and self._in_dates(as_of, e_start, e_end)
+                    and self._in_recorded(rec_ts, r_start, r_end)
+                ):
+                    resolved[pair] = p_rec
+        return resolved
+
+    def list_chapter_parameters(
+        self,
+        chapter_id: str,
+        as_of: date,
+        as_of_recorded: datetime | None = None,
+    ) -> list[ParameterRecord]:
+        rec_ts = as_of_recorded or datetime.now(timezone.utc)
+        return [
+            p_rec
+            for p_rec, e_start, e_end, r_start, r_end in self.parameters
+            if p_rec.chapter_id == chapter_id
+            and self._in_dates(as_of, e_start, e_end)
+            and self._in_recorded(rec_ts, r_start, r_end)
+        ]
+
+    def publish_chapter_revision(self, draft: ChapterRevisionDraft) -> PolicyChapterRecord:
+        now_utc = datetime.now(timezone.utc)
+        new_id = f"rev-{len(self.chapters) + 1}"
+        closed_chapter_ids: list[str] = []
+        updated: list[tuple[PolicyChapterRecord, datetime, datetime | None]] = []
+        for ch, r_start, r_end in self.chapters:
+            if (
+                ch.slug == draft.slug
+                and ch.jurisdiction_code == draft.jurisdiction_code
+                and r_end is None
+                and self._periods_overlap(
+                    ch.effective_from,
+                    ch.effective_to,
+                    draft.effective_from,
+                    draft.effective_to,
+                )
+            ):
+                closed_chapter_ids.append(ch.chapter_id)
+                updated.append((ch, r_start, now_utc))
+            else:
+                updated.append((ch, r_start, r_end))
+
+        new_rec = PolicyChapterRecord(
+            chapter_id=new_id,
+            slug=draft.slug,
+            program=draft.program,
+            jurisdiction_code=draft.jurisdiction_code,
+            citation=draft.citation,
+            title=draft.title,
+            effective_from=draft.effective_from,
+            effective_to=draft.effective_to,
+            public_summary=draft.public_summary,
+            practitioner_guide=draft.practitioner_guide,
+            verbatim_authority=draft.verbatim_authority,
+            source_url=draft.source_url,
+        )
+        updated.append((new_rec, now_utc, None))
+        self.chapters = updated
+
+        updated_params: list[
+            tuple[ParameterRecord, date, date | None, datetime, datetime | None]
+        ] = []
+        cloned: list[tuple[ParameterRecord, date, date | None, datetime, datetime | None]] = []
+        for p_rec, e_start, e_end, r_start, r_end in self.parameters:
+            if p_rec.chapter_id in closed_chapter_ids and r_end is None:
+                updated_params.append((p_rec, e_start, e_end, r_start, now_utc))
+                cloned_rec = ParameterRecord(
+                    param_id=f"{p_rec.param_id}-rev-{len(cloned) + 1}",
+                    chapter_id=new_id,
+                    jurisdiction_code=p_rec.jurisdiction_code,
+                    param_key=p_rec.param_key,
+                    dimension=p_rec.dimension,
+                    value_int=p_rec.value_int,
+                    unit=p_rec.unit,
+                    effective_from=draft.effective_from,
+                    effective_to=draft.effective_to,
+                    citation=p_rec.citation,
+                    source_quote=p_rec.source_quote,
+                    source_url=p_rec.source_url,
+                    checked_date=p_rec.checked_date,
+                    quote_sha256=p_rec.quote_sha256,
+                )
+                cloned.append((cloned_rec, draft.effective_from, draft.effective_to, now_utc, None))
+            else:
+                updated_params.append((p_rec, e_start, e_end, r_start, r_end))
+        self.parameters = updated_params + cloned
+        return new_rec
+
+    def record_audit_event(
+        self,
+        workflow_role: WorkflowRole,
+        jurisdiction: str,
+        as_of_date: date,
+        as_of_recorded: datetime,
+        input_payload: dict[str, Any],
+        decision_output: dict[str, Any],
+        citations_used: list[str],
+    ) -> str:
+        event_id = f"audit-{len(self.audit_log) + 1}"
+        self.audit_log.append(
+            {
+                "event_id": event_id,
+                "workflow_role": workflow_role,
+                "jurisdiction": jurisdiction,
+                "as_of_date": as_of_date,
+                "as_of_recorded": as_of_recorded,
+                "input_payload": input_payload,
+                "decision_output": decision_output,
+                "citations_used": citations_used,
+            }
+        )
+        return event_id

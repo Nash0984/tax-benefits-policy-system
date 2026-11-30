@@ -1,0 +1,63 @@
+[build-system]
+requires = ["setuptools>=69.0", "wheel"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "tax-benefits-policy-system"
+version = "2.0.0"
+description = "Bi-temporal Living Policy Manual, multi-page web UI, and deterministic multi-program Rules-as-Code engine across VITA tax and public benefits."
+readme = "README.md"
+requires-python = ">=3.11"
+license = { text = "MIT" }
+dependencies = [
+    "fastapi>=0.115.0",
+    "mcp>=1.2,<2",
+    "psycopg[binary]>=3.2.0",
+    "pydantic>=2.9.0",
+    "pyyaml>=6.0.2",
+    "uvicorn[standard]>=0.32.0",
+    "z3-solver>=4.13.0.0",
+]
+
+[project.optional-dependencies]
+dev = [
+    "httpx>=0.27.2",
+    "mypy>=1.13.0",
+    "pytest>=8.3.0",
+    "ruff>=0.7.0",
+    "types-PyYAML>=6.0.12",
+]
+
+[project.scripts]
+policy-system = "policy_system.main:main"
+
+[tool.setuptools]
+package-dir = { "" = "src" }
+
+[tool.setuptools.packages.find]
+where = ["src"]
+
+[tool.setuptools.package-data]
+policy_system = ["py.typed", "ui/*.html", "ui/static/*"]
+
+[tool.pytest.ini_options]
+minversion = "8.0"
+testpaths = ["tests"]
+pythonpath = ["src"]
+addopts = "-ra -q"
+
+[tool.ruff]
+line-length = 100
+target-version = "py311"
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "B", "UP"]
+
+[tool.mypy]
+python_version = "3.11"
+strict = true
+mypy_path = "src"
+
+[[tool.mypy.overrides]]
+module = ["mcp", "mcp.*", "ortools", "ortools.*", "uvicorn", "uvicorn.*", "z3", "z3.*"]
+ignore_missing_imports = true

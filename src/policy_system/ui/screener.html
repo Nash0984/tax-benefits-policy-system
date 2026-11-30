@@ -1,0 +1,240 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Household Screener &amp; QC | Living Policy Manual</title>
+  <link rel="stylesheet" href="/static/styles.css" />
+</head>
+<body>
+  <header class="topbar">
+    <div class="topbar-inner">
+      <a class="brand" href="/">
+        <span>Living Policy Manual</span>
+        <span class="brand-tag">v2.0 Bi-Temporal</span>
+      </a>
+      <nav class="nav-links" aria-label="Primary workspaces">
+        <a href="/">Overview</a>
+        <a href="/chat">Policy Chat</a>
+        <a href="/navigator">Manual Navigator</a>
+        <a href="/rule-map">Rule Map</a>
+        <a href="/screener">Household Screener</a>
+        <a href="/studio">Policy Studio</a>
+      </nav>
+    </div>
+  </header>
+
+  <section class="context-bar">
+    <div class="context-bar-inner">
+      <div class="context-field">
+        <label for="ctx-jurisdiction">Jurisdiction</label>
+        <select id="ctx-jurisdiction"></select>
+      </div>
+      <div class="context-field">
+        <label for="ctx-as-of">Effective Date</label>
+        <input type="date" id="ctx-as-of" />
+      </div>
+      <div class="context-field">
+        <label for="ctx-audience">Audience Lens</label>
+        <select id="ctx-audience">
+          <option value="caseworker">Caseworker</option>
+          <option value="vita_preparer">VITA Preparer</option>
+          <option value="public">Public Resident</option>
+          <option value="policy_editor">Policy Editor</option>
+        </select>
+      </div>
+    </div>
+  </section>
+
+  <main class="container">
+    <div class="page-header">
+      <h1>14-Program Household Screener &amp; Pre-Issuance QC</h1>
+      <p>
+        Evaluates SNAP, Medicaid (including Texas TP 08 parents/caretakers), CHIP, LIHEAP, IRS EIC
+        Table whole-dollar EITC, CTC, ACTC, State/Local EITC (including NYC sliding scale), VITA
+        scope ($50,000 Schedule C cap), PA PTRR, and Philadelphia Homestead/LOOP.
+      </p>
+    </div>
+
+    <div class="card" style="margin-bottom:1.1rem;">
+      <h3>Household &amp; Dwelling Facts</h3>
+      <div class="form-row">
+        <div class="form-group">
+          <label for="sc-filing">Household Structure</label>
+          <select id="sc-filing">
+            <option value="hoh_2kids">1 Adult + 2 Children (3 people)</option>
+            <option value="mfj_2kids">Married Couple + 2 Children (4 people)</option>
+            <option value="mfj_0kids">Married Couple, No Children (2 people)</option>
+            <option value="single_0kids">Single Adult, No Children (1 person)</option>
+          </select>
+        </div>
+        <div class="form-group">
+          <label for="sc-wages">Monthly Gross Wages ($)</label>
+          <input type="number" id="sc-wages" value="2000" min="0" step="50" />
+        </div>
+        <div class="form-group">
+          <label for="sc-rent">Monthly Rent / Mortgage ($)</label>
+          <input type="number" id="sc-rent" value="900" min="0" step="50" />
+        </div>
+        <div class="form-group">
+          <label for="sc-invest">Annual Investment Income ($)</label>
+          <input type="number" id="sc-invest" value="0" min="0" step="100" />
+        </div>
+        <div class="form-group">
+          <label for="sc-schedc">Schedule C Expenses ($)</label>
+          <input type="number" id="sc-schedc" value="0" min="0" step="1000" />
+        </div>
+        <div class="form-group">
+          <label for="sc-ext-wages">QC External Wage Match ($/mo)</label>
+          <input type="number" id="sc-ext-wages" value="2030" min="0" step="10" />
+        </div>
+      </div>
+      <div class="form-row">
+        <label><input type="checkbox" id="sc-sua" checked /> Heating/Cooling or LIHEAP &gt; $20</label>
+        <label><input type="checkbox" id="sc-consent" checked /> IRC § 7216 Consent Signed</label>
+        <label><input type="checkbox" id="sc-owner" checked /> Primary Residence Homeowner (12 yrs)</label>
+        <label><input type="checkbox" id="sc-tax-current" checked /> Property Taxes Current or in OOPA</label>
+      </div>
+      <button id="btn-run-screener">Evaluate All Programs &amp; Run QC</button>
+    </div>
+
+    <div class="notice-bar" id="sc-headline">Running screener...</div>
+
+    <div class="grid-3" id="sc-units" style="margin-bottom:1.1rem;"></div>
+    <div class="card" id="sc-qc-box" style="margin-bottom:1.1rem;"></div>
+    <div class="grid-2" id="sc-cards"></div>
+  </main>
+
+  <script src="/static/common.js"></script>
+  <script>
+    function buildRoster() {
+      const mode = document.getElementById("sc-filing").value;
+      const wages = Math.round(Number(document.getElementById("sc-wages").value || 0) * 100);
+      const invest = Math.round(Number(document.getElementById("sc-invest").value || 0) * 100);
+      const schedC = Math.round(Number(document.getElementById("sc-schedc").value || 0) * 100);
+
+      const primary = {
+        person_id: "adult_1",
+        age: 34,
+        is_primary_applicant: true,
+        spouse_id: mode.startsWith("mfj") ? "adult_2" : null,
+        purchases_and_prepares_together: true,
+        monthly_wages_cents: wages,
+        monthly_unearned_income_cents: 0,
+        annual_investment_income_cents: invest,
+        schedule_c_net_profit_cents: 0,
+        schedule_c_expenses_cents: schedC
+      };
+      const members = [primary];
+      if (mode.startsWith("mfj")) {
+        members.push({
+          person_id: "adult_2",
+          age: 33,
+          spouse_id: "adult_1",
+          purchases_and_prepares_together: true,
+          monthly_wages_cents: 0,
+          monthly_unearned_income_cents: 0
+        });
+      }
+      if (mode.endsWith("2kids")) {
+        members.push(
+          {
+            person_id: "child_1",
+            age: 8,
+            parent_ids: ["adult_1"],
+            claimed_as_dependent_by: "adult_1",
+            purchases_and_prepares_together: true,
+            monthly_wages_cents: 0,
+            monthly_unearned_income_cents: 0
+          },
+          {
+            person_id: "child_2",
+            age: 5,
+            parent_ids: ["adult_1"],
+            claimed_as_dependent_by: "adult_1",
+            purchases_and_prepares_together: true,
+            monthly_wages_cents: 0,
+            monthly_unearned_income_cents: 0
+          }
+        );
+      }
+      return members;
+    }
+
+    async function runScreener(ctx) {
+      const members = buildRoster();
+      const rent = Math.round(Number(document.getElementById("sc-rent").value || 0) * 100);
+      const extWages = Math.round(Number(document.getElementById("sc-ext-wages").value || 0) * 100);
+      const caseFacts = {
+        jurisdiction: ctx.jurisdiction,
+        as_of_date: ctx.as_of_date,
+        monthly_rent_or_mortgage_cents: rent,
+        has_heating_cooling_or_liheap_gt_20: document.getElementById("sc-sua").checked,
+        irc_7216_consent_signed: document.getElementById("sc-consent").checked,
+        is_homeowner_primary_residence: document.getElementById("sc-owner").checked,
+        years_owned_and_occupied: 12,
+        property_assessed_value_cents: 25000000,
+        assessment_increase_1yr_bps: 6000,
+        real_estate_taxes_current_or_in_payment_agreement: document.getElementById("sc-tax-current").checked,
+        phl_wage_tax_withheld_cents: 45000,
+        federal_tax_refund_cents: 400000,
+        months_since_tax_refund_receipt: 4
+      };
+
+      const [ev, qc] = await Promise.all([
+        PolicyUI.apiPost("/api/v1/evaluate", { audience: ctx.audience, members, case: caseFacts }),
+        PolicyUI.apiPost("/api/v1/qc/pre-issuance", {
+          members,
+          case: caseFacts,
+          external_wage_match_cents: extWages,
+          internet_fee_included_in_shelter_cents: 0
+        }).catch(() => null)
+      ]);
+
+      document.getElementById("sc-headline").textContent =
+        ev.headline_summary + " | Audit ID: " + (ev.audit_event_id || "recorded");
+
+      document.getElementById("sc-units").innerHTML =
+        '<div class="card"><strong>SNAP Unit (7 CFR § 273.1)</strong><p class="muted">' + PolicyUI.escapeHtml(ev.household_units.snap_unit_summary) + "</p></div>" +
+        '<div class="card"><strong>IRS Tax Unit (26 U.S.C. § 152)</strong><p class="muted">' + PolicyUI.escapeHtml(ev.household_units.irs_tax_unit_summary) + "</p></div>" +
+        '<div class="card"><strong>Medicaid MAGI Unit (42 CFR § 435.603)</strong><p class="muted">' + PolicyUI.escapeHtml(ev.household_units.medicaid_magi_unit_summary) + "</p></div>";
+
+      if (qc) {
+        const qcCls = qc.disposition === "CLEARED_FOR_ISSUANCE" ? "ok" : "warn";
+        document.getElementById("sc-qc-box").innerHTML =
+          '<h3>Pre-Issuance SNAP Quality Control Check</h3>' +
+          '<div><span class="badge ' + qcCls + '">' + PolicyUI.escapeHtml(qc.disposition) + "</span> " +
+          "Fiscal-Year Error Tolerance: <strong>" + PolicyUI.escapeHtml(PolicyUI.formatUnitValue(qc.tolerance_threshold_cents, "cents")) + "</strong> (" +
+          PolicyUI.escapeHtml(qc.tolerance_citation) + ")</div>" +
+          (qc.findings.length
+            ? "<ul>" + qc.findings.map((f) => "<li><strong>" + PolicyUI.escapeHtml(f.element_name) + ":</strong> " + PolicyUI.escapeHtml(f.description) + "</li>").join("") + "</ul>"
+            : '<p class="muted" style="margin-bottom:0;">Wage variance is within the fiscal-year USDA FNS QC threshold and no prohibited internet shelter fees were reported.</p>');
+      } else {
+        document.getElementById("sc-qc-box").innerHTML =
+          '<div class="muted">SNAP QC check not applicable in jurisdictions without mainland SNAP authority.</div>';
+      }
+
+      document.getElementById("sc-cards").innerHTML = ev.program_cards
+        .map((c) => {
+          const cls = c.status === "ELIGIBLE" ? "ok" : (c.status === "INELIGIBLE" ? "err" : "warn");
+          const wsRows = (c.worksheet || [])
+            .map((w) => "<tr><td>" + PolicyUI.escapeHtml(w.label) + '</td><td class="mono">' + PolicyUI.escapeHtml(PolicyUI.formatUnitValue(w.amount_cents, "cents")) + '</td><td class="muted">' + PolicyUI.escapeHtml(w.citation) + "</td></tr>")
+            .join("");
+          return (
+            '<div class="card">' +
+            '<div style="display:flex; justify-content:space-between; align-items:center;">' +
+            "<h3>" + PolicyUI.escapeHtml(c.program) + "</h3>" +
+            '<span class="badge ' + cls + '">' + PolicyUI.escapeHtml(c.badge_text) + "</span></div>" +
+            "<p>" + PolicyUI.escapeHtml(c.explanation) + "</p>" +
+            (wsRows ? '<table class="data-table"><tbody>' + wsRows + "</tbody></table>" : "") +
+            "</div>"
+          );
+        })
+        .join("");
+    }
+
+    document.getElementById("btn-run-screener").addEventListener("click", () => runScreener(PolicyUI.getStoredContext()));
+    PolicyUI.initGlobalHeader("/screener", runScreener).then(runScreener);
+  </script>
+</body>
+</html>
