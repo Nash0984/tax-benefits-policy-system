@@ -1,7 +1,7 @@
 from __future__ import annotations
 
 import re
-from datetime import date, datetime, timezone
+from datetime import UTC, date, datetime
 from pathlib import Path
 from typing import Any, cast
 
@@ -159,7 +159,7 @@ class SeedSqlMemoryRepository:
         self._load_seed_sql(target_path.read_text(encoding="utf-8"))
 
     def _load_seed_sql(self, sql_text: str) -> None:
-        recorded_start = datetime(2026, 1, 1, tzinfo=timezone.utc)
+        recorded_start = datetime(2026, 1, 1, tzinfo=UTC)
         header_re = re.compile(
             r"^\s*INSERT\s+INTO\s+([a-z_]+)\s*(?:\([^)]*\))?\s*VALUES\s*(.*)$",
             re.IGNORECASE | re.DOTALL,
@@ -286,7 +286,7 @@ class SeedSqlMemoryRepository:
         chain = self.jurisdiction_chain(jurisdiction)
         if not chain:
             return []
-        rec_ts = as_of_recorded or datetime.now(timezone.utc)
+        rec_ts = as_of_recorded or datetime.now(UTC)
         hits = [
             ch
             for ch, r_start, r_end in self.chapters
@@ -381,7 +381,7 @@ class SeedSqlMemoryRepository:
         chain = self.jurisdiction_chain(jurisdiction)
         if not chain:
             return {}
-        rec_ts = as_of_recorded or datetime.now(timezone.utc)
+        rec_ts = as_of_recorded or datetime.now(UTC)
         wanted = set(keys_and_dimensions)
         resolved: dict[tuple[str, str], ParameterRecord] = {}
         for jur in chain:
@@ -403,7 +403,7 @@ class SeedSqlMemoryRepository:
         as_of: date,
         as_of_recorded: datetime | None = None,
     ) -> list[ParameterRecord]:
-        rec_ts = as_of_recorded or datetime.now(timezone.utc)
+        rec_ts = as_of_recorded or datetime.now(UTC)
         return [
             p_rec
             for p_rec, e_start, e_end, r_start, r_end in self.parameters
@@ -413,7 +413,7 @@ class SeedSqlMemoryRepository:
         ]
 
     def publish_chapter_revision(self, draft: ChapterRevisionDraft) -> PolicyChapterRecord:
-        now_utc = datetime.now(timezone.utc)
+        now_utc = datetime.now(UTC)
         new_id = f"rev-{len(self.chapters) + 1}"
         closed_chapter_ids: list[str] = []
         updated: list[tuple[PolicyChapterRecord, datetime, datetime | None]] = []

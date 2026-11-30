@@ -4,7 +4,7 @@ import io
 import json
 import os
 import unittest
-from datetime import date, datetime, timezone
+from datetime import UTC, date, datetime
 from pathlib import Path
 from typing import Any
 
@@ -824,7 +824,7 @@ class TestPrimarySourcePolicySystem(unittest.TestCase):
         )
 
         # Bi-temporal Policy Studio revision preserves historical citation
-        before_ts = datetime(2026, 6, 1, tzinfo=timezone.utc)
+        before_ts = datetime(2026, 6, 1, tzinfo=UTC)
         rev_res = client.post(
             "/api/v1/studio/chapters",
             json=jsonable_encoder(
