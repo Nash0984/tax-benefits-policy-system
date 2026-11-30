@@ -256,34 +256,50 @@ abbr[title] {
 .settings {
   background: var(--bg-alt);
   border-bottom: 1px solid var(--border);
-  padding: var(--space-3) 0;
+  padding: var(--space-2) 0;
 }
 
+/* One compact row so the page's own work starts near the top. */
 .settings form {
   display: flex;
   flex-wrap: wrap;
-  align-items: flex-end;
-  gap: var(--space-3) var(--space-5);
+  align-items: center;
+  gap: var(--space-2) var(--space-5);
   margin: 0;
 }
 
 .settings h2 {
-  font-size: 1rem;
+  font-size: 0.9375rem;
+  font-weight: 600;
+  color: var(--ink-muted);
   margin: 0;
-  align-self: center;
-  flex-basis: 100%;
 }
 
 .settings .field {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
   margin: 0;
-  flex: 1 1 12rem;
-  max-width: 20rem;
+  flex: 0 1 auto;
+}
+
+.settings label {
+  margin: 0;
+  font-size: 0.9375rem;
+  white-space: nowrap;
+}
+
+.settings select,
+.settings input[type="date"] {
+  width: auto;
+  min-height: 2.5rem;
+  padding: var(--space-1) var(--space-2);
 }
 
 /* Page layout */
 main {
   display: block;
-  padding: var(--space-6) 0 var(--space-7);
+  padding: var(--space-4) 0 var(--space-7);
 }
 
 main:focus {
@@ -296,7 +312,22 @@ main:focus {
 }
 
 .page-intro {
-  margin-bottom: var(--space-5);
+  margin-bottom: var(--space-4);
+}
+
+.page-intro h1 {
+  margin-bottom: var(--space-2);
+}
+
+.page-intro .lead {
+  margin: 0;
+}
+
+/* A short line about how the page works, kept below the work itself. */
+.page-note {
+  color: var(--ink-muted);
+  font-size: 0.9375rem;
+  max-width: var(--measure);
 }
 
 .layout-2 {
@@ -324,7 +355,21 @@ main:focus {
 .task-list li {
   margin: 0;
   border-bottom: 1px solid var(--border);
-  padding: var(--space-4) 0;
+  padding: var(--space-3) 0;
+}
+
+@media (min-width: 48em) {
+  .task-list {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 0 var(--space-5);
+    border-top: 0;
+  }
+
+  .task-list li {
+    border-top: 1px solid var(--border);
+    border-bottom: 0;
+  }
 }
 
 .task-list a {
@@ -584,6 +629,42 @@ button[disabled] {
 .alert-error {
   border-left-color: var(--error);
   background: var(--error-bg);
+}
+
+.results-summary {
+  max-width: 52rem;
+  margin: 0 0 var(--space-5);
+}
+
+.results-summary h2 {
+  margin-top: 0;
+}
+
+/* Step progress for the household check */
+.step-progress {
+  max-width: 46rem;
+  margin: 0 0 var(--space-4);
+}
+
+.step-label {
+  font-weight: 600;
+  margin: 0 0 var(--space-2);
+}
+
+.step-bar {
+  height: 0.5rem;
+  background: var(--border);
+}
+
+.step-bar span {
+  display: block;
+  height: 100%;
+  width: 0;
+  background: var(--primary);
+}
+
+[hidden] {
+  display: none !important;
 }
 
 .summary-box {

@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import re
 from collections.abc import Callable, Iterator
 from datetime import UTC, date, datetime
 from pathlib import Path
@@ -544,14 +545,14 @@ _EDITS_OFF_NOTICE_MARKER = "<!-- EDITS_OFF_NOTICE -->"
 _EDITS_OFF_NOTICE_HTML = (
     '<div class="alert alert-info" id="edits-off-notice">'
     '<p class="alert-heading"><strong>Proposing rule changes is turned off on this copy.'
-    "</strong></p>"
-    "<p>This public copy is read-only, so the form below does not save anything. "
-    "You can still try the check with a figure that fails.</p>"
-    "<p>Someone running their own copy of this tool can turn saving on by setting "
-    "<code>POLICY_SYSTEM_ALLOW_EDITS=1</code> or starting it with "
-    "<code>policy-system serve --allow-edits</code>.</p>"
+    "</strong> The form below does not save. You can still try the check with a figure "
+    "that fails.</p>"
+    "<details><summary>Turn saving on in your own copy</summary>"
+    '<div class="details-body"><p>Set <code>POLICY_SYSTEM_ALLOW_EDITS=1</code> or start it '
+    "with <code>policy-system serve --allow-edits</code>.</p></div></details>"
     "</div>"
 )
+_EDITS_ON_NOTICE_PATTERN = re.compile(r"<!-- EDITS_ON_NOTICE -->.*?<!-- /EDITS_ON_NOTICE -->", re.S)
 
 
 def _render_ui_page(filename: str) -> HTMLResponse:
@@ -619,6 +620,8 @@ def create_app_and_mcp(
             return page
         html = bytes(page.body).decode("utf-8")
         html = html.replace(_EDITS_OFF_NOTICE_MARKER, _EDITS_OFF_NOTICE_HTML, 1)
+        # Nothing saves on a read-only copy, so the warning about saved versions is not shown.
+        html = _EDITS_ON_NOTICE_PATTERN.sub("", html, count=1)
         html = html.replace(
             'id="btn-publish">',
             'id="btn-publish" disabled aria-describedby="edits-off-notice">',

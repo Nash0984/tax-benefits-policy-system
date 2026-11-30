@@ -60,10 +60,8 @@
     <div class="container">
       <div class="page-intro">
         <h1>Ask a policy question</h1>
-        <p class="lead">Ask about a rule, limit or amount. The answer uses only the rules stored in this tool and quotes the source for each figure. If no stored rule covers your question, the answer says so.</p>
+        <p class="lead">Answers quote the stored rule for each figure, or say that no rule covers the question.</p>
       </div>
-
-      <div id="chat-mode" class="alert"><p class="loading">Loading how answers are written.</p></div>
 
       <form id="chat-form" novalidate>
         <div class="field field-wide" id="field-chat-input">
@@ -89,6 +87,8 @@
       </ul>
 
       <div id="answer" class="section" tabindex="-1"></div>
+
+      <div id="chat-mode" class="page-note"><p class="loading">Loading how answers are written.</p></div>
     </div>
   </main>
 
@@ -114,7 +114,7 @@
           ? "<p>An AI model writes each answer from the stored rules. Every dollar amount and percentage must match a stored source quote, or the answer is held back.</p>"
           : "<p>Answers are built from stored rule text only. No AI model is connected on this site. Every dollar amount and percentage must match a stored source quote, or the answer is held back.</p>";
       } catch (err) {
-        el.className = "alert alert-warning";
+        el.className = "page-note";
         el.innerHTML = "<p>How answers are written could not be loaded. You can still ask a question.</p>";
       }
     }
