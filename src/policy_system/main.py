@@ -29,7 +29,7 @@ def build_repository(allow_seed_sql_dev: bool = False) -> tuple[PolicyRepository
     if explicit_dev:
         return (
             SeedSqlMemoryRepository(),
-            "Explicit Dev SQL Seed (migrations/002_seed_programs.sql)",
+            "Explicit Dev SQL Seed (src/policy_system/migrations/002_seed_programs.sql)",
         )
 
     raise RuntimeError(
@@ -54,7 +54,7 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument(
         "--seed-sql-dev",
         action="store_true",
-        help="Explicitly run against migrations/002_seed_programs.sql without PostgreSQL",
+        help="Run against the packaged 002_seed_programs.sql without PostgreSQL",
     )
     sub = parser.add_subparsers(dest="command")
 
