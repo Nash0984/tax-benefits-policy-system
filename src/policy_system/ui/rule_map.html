@@ -275,7 +275,7 @@
           '<details><summary>Formula and source</summary><div class="details-body">' +
           "<p><strong>Formula:</strong> " + PolicyUI.escapeHtml(n.coded_formula) + "</p>" +
           "<p><strong>Uses:</strong> " + PolicyUI.escapeHtml(n.reads_from) + "</p>" +
-          PolicyUI.sourceHtml({ quote: n.verbatim_quote, citation: n.citation, url: n.source_url }) +
+          PolicyUI.sourceHtml({ quote: n.verbatim_quote, citation: n.citation, url: n.source_url, checked: n.checked_date }) +
           "<p class=\"field-hint\">Rule in effect " + PolicyUI.escapeHtml(formatDateRange(n.effective_dates)) + ".</p>" +
           "</div></details></li>";
       }).join("") + "</ol>";

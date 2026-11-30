@@ -517,6 +517,7 @@ class RuleMapNode(BaseModel):
     quote_check_passed: bool
     effective_dates: str
     source_url: str
+    checked_date: date | None = None
     col: int
     row: int
 
@@ -1829,6 +1830,19 @@ class GroundedPolicyChatOrchestrator:
             else req.as_of_date.isoformat()
         )
 
+        checked_cache: dict[str, date | None] = {}
+
+        def chapter_checked_date(ch: PolicyChapterRecord | None) -> date | None:
+            # Latest date a figure's source quote was checked for this rule.
+            if ch is None:
+                return None
+            if ch.chapter_id not in checked_cache:
+                params = self._repo.list_chapter_parameters(ch.chapter_id, req.as_of_date)
+                checked_cache[ch.chapter_id] = max(
+                    (prm.checked_date for prm in params), default=None
+                )
+            return checked_cache[ch.chapter_id]
+
         ws_curr = {w.step: w for w in det_curr.worksheet}
         ws_comp = {w.step: w for w in det_comp.worksheet} if det_comp else {}
 
@@ -2012,6 +2026,7 @@ class GroundedPolicyChatOrchestrator:
                         quote_check_passed=bool(quote and len(quote) >= 20),
                         effective_dates=default_dates,
                         source_url=ch_match.source_url if ch_match else default_url,
+                        checked_date=chapter_checked_date(ch_match),
                         col=col,
                         row=row,
                     )
@@ -2064,6 +2079,7 @@ class GroundedPolicyChatOrchestrator:
                         quote_check_passed=bool(default_quote and len(default_quote) >= 20),
                         effective_dates=default_dates,
                         source_url=default_url,
+                        checked_date=chapter_checked_date(gov_ch),
                         col=idx,
                         row=0,
                     )
