@@ -61,7 +61,7 @@
       <div class="page-intro">
         <h1>Check what a household may qualify for</h1>
         <p class="lead">Enter a few facts about the household. You get results for up to 14 tax and benefit programs, depending on the jurisdiction, with the rule and source behind each amount.</p>
-        <p>Example values are filled in. Change them to match the household. Results are estimates, not decisions.</p>
+        <p>Example values are filled in, including the ticked boxes about housing. Change them to match the household. Results are estimates, not decisions.</p>
       </div>
 
       <div id="error-summary"></div>
@@ -124,10 +124,13 @@
         </fieldset>
 
         <fieldset>
-          <legend>Tax help consent</legend>
+          <legend>Tax help consent form</legend>
           <div class="check">
-            <input type="checkbox" id="sc-consent" checked />
-            <label for="sc-consent">The client signed consent to use their tax information, as federal law requires (IRC section 7216)</label>
+            <input type="checkbox" id="sc-consent" aria-describedby="sc-consent-hint" />
+            <div>
+              <label for="sc-consent">I confirm the client signed the IRS consent form to use their tax information (IRC section 7216)</label>
+              <span class="field-hint" id="sc-consent-hint">For tax preparers. Tick this only after the client has signed the form. Benefit results do not need it. Without it, free tax help shows &ldquo;Needs more information&rdquo;.</span>
+            </div>
           </div>
         </fieldset>
 

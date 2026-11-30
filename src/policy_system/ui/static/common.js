@@ -232,7 +232,7 @@
     INELIGIBLE: { text: "Does not qualify", cls: "status-no" },
     MISSING_FACTS: { text: "Needs more information", cls: "status-info" },
     NO_VERIFIED_AUTHORITY: { text: "No rule on file", cls: "status-plain" },
-    CONSENT_REQUIRED: { text: "Needs signed consent", cls: "status-info" },
+    CONSENT_REQUIRED: { text: "Needs more information", cls: "status-info" },
     OUT_OF_SCOPE: { text: "Outside free tax help scope", cls: "status-no" },
   };
 

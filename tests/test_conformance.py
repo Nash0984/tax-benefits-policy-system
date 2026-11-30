@@ -765,6 +765,63 @@ class TestPrimarySourcePolicySystem(unittest.TestCase):
         self.assertEqual(units.irs_filer_ids, ["parent_a"])
         self.assertEqual(units.irs_qualifying_child_ids, ["child_1"])
 
+    def test_household_check_runs_without_tax_consent(self) -> None:
+        service = PolicyService(self.repo, settings=PolicySystemSettings())
+        app, _ = create_app_and_mcp(lambda: service)
+        client = TestClient(app)
+        members = [
+            PersonFact(
+                person_id="p1",
+                age=34,
+                is_primary_applicant=True,
+                purchases_and_prepares_together=True,
+                monthly_wages_cents=200000,
+                monthly_unearned_income_cents=0,
+            ),
+            PersonFact(
+                person_id="p2",
+                age=8,
+                parent_ids=["p1"],
+                claimed_as_dependent_by="p1",
+                purchases_and_prepares_together=True,
+                monthly_wages_cents=0,
+                monthly_unearned_income_cents=0,
+            ),
+        ]
+        case = DwellingAndCaseFacts(
+            jurisdiction="pa",
+            as_of_date=date(2026, 11, 29),
+            monthly_rent_or_mortgage_cents=90000,
+            has_heating_cooling_or_liheap_gt_20=True,
+        )
+        self.assertFalse(case.irc_7216_consent_signed)
+        res = client.post(
+            "/api/v1/evaluate",
+            json={"members": jsonable_encoder(members), "case": jsonable_encoder(case)},
+        )
+        self.assertEqual(res.status_code, 200)
+        body = res.json()
+        cards = {c["program"]: c for c in body["program_cards"]}
+        # Benefit results still come back.
+        self.assertEqual(cards["SNAP"]["status"], "ELIGIBLE")
+        self.assertGreater(body["combined_monthly_support_cents"], 0)
+        # Only the free tax help step waits on the signed form.
+        vita = cards["VITA"]
+        self.assertEqual(vita["status"], "CONSENT_REQUIRED")
+        self.assertEqual(vita["badge_text"], "Needs more information")
+        self.assertTrue(
+            vita["explanation"].startswith(
+                "Needs more information: confirm the client signed the consent form"
+            )
+        )
+        self.assertIn("confirm the client signed the IRS consent form", body["next_best_action"])
+
+        # The screener does not tick the consent box for the user.
+        page = client.get("/screener").text
+        self.assertIn('<input type="checkbox" id="sc-consent" aria-describedby', page)
+        self.assertNotRegex(page, r'id="sc-consent"[^>]*checked')
+        self.assertIn("I confirm the client signed the IRS consent form", page)
+
     def test_public_copy_is_read_only_unless_edits_are_turned_on(self) -> None:
         prev = os.environ.pop(ALLOW_EDITS_ENV_VAR, None)
         try:

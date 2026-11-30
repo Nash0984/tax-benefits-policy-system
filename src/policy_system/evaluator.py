@@ -1441,8 +1441,9 @@ class MultiProgramEvaluator:
                 status="CONSENT_REQUIRED",
                 citations=[cite],
                 reason=(
-                    "Taxpayer must sign separate 26 U.S.C. § 7216 consent before disclosing or "
-                    "using tax return data for benefit screening."
+                    "Needs more information: confirm the client signed the consent form to use "
+                    "their tax information (26 U.S.C. § 7216). The benefit results above do not "
+                    "depend on it."
                 ),
             )
 

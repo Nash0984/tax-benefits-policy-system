@@ -430,8 +430,8 @@ class PolicyService:
                 )
         elif consent_needed:
             next_action = (
-                "Obtain signed 26 U.S.C. § 7216 taxpayer consent before transferring VITA tax "
-                "return facts into public benefit applications."
+                "Needs more information: confirm the client signed the IRS consent form "
+                "(26 U.S.C. § 7216) before their tax information goes into a benefit application."
             )
 
         headline = (
@@ -464,6 +464,8 @@ class PolicyService:
             )
 
             badge = det.status.replace("_", " ")
+            if det.status == "CONSENT_REQUIRED":
+                badge = "Needs more information"
             if (
                 det.status == "ELIGIBLE"
                 and det.monthly_amount_cents > 0
