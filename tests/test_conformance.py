@@ -1264,6 +1264,8 @@ class TestPrimarySourcePolicySystem(unittest.TestCase):
             },
         )
         self.assertEqual(rm_res.status_code, 200)
+        # Every Compare years step shows the date its source quote was checked.
+        self.assertTrue(all(n["checked_date"] for n in rm_res.json()["nodes"]))
         rm_body = rm_res.json()
         self.assertEqual(rm_body["headline_benefit_display"], "$479.00/mo")
         self.assertEqual(rm_body["compare_benefit_display"], "$446.00/mo")
