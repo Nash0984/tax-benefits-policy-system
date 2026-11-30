@@ -12,6 +12,8 @@ from fastapi.encoders import jsonable_encoder
 from fastapi.testclient import TestClient
 
 from policy_system.api_and_mcp import (
+    EDITS_TURNED_OFF_MESSAGE,
+    EditsTurnedOffError,
     PhlReliefCompareRequest,
     PolicyService,
     create_app_and_mcp,
@@ -33,7 +35,12 @@ from policy_system.repository import (
     verify_parameter_against_quote,
 )
 from policy_system.seed_repository import SeedSqlMemoryRepository
-from policy_system.settings import DEFAULT_CLAUDE_MODEL, PolicySystemSettings, load_settings
+from policy_system.settings import (
+    ALLOW_EDITS_ENV_VAR,
+    DEFAULT_CLAUDE_MODEL,
+    PolicySystemSettings,
+    load_settings,
+)
 from policy_system.units import PersonFact, partition_household_units
 from policy_system.verification import (
     clone_case_with_updates,
@@ -113,6 +120,30 @@ class TestPrimarySourcePolicySystem(unittest.TestCase):
             if p.jurisdiction_code == "us" and s == date(2026, 1, 1) and e == date(2027, 1, 1)
         }
         self.assertEqual(ty25_keys, ty26_keys)
+
+    def test_seed_sources_use_primary_hosts(self) -> None:
+        # fna.usda.gov is a misspelling of fns.usda.gov. kanw.org is a radio station, not a source
+        # of law.
+        pending_value_review: set[tuple[str, str]] = set()
+        # A county page is not the source for a state rule.
+        banned_hosts = ("fna.usda.gov", "kanw.org", "my.dpss.lacounty.gov")
+        urls: list[tuple[tuple[str, str], str]] = [
+            ((ch.chapter_id, "chapter"), ch.source_url) for ch, _, _ in self.repo.chapters
+        ]
+        urls += [
+            ((p.chapter_id, p.param_key), p.source_url) for p, _, _, _, _ in self.repo.parameters
+        ]
+        offenders = {
+            (row, url)
+            for row, url in urls
+            if any(host in url for host in banned_hosts) and row not in pending_value_review
+        }
+        self.assertEqual(offenders, set())
+        self.assertFalse(any("fna.usda.gov" in url for _, url in urls))
+        seed_text = SEED_SQL_PATH.read_text(encoding="utf-8")
+        self.assertNotIn("fna.usda.gov", seed_text)
+        self.assertNotIn("kanw.org", seed_text)
+        self.assertNotIn("level='", seed_text)  # no cut-off query strings
 
     def test_hand_worked_conformance_vectors(self) -> None:
         vectors = load_conformance_vectors(VECTORS_YAML_PATH)
@@ -758,8 +789,163 @@ class TestPrimarySourcePolicySystem(unittest.TestCase):
         self.assertEqual(units.irs_filer_ids, ["parent_a"])
         self.assertEqual(units.irs_qualifying_child_ids, ["child_1"])
 
+    def test_household_check_runs_without_tax_consent(self) -> None:
+        service = PolicyService(self.repo, settings=PolicySystemSettings())
+        app, _ = create_app_and_mcp(lambda: service)
+        client = TestClient(app)
+        members = [
+            PersonFact(
+                person_id="p1",
+                age=34,
+                is_primary_applicant=True,
+                purchases_and_prepares_together=True,
+                monthly_wages_cents=200000,
+                monthly_unearned_income_cents=0,
+            ),
+            PersonFact(
+                person_id="p2",
+                age=8,
+                parent_ids=["p1"],
+                claimed_as_dependent_by="p1",
+                purchases_and_prepares_together=True,
+                monthly_wages_cents=0,
+                monthly_unearned_income_cents=0,
+            ),
+        ]
+        case = DwellingAndCaseFacts(
+            jurisdiction="pa",
+            as_of_date=date(2026, 11, 29),
+            monthly_rent_or_mortgage_cents=90000,
+            has_heating_cooling_or_liheap_gt_20=True,
+        )
+        self.assertFalse(case.irc_7216_consent_signed)
+        res = client.post(
+            "/api/v1/evaluate",
+            json={"members": jsonable_encoder(members), "case": jsonable_encoder(case)},
+        )
+        self.assertEqual(res.status_code, 200)
+        body = res.json()
+        cards = {c["program"]: c for c in body["program_cards"]}
+        # Benefit results still come back.
+        self.assertEqual(cards["SNAP"]["status"], "ELIGIBLE")
+        self.assertGreater(body["combined_monthly_support_cents"], 0)
+        # Only the free tax help step waits on the signed form.
+        vita = cards["VITA"]
+        self.assertEqual(vita["status"], "CONSENT_REQUIRED")
+        self.assertEqual(vita["badge_text"], "Needs more information")
+        self.assertTrue(
+            vita["explanation"].startswith(
+                "Needs more information: confirm the client signed the consent form"
+            )
+        )
+        self.assertIn("confirm the client signed the IRS consent form", body["next_best_action"])
+
+        # The screener does not tick the consent box for the user.
+        page = client.get("/screener").text
+        self.assertIn('<input type="checkbox" id="sc-consent" aria-describedby', page)
+        self.assertNotRegex(page, r'id="sc-consent"[^>]*checked')
+        self.assertIn("I confirm the client signed the IRS consent form", page)
+
+    def test_public_copy_is_read_only_unless_edits_are_turned_on(self) -> None:
+        prev = os.environ.pop(ALLOW_EDITS_ENV_VAR, None)
+        try:
+            self.assertFalse(load_settings().allow_edits)
+            for raw, expected in (("1", True), ("true", True), ("TRUE", True), ("0", False)):
+                os.environ[ALLOW_EDITS_ENV_VAR] = raw
+                self.assertEqual(load_settings().allow_edits, expected, raw)
+        finally:
+            os.environ.pop(ALLOW_EDITS_ENV_VAR, None)
+            if prev is not None:
+                os.environ[ALLOW_EDITS_ENV_VAR] = prev
+
+        draft = ChapterRevisionDraft(
+            slug="pa-snap-bbce-200",
+            program="SNAP",
+            jurisdiction_code="pa",
+            citation="55 Pa. Code § 501.7 (Read-only gate test)",
+            title="Pennsylvania SNAP gross income limit (read-only gate test)",
+            effective_from=date(2026, 10, 1),
+            effective_to=date(2027, 10, 1),
+            public_summary="Pennsylvania applies a 200% FPIG gross income limit.",
+            practitioner_guide="Apply the 200% FPIG gross limit.",
+            verbatim_authority=(
+                "Most households must pass a gross income limit less than or equal "
+                "to 200% of the Federal Poverty Income Guidelines (FPIG)."
+            ),
+            source_url="https://www.pa.gov/agencies/dhs/resources/snap",
+        )
+        before = self.repo.get_chapter_by_slug("pa-snap-bbce-200", date(2026, 11, 29), "pa")
+        assert before is not None
+
+        # Default: writes are off. The endpoint refuses, the service refuses, nothing changes.
+        off_svc = PolicyService(self.repo, settings=PolicySystemSettings())
+        off_app, _ = create_app_and_mcp(lambda: off_svc)
+        off = TestClient(off_app)
+        self.assertEqual(
+            off.get("/api/v1/studio/status").json(),
+            {"edits_allowed": False, "message": EDITS_TURNED_OFF_MESSAGE},
+        )
+        res = off.post(
+            "/api/v1/studio/chapters",
+            json={
+                "draft": jsonable_encoder(draft),
+                "candidate_params": {"snap_gross_limit_bps": 20000},
+            },
+        )
+        self.assertEqual(res.status_code, 403)
+        self.assertEqual(res.json()["detail"], "Proposing rule changes is turned off on this copy.")
+        self.assertEqual(
+            off.post("/api/v1/studio/chapters", json=jsonable_encoder(draft)).status_code, 403
+        )
+        with self.assertRaises(EditsTurnedOffError):
+            off_svc.publish_revision(draft)
+        after = self.repo.get_chapter_by_slug("pa-snap-bbce-200", date(2026, 11, 29), "pa")
+        assert after is not None
+        self.assertEqual(after.chapter_id, before.chapter_id)
+        self.assertEqual(after.citation, before.citation)
+
+        # The page says so at the top and disables the save button.
+        page = off.get("/studio").text
+        self.assertIn('id="edits-off-notice"', page)
+        self.assertIn("Proposing rule changes is turned off on this copy.", page)
+        self.assertIn("POLICY_SYSTEM_ALLOW_EDITS=1", page)
+        self.assertIn('id="btn-publish" disabled', page)
+        self.assertNotIn("<!-- EDITS_OFF_NOTICE -->", page)
+        self.assertLess(page.index('id="edits-off-notice"'), page.index('id="studio-form"'))
+
+        # The check step never saves, so it stays available on a read-only copy.
+        failing = off.post(
+            "/api/v1/studio/check", json={"candidate_params": {"snap_gross_limit_bps": 9000}}
+        )
+        self.assertEqual(failing.status_code, 200)
+        self.assertFalse(failing.json()["is_consistent"])
+        self.assertTrue(failing.json()["violations"])
+        passing = off.post(
+            "/api/v1/studio/check", json={"candidate_params": {"snap_gross_limit_bps": 20000}}
+        )
+        self.assertTrue(passing.json()["is_consistent"])
+
+        # The MCP server exposes no tool that saves.
+        _, off_mcp = create_app_and_mcp(lambda: off_svc)
+        if isinstance(off_mcp, JsonRpcMCPServer):
+            tool_names = {t["name"] for t in off_mcp.list_tools_payload()}
+            self.assertFalse(any("publish" in n or "revision" in n for n in tool_names))
+
+        # Turned on explicitly: no notice, button enabled, the save goes through.
+        on_svc = PolicyService(self.repo, settings=PolicySystemSettings(allow_edits=True))
+        on_app, _ = create_app_and_mcp(lambda: on_svc)
+        on = TestClient(on_app)
+        self.assertTrue(on.get("/api/v1/studio/status").json()["edits_allowed"])
+        on_page = on.get("/studio").text
+        self.assertNotIn('id="edits-off-notice"', on_page)
+        self.assertIn('<button type="submit" id="btn-publish">', on_page)
+        saved = on.post("/api/v1/studio/chapters", json=jsonable_encoder(draft))
+        self.assertEqual(saved.status_code, 200)
+        self.assertEqual(saved.json()["citation"], "55 Pa. Code § 501.7 (Read-only gate test)")
+
     def test_multipage_ui_mcp_jsonrpc_and_bitemporal_revisions(self) -> None:
-        service = PolicyService(self.repo)
+        # This test saves a revision, so it turns rule changes on explicitly.
+        service = PolicyService(self.repo, settings=PolicySystemSettings(allow_edits=True))
         app, mcp_srv = create_app_and_mcp(lambda: service)
         client = TestClient(app)
 

@@ -7,6 +7,8 @@ from pydantic import BaseModel, Field
 DEFAULT_CLAUDE_MODEL = "claude-sonnet-5-5"
 DEFAULT_GEMINI_MODEL = "gemini-2.5-flash"
 DEFAULT_OPENAI_MODEL = "gpt-4.1"
+ALLOW_EDITS_ENV_VAR = "POLICY_SYSTEM_ALLOW_EDITS"
+_TRUE_VALUES = frozenset({"1", "true", "yes", "on"})
 
 
 class PolicySystemSettings(BaseModel):
@@ -15,6 +17,18 @@ class PolicySystemSettings(BaseModel):
     default_claude_model: str = Field(default=DEFAULT_CLAUDE_MODEL)
     default_gemini_model: str = Field(default=DEFAULT_GEMINI_MODEL)
     default_openai_model: str = Field(default=DEFAULT_OPENAI_MODEL)
+    allow_edits: bool = Field(
+        default=False,
+        description=(
+            "Saving rule changes is off unless the operator sets "
+            "POLICY_SYSTEM_ALLOW_EDITS=1 (or true), so a public copy stays read-only."
+        ),
+    )
+
+
+def edits_allowed_from_env() -> bool:
+    """Returns True only when POLICY_SYSTEM_ALLOW_EDITS is 1, true, yes or on."""
+    return os.environ.get(ALLOW_EDITS_ENV_VAR, "").strip().lower() in _TRUE_VALUES
 
 
 def load_settings() -> PolicySystemSettings:
@@ -38,4 +52,5 @@ def load_settings() -> PolicySystemSettings:
         default_claude_model=claude_model,
         default_gemini_model=gemini_model,
         default_openai_model=openai_model,
+        allow_edits=edits_allowed_from_env(),
     )

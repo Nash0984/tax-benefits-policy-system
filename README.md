@@ -11,7 +11,7 @@ The FastAPI application (`policy-system serve`) serves six pages, each named for
 3. **Look up a rule (`/navigator`, `/api/v1/manual/*`):** Inspects verbatim eCFR, IRS Revenue Procedure, USDA FNS COLA, and state/municipal authorities across program-specific effective periods (Oct 1 to Sep 30 for SNAP/Medicaid/CHIP/LIHEAP; Jan 1 to Dec 31 for tax and property relief).
 4. **Compare years (`/rule-map`, `/api/v1/manual/rule-map`):** Renders worksheet dependency graphs, FY2026 vs FY2027 parameter diffs, and formal `QF_LIA` cliff and `unsat_core` proofs.
 5. **Check a household (`/screener`, `/api/v1/evaluate`, `/api/v1/qc/*`):** Partitions one roster into SNAP (`7 CFR § 273.1`), IRS Tax (`26 U.S.C. § 152`), and Medicaid MAGI (`42 CFR § 435.603`) units, evaluates IRS EIC Table whole-dollar credits, checks fiscal-year USDA FNS QC error tolerances (`$58` in FY2026, `$59` in FY2027), and compares 10-year Philadelphia Homestead vs LOOP savings.
-6. **Propose a rule change (`/studio`, `/api/v1/studio/chapters`):** Verifies candidate parameter edits with `QF_LIA` consistency constraints before recording non-destructive bi-temporal chapter revisions.
+6. **Propose a rule change (`/studio`, `/api/v1/studio/chapters`):** Verifies candidate parameter edits with `QF_LIA` consistency constraints before recording non-destructive bi-temporal chapter revisions. Saving is off unless `POLICY_SYSTEM_ALLOW_EDITS=1` is set (see Hosted mode).
 
 ## Repository Layout
 
@@ -84,3 +84,5 @@ tax-benefits-policy-system/
 ## Hosted mode
 
 The server reads the PORT and HOST environment variables that hosts such as Render set. Build with `pip install .` and start with `policy-system serve --seed-sql-dev --host 0.0.0.0`.
+
+A hosted copy is read-only by default: `POST /api/v1/studio/chapters` returns 403 and Propose a rule change shows a notice. To let people save rule changes on your own copy, set `POLICY_SYSTEM_ALLOW_EDITS=1` (or `true`), or start with `policy-system serve --allow-edits`. `GET /api/v1/studio/status` reports the setting, and `POST /api/v1/studio/check` runs the check without saving.

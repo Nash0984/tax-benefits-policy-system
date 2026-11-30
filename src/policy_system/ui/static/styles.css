@@ -571,6 +571,11 @@ button[disabled] {
   background: var(--success-bg);
 }
 
+.alert-info {
+  border-left-color: var(--info-border);
+  background: var(--info-bg);
+}
+
 .alert-warning {
   border-left-color: var(--warning-border);
   background: var(--warning-bg);

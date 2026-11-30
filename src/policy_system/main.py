@@ -9,7 +9,7 @@ from policy_system.api_and_mcp import PolicyService, create_app_and_mcp
 from policy_system.conformance import load_conformance_vectors
 from policy_system.repository import PolicyRepository, PolicyRepositoryProtocol
 from policy_system.seed_repository import SeedSqlMemoryRepository
-from policy_system.settings import load_settings
+from policy_system.settings import ALLOW_EDITS_ENV_VAR, load_settings
 
 
 def build_repository(allow_seed_sql_dev: bool = False) -> tuple[PolicyRepositoryProtocol, str]:
@@ -76,6 +76,14 @@ def main(argv: list[str] | None = None) -> int:
         action="store_true",
         help="Explicitly allow SQL seed dev repository",
     )
+    serve_cmd.add_argument(
+        "--allow-edits",
+        action="store_true",
+        help=(
+            "Turn on saving rule changes in Propose a rule change "
+            f"(same as {ALLOW_EDITS_ENV_VAR}=1). Off by default."
+        ),
+    )
 
     mcp_cmd = sub.add_parser("mcp", help="Run the MCP server over stdio for Claude Desktop / IDEs")
     mcp_cmd.add_argument(
@@ -98,6 +106,8 @@ def main(argv: list[str] | None = None) -> int:
     use_seed_dev = bool(getattr(args, "seed_sql_dev", False))
     if use_seed_dev:
         os.environ["POLICY_SYSTEM_ALLOW_SEED_SQL_DEV"] = "1"
+    if getattr(args, "allow_edits", False):
+        os.environ[ALLOW_EDITS_ENV_VAR] = "1"
 
     if command == "mcp":
         build_repository(allow_seed_sql_dev=use_seed_dev)
@@ -112,6 +122,7 @@ def main(argv: list[str] | None = None) -> int:
         phl_chain = repo.jurisdiction_chain("phl")
         print(f"Repository Mode      : {mode}")
         print(f"Default Claude Model : {settings.default_claude_model}")
+        print(f"Rule changes         : {'on' if settings.allow_edits else 'off (read-only)'}")
         print(f"Philadelphia Chain   : {' -> '.join(phl_chain)}")
         print(f"Conformance Vectors  : {len(vectors)} verified statutory vectors ready")
         return 0
@@ -119,7 +130,11 @@ def main(argv: list[str] | None = None) -> int:
     import uvicorn
 
     _, mode = build_repository(allow_seed_sql_dev=use_seed_dev)
-    print(f"Starting Living Policy Manual UI & API at http://{args.host}:{args.port} [{mode}]")
+    edits = "rule changes on" if load_settings().allow_edits else "read-only"
+    print(
+        f"Starting Living Policy Manual UI & API at http://{args.host}:{args.port} "
+        f"[{mode}; {edits}]"
+    )
     uvicorn.run(
         "policy_system.main:app",
         host=args.host,

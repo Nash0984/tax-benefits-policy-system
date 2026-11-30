@@ -37,6 +37,8 @@
         <p class="lead">Draft a new version of a rule. Before saving, the tool checks the figure against related limits. Saving adds a new version with its own dates. Earlier versions stay on file.</p>
       </div>
 
+      <!-- EDITS_OFF_NOTICE -->
+
       <div class="alert alert-warning">
         <p class="alert-heading"><strong>Saved versions are visible to everyone using this site.</strong></p>
         <p>They appear in Look up a rule. Use this form for real rule text only, and do not enter personal details.</p>
@@ -227,10 +229,36 @@
       return String(message).replace(/(\d+) bps/g, function (_m, n) { return Number(n) / 100 + "%"; });
     }
 
-    async function submitStudio(overridePct) {
+    async function checkFailingFigure(pct) {
       var outEl = document.getElementById("st-output");
-      if (overridePct == null && !validate()) return;
-      var pct = overridePct != null ? overridePct : Number(val("st-gross-pct"));
+      var buttons = [document.getElementById("btn-publish"), document.getElementById("btn-test-invalid")];
+      var wasDisabled = buttons.map(function (b) { return b.disabled; });
+      buttons.forEach(function (b) { b.disabled = true; });
+      PolicyUI.showLoading(outEl, "Checking the figure (" + pct + "%). Nothing is saved.");
+      try {
+        var res = await PolicyUI.apiPost("/api/v1/studio/check", {
+          candidate_params: { snap_gross_limit_bps: Math.round(pct * 100) },
+        });
+        PolicyUI.doneLoading(outEl);
+        outEl.innerHTML =
+          '<h2 id="result-heading">Result</h2>' +
+          (res.is_consistent
+            ? PolicyUI.alertHtml("success", "The figure passed the check.", "Nothing was saved.")
+            : PolicyUI.alertHtml("error", "The check found a problem.", plainServerMessage(res.violations.join("; ")))) +
+          "<p>This is the expected result: a 90% gross income limit is below the 100% net income limit, so the check blocks it. Nothing was saved.</p>";
+      } catch (err) {
+        PolicyUI.showError(outEl, "The check did not run.", err);
+      } finally {
+        buttons.forEach(function (b, i) { b.disabled = wasDisabled[i]; });
+        PolicyUI.focusHeading(document.getElementById("result-heading") || outEl);
+      }
+    }
+
+    async function submitStudio() {
+      var outEl = document.getElementById("st-output");
+      if (document.getElementById("btn-publish").disabled) return;
+      if (!validate()) return;
+      var pct = Number(val("st-gross-pct"));
       var payload = {
         draft: {
           slug: val("st-slug"),
@@ -249,7 +277,7 @@
       };
       var buttons = [document.getElementById("btn-publish"), document.getElementById("btn-test-invalid")];
       buttons.forEach(function (b) { b.disabled = true; });
-      PolicyUI.showLoading(outEl, "Checking the figure" + (overridePct != null ? " (" + pct + "%)" : "") + " and saving.");
+      PolicyUI.showLoading(outEl, "Checking the figure and saving.");
       try {
         var res = await PolicyUI.apiPost("/api/v1/studio/chapters", payload);
         PolicyUI.doneLoading(outEl);
@@ -270,9 +298,7 @@
         outEl.innerHTML =
           '<h2 id="result-heading">Result</h2>' +
           PolicyUI.alertHtml("error", "Not saved. The check found a problem.", plainServerMessage(err.message)) +
-          (overridePct != null
-            ? "<p>This is the expected result: a 90% gross income limit is below the 100% net income limit, so the check blocks it. Nothing was saved.</p>"
-            : "<p>Change the figure or the dates and try again. Nothing was saved.</p>");
+          "<p>Change the figure or the dates and try again. Nothing was saved.</p>";
       } finally {
         buttons.forEach(function (b) { b.disabled = false; });
         PolicyUI.focusHeading(document.getElementById("result-heading") || outEl);
@@ -296,9 +322,9 @@
 
     document.getElementById("studio-form").addEventListener("submit", function (e) {
       e.preventDefault();
-      submitStudio(null);
+      submitStudio();
     });
-    document.getElementById("btn-test-invalid").addEventListener("click", function () { submitStudio(90); });
+    document.getElementById("btn-test-invalid").addEventListener("click", function () { checkFailingFigure(90); });
 
     PolicyUI.initGlobalHeader("/studio", function () {});
     loadJurisdictions();
