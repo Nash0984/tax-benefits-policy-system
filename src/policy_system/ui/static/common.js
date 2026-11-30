@@ -1,31 +1,44 @@
+/*
+  Shared page code for the Living Policy Manual.
+  Fills the settings bar, formats figures, dates and statuses in plain words,
+  calls the API with written loading, error and empty states, and renders the
+  source quote that goes with each figure.
+*/
 (function () {
-  const STORAGE_KEY = "policy_system_ctx_v2";
+  "use strict";
+
+  var STORAGE_KEY = "policy_system_ctx_v2";
+  var DEFAULT_CONTEXT = { jurisdiction: "pa", as_of_date: "2026-11-29", audience: "caseworker" };
+
+  /* ---------- Settings kept in this browser ---------- */
 
   function getStoredContext() {
+    var ctx = Object.assign({}, DEFAULT_CONTEXT);
     try {
-      const raw = localStorage.getItem(STORAGE_KEY);
+      var raw = localStorage.getItem(STORAGE_KEY);
       if (raw) {
-        return JSON.parse(raw);
+        Object.assign(ctx, JSON.parse(raw));
       }
     } catch (_err) {
-      // Ignore storage errors in restricted browsers.
+      // Private windows can block storage. The defaults still work.
     }
-    return {
-      jurisdiction: "pa",
-      as_of_date: "2026-11-29",
-      audience: "caseworker",
-    };
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(ctx.as_of_date || "")) {
+      ctx.as_of_date = DEFAULT_CONTEXT.as_of_date;
+    }
+    return ctx;
   }
 
   function saveStoredContext(next) {
-    const merged = Object.assign({}, getStoredContext(), next);
+    var merged = Object.assign(getStoredContext(), next);
     try {
       localStorage.setItem(STORAGE_KEY, JSON.stringify(merged));
     } catch (_err) {
-      // Ignore storage errors.
+      // Ignore storage errors; the page keeps working for this visit.
     }
     return merged;
   }
+
+  /* ---------- Text and number formatting ---------- */
 
   function escapeHtml(val) {
     return String(val == null ? "" : val)
@@ -36,99 +49,495 @@
       .replace(/'/g, "&#39;");
   }
 
-  function formatUnitValue(valueInt, unit) {
-    if (unit === "cents") {
-      const sign = valueInt < 0 ? "-" : "";
-      const abs = Math.abs(valueInt);
-      const dollars = Math.floor(abs / 100);
-      const rem = abs % 100;
-      return (
-        sign +
-        "$" +
-        dollars.toLocaleString("en-US") +
-        (rem === 0 ? ".00" : "." + String(rem).padStart(2, "0"))
-      );
-    }
-    if (unit === "bps") {
-      return (valueInt / 100).toFixed(2).replace(/\.00$/, "") + "% (" + valueInt + " bps)";
-    }
-    if (unit === "ppm") {
-      return (valueInt / 10000).toFixed(4).replace(/0+$/, "").replace(/\.$/, "") + "% (" + valueInt + " ppm)";
-    }
+  function formatDollars(cents) {
+    var sign = cents < 0 ? "-" : "";
+    var abs = Math.abs(cents);
+    var dollars = Math.floor(abs / 100).toLocaleString("en-US");
+    var rem = abs % 100;
+    return sign + "$" + dollars + (rem === 0 ? "" : "." + String(rem).padStart(2, "0"));
+  }
+
+  function trimNumber(num, places) {
+    return num.toFixed(places).replace(/\.?0+$/, "");
+  }
+
+  // Stored units: cents, bps (hundredths of a percent), ppm (parts per
+  // million), months and years.
+  function formatFigure(valueInt, unit) {
+    if (unit === "cents") return formatDollars(valueInt);
+    if (unit === "bps") return trimNumber(valueInt / 100, 2) + "%";
+    if (unit === "ppm") return trimNumber(valueInt / 10000, 4) + "%";
+    if (unit === "months") return valueInt + (valueInt === 1 ? " month" : " months");
+    if (unit === "years") return valueInt + (valueInt === 1 ? " year" : " years");
     return String(valueInt) + " " + unit;
   }
 
-  async function apiGet(url) {
-    const res = await fetch(url, { headers: { Accept: "application/json" } });
-    const data = await res.json();
+  // Earlier helper name, kept for any page script that still calls it.
+  function formatUnitValue(valueInt, unit) {
+    return formatFigure(valueInt, unit);
+  }
+
+  var MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
+
+  function parseIsoDate(iso) {
+    var m = /^(\d{4})-(\d{2})-(\d{2})/.exec(String(iso || ""));
+    if (!m) return null;
+    return new Date(Date.UTC(Number(m[1]), Number(m[2]) - 1, Number(m[3])));
+  }
+
+  function formatDate(iso) {
+    var d = parseIsoDate(iso);
+    if (!d) return iso ? String(iso) : "";
+    return MONTHS[d.getUTCMonth()] + " " + d.getUTCDate() + ", " + d.getUTCFullYear();
+  }
+
+  function shiftIsoDate(iso, days) {
+    var d = parseIsoDate(iso);
+    if (!d) return iso;
+    d.setUTCDate(d.getUTCDate() + days);
+    return d.toISOString().slice(0, 10);
+  }
+
+  // The API stores the end date as the first day a rule no longer applies.
+  function formatPeriod(fromIso, toExclusiveIso) {
+    if (!toExclusiveIso) return "from " + formatDate(fromIso) + ", no end date set";
+    return formatDate(fromIso) + " to " + formatDate(shiftIsoDate(toExclusiveIso, -1));
+  }
+
+  /* ---------- Plain names ---------- */
+
+  var PROGRAM_NAMES = {
+    SNAP: "SNAP food assistance",
+    EITC: "Earned Income Tax Credit (EITC)",
+    Medicaid: "Medicaid health coverage",
+    CHIP: "Children's Health Insurance Program (CHIP)",
+    LIHEAP: "Low Income Home Energy Assistance Program (LIHEAP)",
+    VITA: "Free tax help (VITA) scope check",
+    "Cross Program": "Tax refunds not counted as income",
+    "Child Tax Credit": "Child Tax Credit (CTC)",
+    "Additional Child Tax Credit": "Additional Child Tax Credit (ACTC)",
+    "State Earned Income Tax Credit": "State or city earned income credit",
+    "Pennsylvania Property Tax Rent Rebate Program": "Pennsylvania Property Tax/Rent Rebate",
+    "Philadelphia Homestead Exemption": "Philadelphia Homestead Exemption",
+    "Philadelphia Longtime Owner Occupants Program":
+      "Philadelphia Longtime Owner Occupants Program (LOOP)",
+    "Philadelphia Wage Tax Refund": "Philadelphia Wage Tax refund",
+  };
+
+  function programName(program) {
+    return PROGRAM_NAMES[program] || program;
+  }
+
+  var FIGURE_NAMES = {
+    actc_earned_income_floor_cents: "Earned income the ACTC starts counting above",
+    actc_phase_in_bps: "ACTC phase-in rate",
+    actc_refundable_cap_cents: "Most ACTC refund per child",
+    benefit_reduction_rate_bps: "Benefit reduction rate",
+    chip_child_magi_limit_bps: "CHIP income limit for children (share of poverty level)",
+    ctc_max_per_child_cents: "Most Child Tax Credit per child",
+    earned_income_deduction_bps: "Earned income deduction",
+    eitc_completed_phaseout_cents: "Income where the EITC ends",
+    eitc_investment_cap_cents: "Investment income limit for the EITC",
+    eitc_max_credit_cents: "Largest EITC",
+    eitc_phase_in_bps: "EITC phase-in rate",
+    eitc_phase_out_bps: "EITC phase-out rate",
+    eitc_phase_out_start_no_children_cents: "Income where the EITC starts to shrink, no children",
+    eitc_phase_out_start_with_children_cents:
+      "Income where the EITC starts to shrink, with children",
+    excess_shelter_cap_cents: "Cap on the excess shelter deduction",
+    fpl_100_monthly_cents: "Monthly federal poverty level (100%)",
+    hcsua_cents: "Heating and cooling utility allowance",
+    liheap_income_limit_bps: "LIHEAP income limit (share of poverty level)",
+    max_allotment_cents: "Largest monthly SNAP benefit",
+    medicaid_adult_magi_limit_bps: "Medicaid income limit for adults (share of poverty level)",
+    medicaid_magi_disregard_cents: "Medicaid income disregard",
+    medicaid_parent_caretaker_limit_cents: "Medicaid income limit for parents and caretakers",
+    min_allotment_1_2_cents: "Smallest monthly SNAP benefit, households of 1 or 2",
+    nyc_eitc_band_threshold_cents: "New York City EITC income band",
+    nyc_eitc_ramp_slope_ppm: "New York City EITC transition rate",
+    nyc_eitc_rate_band_bps: "New York City EITC rate",
+    pa1000_income_limit_cents: "Property Tax/Rent Rebate income limit",
+    pa1000_max_base_rebate_cents: "Largest Property Tax/Rent Rebate",
+    phl_homestead_exemption_cents: "Philadelphia Homestead Exemption amount",
+    phl_loop_income_limit_cents: "LOOP income limit",
+    phl_loop_min_tenure_years: "Years a LOOP owner must have lived in the home",
+    phl_loop_spike_1yr_bps: "LOOP assessment increase over 1 year",
+    phl_loop_spike_5yr_bps: "LOOP assessment increase over 5 years",
+    phl_real_estate_tax_rate_ppm: "Philadelphia real estate tax rate",
+    phl_wage_tax_reduced_rate_bps: "Philadelphia reduced Wage Tax rate",
+    snap_gross_limit_bps: "SNAP gross income limit (share of poverty level)",
+    snap_qc_error_tolerance_cents: "SNAP quality control error tolerance",
+    standard_deduction_cents: "SNAP standard deduction",
+    state_eitc_cap_cents: "Cap on the state or city earned income credit",
+    state_eitc_match_bps: "State or city match of the federal EITC",
+    tax_refund_resource_shield_mos: "Months a tax refund is not counted",
+    vita_schedule_c_expense_cap: "Business expense limit for free tax help (VITA)",
+  };
+
+  function figureName(paramKey) {
+    if (FIGURE_NAMES[paramKey]) return FIGURE_NAMES[paramKey];
+    var words = String(paramKey).replace(/_(cents|bps|ppm|mos|years)$/, "").replace(/_/g, " ");
+    return words.charAt(0).toUpperCase() + words.slice(1);
+  }
+
+  function moneyFromToken(token) {
+    var n = Number(token);
+    return isNaN(n) ? token : formatDollars(n * 100);
+  }
+
+  function dimensionLabel(dimension) {
+    if (!dimension || dimension === "default") return "";
+    var parts = String(dimension).split(":");
+    var out = [];
+    for (var i = 0; i < parts.length; i += 1) {
+      var key = parts[i];
+      var val = parts[i + 1];
+      var m;
+      if (key === "hh_size") {
+        out.push("household of " + val);
+        i += 1;
+      } else if (key === "children") {
+        out.push(val === "0" ? "no children" : val === "1" ? "1 child" : val + " children");
+        i += 1;
+      } else if (key === "mfj") {
+        out.push("married filing jointly");
+      } else if (key === "other") {
+        out.push("other filing statuses");
+      } else if (key === "each_additional") {
+        out.push("each additional person");
+      } else if (key === "one_parent_hh" || key === "two_parent_hh") {
+        out.push((key === "one_parent_hh" ? "one-parent" : "two-parent") + " household of " + val);
+        i += 1;
+      } else if (key === "band") {
+        var band = String(val || "");
+        if ((m = /^under_(\d+)$/.exec(band))) out.push("income under " + moneyFromToken(m[1]));
+        else if ((m = /^(\d+)_plus$/.exec(band))) out.push("income " + moneyFromToken(m[1]) + " or more");
+        else if ((m = /^(\d+)_to_(\d+)$/.exec(band)))
+          out.push("income " + moneyFromToken(m[1]) + " to " + moneyFromToken(m[2]));
+        else out.push("band " + band);
+        i += 1;
+      } else if ((m = /^t(\d+)_(\d+)$/.exec(key))) {
+        out.push("tier " + m[1] + " (" + moneyFromToken(m[2]) + ")");
+      } else {
+        out.push(key.replace(/_/g, " ") + (val ? " " + val : ""));
+        if (val) i += 1;
+      }
+    }
+    var text = out.join(", ");
+    return text.charAt(0).toUpperCase() + text.slice(1);
+  }
+
+  var STATUS_LABELS = {
+    ELIGIBLE: { text: "May qualify", cls: "status-yes" },
+    INELIGIBLE: { text: "Does not qualify", cls: "status-no" },
+    MISSING_FACTS: { text: "Needs more information", cls: "status-info" },
+    NO_VERIFIED_AUTHORITY: { text: "No rule on file", cls: "status-plain" },
+    CONSENT_REQUIRED: { text: "Needs signed consent", cls: "status-info" },
+    OUT_OF_SCOPE: { text: "Outside free tax help scope", cls: "status-no" },
+  };
+
+  function statusLabel(status) {
+    return (STATUS_LABELS[status] || { text: String(status).replace(/_/g, " ").toLowerCase() }).text;
+  }
+
+  function statusBadge(status) {
+    var s = STATUS_LABELS[status] || { text: statusLabel(status), cls: "status-plain" };
+    return '<span class="status ' + s.cls + '">' + escapeHtml(s.text) + "</span>";
+  }
+
+  /* ---------- API calls with written error states ---------- */
+
+  function errorFromResponse(status, data) {
+    if (data && Array.isArray(data.detail)) {
+      var parts = data.detail.map(function (d) {
+        var where = (d.loc || [])
+          .filter(function (x) { return x !== "body" && x !== "query"; })
+          .join(" > ");
+        return (where ? where + ": " : "") + (d.msg || "not accepted");
+      });
+      return "Some details were not accepted. " + parts.join(". ") + ".";
+    }
+    if (data && typeof data.detail === "string") return data.detail;
+    if (status >= 500) return "The server had a problem (error " + status + "). Try again in a minute.";
+    return "The request was not accepted (error " + status + ").";
+  }
+
+  async function request(url, options) {
+    var res;
+    try {
+      res = await fetch(url, options);
+    } catch (_err) {
+      throw new Error(
+        "Could not reach the server. Check your internet connection and try again. " +
+          "The free hosting plan can take up to a minute to start after a quiet period."
+      );
+    }
+    var data = null;
+    try {
+      data = await res.json();
+    } catch (_err) {
+      data = null;
+    }
     if (!res.ok) {
-      throw new Error(data.detail || "Request failed: " + res.status);
+      var e = new Error(errorFromResponse(res.status, data));
+      e.status = res.status;
+      throw e;
     }
     return data;
   }
 
-  async function apiPost(url, payload) {
-    const res = await fetch(url, {
+  function apiGet(url) {
+    return request(url, { headers: { Accept: "application/json" } });
+  }
+
+  function apiPost(url, payload) {
+    return request(url, {
       method: "POST",
       headers: { "Content-Type": "application/json", Accept: "application/json" },
       body: JSON.stringify(payload),
     });
-    const data = await res.json();
-    if (!res.ok) {
-      throw new Error(data.detail || "Request failed: " + res.status);
-    }
-    return data;
   }
 
-  async function initGlobalHeader(activePath, onContextChange) {
-    const navLinks = document.querySelectorAll(".nav-links a");
-    navLinks.forEach((el) => {
-      if (el.getAttribute("href") === activePath) {
-        el.classList.add("active");
-      }
-    });
+  /* ---------- Shared lookups (cached for this page view) ---------- */
 
-    const ctx = getStoredContext();
-    const jurSel = document.getElementById("ctx-jurisdiction");
-    const dateInput = document.getElementById("ctx-as-of");
-    const audSel = document.getElementById("ctx-audience");
+  var cache = {};
+
+  function cached(key, loader) {
+    if (!cache[key]) {
+      cache[key] = loader().catch(function (err) {
+        delete cache[key];
+        throw err;
+      });
+    }
+    return cache[key];
+  }
+
+  function getJurisdictions() {
+    return cached("jurisdictions", function () {
+      return apiGet("/api/v1/jurisdictions");
+    });
+  }
+
+  function getChapters(jurisdiction, asOf) {
+    return cached("chapters:" + jurisdiction + ":" + asOf, function () {
+      return apiGet(
+        "/api/v1/manual/chapters?jurisdiction=" + encodeURIComponent(jurisdiction) +
+          "&as_of=" + encodeURIComponent(asOf)
+      );
+    });
+  }
+
+  function getParameters(chapterId, asOf) {
+    return cached("params:" + chapterId + ":" + asOf, function () {
+      return apiGet(
+        "/api/v1/manual/chapters/" + encodeURIComponent(chapterId) +
+          "/parameters?as_of=" + encodeURIComponent(asOf)
+      );
+    });
+  }
+
+  function latestCheckedDate(params) {
+    var latest = "";
+    (params || []).forEach(function (p) {
+      if (p.checked_date && p.checked_date > latest) latest = p.checked_date;
+    });
+    return latest;
+  }
+
+  async function jurisdictionName(code) {
+    try {
+      var list = await getJurisdictions();
+      var hit = list.find(function (j) { return j.code === code; });
+      return hit ? hit.name : String(code).toUpperCase();
+    } catch (_err) {
+      return String(code).toUpperCase();
+    }
+  }
+
+  /* ---------- Rendering helpers ---------- */
+
+  function alertHtml(kind, heading, body) {
+    var role = kind === "error" ? ' role="alert"' : "";
+    return (
+      '<div class="alert alert-' + kind + '"' + role + ">" +
+      (heading ? '<p class="alert-heading"><strong>' + escapeHtml(heading) + "</strong></p>" : "") +
+      (body ? "<p>" + escapeHtml(body) + "</p>" : "") +
+      "</div>"
+    );
+  }
+
+  function showLoading(el, text) {
+    el.setAttribute("aria-busy", "true");
+    el.innerHTML = '<p class="loading">' + escapeHtml(text) + "</p>";
+  }
+
+  function showError(el, heading, err) {
+    el.removeAttribute("aria-busy");
+    el.innerHTML = alertHtml("error", heading, err && err.message ? err.message : String(err || ""));
+  }
+
+  function doneLoading(el) {
+    el.removeAttribute("aria-busy");
+  }
+
+  function sourceLink(url, label) {
+    // Only web links. A rule draft could carry a "javascript:" address.
+    if (!url || !/^https?:\/\//i.test(String(url))) return "<span>No web link on file</span>";
+    return (
+      '<a href="' + escapeHtml(url) + '" target="_blank" rel="noopener">' +
+      escapeHtml(label || "Read the source") + " (opens in new tab)</a>"
+    );
+  }
+
+  /*
+    One source receipt: the exact words a figure comes from, the citation, the
+    dates the rule applies, when the quote was last checked, and the link.
+  */
+  function sourceHtml(src) {
+    var meta = [];
+    if (src.citation) meta.push("<span>" + escapeHtml(src.citation) + "</span>");
+    if (src.from) meta.push("<span>In effect " + escapeHtml(formatPeriod(src.from, src.to)) + "</span>");
+    if (src.checked) meta.push("<span>Quote checked " + escapeHtml(formatDate(src.checked)) + "</span>");
+    meta.push(sourceLink(src.url));
+    return (
+      '<div class="source">' +
+      (src.title ? '<p class="source-title">' + escapeHtml(src.title) + "</p>" : "") +
+      (src.quote ? "<blockquote><p>“" + escapeHtml(src.quote) + "”</p></blockquote>" : "") +
+      '<p class="source-meta">' + meta.join("") + "</p>" +
+      "</div>"
+    );
+  }
+
+  /* A table of stored figures, each with its own quote, check date and link. */
+  function figuresTableHtml(params, caption) {
+    if (!params || !params.length) {
+      return "<p>This rule has no stored figures. The rule text above is the full rule.</p>";
+    }
+    var rows = params
+      .map(function (p) {
+        var who = dimensionLabel(p.dimension);
+        return (
+          "<tr>" +
+          '<td data-label="Figure">' + escapeHtml(figureName(p.param_key)) +
+          (who ? '<span class="field-hint">' + escapeHtml(who) + "</span>" : "") + "</td>" +
+          '<td data-label="Amount" class="num"><span class="figure-value">' +
+          escapeHtml(formatFigure(p.value_int, p.unit)) + "</span></td>" +
+          '<td data-label="Exact words in the source">“' + escapeHtml(p.source_quote) + "”" +
+          '<span class="source-meta">' +
+          "<span>Checked " + escapeHtml(formatDate(p.checked_date)) + "</span>" +
+          sourceLink(p.source_url) + "</span></td>" +
+          "</tr>"
+        );
+      })
+      .join("");
+    return (
+      '<div class="table-wrap"><table class="stack">' +
+      (caption ? "<caption>" + escapeHtml(caption) + "</caption>" : "") +
+      '<thead><tr><th scope="col">Figure</th><th scope="col" class="num">Amount</th>' +
+      '<th scope="col">Exact words in the source</th></tr></thead><tbody>' +
+      rows + "</tbody></table></div>"
+    );
+  }
+
+  var liveRegion = null;
+
+  function announce(message) {
+    if (!liveRegion) {
+      liveRegion = document.createElement("div");
+      liveRegion.className = "visually-hidden";
+      liveRegion.setAttribute("aria-live", "polite");
+      document.body.appendChild(liveRegion);
+    }
+    liveRegion.textContent = "";
+    window.setTimeout(function () {
+      liveRegion.textContent = message;
+    }, 50);
+  }
+
+  function focusHeading(el) {
+    if (!el) return;
+    if (!el.hasAttribute("tabindex")) el.setAttribute("tabindex", "-1");
+    el.focus();
+  }
+
+  async function copyText(text, button) {
+    var original = button.textContent;
+    try {
+      await navigator.clipboard.writeText(text);
+      button.textContent = "Copied";
+      announce("Case summary copied.");
+    } catch (_err) {
+      button.textContent = "Copy did not work. Select the text and copy it.";
+    }
+    window.setTimeout(function () {
+      button.textContent = original;
+    }, 4000);
+  }
+
+  /* ---------- Header menu and settings bar ---------- */
+
+  function initMenu() {
+    var btn = document.getElementById("menu-button");
+    var nav = document.getElementById("site-nav");
+    if (!btn || !nav) return;
+    nav.setAttribute("data-open", "false");
+    btn.addEventListener("click", function () {
+      var open = btn.getAttribute("aria-expanded") === "true";
+      btn.setAttribute("aria-expanded", open ? "false" : "true");
+      nav.setAttribute("data-open", open ? "false" : "true");
+    });
+  }
+
+  async function initGlobalHeader(_activePath, onContextChange) {
+    initMenu();
+    var ctx = getStoredContext();
+    var jurSel = document.getElementById("ctx-jurisdiction");
+    var dateInput = document.getElementById("ctx-as-of");
+    var audSel = document.getElementById("ctx-audience");
+
+    function changed(next, message) {
+      var updated = saveStoredContext(next);
+      announce(message);
+      if (onContextChange) onContextChange(updated);
+    }
 
     if (jurSel) {
       try {
-        const jurs = await apiGet("/api/v1/jurisdictions");
+        var jurs = await getJurisdictions();
+        var order = { state: 0, municipal: 1, territory: 2, federal: 3 };
+        jurs = jurs.slice().sort(function (a, b) {
+          var oa = order[a.level] == null ? 9 : order[a.level];
+          var ob = order[b.level] == null ? 9 : order[b.level];
+          return oa - ob || a.name.localeCompare(b.name);
+        });
         jurSel.innerHTML = jurs
-          .map(
-            (j) =>
-              '<option value="' +
-              escapeHtml(j.code) +
-              '">' +
-              escapeHtml(j.code.toUpperCase() + " - " + j.name + " (" + j.level + ")") +
-              "</option>"
-          )
+          .map(function (j) {
+            var label = j.level === "federal" ? "Federal rules only" : j.name;
+            return '<option value="' + escapeHtml(j.code) + '">' + escapeHtml(label) + "</option>";
+          })
           .join("");
       } catch (_e) {
-        jurSel.innerHTML = '<option value="pa">PA - Pennsylvania</option>';
+        jurSel.innerHTML = '<option value="pa">Pennsylvania</option>';
       }
       jurSel.value = ctx.jurisdiction;
-      jurSel.addEventListener("change", () => {
-        const updated = saveStoredContext({ jurisdiction: jurSel.value });
-        if (onContextChange) onContextChange(updated);
+      if (!jurSel.value) jurSel.value = DEFAULT_CONTEXT.jurisdiction;
+      jurSel.addEventListener("change", function () {
+        changed({ jurisdiction: jurSel.value }, "Jurisdiction changed.");
       });
     }
 
     if (dateInput) {
       dateInput.value = ctx.as_of_date;
-      dateInput.addEventListener("change", () => {
-        const updated = saveStoredContext({ as_of_date: dateInput.value });
-        if (onContextChange) onContextChange(updated);
+      dateInput.addEventListener("change", function () {
+        if (!/^\d{4}-\d{2}-\d{2}$/.test(dateInput.value)) return;
+        changed({ as_of_date: dateInput.value }, "Date changed.");
       });
     }
 
     if (audSel) {
       audSel.value = ctx.audience;
-      audSel.addEventListener("change", () => {
-        const updated = saveStoredContext({ audience: audSel.value });
-        if (onContextChange) onContextChange(updated);
+      audSel.addEventListener("change", function () {
+        changed({ audience: audSel.value }, "Role changed.");
       });
     }
 
@@ -136,12 +545,37 @@
   }
 
   window.PolicyUI = {
-    getStoredContext,
-    saveStoredContext,
-    escapeHtml,
-    formatUnitValue,
-    apiGet,
-    apiPost,
-    initGlobalHeader,
+    getStoredContext: getStoredContext,
+    saveStoredContext: saveStoredContext,
+    escapeHtml: escapeHtml,
+    formatDollars: formatDollars,
+    formatFigure: formatFigure,
+    formatUnitValue: formatUnitValue,
+    formatDate: formatDate,
+    formatPeriod: formatPeriod,
+    shiftIsoDate: shiftIsoDate,
+    programName: programName,
+    figureName: figureName,
+    dimensionLabel: dimensionLabel,
+    statusLabel: statusLabel,
+    statusBadge: statusBadge,
+    apiGet: apiGet,
+    apiPost: apiPost,
+    getJurisdictions: getJurisdictions,
+    jurisdictionName: jurisdictionName,
+    getChapters: getChapters,
+    getParameters: getParameters,
+    latestCheckedDate: latestCheckedDate,
+    alertHtml: alertHtml,
+    showLoading: showLoading,
+    showError: showError,
+    doneLoading: doneLoading,
+    sourceLink: sourceLink,
+    sourceHtml: sourceHtml,
+    figuresTableHtml: figuresTableHtml,
+    announce: announce,
+    focusHeading: focusHeading,
+    copyText: copyText,
+    initGlobalHeader: initGlobalHeader,
   };
 })();

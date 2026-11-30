@@ -2,207 +2,262 @@
 <html lang="en">
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Policy Chat | Living Policy Manual</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Ask a policy question | Living Policy Manual</title>
+  <meta name="description" content="Ask about a tax or benefit rule. Answers quote the stored source for each figure." />
+  <link rel="icon" href="data:," />
   <link rel="stylesheet" href="/static/styles.css" />
+  <script>document.documentElement.className += " js";</script>
 </head>
 <body>
-  <header class="topbar">
-    <div class="topbar-inner">
-      <a class="brand" href="/">
-        <span>Living Policy Manual</span>
-        <span class="brand-tag">v2.0 Bi-Temporal</span>
-      </a>
-      <nav class="nav-links" aria-label="Primary workspaces">
-        <a href="/">Overview</a>
-        <a href="/chat">Policy Chat</a>
-        <a href="/navigator">Manual Navigator</a>
-        <a href="/rule-map">Rule Map</a>
-        <a href="/screener">Household Screener</a>
-        <a href="/studio">Policy Studio</a>
-      </nav>
+  <a class="skip-link" href="#main-content">Skip to main content</a>
+  <header class="site-header">
+    <div class="container">
+      <a class="site-name" href="/">Living Policy Manual<span class="site-tagline">Tax and benefit rules, with the source for every figure</span></a>
+      <button type="button" class="menu-button" id="menu-button" aria-expanded="false" aria-controls="site-nav">Menu</button>
     </div>
   </header>
-
-  <section class="context-bar">
-    <div class="context-bar-inner">
-      <div class="context-field">
-        <label for="ctx-jurisdiction">Jurisdiction</label>
-        <select id="ctx-jurisdiction"></select>
-      </div>
-      <div class="context-field">
-        <label for="ctx-as-of">Effective Date</label>
-        <input type="date" id="ctx-as-of" />
-      </div>
-      <div class="context-field">
-        <label for="ctx-audience">Audience Lens</label>
-        <select id="ctx-audience">
-          <option value="caseworker">Caseworker</option>
-          <option value="vita_preparer">VITA Preparer</option>
-          <option value="public">Public Resident</option>
-          <option value="policy_editor">Policy Editor</option>
-        </select>
-      </div>
+  <nav class="site-nav" id="site-nav" aria-label="Main">
+    <div class="container">
+      <ul>
+          <li><a href="/screener">Check a household</a></li>
+          <li><a href="/chat" aria-current="page">Ask a policy question</a></li>
+          <li><a href="/navigator">Look up a rule</a></li>
+          <li><a href="/rule-map">Compare years</a></li>
+          <li><a href="/studio">Propose a rule change</a></li>
+          <li><a href="/#about">About and sources</a></li>
+      </ul>
+    </div>
+  </nav>
+  <section class="settings" aria-labelledby="settings-heading">
+    <div class="container">
+      <form id="settings-form" action="#" onsubmit="return false;">
+        <h2 id="settings-heading">Settings used on every page</h2>
+        <div class="field">
+          <label for="ctx-jurisdiction">Jurisdiction</label>
+          <select id="ctx-jurisdiction" name="jurisdiction">
+            <option value="pa">Pennsylvania</option>
+          </select>
+        </div>
+        <div class="field">
+          <label for="ctx-as-of">Rules in effect on</label>
+          <input type="date" id="ctx-as-of" name="as_of" value="2026-11-29" />
+        </div>
+        <div class="field">
+          <label for="ctx-audience">Your role</label>
+          <select id="ctx-audience" name="audience">
+            <option value="caseworker">Caseworker or navigator</option>
+            <option value="vita_preparer">Tax preparer (VITA)</option>
+            <option value="policy_editor">Agency policy staff</option>
+            <option value="public">Resident or advocate</option>
+          </select>
+        </div>
+      </form>
     </div>
   </section>
 
-  <main class="container">
-    <div class="page-header">
-      <h1>Grounded Policy Chat &amp; Quote-Attested Verifier</h1>
-      <p>
-        Searches stored rule text and parameter quotes directly. Every emitted dollar figure and
-        percentage is verified against SHA-256 attested primary-source quotes or deterministic case
-        worksheets. Never enter Social Security numbers.
-      </p>
-    </div>
-
-    <div class="notice-bar" id="chat-provider-banner">Checking synthesis configuration...</div>
-
-    <div class="grid-2">
-      <div class="card stack">
-        <h3>Ask a Policy or Case Question</h3>
-        <div class="form-group">
-          <label for="chat-input">Question</label>
-          <textarea id="chat-input" rows="4">What is the SNAP maximum monthly allotment and gross income limit for a 3-person household?</textarea>
-        </div>
-        <div class="form-group">
-          <label>
-            <input type="checkbox" id="attach-sample-case" checked />
-            Attach 3-person sample household ($2,000/mo wages, $900/mo rent, heating SUA)
-          </label>
-        </div>
-        <div style="display:flex; gap:0.5rem; flex-wrap:wrap;">
-          <button id="btn-ask">Run Grounded Check</button>
-          <button class="secondary" type="button" data-prompt="What is the EITC Married Filing Jointly phase-out start with children and without children, and the investment income limit?">2026 EITC Thresholds</button>
-          <button class="secondary" type="button" data-prompt="What are the Philadelphia LOOP 120% AMI income limit and property tax payment rules?">PHL LOOP Rules</button>
-          <button class="secondary" type="button" data-prompt="Does selling cryptocurrency affect SNAP eligibility?">Test Out-of-Scope Fail-Closed</button>
-        </div>
-
-        <div id="chat-answer-card" style="margin-top:0.5rem;"></div>
+  <main id="main-content" tabindex="-1">
+    <div class="container">
+      <div class="page-intro">
+        <h1>Ask a policy question</h1>
+        <p class="lead">Ask about a rule, limit or amount. The answer uses only the rules stored in this tool and quotes the source for each figure. If no stored rule covers your question, the answer says so.</p>
       </div>
 
-      <div class="card stack">
-        <h3>Quote-Level Entailment &amp; Cited Primary Authorities</h3>
-        <div id="entailment-panel" class="muted">Submit a question to inspect quote verification and verbatim sources.</div>
-        <div id="sources-panel" class="stack"></div>
-      </div>
+      <div id="chat-mode" class="alert"><p class="loading">Loading how answers are written.</p></div>
+
+      <form id="chat-form" novalidate>
+        <div class="field field-wide" id="field-chat-input">
+          <label for="chat-input">Your question</label>
+          <span class="field-hint" id="chat-input-hint">Do not include names, Social Security numbers or other personal details.</span>
+          <textarea id="chat-input" rows="4" aria-describedby="chat-input-hint"></textarea>
+        </div>
+        <div class="check">
+          <input type="checkbox" id="attach-sample-case" />
+          <label for="attach-sample-case">Work out amounts for an example household: 1 adult and 2 children, $2,000 monthly wages, $900 rent, pays for heating</label>
+        </div>
+        <div class="button-group">
+          <button type="submit" id="btn-ask">Get answer</button>
+        </div>
+      </form>
+
+      <h2 id="examples-heading">Or try an example question</h2>
+      <ul class="button-list" aria-labelledby="examples-heading">
+        <li><button type="button" class="button-link" data-prompt="What is the SNAP gross income limit and the largest monthly benefit for a 3-person household?" data-attach="yes">What is the SNAP income limit and largest benefit for 3 people?</button></li>
+        <li><button type="button" class="button-link" data-prompt="What are the 2026 EITC phase-out start amounts for married filing jointly with and without children, and the investment income limit?">What are the 2026 EITC income limits for married couples?</button></li>
+        <li><button type="button" class="button-link" data-prompt="What are the Philadelphia LOOP 120% AMI income limit and property tax payment rules?">What are the Philadelphia LOOP income limit and tax rules?</button></li>
+        <li><button type="button" class="button-link" data-prompt="Does selling cryptocurrency affect SNAP eligibility?">Does selling cryptocurrency affect SNAP? (shows what happens when no rule is on file)</button></li>
+      </ul>
+
+      <div id="answer" class="section" tabindex="-1"></div>
     </div>
   </main>
 
+  <footer class="site-footer">
+    <div class="container">
+      <p><strong>Independent tool.</strong> It is not a government website and is not run by any agency. Results are estimates for screening and research. The agency that runs each program makes the final decision.</p>
+      <p>Do not enter names, Social Security numbers or other personal details. The tool does not need them.</p>
+      <ul class="footer-links">
+        <li><a href="/#about">About and sources</a></li>
+        <li><a href="/#how-it-works">How this works</a></li>
+        <li><a href="/docs">API documentation</a></li>
+      </ul>
+    </div>
+  </footer>
+
   <script src="/static/common.js"></script>
   <script>
-    async function loadProviderBanner() {
-      const status = await PolicyUI.apiGet("/api/v1/chat/status");
-      const el = document.getElementById("chat-provider-banner");
-      el.textContent = status.llm_configured
-        ? "Provider: " + status.active_provider + " (" + status.active_model + ") | Quote-SHA256 Entailment Guard: Enabled | SSN Blocker: Enabled"
-        : "Synthesis Mode: Deterministic Rules Only | Configured Default Claude Model: " + status.default_claude_model + " | Quote-SHA256 Entailment Guard: Enabled";
+    async function loadMode() {
+      var el = document.getElementById("chat-mode");
+      try {
+        var status = await PolicyUI.apiGet("/api/v1/chat/status");
+        el.innerHTML = status.llm_configured
+          ? "<p>An AI model writes each answer from the stored rules. Every dollar amount and percentage must match a stored source quote, or the answer is held back.</p>"
+          : "<p>Answers are built from stored rule text only. No AI model is connected on this site. Every dollar amount and percentage must match a stored source quote, or the answer is held back.</p>";
+      } catch (err) {
+        el.className = "alert alert-warning";
+        el.innerHTML = "<p>How answers are written could not be loaded. You can still ask a question.</p>";
+      }
     }
 
-    function samplePayload(ctx) {
-      const attach = document.getElementById("attach-sample-case").checked;
-      const msg = document.getElementById("chat-input").value.trim();
-      const body = {
-        message: msg,
+    function payload(ctx) {
+      var body = {
+        message: document.getElementById("chat-input").value.trim(),
         jurisdiction: ctx.jurisdiction,
         as_of_date: ctx.as_of_date,
         audience: ctx.audience,
       };
-      if (attach) {
+      if (document.getElementById("attach-sample-case").checked) {
         body.members = [
-          {
-            person_id: "parent",
-            age: 34,
-            is_primary_applicant: true,
-            purchases_and_prepares_together: true,
-            monthly_wages_cents: 200000,
-            monthly_unearned_income_cents: 0,
-            annual_investment_income_cents: 0
-          },
-          {
-            person_id: "child_1",
-            age: 8,
-            parent_ids: ["parent"],
-            claimed_as_dependent_by: "parent",
-            purchases_and_prepares_together: true,
-            monthly_wages_cents: 0,
-            monthly_unearned_income_cents: 0
-          },
-          {
-            person_id: "child_2",
-            age: 5,
-            parent_ids: ["parent"],
-            claimed_as_dependent_by: "parent",
-            purchases_and_prepares_together: true,
-            monthly_wages_cents: 0,
-            monthly_unearned_income_cents: 0
-          }
+          { person_id: "Adult 1", age: 34, is_primary_applicant: true, purchases_and_prepares_together: true,
+            monthly_wages_cents: 200000, monthly_unearned_income_cents: 0, annual_investment_income_cents: 0 },
+          { person_id: "Child 1", age: 8, parent_ids: ["Adult 1"], claimed_as_dependent_by: "Adult 1",
+            purchases_and_prepares_together: true, monthly_wages_cents: 0, monthly_unearned_income_cents: 0 },
+          { person_id: "Child 2", age: 5, parent_ids: ["Adult 1"], claimed_as_dependent_by: "Adult 1",
+            purchases_and_prepares_together: true, monthly_wages_cents: 0, monthly_unearned_income_cents: 0 },
         ];
         body.case = {
-          jurisdiction: ctx.jurisdiction,
-          as_of_date: ctx.as_of_date,
-          monthly_rent_or_mortgage_cents: 90000,
-          has_heating_cooling_or_liheap_gt_20: true,
-          irc_7216_consent_signed: true
+          jurisdiction: ctx.jurisdiction, as_of_date: ctx.as_of_date,
+          monthly_rent_or_mortgage_cents: 90000, has_heating_cooling_or_liheap_gt_20: true,
+          irc_7216_consent_signed: true,
         };
       }
       return body;
     }
 
-    async function runChat() {
-      const ctx = PolicyUI.getStoredContext();
-      const ansEl = document.getElementById("chat-answer-card");
-      const entEl = document.getElementById("entailment-panel");
-      const srcEl = document.getElementById("sources-panel");
-      ansEl.innerHTML = '<span class="badge info">Running search, evaluator, and quote check...</span>';
-      try {
-        const res = await PolicyUI.apiPost("/api/v1/chat", samplePayload(ctx));
-        const badgeCls = res.status === "VERIFIED" ? "ok" : (res.status === "NO_VERIFIED_AUTHORITY" ? "warn" : "err");
-        ansEl.innerHTML =
-          '<div style="margin-bottom:0.5rem;"><span class="badge ' + badgeCls + '">' + PolicyUI.escapeHtml(res.status) + "</span> " +
-          '<span class="muted">' + PolicyUI.escapeHtml(res.status_line) + "</span></div>" +
-          (res.answer_paragraphs || []).map((p) => "<p>" + PolicyUI.escapeHtml(p) + "</p>").join("") +
-          '<div class="muted" style="font-size:0.8rem;">' + PolicyUI.escapeHtml(res.governance_notice) + "</div>";
-
-        const ec = res.entailment_check;
-        entEl.innerHTML =
-          '<div><span class="badge ' + (ec.passed ? "ok" : "err") + '">' +
-          (ec.passed ? "Entailment &amp; Quote Check Passed" : "Entailment Blocked") +
-          "</span> | Quote-verified parameters: <strong>" + ec.quote_verified_parameters + "</strong></div>" +
-          '<ul style="margin:0.5rem 0; padding-left:1.2rem;">' +
-          (ec.notes || []).map((n) => "<li>" + PolicyUI.escapeHtml(n) + "</li>").join("") +
-          "</ul>";
-
-        const sources = (res.sources && res.sources.length) ? res.sources : (res.nearest_background_sources || []);
-        srcEl.innerHTML = sources
-          .map(
-            (s) =>
-              '<div class="card" style="padding:0.8rem;">' +
-              '<div><span class="badge info">' + PolicyUI.escapeHtml(s.jurisdiction_code.toUpperCase()) + "</span> " +
-              "<strong>" + PolicyUI.escapeHtml(s.title) + "</strong></div>" +
-              '<div class="muted">' + PolicyUI.escapeHtml(s.citation) + " | Effective " + PolicyUI.escapeHtml(s.effective_from) + "</div>" +
-              '<div class="quote-box">"' + PolicyUI.escapeHtml(s.verbatim_authority) + '"</div>' +
-              '<div class="mono muted">SHA-256: ' + PolicyUI.escapeHtml(s.verbatim_sha256.slice(0, 24)) + '... | <a href="' + PolicyUI.escapeHtml(s.source_url) + '" target="_blank" rel="noopener">Primary Source</a></div>' +
-              "</div>"
-          )
-          .join("");
-      } catch (err) {
-        ansEl.innerHTML = '<div class="badge err">' + PolicyUI.escapeHtml(err.message) + "</div>";
+    function setFieldError(message) {
+      var wrap = document.getElementById("field-chat-input");
+      var input = document.getElementById("chat-input");
+      var old = wrap.querySelector(".error-message");
+      if (old) old.remove();
+      wrap.classList.toggle("field-error", Boolean(message));
+      if (message) {
+        var span = document.createElement("span");
+        span.className = "error-message";
+        span.id = "chat-input-error";
+        span.textContent = "Error: " + message;
+        input.before(span);
+        input.setAttribute("aria-invalid", "true");
+        input.setAttribute("aria-describedby", "chat-input-hint chat-input-error");
+        input.focus();
+      } else {
+        input.removeAttribute("aria-invalid");
+        input.setAttribute("aria-describedby", "chat-input-hint");
       }
     }
 
-    document.getElementById("btn-ask").addEventListener("click", runChat);
-    document.querySelectorAll("[data-prompt]").forEach((btn) => {
-      btn.addEventListener("click", () => {
+    var STATUS_TEXT = {
+      VERIFIED: ["success", "Checked against the sources", "Every figure in this answer matches a stored source quote."],
+      NO_VERIFIED_AUTHORITY: ["warning", "No stored rule answers this question", "The tool does not guess. The closest rules on file are listed below, if any."],
+      ENTAILMENT_FAILED: ["error", "Answer held back", "A figure in the draft answer did not match its source quote, so the answer is not shown as checked."],
+    };
+
+    function citeLinks(text, used) {
+      return PolicyUI.escapeHtml(text).replace(/\s*\[cite:([a-z0-9-]+)\]/gi, function (_m, slug) {
+        var idx = used.findIndex(function (s) { return s.slug === slug; });
+        if (idx === -1) return "";
+        return ' <a href="#source-' + PolicyUI.escapeHtml(slug) + '">(source ' + (idx + 1) + ")</a>";
+      });
+    }
+
+    function sourceBlock(s, used, n) {
+      var checked = PolicyUI.latestCheckedDate(s.parameters);
+      var figures = s.parameters && s.parameters.length
+        ? "<details><summary>Figures from this rule (" + s.parameters.length + ")</summary><div class=\"details-body\">" +
+          PolicyUI.figuresTableHtml(s.parameters) + "</div></details>"
+        : "";
+      return '<li id="source-' + PolicyUI.escapeHtml(s.slug || "") + '">' + PolicyUI.sourceHtml({
+        title: (n ? "Source " + n + ": " : "") + s.title, quote: s.verbatim_authority, citation: s.citation,
+        from: s.effective_from, to: s.effective_to, checked: checked, url: s.source_url,
+      }) + (used ? figures : "") + "</li>";
+    }
+
+    async function runChat() {
+      var ctx = PolicyUI.getStoredContext();
+      var answer = document.getElementById("answer");
+      var question = document.getElementById("chat-input").value.trim();
+      if (!question) {
+        setFieldError("Enter a question, such as: What is the SNAP income limit for 3 people?");
+        return;
+      }
+      setFieldError("");
+      var button = document.getElementById("btn-ask");
+      button.disabled = true;
+      button.textContent = "Getting answer";
+      PolicyUI.showLoading(answer, "Searching the stored rules and checking each figure.");
+      try {
+        var res = await PolicyUI.apiPost("/api/v1/chat", payload(ctx));
+        var st = STATUS_TEXT[res.status] || ["warning", res.status, ""];
+        var used = res.sources && res.sources.length ? res.sources : [];
+        var near = used.length ? [] : (res.nearest_background_sources || []);
+        var html = '<h2 id="answer-heading">Answer</h2>' +
+          '<p class="field-hint">Question: ' + PolicyUI.escapeHtml(question) + "</p>" +
+          PolicyUI.alertHtml(st[0] === "error" ? "error" : st[0], st[1], st[2]) +
+          (res.answer_paragraphs || []).map(function (p) { return "<p>" + citeLinks(p, used) + "</p>"; }).join("");
+        if (res.unanswered_parts && res.unanswered_parts.length) {
+          html += "<h3>Parts of the question not answered</h3><ul>" +
+            res.unanswered_parts.map(function (p) { return "<li>" + PolicyUI.escapeHtml(p) + "</li>"; }).join("") + "</ul>";
+        }
+        if (res.governance_notice) html += '<p class="field-hint">' + PolicyUI.escapeHtml(res.governance_notice) + "</p>";
+        if (used.length) {
+          html += "<h2>Sources used (" + used.length + ")</h2><ul class=\"result-list plain\">" +
+            used.map(function (s, i) { return sourceBlock(s, true, i + 1); }).join("") + "</ul>";
+        } else if (near.length) {
+          html += "<h2>Closest rules on file (not used in the answer)</h2><ul class=\"result-list plain\">" +
+            near.map(function (s) { return sourceBlock(s, false, 0); }).join("") + "</ul>";
+        } else {
+          html += "<p>No stored rule is close to this question.</p>";
+        }
+        var ec = res.entailment_check || {};
+        html += '<details><summary>How the answer was checked</summary><div class="details-body">' +
+          "<p>Figures checked against source quotes: " + (ec.checked_figures || []).length +
+          ". Figures that did not match: " + (ec.unverified_figures || []).length + ".</p>" +
+          ((ec.notes || []).length ? "<ul>" + ec.notes.map(function (n) { return "<li>" + PolicyUI.escapeHtml(n) + "</li>"; }).join("") + "</ul>" : "") +
+          "</div></details>";
+        PolicyUI.doneLoading(answer);
+        answer.innerHTML = html;
+        PolicyUI.focusHeading(document.getElementById("answer-heading"));
+      } catch (err) {
+        PolicyUI.showError(answer, "The question could not be answered.", err);
+        PolicyUI.focusHeading(answer);
+      } finally {
+        button.disabled = false;
+        button.textContent = "Get answer";
+      }
+    }
+
+    document.getElementById("chat-form").addEventListener("submit", function (e) {
+      e.preventDefault();
+      runChat();
+    });
+    document.querySelectorAll("[data-prompt]").forEach(function (btn) {
+      btn.addEventListener("click", function () {
         document.getElementById("chat-input").value = btn.getAttribute("data-prompt");
+        document.getElementById("attach-sample-case").checked = btn.getAttribute("data-attach") === "yes";
         runChat();
       });
     });
 
-    PolicyUI.initGlobalHeader("/chat", () => {}).then(() => {
-      loadProviderBanner();
-      runChat();
-    });
+    PolicyUI.initGlobalHeader("/chat", function () {}).then(loadMode);
   </script>
 </body>
 </html>

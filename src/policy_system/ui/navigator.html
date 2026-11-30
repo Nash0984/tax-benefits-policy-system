@@ -2,159 +2,214 @@
 <html lang="en">
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Manual Navigator | Living Policy Manual</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Look up a rule | Living Policy Manual</title>
+  <meta name="description" content="Read a tax or benefit rule and its figures, with the exact source quote and check date for each figure." />
+  <link rel="icon" href="data:," />
   <link rel="stylesheet" href="/static/styles.css" />
+  <script>document.documentElement.className += " js";</script>
 </head>
 <body>
-  <header class="topbar">
-    <div class="topbar-inner">
-      <a class="brand" href="/">
-        <span>Living Policy Manual</span>
-        <span class="brand-tag">v2.0 Bi-Temporal</span>
-      </a>
-      <nav class="nav-links" aria-label="Primary workspaces">
-        <a href="/">Overview</a>
-        <a href="/chat">Policy Chat</a>
-        <a href="/navigator">Manual Navigator</a>
-        <a href="/rule-map">Rule Map</a>
-        <a href="/screener">Household Screener</a>
-        <a href="/studio">Policy Studio</a>
-      </nav>
+  <a class="skip-link" href="#main-content">Skip to main content</a>
+  <header class="site-header">
+    <div class="container">
+      <a class="site-name" href="/">Living Policy Manual<span class="site-tagline">Tax and benefit rules, with the source for every figure</span></a>
+      <button type="button" class="menu-button" id="menu-button" aria-expanded="false" aria-controls="site-nav">Menu</button>
     </div>
   </header>
-
-  <section class="context-bar">
-    <div class="context-bar-inner">
-      <div class="context-field">
-        <label for="ctx-jurisdiction">Jurisdiction</label>
-        <select id="ctx-jurisdiction"></select>
-      </div>
-      <div class="context-field">
-        <label for="ctx-as-of">Effective Date</label>
-        <input type="date" id="ctx-as-of" />
-      </div>
-      <div class="context-field">
-        <label for="ctx-audience">Audience Lens</label>
-        <select id="ctx-audience">
-          <option value="caseworker">Caseworker</option>
-          <option value="vita_preparer">VITA Preparer</option>
-          <option value="public">Public Resident</option>
-          <option value="policy_editor">Policy Editor</option>
-        </select>
-      </div>
+  <nav class="site-nav" id="site-nav" aria-label="Main">
+    <div class="container">
+      <ul>
+          <li><a href="/screener">Check a household</a></li>
+          <li><a href="/chat">Ask a policy question</a></li>
+          <li><a href="/navigator" aria-current="page">Look up a rule</a></li>
+          <li><a href="/rule-map">Compare years</a></li>
+          <li><a href="/studio">Propose a rule change</a></li>
+          <li><a href="/#about">About and sources</a></li>
+      </ul>
+    </div>
+  </nav>
+  <section class="settings" aria-labelledby="settings-heading">
+    <div class="container">
+      <form id="settings-form" action="#" onsubmit="return false;">
+        <h2 id="settings-heading">Settings used on every page</h2>
+        <div class="field">
+          <label for="ctx-jurisdiction">Jurisdiction</label>
+          <select id="ctx-jurisdiction" name="jurisdiction">
+            <option value="pa">Pennsylvania</option>
+          </select>
+        </div>
+        <div class="field">
+          <label for="ctx-as-of">Rules in effect on</label>
+          <input type="date" id="ctx-as-of" name="as_of" value="2026-11-29" />
+        </div>
+      </form>
     </div>
   </section>
 
-  <main class="container">
-    <div class="page-header">
-      <h1>Bi-Temporal Living Policy Manual Navigator</h1>
-      <p>
-        Switch the Effective Date above between SNAP Fiscal Year 2026 (for example 2026-06-15) and
-        SNAP Fiscal Year 2027 (for example 2026-11-29), or Tax Year 2025 vs Tax Year 2026, to
-        inspect exact effective periods, verbatim governing text, and SHA-256 verified quotes.
-      </p>
-    </div>
-
-    <div class="card" style="margin-bottom:1.1rem;">
-      <div style="display:flex; gap:0.65rem; flex-wrap:wrap; align-items:center;">
-        <input type="text" id="manual-filter" placeholder="Filter chapters by program, citation, or keyword..." style="flex:1; min-width:240px;" />
-        <button id="btn-reload-chapters">Load Active Chapters</button>
+  <main id="main-content" tabindex="-1">
+    <div class="container">
+      <div class="page-intro">
+        <h1>Look up a rule</h1>
+        <p class="lead">Pick a rule to read its text and figures. Each figure shows the exact words it comes from, a link to the source, and the date the quote was last checked.</p>
       </div>
-    </div>
 
-    <div class="grid-2">
-      <div class="card stack" id="chapter-list"></div>
-      <div class="card stack" id="chapter-detail">
-        <div class="muted">Select a chapter on the left to inspect its verbatim authority and quote-verified parameters.</div>
+      <div class="layout-2">
+        <div>
+          <h2 id="rules-heading" class="visually-hidden">Rules</h2>
+          <div class="field">
+            <label for="manual-filter">Search rules</label>
+            <span class="field-hint" id="manual-filter-hint">Program, citation or any word in the rule</span>
+            <input type="search" id="manual-filter" aria-describedby="manual-filter-hint" autocomplete="off" />
+          </div>
+          <p id="rule-count" aria-live="polite" class="field-hint"></p>
+          <div id="chapter-list"><p class="loading">Loading rules.</p></div>
+        </div>
+        <div id="chapter-detail" tabindex="-1">
+          <p>Pick a rule from the list to read it.</p>
+        </div>
       </div>
     </div>
   </main>
 
+  <footer class="site-footer">
+    <div class="container">
+      <p><strong>Independent tool.</strong> It is not a government website and is not run by any agency. Results are estimates for screening and research. The agency that runs each program makes the final decision.</p>
+      <p>Do not enter names, Social Security numbers or other personal details. The tool does not need them.</p>
+      <ul class="footer-links">
+        <li><a href="/#about">About and sources</a></li>
+        <li><a href="/#how-it-works">How this works</a></li>
+        <li><a href="/docs">API documentation</a></li>
+      </ul>
+    </div>
+  </footer>
+
   <script src="/static/common.js"></script>
   <script>
-    let currentChapters = [];
+    var currentChapters = [];
+    var selectedId = null;
 
-    async function selectChapter(ch) {
-      const ctx = PolicyUI.getStoredContext();
-      const params = await PolicyUI.apiGet(
-        "/api/v1/manual/chapters/" + encodeURIComponent(ch.chapter_id) + "/parameters?as_of=" + encodeURIComponent(ctx.as_of_date)
-      );
-      const det = document.getElementById("chapter-detail");
-      const rowsHtml = params
-        .map(
-          (p) =>
-            "<tr>" +
-            '<td class="mono">' + PolicyUI.escapeHtml(p.param_key) + "<br/><span class=\"muted\">" + PolicyUI.escapeHtml(p.dimension) + "</span></td>" +
-            '<td class="mono"><strong>' + PolicyUI.escapeHtml(PolicyUI.formatUnitValue(p.value_int, p.unit)) + "</strong></td>" +
-            "<td>" + PolicyUI.escapeHtml(p.source_quote) +
-            '<div class="mono muted" style="margin-top:0.25rem;">Checked ' + PolicyUI.escapeHtml(p.checked_date) +
-            " | SHA-256 " + PolicyUI.escapeHtml(p.quote_sha256.slice(0, 16)) + "... | " +
-            '<a href="' + PolicyUI.escapeHtml(p.source_url) + '" target="_blank" rel="noopener">Source</a></div></td>' +
-            "</tr>"
-        )
-        .join("");
+    function readUrlParams() {
+      var params = new URLSearchParams(window.location.search);
+      var next = {};
+      if (params.get("jurisdiction")) next.jurisdiction = params.get("jurisdiction");
+      if (/^\d{4}-\d{2}-\d{2}$/.test(params.get("date") || "")) next.as_of_date = params.get("date");
+      if (next.jurisdiction || next.as_of_date) PolicyUI.saveStoredContext(next);
+      if (params.get("q")) document.getElementById("manual-filter").value = params.get("q");
+      return params.get("rule");
+    }
 
-      det.innerHTML =
-        '<div><span class="badge info">' + PolicyUI.escapeHtml(ch.program) + "</span> " +
-        '<span class="badge ok">' + PolicyUI.escapeHtml(ch.jurisdiction_code.toUpperCase()) + "</span></div>" +
-        "<h2>" + PolicyUI.escapeHtml(ch.title) + "</h2>" +
-        '<div class="muted">' + PolicyUI.escapeHtml(ch.citation) + " | Effective [" +
-        PolicyUI.escapeHtml(ch.effective_from) + ", " + PolicyUI.escapeHtml(ch.effective_to || "open") + ") | " +
-        '<a href="' + PolicyUI.escapeHtml(ch.source_url) + '" target="_blank" rel="noopener">Official Source Link</a></div>' +
-        "<div><strong>Plain-Language Summary:</strong> " + PolicyUI.escapeHtml(ch.public_summary) + "</div>" +
-        "<div><strong>Practitioner Guidance:</strong> " + PolicyUI.escapeHtml(ch.practitioner_guide) + "</div>" +
-        '<div class="quote-box"><strong>Verbatim Primary Authority:</strong><br/>"' + PolicyUI.escapeHtml(ch.verbatim_authority) + '"</div>' +
-        "<h3>Parameter Schedule (" + params.length + " rows)</h3>" +
-        (params.length
-          ? '<table class="data-table"><thead><tr><th>Parameter &amp; Dimension</th><th>Value</th><th>Verbatim Source Quote &amp; Provenance</th></tr></thead><tbody>' + rowsHtml + "</tbody></table>"
-          : '<div class="muted">No numeric parameter rows attached to this chapter.</div>');
+    async function selectChapter(ch, moveFocus) {
+      var ctx = PolicyUI.getStoredContext();
+      selectedId = ch.chapter_id;
+      document.querySelectorAll("#chapter-list button").forEach(function (b) {
+        b.setAttribute("aria-current", b.getAttribute("data-id") === ch.chapter_id ? "true" : "false");
+      });
+      var url = new URL(window.location.href);
+      url.searchParams.set("rule", ch.slug);
+      window.history.replaceState(null, "", url.toString());
+
+      var det = document.getElementById("chapter-detail");
+      PolicyUI.showLoading(det, "Loading the rule and its figures.");
+      try {
+        var results = await Promise.all([
+          PolicyUI.getParameters(ch.chapter_id, ctx.as_of_date),
+          PolicyUI.jurisdictionName(ch.jurisdiction_code),
+        ]);
+        var params = results[0];
+        PolicyUI.doneLoading(det);
+        det.innerHTML =
+          '<h2 id="rule-heading">' + PolicyUI.escapeHtml(ch.title) + "</h2>" +
+          "<dl>" +
+          "<dt><strong>Program</strong></dt><dd>" + PolicyUI.escapeHtml(PolicyUI.programName(ch.program)) + "</dd>" +
+          "<dt><strong>Jurisdiction</strong></dt><dd>" + PolicyUI.escapeHtml(results[1]) + "</dd>" +
+          "<dt><strong>In effect</strong></dt><dd>" + PolicyUI.escapeHtml(PolicyUI.formatPeriod(ch.effective_from, ch.effective_to)) + "</dd>" +
+          "</dl>" +
+          "<h3>In plain words</h3><p>" + PolicyUI.escapeHtml(ch.public_summary) + "</p>" +
+          "<h3>Notes on applying the rule</h3><p>" + PolicyUI.escapeHtml(ch.practitioner_guide) + "</p>" +
+          "<h3>Rule text</h3>" +
+          PolicyUI.sourceHtml({
+            quote: ch.verbatim_authority, citation: ch.citation,
+            checked: PolicyUI.latestCheckedDate(params), url: ch.source_url,
+          }) +
+          "<h3>Figures (" + params.length + ")</h3>" +
+          PolicyUI.figuresTableHtml(params) +
+          '<p><a href="/rule-map?program=' + encodeURIComponent(ch.program) + '">Compare this program between two dates</a></p>';
+        if (moveFocus) PolicyUI.focusHeading(document.getElementById("rule-heading"));
+      } catch (err) {
+        PolicyUI.showError(det, "This rule could not be loaded.", err);
+      }
     }
 
     function renderChapterList() {
-      const filter = document.getElementById("manual-filter").value.trim().toLowerCase();
-      const listEl = document.getElementById("chapter-list");
-      const filtered = currentChapters.filter((c) => {
+      var filter = document.getElementById("manual-filter").value.trim().toLowerCase();
+      var listEl = document.getElementById("chapter-list");
+      var countEl = document.getElementById("rule-count");
+      var filtered = currentChapters.filter(function (c) {
         if (!filter) return true;
-        const blob = (c.program + " " + c.title + " " + c.citation + " " + c.verbatim_authority).toLowerCase();
-        return blob.includes(filter);
+        var blob = (c.program + " " + PolicyUI.programName(c.program) + " " + c.title + " " + c.citation + " " +
+          c.verbatim_authority + " " + c.public_summary).toLowerCase();
+        return blob.indexOf(filter) !== -1;
       });
-      if (!filtered.length) {
-        listEl.innerHTML = '<div class="muted">No active chapters matched for this jurisdiction and effective date.</div>';
+      countEl.textContent = "Showing " + filtered.length + " of " + currentChapters.length + " rules.";
+      if (!currentChapters.length) {
+        var ctx = PolicyUI.getStoredContext();
+        listEl.innerHTML = "<p>No rules are on file for this jurisdiction on " +
+          PolicyUI.escapeHtml(PolicyUI.formatDate(ctx.as_of_date)) +
+          ". Try another date in the settings above, such as Nov 29, 2026.</p>";
+        document.getElementById("chapter-detail").innerHTML = "";
         return;
       }
-      listEl.innerHTML = filtered
-        .map(
-          (c, idx) =>
-            '<div class="rule-node" data-idx="' + idx + '">' +
-            '<div><span class="badge info">' + PolicyUI.escapeHtml(c.jurisdiction_code.toUpperCase()) + "</span> " +
-            "<strong>" + PolicyUI.escapeHtml(c.program) + "</strong></div>" +
-            '<div style="font-weight:600; margin-top:0.2rem;">' + PolicyUI.escapeHtml(c.title) + "</div>" +
-            '<div class="muted" style="font-size:0.8rem;">' + PolicyUI.escapeHtml(c.citation) + " | [" + PolicyUI.escapeHtml(c.effective_from) + ", " + PolicyUI.escapeHtml(c.effective_to || "open") + ")</div>" +
-            "</div>"
-        )
-        .join("");
-
-      listEl.querySelectorAll(".rule-node").forEach((node) => {
-        node.addEventListener("click", () => {
-          const item = filtered[Number(node.getAttribute("data-idx"))];
-          if (item) selectChapter(item);
+      if (!filtered.length) {
+        listEl.innerHTML = "<p>No rules match “" + PolicyUI.escapeHtml(filter) +
+          "”. Try a program name such as SNAP or EITC.</p>" +
+          '<button type="button" class="button-secondary" id="btn-clear">Clear search</button>';
+        document.getElementById("btn-clear").addEventListener("click", function () {
+          document.getElementById("manual-filter").value = "";
+          renderChapterList();
+          document.getElementById("manual-filter").focus();
+        });
+        return;
+      }
+      listEl.innerHTML = '<ul class="rule-list" aria-labelledby="rules-heading">' +
+        filtered.map(function (c) {
+          return '<li><button type="button" data-id="' + PolicyUI.escapeHtml(c.chapter_id) + '" aria-current="false">' +
+            '<span class="rule-name">' + PolicyUI.escapeHtml(c.title) + "</span>" +
+            '<span class="rule-sub">' + PolicyUI.escapeHtml(PolicyUI.programName(c.program)) + ". In effect " +
+            PolicyUI.escapeHtml(PolicyUI.formatPeriod(c.effective_from, c.effective_to)) + ".</span>" +
+            "</button></li>";
+        }).join("") + "</ul>";
+      listEl.querySelectorAll("button[data-id]").forEach(function (btn) {
+        btn.addEventListener("click", function () {
+          var item = filtered.find(function (c) { return c.chapter_id === btn.getAttribute("data-id"); });
+          if (item) selectChapter(item, true);
         });
       });
-      selectChapter(filtered[0]);
+      var keep = filtered.find(function (c) { return c.chapter_id === selectedId; });
+      selectChapter(keep || filtered[0], false);
     }
 
-    async function loadChapters(ctx) {
-      currentChapters = await PolicyUI.apiGet(
-        "/api/v1/manual/chapters?jurisdiction=" + encodeURIComponent(ctx.jurisdiction) + "&as_of=" + encodeURIComponent(ctx.as_of_date)
-      );
-      renderChapterList();
+    async function loadChapters(ctx, wantedSlug) {
+      var listEl = document.getElementById("chapter-list");
+      PolicyUI.showLoading(listEl, "Loading rules.");
+      try {
+        currentChapters = await PolicyUI.getChapters(ctx.jurisdiction, ctx.as_of_date);
+        PolicyUI.doneLoading(listEl);
+        if (wantedSlug) {
+          var hit = currentChapters.find(function (c) { return c.slug === wantedSlug; });
+          if (hit) selectedId = hit.chapter_id;
+        }
+        renderChapterList();
+      } catch (err) {
+        PolicyUI.showError(listEl, "The rules could not be loaded.", err);
+      }
     }
 
-    document.getElementById("btn-reload-chapters").addEventListener("click", () => loadChapters(PolicyUI.getStoredContext()));
+    var wanted = readUrlParams();
     document.getElementById("manual-filter").addEventListener("input", renderChapterList);
-
-    PolicyUI.initGlobalHeader("/navigator", loadChapters).then(loadChapters);
+    PolicyUI.initGlobalHeader("/navigator", function (ctx) { loadChapters(ctx, null); }).then(function (ctx) {
+      loadChapters(ctx, wanted);
+    });
   </script>
 </body>
 </html>
