@@ -127,29 +127,31 @@ class TestPrimarySourcePolicySystem(unittest.TestCase):
         # A source_quote holds the words the source prints. A code-style key such as
         # "hh_size:1" or "(t1_5000)" inside a quote means the quote was made up.
         code_label = re.compile(r"\b[a-z_]+:[a-z0-9_]|\([a-z0-9]+_[a-z0-9_]+\)")
-        texas_two_parent = "medicaid_parent_caretaker_limit_cents"
-        still_labels: set[tuple[str, str, str]] = set()
-        # Texas Works Handbook C-131.2 prints $251, $285, $332, $367, $412 and $447 for two
-        # parents in households of 3 to 8. The stored values are one row lower in the table, so
-        # these rows keep their old quotes until the values are reviewed.
-        for chapter_id in (
-            "20000000-0000-4000-8000-000000000019",
-            "21000000-0000-4000-8000-000000000019",
-        ):
-            still_labels |= {
-                (chapter_id, texas_two_parent, f"two_parent_hh:{n}") for n in range(3, 9)
-            }
         labelled = {
             (p.chapter_id, p.param_key, p.dimension)
             for p, _, _, _, _ in self.repo.parameters
             if code_label.search(p.source_quote)
         }
-        self.assertEqual(labelled, still_labels)
+        self.assertEqual(labelled, set())
         for p_rec, _, _, _, _ in self.repo.parameters:
             self.assertTrue(
                 quote_attests_value(p_rec.source_quote, p_rec.value_int, p_rec.unit),
                 f"{p_rec.param_key} ({p_rec.dimension}) value not in quote",
             )
+
+    def test_texas_two_parent_limits_match_c_131_2(self) -> None:
+        # Texas Works Handbook C-131.2, Two Parents column, family sizes 2 to 8.
+        expected = {2: 16100, 3: 25100, 4: 28500, 5: 33200, 6: 36700, 7: 41200, 8: 44700}
+        for chapter_id in (
+            "20000000-0000-4000-8000-000000000019",
+            "21000000-0000-4000-8000-000000000019",
+        ):
+            stored = {
+                int(p.dimension.split(":")[1]): p.value_int
+                for p, _, _, _, _ in self.repo.parameters
+                if p.chapter_id == chapter_id and p.dimension.startswith("two_parent_hh:")
+            }
+            self.assertEqual(stored, expected)
 
     def test_seed_sources_use_primary_hosts(self) -> None:
         # fna.usda.gov is a misspelling of fns.usda.gov. kanw.org is a radio station, not a source
