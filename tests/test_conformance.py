@@ -43,7 +43,7 @@ from policy_system.verification import (
 )
 
 ROOT_DIR = Path(__file__).resolve().parents[1]
-SEED_SQL_PATH = ROOT_DIR / "migrations" / "002_seed_programs.sql"
+SEED_SQL_PATH = ROOT_DIR / "src" / "policy_system" / "migrations" / "002_seed_programs.sql"
 VECTORS_YAML_PATH = ROOT_DIR / "conformance" / "real_world_vectors.yaml"
 
 

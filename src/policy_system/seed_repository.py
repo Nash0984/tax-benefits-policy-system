@@ -147,7 +147,7 @@ class SeedSqlMemoryRepository:
     """
 
     def __init__(self, sql_path: Path | None = None) -> None:
-        default_sql = Path(__file__).resolve().parents[2] / "migrations" / "002_seed_programs.sql"
+        default_sql = Path(__file__).resolve().parent / "migrations" / "002_seed_programs.sql"
         target_path = sql_path or default_sql
         self.jurisdictions: dict[str, str | None] = {}
         self.jurisdiction_records: list[JurisdictionRecord] = []

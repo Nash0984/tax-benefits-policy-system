@@ -19,9 +19,6 @@ The FastAPI application (`policy-system serve`) serves six dedicated browser wor
 tax-benefits-policy-system/
 ├── pyproject.toml
 ├── README.md
-├── migrations/
-│   ├── 001_schema.sql                   # Bi-temporal PostgreSQL schema + SHA-256 quote check + GiST
-│   └── 002_seed_programs.sql            # 11 jurisdictions, 73 chapters, 310 quote-attested parameters
 ├── conformance/
 │   └── real_world_vectors.yaml          # Hand-worked primary-source statutory conformance vectors
 ├── src/policy_system/
@@ -39,6 +36,9 @@ tax-benefits-policy-system/
 │   ├── mcp_server.py                    # FastMCP (mcp>=1.2,<2) & JSON-RPC 2.0 MCP server
 │   ├── api_and_mcp.py                   # Multi-page FastAPI routes + MCP tool/resource bindings
 │   ├── conformance.py                   # Float-rejecting YAML vector loader & auditor
+│   ├── migrations/                      # Shipped inside the package so a standard install can seed
+│   │   ├── 001_schema.sql               # Bi-temporal PostgreSQL schema + SHA-256 quote check + GiST
+│   │   └── 002_seed_programs.sql        # 11 jurisdictions, 73 chapters, 310 quote-attested parameters
 │   └── ui/                              # Multi-page HTML templates + /static/{styles.css,common.js}
 ├── tests/
 │   └── test_conformance.py              # Hand-worked primary-source test suite (pytest & unittest)
@@ -69,8 +69,8 @@ tax-benefits-policy-system/
      ```
    * **PostgreSQL production mode (fails closed if `DATABASE_URL` is unset without `--seed-sql-dev`):**
      ```bash
-     psql "$DATABASE_URL" -f migrations/001_schema.sql
-     psql "$DATABASE_URL" -f migrations/002_seed_programs.sql
+     psql "$DATABASE_URL" -f src/policy_system/migrations/001_schema.sql
+     psql "$DATABASE_URL" -f src/policy_system/migrations/002_seed_programs.sql
      export DATABASE_URL="postgresql://localhost/policy_system"
      policy-system serve
      ```
@@ -81,3 +81,6 @@ tax-benefits-policy-system/
    ```bash
    policy-system mcp --seed-sql-dev
    ```
+## Hosted mode
+
+The server reads the PORT and HOST environment variables that hosts such as Render set. Build with `pip install .` and start with `policy-system serve --seed-sql-dev --host 0.0.0.0`.

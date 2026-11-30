@@ -38,7 +38,7 @@ package-dir = { "" = "src" }
 where = ["src"]
 
 [tool.setuptools.package-data]
-policy_system = ["py.typed", "ui/*.html", "ui/static/*"]
+policy_system = ["py.typed", "ui/*.html", "ui/static/*", "migrations/*.sql"]
 
 [tool.pytest.ini_options]
 minversion = "8.0"
