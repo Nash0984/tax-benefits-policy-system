@@ -631,6 +631,42 @@ button[disabled] {
   background: var(--error-bg);
 }
 
+.results-summary {
+  max-width: 52rem;
+  margin: 0 0 var(--space-5);
+}
+
+.results-summary h2 {
+  margin-top: 0;
+}
+
+/* Step progress for the household check */
+.step-progress {
+  max-width: 46rem;
+  margin: 0 0 var(--space-4);
+}
+
+.step-label {
+  font-weight: 600;
+  margin: 0 0 var(--space-2);
+}
+
+.step-bar {
+  height: 0.5rem;
+  background: var(--border);
+}
+
+.step-bar span {
+  display: block;
+  height: 100%;
+  width: 0;
+  background: var(--primary);
+}
+
+[hidden] {
+  display: none !important;
+}
+
 .summary-box {
   border: 1px solid var(--info-border);
   background: var(--info-bg);
