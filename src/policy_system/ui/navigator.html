@@ -51,7 +51,7 @@
     <div class="container">
       <div class="page-intro">
         <h1>Look up a rule</h1>
-        <p class="lead">Pick a rule to read its text and figures. Each figure shows the exact words it comes from, a link to the source, and the date the quote was last checked.</p>
+        <p class="lead">Each figure shows the exact words it comes from, a link to the source, and the date the quote was last checked.</p>
       </div>
 
       <div class="layout-2">
@@ -120,20 +120,19 @@
         PolicyUI.doneLoading(det);
         det.innerHTML =
           '<h2 id="rule-heading">' + PolicyUI.escapeHtml(ch.title) + "</h2>" +
-          "<dl>" +
-          "<dt><strong>Program</strong></dt><dd>" + PolicyUI.escapeHtml(PolicyUI.programName(ch.program)) + "</dd>" +
-          "<dt><strong>Jurisdiction</strong></dt><dd>" + PolicyUI.escapeHtml(results[1]) + "</dd>" +
-          "<dt><strong>In effect</strong></dt><dd>" + PolicyUI.escapeHtml(PolicyUI.formatPeriod(ch.effective_from, ch.effective_to)) + "</dd>" +
-          "</dl>" +
+          '<p class="field-hint">' + PolicyUI.escapeHtml(PolicyUI.programName(ch.program)) + " · " +
+          PolicyUI.escapeHtml(results[1]) + " · In effect " +
+          PolicyUI.escapeHtml(PolicyUI.formatPeriod(ch.effective_from, ch.effective_to)) + "</p>" +
+          "<h3>Figures (" + params.length + ")</h3>" +
+          PolicyUI.figuresTableHtml(params) +
           "<h3>In plain words</h3><p>" + PolicyUI.escapeHtml(ch.public_summary) + "</p>" +
-          "<h3>Notes on applying the rule</h3><p>" + PolicyUI.escapeHtml(ch.practitioner_guide) + "</p>" +
           "<h3>Rule text</h3>" +
           PolicyUI.sourceHtml({
             quote: ch.verbatim_authority, citation: ch.citation,
             checked: PolicyUI.latestCheckedDate(params), url: ch.source_url,
           }) +
-          "<h3>Figures (" + params.length + ")</h3>" +
-          PolicyUI.figuresTableHtml(params) +
+          "<details><summary>Notes on applying the rule</summary><div class=\"details-body\"><p>" +
+          PolicyUI.escapeHtml(ch.practitioner_guide) + "</p></div></details>" +
           '<p><a href="/rule-map?program=' + encodeURIComponent(ch.program) + '">Compare this program between two dates</a></p>';
         if (moveFocus) PolicyUI.focusHeading(document.getElementById("rule-heading"));
       } catch (err) {

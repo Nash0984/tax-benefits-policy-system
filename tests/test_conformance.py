@@ -1007,6 +1007,8 @@ class TestPrimarySourcePolicySystem(unittest.TestCase):
         self.assertIn('id="btn-publish" disabled', page)
         self.assertNotIn("<!-- EDITS_OFF_NOTICE -->", page)
         self.assertLess(page.index('id="edits-off-notice"'), page.index('id="studio-form"'))
+        # Nothing saves here, so the warning about saved versions is left out.
+        self.assertNotIn('id="edits-on-notice"', page)
 
         # The check step never saves, so it stays available on a read-only copy.
         failing = off.post(
@@ -1033,6 +1035,7 @@ class TestPrimarySourcePolicySystem(unittest.TestCase):
         self.assertTrue(on.get("/api/v1/studio/status").json()["edits_allowed"])
         on_page = on.get("/studio").text
         self.assertNotIn('id="edits-off-notice"', on_page)
+        self.assertIn('id="edits-on-notice"', on_page)
         self.assertIn('<button type="submit" id="btn-publish">', on_page)
         saved = on.post("/api/v1/studio/chapters", json=jsonable_encoder(draft))
         self.assertEqual(saved.status_code, 200)
