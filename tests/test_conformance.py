@@ -3,6 +3,7 @@ from __future__ import annotations
 import io
 import json
 import os
+import re
 import unittest
 from datetime import UTC, date, datetime
 from pathlib import Path
@@ -32,6 +33,7 @@ from policy_system.repository import (
     ChapterRevisionDraft,
     ParameterRecord,
     compute_sha256_hex,
+    quote_attests_value,
     verify_parameter_against_quote,
 )
 from policy_system.seed_repository import SeedSqlMemoryRepository
@@ -121,6 +123,36 @@ class TestPrimarySourcePolicySystem(unittest.TestCase):
         }
         self.assertEqual(ty25_keys, ty26_keys)
 
+    def test_seed_quotes_hold_source_words_not_code_labels(self) -> None:
+        # A source_quote holds the words the source prints. A code-style key such as
+        # "hh_size:1" or "(t1_5000)" inside a quote means the quote was made up.
+        code_label = re.compile(r"\b[a-z_]+:[a-z0-9_]|\([a-z0-9]+_[a-z0-9_]+\)")
+        labelled = {
+            (p.chapter_id, p.param_key, p.dimension)
+            for p, _, _, _, _ in self.repo.parameters
+            if code_label.search(p.source_quote)
+        }
+        self.assertEqual(labelled, set())
+        for p_rec, _, _, _, _ in self.repo.parameters:
+            self.assertTrue(
+                quote_attests_value(p_rec.source_quote, p_rec.value_int, p_rec.unit),
+                f"{p_rec.param_key} ({p_rec.dimension}) value not in quote",
+            )
+
+    def test_texas_two_parent_limits_match_c_131_2(self) -> None:
+        # Texas Works Handbook C-131.2, Two Parents column, family sizes 2 to 8.
+        expected = {2: 16100, 3: 25100, 4: 28500, 5: 33200, 6: 36700, 7: 41200, 8: 44700}
+        for chapter_id in (
+            "20000000-0000-4000-8000-000000000019",
+            "21000000-0000-4000-8000-000000000019",
+        ):
+            stored = {
+                int(p.dimension.split(":")[1]): p.value_int
+                for p, _, _, _, _ in self.repo.parameters
+                if p.chapter_id == chapter_id and p.dimension.startswith("two_parent_hh:")
+            }
+            self.assertEqual(stored, expected)
+
     def test_seed_sources_use_primary_hosts(self) -> None:
         # fna.usda.gov is a misspelling of fns.usda.gov. kanw.org is a radio station, not a source
         # of law.
@@ -144,6 +176,10 @@ class TestPrimarySourcePolicySystem(unittest.TestCase):
         self.assertNotIn("fna.usda.gov", seed_text)
         self.assertNotIn("kanw.org", seed_text)
         self.assertNotIn("level='", seed_text)  # no cut-off query strings
+        # uscode.house.gov now serves sections at /us/usc/t<title>/s<section>/. The old
+        # view.xhtml addresses and point-in-time /us/usc/119-142/ paths return Page Not Found.
+        self.assertNotIn("uscode.house.gov/view.xhtml", seed_text)
+        self.assertNotRegex(seed_text, r"uscode\.house\.gov/us/usc/\d")
 
     def test_hand_worked_conformance_vectors(self) -> None:
         vectors = load_conformance_vectors(VECTORS_YAML_PATH)
