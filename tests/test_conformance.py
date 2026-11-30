@@ -121,6 +121,33 @@ class TestPrimarySourcePolicySystem(unittest.TestCase):
         }
         self.assertEqual(ty25_keys, ty26_keys)
 
+    def test_seed_sources_use_primary_hosts(self) -> None:
+        # fna.usda.gov is a misspelling of fns.usda.gov. kanw.org is a radio station, not a source
+        # of law. Two New Mexico FY2026 rows still cite kanw.org: the stored $408 heating and
+        # cooling allowance does not match the $419 that NM HCA form ISD 017 (Oct 1, 2025 to
+        # Sep 30, 2026) shows, so they wait for a decision on the figure before a new source.
+        pending_value_review = {
+            ("21000000-0000-4000-8000-000000000017", "chapter"),
+            ("21000000-0000-4000-8000-000000000017", "hcsua_cents"),
+        }
+        banned_hosts = ("fna.usda.gov", "kanw.org")
+        urls: list[tuple[tuple[str, str], str]] = [
+            ((ch.chapter_id, "chapter"), ch.source_url) for ch, _, _ in self.repo.chapters
+        ]
+        urls += [
+            ((p.chapter_id, p.param_key), p.source_url) for p, _, _, _, _ in self.repo.parameters
+        ]
+        offenders = {
+            (row, url)
+            for row, url in urls
+            if any(host in url for host in banned_hosts) and row not in pending_value_review
+        }
+        self.assertEqual(offenders, set())
+        self.assertFalse(any("fna.usda.gov" in url for _, url in urls))
+        seed_text = SEED_SQL_PATH.read_text(encoding="utf-8")
+        self.assertNotIn("fna.usda.gov", seed_text)
+        self.assertLessEqual(seed_text.count("kanw.org"), len(pending_value_review))
+
     def test_hand_worked_conformance_vectors(self) -> None:
         vectors = load_conformance_vectors(VECTORS_YAML_PATH)
         self.assertEqual(len(vectors), 13)
