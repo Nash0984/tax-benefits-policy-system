@@ -150,6 +150,9 @@ def candidate_quote_literals(value_int: int, unit: ParameterUnit) -> list[str]:
                 f"{dec_ppm:.6f}".rstrip("0").rstrip("."),
             ]
         )
+        if 0 < value_int < 1_000_000:
+            # Tax forms often drop the leading zero (".00002").
+            candidates.append(f"{dec_ppm:.6f}".rstrip("0").lstrip("0"))
     else:
         candidates.append(str(value_int))
     return candidates
@@ -160,6 +163,16 @@ def quote_contains_literal(quote: str, literal: str) -> bool:
     escaped = re.escape(literal)
     pattern = rf"(?<![0-9A-Za-z.]){escaped}(?![0-9])"
     return re.search(pattern, quote, flags=re.IGNORECASE) is not None
+
+
+def quote_attests_value(quote: str, value_int: int, unit: ParameterUnit) -> bool:
+    """Checks whether quote prints value_int in one of the forms the source can use."""
+    literals = candidate_quote_literals(value_int, unit)
+    if unit == "bps" and "percentage is" in quote.lower():
+        # 26 U.S.C. 32(b)(1) prints rates as bare numbers ("34", "15.98") under a
+        # "The credit percentage is:" column heading.
+        literals.append(f"{value_int / 100:g}")
+    return any(quote_contains_literal(quote, lit) for lit in literals)
 
 
 def verify_parameter_against_quote(param: ParameterRecord) -> tuple[bool, str]:
@@ -176,8 +189,7 @@ def verify_parameter_against_quote(param: ParameterRecord) -> tuple[bool, str]:
             f"Parameter {param.param_key} ({param.dimension}) quote_sha256 mismatch "
             f"(expected {expected_hash}, got {param.quote_sha256}).",
         )
-    literals = candidate_quote_literals(param.value_int, param.unit)
-    if any(quote_contains_literal(param.source_quote, lit) for lit in literals):
+    if quote_attests_value(param.source_quote, param.value_int, param.unit):
         return True, "Verified against source_quote and quote_sha256."
     return (
         False,
