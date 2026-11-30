@@ -44,10 +44,11 @@ from policy_system.repository import (
     PolicyRepositoryProtocol,
     verify_parameter_against_quote,
 )
-from policy_system.settings import PolicySystemSettings
+from policy_system.settings import PolicySystemSettings, load_settings
 from policy_system.units import PersonFact
 from policy_system.verification import (
     BenefitCliffProof,
+    ParameterConsistencyReport,
     PropertyReliefComparison,
     Z3DenialProof,
     compare_phl_homestead_vs_loop_10yr,
@@ -137,9 +138,25 @@ class PhlReliefCompareRequest(BaseModel):
     members: list[PersonFact] | None = None
 
 
+EDITS_TURNED_OFF_MESSAGE = "Proposing rule changes is turned off on this copy."
+
+
+class EditsTurnedOffError(PermissionError):
+    """Raised when a save is attempted while POLICY_SYSTEM_ALLOW_EDITS is off."""
+
+
 class StudioPublishRequest(BaseModel):
     draft: ChapterRevisionDraft
     candidate_params: dict[str, int] | None = None
+
+
+class StudioCheckRequest(BaseModel):
+    candidate_params: dict[str, int]
+
+
+class StudioStatusResponse(BaseModel):
+    edits_allowed: bool
+    message: str | None = None
 
 
 class ManualSearchResponse(BaseModel):
@@ -180,6 +197,7 @@ class PolicyService:
         settings: PolicySystemSettings | None = None,
     ) -> None:
         self._repo = repo
+        self._settings = settings or load_settings()
         self._evaluator = MultiProgramEvaluator(repo)
         self._chat = GroundedPolicyChatOrchestrator(
             self,
@@ -325,11 +343,27 @@ class PolicyService:
         response.audit_event_id = audit_id
         return response
 
+    @property
+    def edits_allowed(self) -> bool:
+        return self._settings.allow_edits
+
+    def studio_status(self) -> StudioStatusResponse:
+        return StudioStatusResponse(
+            edits_allowed=self.edits_allowed,
+            message=None if self.edits_allowed else EDITS_TURNED_OFF_MESSAGE,
+        )
+
+    def check_parameters(self, candidate_params: dict[str, int]) -> ParameterConsistencyReport:
+        """Runs the pre-save consistency check without saving anything."""
+        return verify_chapter_parameter_consistency(candidate_params)
+
     def publish_revision(
         self,
         draft: ChapterRevisionDraft,
         candidate_params: dict[str, int] | None = None,
     ) -> PolicyChapterRecord:
+        if not self.edits_allowed:
+            raise EditsTurnedOffError(EDITS_TURNED_OFF_MESSAGE)
         if candidate_params:
             check = verify_chapter_parameter_consistency(candidate_params)
             if not check.is_consistent:
@@ -504,6 +538,20 @@ class PolicyService:
         )
 
 
+_EDITS_OFF_NOTICE_MARKER = "<!-- EDITS_OFF_NOTICE -->"
+_EDITS_OFF_NOTICE_HTML = (
+    '<div class="alert alert-info" id="edits-off-notice">'
+    '<p class="alert-heading"><strong>Proposing rule changes is turned off on this copy.'
+    "</strong></p>"
+    "<p>This public copy is read-only, so the form below does not save anything. "
+    "You can still try the check with a figure that fails.</p>"
+    "<p>Someone running their own copy of this tool can turn saving on by setting "
+    "<code>POLICY_SYSTEM_ALLOW_EDITS=1</code> or starting it with "
+    "<code>policy-system serve --allow-edits</code>.</p>"
+    "</div>"
+)
+
+
 def _render_ui_page(filename: str) -> HTMLResponse:
     page_path = (_UI_DIR / filename).resolve()
     if not page_path.is_relative_to(_UI_DIR.resolve()) or not page_path.exists():
@@ -563,8 +611,18 @@ def create_app_and_mcp(
         return _render_ui_page("screener.html")
 
     @app.get("/studio", response_class=HTMLResponse)
-    def ui_studio() -> HTMLResponse:
-        return _render_ui_page("studio.html")
+    def ui_studio(*, svc: PolicyServiceDep) -> HTMLResponse:
+        page = _render_ui_page("studio.html")
+        if svc.edits_allowed:
+            return page
+        html = bytes(page.body).decode("utf-8")
+        html = html.replace(_EDITS_OFF_NOTICE_MARKER, _EDITS_OFF_NOTICE_HTML, 1)
+        html = html.replace(
+            'id="btn-publish">',
+            'id="btn-publish" disabled aria-describedby="edits-off-notice">',
+            1,
+        )
+        return HTMLResponse(html)
 
     @app.get("/static/{asset_name}")
     def ui_static_asset(asset_name: str) -> Response:
@@ -707,12 +765,33 @@ def create_app_and_mcp(
     ) -> HumanCenteredEvaluationResponse:
         return svc.evaluate_household(req)
 
-    @app.post("/api/v1/studio/chapters", response_model=PolicyChapterRecord)
+    @app.get("/api/v1/studio/status", response_model=StudioStatusResponse)
+    def api_studio_status(
+        *,
+        svc: PolicyServiceDep,
+    ) -> StudioStatusResponse:
+        return svc.studio_status()
+
+    @app.post("/api/v1/studio/check", response_model=ParameterConsistencyReport)
+    def api_check_studio_parameters(
+        *,
+        req: StudioCheckRequest,
+        svc: PolicyServiceDep,
+    ) -> ParameterConsistencyReport:
+        return svc.check_parameters(req.candidate_params)
+
+    @app.post(
+        "/api/v1/studio/chapters",
+        response_model=PolicyChapterRecord,
+        responses={403: {"description": EDITS_TURNED_OFF_MESSAGE}},
+    )
     def api_publish_chapter_revision(
         *,
         req: StudioPublishRequest | ChapterRevisionDraft,
         svc: PolicyServiceDep,
     ) -> PolicyChapterRecord:
+        if not svc.edits_allowed:
+            raise HTTPException(status_code=403, detail=EDITS_TURNED_OFF_MESSAGE)
         try:
             if isinstance(req, StudioPublishRequest):
                 return svc.publish_revision(req.draft, req.candidate_params)
