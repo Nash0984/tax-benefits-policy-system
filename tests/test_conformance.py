@@ -125,7 +125,8 @@ class TestPrimarySourcePolicySystem(unittest.TestCase):
         # fna.usda.gov is a misspelling of fns.usda.gov. kanw.org is a radio station, not a source
         # of law.
         pending_value_review: set[tuple[str, str]] = set()
-        banned_hosts = ("fna.usda.gov", "kanw.org")
+        # A county page is not the source for a state rule.
+        banned_hosts = ("fna.usda.gov", "kanw.org", "my.dpss.lacounty.gov")
         urls: list[tuple[tuple[str, str], str]] = [
             ((ch.chapter_id, "chapter"), ch.source_url) for ch, _, _ in self.repo.chapters
         ]
@@ -142,6 +143,7 @@ class TestPrimarySourcePolicySystem(unittest.TestCase):
         seed_text = SEED_SQL_PATH.read_text(encoding="utf-8")
         self.assertNotIn("fna.usda.gov", seed_text)
         self.assertNotIn("kanw.org", seed_text)
+        self.assertNotIn("level='", seed_text)  # no cut-off query strings
 
     def test_hand_worked_conformance_vectors(self) -> None:
         vectors = load_conformance_vectors(VECTORS_YAML_PATH)
