@@ -395,6 +395,16 @@ class TestPrimarySourcePolicySystem(unittest.TestCase):
         )
         self.assertEqual(pa3_snap.monthly_amount_cents, 47900)
 
+    def test_dc_eitc_match_is_100_percent_for_2025_and_85_percent_for_2026(self) -> None:
+        # DC Office of Tax and Revenue, DC EITC page: "For Tax Year 2025, the DC EITC equals
+        # 100% of your federal EITC". D.C. Code 47-1806.04(f)(1)(B-2)(ii) sets 85% for tax
+        # years 2026 through 2028.
+        key = [("state_eitc_match_bps", "default")]
+        ty2025 = self.repo.resolve_parameters("dc", date(2025, 6, 30), key)
+        ty2026 = self.repo.resolve_parameters("dc", date(2026, 6, 30), key)
+        self.assertEqual(ty2025[key[0]].value_int, 10000)
+        self.assertEqual(ty2026[key[0]].value_int, 8500)
+
     def test_eitc_2026_no_child_vs_with_child_phaseouts_and_investment_cap(self) -> None:
         # 1a. MFJ, 0 children, ages 34 & 33, earning $24,000/yr ($2,000/mo), $0 investment income:
         #     Rev. Proc. 2025-32 sec. 4.06: max=$664, MFJ 0-kid start=$18,140, rate=7.65%.
