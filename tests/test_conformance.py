@@ -3,6 +3,7 @@ from __future__ import annotations
 import io
 import json
 import os
+import re
 import unittest
 from datetime import UTC, date, datetime
 from pathlib import Path
@@ -31,7 +32,9 @@ from policy_system.qc import (
 from policy_system.repository import (
     ChapterRevisionDraft,
     ParameterRecord,
+    candidate_quote_literals,
     compute_sha256_hex,
+    quote_contains_literal,
     verify_parameter_against_quote,
 )
 from policy_system.seed_repository import SeedSqlMemoryRepository
@@ -120,6 +123,45 @@ class TestPrimarySourcePolicySystem(unittest.TestCase):
             if p.jurisdiction_code == "us" and s == date(2026, 1, 1) and e == date(2027, 1, 1)
         }
         self.assertEqual(ty25_keys, ty26_keys)
+
+    def test_seed_quotes_hold_source_words_not_code_labels(self) -> None:
+        # A source_quote holds the words the source prints. A code-style key such as
+        # "hh_size:1" or "(t1_5000)" inside a quote means the quote was made up.
+        code_label = re.compile(r"\b[a-z_]+:[a-z0-9_]|\([a-z0-9]+_[a-z0-9_]+\)")
+        texas_two_parent = "medicaid_parent_caretaker_limit_cents"
+        eitc_rates = ("eitc_phase_in_bps", "eitc_phase_out_bps")
+        still_labels: set[tuple[str, str, str]] = set()
+        # Texas Works Handbook C-131.2 prints $251, $285, $332, $367, $412 and $447 for two
+        # parents in households of 3 to 8. The stored values are one row lower in the table, so
+        # these rows keep their old quotes until the values are reviewed.
+        for chapter_id in (
+            "20000000-0000-4000-8000-000000000019",
+            "21000000-0000-4000-8000-000000000019",
+        ):
+            still_labels |= {
+                (chapter_id, texas_two_parent, f"two_parent_hh:{n}") for n in range(3, 9)
+            }
+        # 26 U.S.C. 32(b)(1) prints the rates as bare numbers ("34", "15.98"). The quote check
+        # accepts only "34%" or "34 percent" for a rate, so these rows keep their old quotes.
+        for chapter_id in (
+            "30000000-0000-4000-8000-000000000001",
+            "31000000-0000-4000-8000-000000000001",
+        ):
+            still_labels |= {
+                (chapter_id, key, f"children:{n}") for key in eitc_rates for n in range(4)
+            }
+        labelled = {
+            (p.chapter_id, p.param_key, p.dimension)
+            for p, _, _, _, _ in self.repo.parameters
+            if code_label.search(p.source_quote)
+        }
+        self.assertEqual(labelled, still_labels)
+        for p_rec, _, _, _, _ in self.repo.parameters:
+            literals = candidate_quote_literals(p_rec.value_int, p_rec.unit)
+            self.assertTrue(
+                any(quote_contains_literal(p_rec.source_quote, lit) for lit in literals),
+                f"{p_rec.param_key} ({p_rec.dimension}) value not in quote",
+            )
 
     def test_seed_sources_use_primary_hosts(self) -> None:
         # fna.usda.gov is a misspelling of fns.usda.gov. kanw.org is a radio station, not a source
