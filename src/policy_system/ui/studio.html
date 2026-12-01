@@ -17,7 +17,7 @@
       <button type="button" class="menu-button" id="menu-button" aria-expanded="false" aria-controls="site-nav">Menu</button>
     </div>
   </header>
-  <nav class="site-nav" id="site-nav" aria-label="Main">
+  <nav class="site-nav" id="site-nav" aria-label="Primary navigation">
     <div class="container">
       <ul>
           <li><a href="/screener">Check a household</a></li>
@@ -214,7 +214,7 @@
       var box = document.getElementById("error-summary");
       if (errors.length) {
         box.innerHTML = '<div class="alert alert-error" role="alert" tabindex="-1" id="error-summary-box">' +
-          '<p class="alert-heading"><strong>Fix ' + (errors.length === 1 ? "this problem" : "these " + errors.length + " problems") + " before saving</strong></p><ul>" +
+          '<p class="alert-heading"><strong>Error: Fix ' + (errors.length === 1 ? "this problem" : "these " + errors.length + " problems") + " before saving</strong></p><ul>" +
           errors.map(function (e) { return '<li><a href="#' + e.id + '">' + PolicyUI.escapeHtml(e.message) + "</a></li>"; }).join("") +
           "</ul></div>";
         document.getElementById("error-summary-box").focus();

@@ -1,0 +1,2 @@
+- [Real-app UI work](real-app-ui-work.md) — Make UI changes in the application itself; do not build mockups unless the user asks.
+- [USWDS guidance](uswds-ui-guidance.md) — Use USWDS guidance and system colors without claiming official code-package adoption.

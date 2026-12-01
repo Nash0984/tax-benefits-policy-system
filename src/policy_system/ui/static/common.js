@@ -357,10 +357,22 @@
   /* ---------- Rendering helpers ---------- */
 
   function alertHtml(kind, heading, body) {
-    var role = kind === "error" ? ' role="alert"' : "";
+    var labels = {
+      error: "Error",
+      warning: "Warning",
+      success: "Success",
+      info: "Information",
+    };
+    var safeKind = Object.prototype.hasOwnProperty.call(labels, kind) ? kind : "info";
+    var label = labels[safeKind];
+    var message = String(heading || "");
+    if (message && message.toLowerCase().indexOf(label.toLowerCase()) !== 0) {
+      message = label + ": " + message;
+    }
+    var role = safeKind === "error" ? ' role="alert"' : ' role="status"';
     return (
-      '<div class="alert alert-' + kind + '"' + role + ">" +
-      (heading ? '<p class="alert-heading"><strong>' + escapeHtml(heading) + "</strong></p>" : "") +
+      '<div class="alert alert-' + safeKind + '"' + role + ">" +
+      (message ? '<p class="alert-heading"><strong>' + escapeHtml(message) + "</strong></p>" : "") +
       (body ? "<p>" + escapeHtml(body) + "</p>" : "") +
       "</div>"
     );
