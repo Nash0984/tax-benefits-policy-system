@@ -12,7 +12,7 @@ from typing import Annotated, Any, Literal, cast
 from fastapi import Depends, FastAPI, HTTPException, Query, Request, Response
 from fastapi.concurrency import run_in_threadpool
 from fastapi.encoders import jsonable_encoder
-from fastapi.responses import HTMLResponse, StreamingResponse
+from fastapi.responses import HTMLResponse, RedirectResponse, StreamingResponse
 from pydantic import BaseModel, Field
 
 from policy_system.chat import (
@@ -62,6 +62,7 @@ from policy_system.public_capabilities import (
     compute_joint_cliff_schedule,
     generate_notice_draft,
 )
+from policy_system.public_documents import router as public_document_router
 from policy_system.qc import (
     InitialProrationTrace,
     PayConversionTrace,
@@ -97,6 +98,7 @@ from policy_system.staleness import (
     check_regulatory_sources,
 )
 from policy_system.units import PersonFact
+from policy_system.tool_directory import TOOL_CARDS
 from policy_system.verification import (
     BenefitCliffProof,
     ParameterConsistencyReport,
@@ -291,6 +293,10 @@ class QCPreIssuanceRequest(BaseModel):
     case: DwellingAndCaseFacts
     external_wage_match_cents: int | None = None
     internet_fee_included_in_shelter_cents: int = 0
+
+class PayConversionRequest(BaseModel):
+    raw_pay_cents: int = Field(ge=0)
+    frequency: PayFrequency = "biweekly"
 
 
 class InitialProrationRequest(BaseModel):
@@ -871,6 +877,7 @@ def create_app_and_mcp(
     from policy_system.partner_routes import router as partner_router
 
     app.include_router(partner_router)
+    app.include_router(public_document_router)
     from policy_system.mcp_tools import create_policy_mcp_server
 
     mcp = create_policy_mcp_server(service_provider)
@@ -880,7 +887,10 @@ def create_app_and_mcp(
         response.headers["X-Content-Type-Options"] = "nosniff"
         if request.url.path.startswith(
             ("/staff", "/documents", "/review-queue", "/api/v1/staff",
-             "/partners", "/api/v1/partners")
+             "/partners", "/api/v1/partners", "/api/v1/documents",
+             "/analysis", "/cliffs", "/notices", "/proration", "/api/v1/qc",
+             "/api/v1/cliffs", "/api/v1/notices", "/api/v1/proofs",
+             "/api/v1/verify/phl-relief")
         ):
             response.headers["Cache-Control"] = "no-store, private"
             response.headers["Pragma"] = "no-cache"
@@ -899,26 +909,32 @@ def create_app_and_mcp(
         return _render_ui_page("analysis.html")
 
     @app.get("/cliffs", response_class=HTMLResponse)
-    def ui_cliffs() -> HTMLResponse:
-        return _render_ui_page("analysis.html")
+    def ui_cliffs() -> RedirectResponse:
+        return RedirectResponse("/analysis#cliffs")
 
     @app.get("/notices", response_class=HTMLResponse)
-    def ui_notices() -> HTMLResponse:
-        return _render_ui_page("analysis.html")
+    def ui_notices() -> RedirectResponse:
+        return RedirectResponse("/analysis#notices")
 
     @app.get("/proration", response_class=HTMLResponse)
-    def ui_proration() -> HTMLResponse:
-        return _render_ui_page("analysis.html")
+    def ui_proration() -> RedirectResponse:
+        return RedirectResponse("/analysis#proration")
 
     @app.get("/developer", response_class=HTMLResponse)
     def ui_developer() -> HTMLResponse:
         return _render_ui_page("developer.html")
 
     @app.get("/staff", response_class=HTMLResponse)
-    @app.get("/documents", response_class=HTMLResponse)
-    @app.get("/review-queue", response_class=HTMLResponse)
     def ui_staff_workspace() -> HTMLResponse:
         return _render_ui_page("staff.html")
+
+    @app.get("/documents")
+    def ui_documents() -> RedirectResponse:
+        return RedirectResponse("/staff#document-work")
+
+    @app.get("/review-queue")
+    def ui_review_queue() -> RedirectResponse:
+        return RedirectResponse("/staff#review-work")
 
     @app.get("/chat", response_class=HTMLResponse)
     def ui_chat() -> HTMLResponse:
@@ -1682,6 +1698,12 @@ def create_app_and_mcp(
         frequency: Annotated[PayFrequency, Query()] = "biweekly",
     ) -> PayConversionTrace:
         return convert_pay_to_monthly_cents(raw_pay_cents=raw_pay_cents, frequency=frequency)
+
+    @app.post("/api/v1/qc/convert-pay", response_model=PayConversionTrace)
+    def api_convert_pay_privately(req: PayConversionRequest) -> PayConversionTrace:
+        return convert_pay_to_monthly_cents(
+            raw_pay_cents=req.raw_pay_cents, frequency=req.frequency,
+        )
 
     @app.post("/api/v1/qc/prorate-initial", response_model=InitialProrationTrace)
     def api_prorate_initial_snap(

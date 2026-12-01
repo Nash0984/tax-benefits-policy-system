@@ -79,6 +79,12 @@
         <p>This interface covers the supported SNAP activity-certification scope only. The responsible agency and partner must confirm the applicable retention schedule and any required holds. Do not upload raw files; enter a reference to evidence held through your organization’s approved process.</p>
       </div>
       <div id="partner-status" class="partner-status" role="status" aria-live="polite">Checking partner sign-in setup.</div>
+      <section id="partner-auth-controls" class="partner-panel" hidden aria-labelledby="partner-access-heading">
+        <h2 id="partner-access-heading">Organization access</h2>
+        <p>Select your organization before opening its records. A selected organization does not grant a role.</p>
+        <div id="partner-organization"></div>
+        <button type="button" class="button-secondary" id="sign-out">Sign out of Clerk</button>
+      </section>
       <section id="sign-in-panel" class="partner-panel partner-auth" aria-labelledby="sign-in-heading" hidden>
         <h2 id="sign-in-heading">Sign in to continue</h2>
         <p>Use your organization’s configured Clerk account. Partner and supervisor roles are required for this workspace.</p>
@@ -91,7 +97,6 @@
           <p id="role-explanation"></p>
           <div class="partner-actions">
             <button type="button" class="button-secondary" id="refresh-data">Refresh records</button>
-            <button type="button" class="button-secondary" id="sign-out">Sign out of Clerk</button>
           </div>
         </div>
         <div class="partner-layout">

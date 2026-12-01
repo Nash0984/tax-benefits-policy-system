@@ -40,6 +40,68 @@
         <p>Do not enter names, Social Security numbers, account numbers, or other direct identifiers. This page is not an official agency decision or notice. Results are not saved by these tools.</p>
       </div>
 
+      <nav class="section" aria-label="Analysis tools">
+        <p><a href="#public-documents">Document scanning</a> ·
+          <a href="#pay-conversion">Pay conversion</a> · <a href="#cliffs">Wage changes</a> ·
+          <a href="#notices">Notice drafts</a> · <a href="#proration">Initial SNAP month</a> ·
+          <a href="#denial-proof">Denial proof</a> · <a href="#pre-issuance">Quality checks</a> ·
+          <a href="#property-relief">Property relief</a></p>
+      </nav>
+      <section id="public-documents" class="section" aria-labelledby="public-documents-heading">
+        <h2 id="public-documents-heading">Scan your document</h2>
+        <p>Public self-service; no staff account is needed. Only upload your own document or one
+          you are authorized to process. Processing uses this server's local extraction and OCR,
+          not an external AI service. Files and results are not saved to the database.</p>
+        <p>Documents can contain sensitive identity, financial or health information. Remove
+          unrelated pages first. Redaction is limited and may miss personal details. Results
+          remain on this page until cleared or the page is closed. Extraction is not verification:
+          inspect the original and confirm any pay before using it.</p>
+        <form id="public-scan-form">
+          <div class="field">
+            <label for="public-document-file">PDF, PNG, JPEG or TIFF, up to 12 MiB and 12 PDF pages</label>
+            <input id="public-document-file" type="file"
+              accept="application/pdf,image/png,image/jpeg,image/tiff" required />
+          </div>
+          <div class="button-group">
+            <button type="submit" id="public-scan-button">Extract document text</button>
+            <button type="button" id="public-scan-clear" class="button-secondary">Clear scan and pay fields</button>
+          </div>
+        </form>
+        <div id="public-scan-result" aria-live="polite" tabindex="-1"></div>
+      </section>
+
+      <section id="pay-conversion" class="section" aria-labelledby="pay-conversion-heading">
+        <h2 id="pay-conversion-heading">Confirm and convert pay</h2>
+        <p>Enter pay directly or correct the scanner's suggested values. Use gross pay for one
+          pay period. Conversion alone does not verify income or eligibility.</p>
+        <form id="pay-conversion-form">
+          <div class="field">
+            <label for="confirmed-pay">Confirmed gross pay per period, in dollars</label>
+            <input id="confirmed-pay" type="number" min="0" step="0.01" required />
+          </div>
+          <div class="field">
+            <label for="confirmed-frequency">Confirmed pay frequency</label>
+            <select id="confirmed-frequency" required>
+              <option value="">Choose a frequency</option>
+              <option value="weekly">Weekly</option>
+              <option value="biweekly">Every two weeks</option>
+              <option value="semimonthly">Twice a month</option>
+              <option value="monthly">Monthly</option>
+            </select>
+          </div>
+          <button type="submit" id="convert-pay">Convert confirmed pay</button>
+        </form>
+        <div id="pay-conversion-result" aria-live="polite" tabindex="-1"></div>
+        <div class="field">
+          <label for="pay-person">Person whose monthly wages should be replaced</label>
+          <select id="pay-person"><option value="">Choose a person</option></select>
+        </div>
+        <button type="button" id="apply-pay" class="button-secondary" disabled>
+          Replace this person's wages with confirmed monthly pay
+        </button>
+        <p id="pay-application-status" role="status"></p>
+      </section>
+
       <form id="analysis-form">
         <fieldset>
           <legend>Rules and household</legend>
@@ -176,11 +238,38 @@
           </div>
         </fieldset>
 
+        <fieldset id="pre-issuance">
+          <legend>Pre-issuance quality checks</legend>
+          <div class="field">
+            <label for="external-wages">External wage match, monthly dollars (if available)</label>
+            <input id="external-wages" type="number" min="0" step="0.01" />
+          </div>
+          <div class="field">
+            <label for="internet-fee">Internet fees included in shelter costs, monthly dollars</label>
+            <input id="internet-fee" type="number" min="0" step="0.01" value="0" />
+          </div>
+          <p>This is a calculation check, not permission to issue benefits. Case exports remain unavailable.</p>
+          <button type="button" class="button-secondary" id="run-quality">Run quality checks</button>
+        </fieldset>
+        <fieldset id="property-relief">
+          <legend>Philadelphia property-relief comparison</legend>
+          <p>Select Philadelphia and complete the property facts above. Results use the existing
+            ten-year projection assumptions, not a promise of future savings.</p>
+          <div class="field">
+            <label for="prior-assessed-value">Previous assessed property value, in dollars</label>
+            <input id="prior-assessed-value" type="number" min="0" step="0.01" />
+          </div>
+          <button type="button" class="button-secondary" id="run-property-relief">Compare property relief</button>
+        </fieldset>
+        <section id="denial-proof" aria-labelledby="denial-proof-heading">
+          <h2 id="denial-proof-heading">SNAP denial proof</h2>
+          <p>Inspect the rules behind the proof result. A failed or incomplete proof is not a denial.</p>
+          <button type="button" class="button-secondary" id="run-denial">Run SNAP denial proof</button>
+        </section>
         <div class="button-group">
           <button type="button" id="run-cliffs">Analyze wage changes</button>
           <button type="button" class="button-secondary" id="run-notice">Prepare notice draft</button>
           <button type="button" class="button-secondary" id="run-proration">Calculate initial SNAP amount</button>
-          <button type="button" class="button-secondary" id="run-denial">Run SNAP denial proof</button>
         </div>
       </form>
       <section id="analysis-result" class="section" aria-live="polite" aria-atomic="true" tabindex="-1"></section>
@@ -196,6 +285,7 @@
     </div>
   </footer>
   <script src="/static/common.js"></script>
+  <script src="/static/public-documents.js"></script>
   <script>
     (function () {
       "use strict";
@@ -203,6 +293,7 @@
       var memberRoot = document.getElementById("members");
       var resultRoot = document.getElementById("analysis-result");
       var people = [];
+      var nextMemberIndex = 2;
 
       function element(tag, text, className) {
         var item = document.createElement(tag);
@@ -317,10 +408,14 @@
       }
 
       function updateCliffMembers() {
-        var select = document.getElementById("cliff-member");
-        select.replaceChildren(new Option("Choose a person", ""));
-        people.forEach(function (person) {
-          select.add(new Option("Person " + person.index, person.id));
+        ["cliff-member", "pay-person"].forEach(function (selectId) {
+          var select = document.getElementById(selectId);
+          var selected = select.value;
+          select.replaceChildren(new Option("Choose a person", ""));
+          people.forEach(function (person) {
+            select.add(new Option("Person " + person.index, person.id));
+          });
+          if (people.some(function (person) { return person.id === selected; })) select.value = selected;
         });
       }
 
@@ -490,8 +585,63 @@
 
       document.getElementById("add-member").addEventListener("click", function () {
         if (people.length >= 6) return;
-        people.push({ id: "member-" + (people.length + 1), index: people.length + 1 });
+        people.push({ id: "member-" + nextMemberIndex, index: nextMemberIndex });
+        nextMemberIndex += 1;
         renderMembers();
+      });
+
+      document.getElementById("run-quality").addEventListener("click", function () {
+        runButton("run-quality", async function (payload) {
+          var fees = dollarsToCents(document.getElementById("internet-fee").value, true);
+          var matchInput = document.getElementById("external-wages");
+          var match = dollarsToCents(matchInput.value, false);
+          if (fees == null || (matchInput.value !== "" && match == null)) {
+            throw new Error("Enter nonnegative dollar amounts for shelter fees and any wage match.");
+          }
+          var data = await postJson("/api/v1/qc/pre-issuance", {
+            members: payload.members, case: payload.case,
+            external_wage_match_cents: match, internet_fee_included_in_shelter_cents: fees
+          });
+          var section = element("div");
+          section.appendChild(element("h2", "Pre-issuance quality checks"));
+          section.appendChild(element("p", "Calculation disposition: " + data.disposition));
+          section.appendChild(element("p", "Tolerance: " + dollars(data.tolerance_threshold_cents) +
+            ". " + data.tolerance_citation + ". This does not authorize issuance."));
+          var findings = element("ul");
+          data.findings.forEach(function (finding) {
+            findings.appendChild(element("li", finding.element_name + " · " + finding.severity +
+              " · " + finding.description + " " + finding.remediation + " Source: " + finding.citation));
+          });
+          section.appendChild(findings);
+          if (!data.findings.length) section.appendChild(element("p", "No findings were returned for these supplied facts."));
+          return section;
+        });
+      });
+
+      document.getElementById("run-property-relief").addEventListener("click", function () {
+        runButton("run-property-relief", async function (payload) {
+          var prior = dollarsToCents(document.getElementById("prior-assessed-value").value, true);
+          if (payload.case.jurisdiction !== "phl") throw new Error("Select Philadelphia for this comparison.");
+          if (prior == null || payload.case.property_assessed_value_cents == null ||
+              payload.case.is_homeowner_primary_residence == null ||
+              payload.case.years_owned_and_occupied == null ||
+              payload.case.real_estate_taxes_current_or_in_payment_agreement == null) {
+            throw new Error("Complete the property facts and previous assessed value before comparing.");
+          }
+          var data = await postJson("/api/v1/verify/phl-relief", {
+            members: payload.members, case: payload.case, prior_assessed_value_cents: prior
+          });
+          var section = element("div");
+          section.appendChild(element("h2", "Philadelphia property-relief projection"));
+          section.appendChild(element("p", "Homestead eligibility under these rules: " + data.homestead_eligible +
+            "; projected ten-year savings: " + dollars(data.homestead_10yr_savings_cents)));
+          section.appendChild(element("p", "LOOP eligibility under these rules: " + data.loop_eligible +
+            "; projected ten-year savings: " + dollars(data.loop_10yr_savings_cents)));
+          section.appendChild(element("p", "Model comparison: " + data.recommended_program +
+            ". Mutual exclusion verified: " + data.mutually_exclusive_verified));
+          appendCitations(section, [data.citation]);
+          return section;
+        });
       });
 
       document.getElementById("run-cliffs").addEventListener("click", function () {

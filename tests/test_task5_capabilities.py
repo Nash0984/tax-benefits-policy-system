@@ -249,7 +249,9 @@ class TestTask5Capabilities(unittest.TestCase):
             self.assertIn('id="confirmed-pay-member"', staff_page)
             self.assertIn("Authority and source links", staff_page)
             tasks = client.get("/api/v1/tasks").json()
-            self.assertTrue(any(task["href"] == "/staff#documents" for task in tasks))
+            self.assertTrue(any(task["href"] == "/staff#document-work" for task in tasks))
+            self.assertIn('id="document-work"', staff_page)
+            self.assertTrue(any(task["href"] == "/analysis#public-documents" for task in tasks))
             response = client.get(
                 "/api/v1/next-steps",
                 params={"jurisdiction": "phl", "program": "SNAP"},

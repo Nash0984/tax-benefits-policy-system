@@ -1,0 +1,136 @@
+"""Exercise real tool routes, extraction, privacy headers and directory targets."""
+
+from __future__ import annotations
+
+import io
+from html.parser import HTMLParser
+from pathlib import Path
+from urllib.parse import urlsplit
+
+from fastapi.testclient import TestClient
+from PIL import Image, ImageDraw, ImageFont
+
+from policy_system.api_and_mcp import PolicyService, create_app_and_mcp
+from policy_system.public_documents import _scan_slot
+from policy_system.seed_repository import SeedSqlMemoryRepository
+from policy_system.settings import PolicySystemSettings
+from policy_system.tool_directory import TOOL_CARDS
+
+ROOT = Path(__file__).resolve().parents[1]
+
+
+class PageElements(HTMLParser):
+    def __init__(self, html: str):
+        super().__init__()
+        self.ids: list[str] = []
+        self.scripts: list[str] = []
+        self.feed(html)
+
+    def handle_starttag(self, tag, attrs):
+        attributes = dict(attrs)
+        if attributes.get("id"):
+            self.ids.append(attributes["id"])
+        if tag == "script" and attributes.get("src", "").startswith("/static/"):
+            self.scripts.append(attributes["src"])
+
+
+def client():
+    repository = SeedSqlMemoryRepository(
+        ROOT / "src/policy_system/migrations/002_seed_programs.sql",
+    )
+    service = PolicyService(repository, settings=PolicySystemSettings())
+    app, _ = create_app_and_mcp(lambda: service)
+    return TestClient(app)
+
+
+def test_every_directory_entry_reaches_a_real_page_section_and_local_scripts():
+    with client() as http:
+        catalog = http.get("/api/v1/tasks")
+        assert catalog.status_code == 200
+        assert catalog.json() == TOOL_CARDS
+        assert len({card["href"] for card in TOOL_CARDS}) == len(TOOL_CARDS)
+        for card in catalog.json():
+            target = urlsplit(card["href"])
+            page = http.get(target.path)
+            assert page.status_code == 200, card["href"]
+            elements = PageElements(page.text)
+            assert len(elements.ids) == len(set(elements.ids)), card["href"]
+            if target.fragment:
+                assert target.fragment in elements.ids, card["href"]
+            for script in elements.scripts:
+                assert http.get(script).status_code == 200, script
+            assert card["access"] and card["audience"] and card["group"]
+
+
+def test_aliases_land_at_the_actual_workspace_sections():
+    with client() as http:
+        for alias, destination in {
+            "/cliffs": "/analysis#cliffs",
+            "/notices": "/analysis#notices",
+            "/proration": "/analysis#proration",
+            "/documents": "/staff#document-work",
+            "/review-queue": "/staff#review-work",
+        }.items():
+            response = http.get(alias, follow_redirects=False)
+            assert response.status_code == 307
+            assert response.headers["location"] == destination
+
+
+def test_public_scan_runs_real_local_ocr_without_a_staff_session():
+    image = Image.new("RGB", (1600, 500), "white")
+    ImageDraw.Draw(image).text(
+        (40, 100), "Gross Pay $250.00 Weekly",
+        font=ImageFont.load_default(size=80), fill="black",
+    )
+    data = io.BytesIO()
+    image.save(data, format="PNG")
+    with client() as http:
+        response = http.post(
+            "/api/v1/documents/analyze", content=data.getvalue(),
+            headers={"Content-Type": "image/png"},
+        )
+        assert response.status_code == 200, response.text
+        body = response.json()
+        assert body["extraction_method"] == "local_ocr"
+        assert body["pay_candidate"] == {"gross_pay_cents": 25000, "pay_frequency": "weekly"}
+        assert body["confirmation_required"] is True
+        assert body["upload_retained"] is False
+        assert not any("session" in name.lower() for name in response.cookies)
+        assert response.headers["Cache-Control"] == "no-store, private"
+        assert http.get("/api/v1/staff/documents").status_code in {401, 503}
+        conversion = http.post("/api/v1/qc/convert-pay", json={
+            "raw_pay_cents": body["pay_candidate"]["gross_pay_cents"],
+            "frequency": body["pay_candidate"]["pay_frequency"],
+        })
+        assert conversion.status_code == 200
+        assert conversion.json()["monthly_converted_cents"] == 107500
+        assert "raw_pay_cents" not in str(conversion.request.url)
+        assert conversion.headers["Cache-Control"] == "no-store, private"
+
+
+def test_public_scan_rejects_invalid_oversized_and_busy_requests_without_caching():
+    with client() as http:
+        cases = [
+            (b"not an image", {"Content-Type": "image/png"}, 400),
+            (b"not a PDF", {"Content-Type": "application/pdf"}, 400),
+            (b"arbitrary text", {"Content-Type": "text/plain"}, 415),
+            (b"", {"Content-Type": "image/png"}, 400),
+            (b"x", {"Content-Type": "image/png", "Content-Length": str(13 * 1024 * 1024)}, 413),
+        ]
+        for content, headers, status in cases:
+            result = http.post("/api/v1/documents/analyze", content=content, headers=headers)
+            assert result.status_code == status
+            assert result.headers["Cache-Control"] == "no-store, private"
+        assert _scan_slot.acquire(blocking=False)
+        try:
+            busy = http.post("/api/v1/documents/analyze", content=b"x",
+                             headers={"Content-Type": "image/png"})
+            assert busy.status_code == 429
+            assert busy.headers["Retry-After"] == "5"
+        finally:
+            _scan_slot.release()
+        for invalid in (
+            {"raw_pay_cents": -1, "frequency": "weekly"},
+            {"raw_pay_cents": 100, "frequency": "daily"},
+        ):
+            assert http.post("/api/v1/qc/convert-pay", json=invalid).status_code == 422

@@ -14,6 +14,29 @@
   var pendingSubmission = null;
   var identityKey = "";
   var identityGeneration = 0;
+  var organizationMounted = false;
+
+  function updateOrganizationControl() {
+    document.getElementById("partner-auth-controls").hidden = !clerk || !clerk.user;
+    if (clerk && clerk.user && !organizationMounted) {
+      clerk.mountOrganizationSwitcher(document.getElementById("partner-organization"), { hidePersonal: true });
+      organizationMounted = true;
+    }
+  }
+
+  function loadClerkScript(url, attributes) {
+    return new Promise(function (resolve, reject) {
+      var script = document.createElement("script");
+      script.src = url;
+      script.crossOrigin = "anonymous";
+      Object.entries(attributes || {}).forEach(function (entry) {
+        script.setAttribute(entry[0], entry[1]);
+      });
+      script.onload = resolve;
+      script.onerror = function () { reject(new Error("The configured Clerk library could not be loaded.")); };
+      document.head.appendChild(script);
+    });
+  }
 
   function el(tag, text, className) {
     var node = document.createElement(tag);
@@ -644,51 +667,44 @@
         showStatus("External Clerk sign-in is not configured for this deployment.", "alert-warning");
         return;
       }
-      var script = document.createElement("script");
-      script.src = "https://cdn.jsdelivr.net/npm/@clerk/clerk-js@6.48.1/dist/clerk.browser.js";
-      script.crossOrigin = "anonymous";
-      script.setAttribute("data-clerk-publishable-key", config.publishable_key);
-      script.onload = async function () {
-        try {
-          clerk = window.Clerk;
-          if (!clerk) throw new Error("The pinned Clerk library did not initialize.");
-          await clerk.load();
-          if (clerk.addListener) {
-            clerk.addListener(function (state) {
-              var nextUser = state && state.user;
-              var nextIdentityKey = String(nextUser && nextUser.id || "") + "|" +
-                String(state && state.organization && state.organization.id || "");
-              if (!nextUser) {
-                clearWorkspace();
-                identityKey = "";
-                signInPanel.hidden = false;
-                showStatus("Your session ended. Organization data was cleared.", "alert-info");
-                return;
-              }
-               if (nextIdentityKey !== identityKey) {
-                 identityKey = nextIdentityKey;
-                 refreshIdentity();
-               }
-            });
-          }
-          if (!clerk.user) {
+      await loadClerkScript(config.clerk_ui_url);
+      await loadClerkScript(config.clerk_js_url, {
+        "data-clerk-js-script": "true", "data-clerk-publishable-key": config.publishable_key
+      });
+      clerk = window.Clerk;
+      if (!clerk) throw new Error("The pinned Clerk library did not initialize.");
+      await clerk.load({ ui: { ClerkUI: window.__internal_ClerkUICtor } });
+      if (clerk.addListener) {
+        clerk.addListener(function (state) {
+          updateOrganizationControl();
+          var nextUser = state && state.user;
+          var nextIdentityKey = String(nextUser && nextUser.id || "") + "|" +
+            String(state && state.organization && state.organization.id || "");
+          if (!nextUser) {
+            clearWorkspace();
+            identityKey = "";
             signInPanel.hidden = false;
-            clerk.mountSignIn(document.getElementById("clerk-sign-in"));
-            showStatus("Sign in through the configured Clerk organization.", "alert-info");
+            showStatus("Your session ended. Organization data was cleared.", "alert-info");
             return;
           }
-          await refreshIdentity();
-        } catch (error) {
-          clearWorkspace();
-          showStatus("Sign-in could not be completed: " + error.message, "alert-error");
-          signInPanel.hidden = !clerk || Boolean(clerk.user);
-        }
-      };
-      script.onerror = function () {
-        showStatus("The pinned Clerk library could not be loaded. Check network access to jsDelivr.", "alert-error");
-      };
-      document.head.appendChild(script);
+          if (nextIdentityKey !== identityKey) {
+            identityKey = nextIdentityKey;
+            refreshIdentity();
+          }
+        });
+      }
+      updateOrganizationControl();
+      if (!clerk.user) {
+        signInPanel.hidden = false;
+        clerk.mountSignIn(document.getElementById("clerk-sign-in"));
+        showStatus("Sign in through the configured Clerk organization.", "alert-info");
+        return;
+      }
+      await refreshIdentity();
     } catch (error) {
+      clearWorkspace();
+      updateOrganizationControl();
+      signInPanel.hidden = !clerk || Boolean(clerk.user);
       showStatus(error.message, "alert-error");
     }
   }

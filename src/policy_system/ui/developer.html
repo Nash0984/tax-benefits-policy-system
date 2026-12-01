@@ -44,7 +44,14 @@
           <li>Open <a href="/docs">the live OpenAPI reference</a> to see the routes and schemas currently served by this instance.</li>
           <li>Send JSON to the same host under <code>/api/v1/</code>. Use HTTPS outside local development.</li>
         </ol>
-        <p>For a no-retention calculation, use <code>POST /api/v1/evaluate/ephemeral</code>. The existing <code>POST /api/v1/evaluate</code> workflow writes its inputs and results to the audit ledger; use it only under that workflow's approved data rules.</p>
+        <p>For a calculation that never requests an audit write, use <code>POST /api/v1/evaluate/ephemeral</code>.
+          General audit logging is off by default. <code>POST /api/v1/evaluate</code> and MCP household
+          evaluation can write inputs and results only when an operator separately enables audit logging;
+          confirm that setting before sending household facts.</p>
+        <p>Public document extraction uses <code>POST /api/v1/documents/analyze</code> with the raw
+          PDF or image as the request body and its media type as <code>Content-Type</code>. It does
+          not create a staff session or retain the upload. Use <code>POST /api/v1/qc/convert-pay</code>
+          with a JSON body for pay conversion so pay values do not appear in request URLs.</p>
       </section>
 
       <section class="section" aria-labelledby="mcp-heading">
@@ -56,7 +63,9 @@
           <li>Use the client's discovery function to request the current tool and resource list.</li>
         </ol>
         <p>This project does not expose an unauthenticated remote MCP endpoint. MCP document uploads and the staff review queue are not registered tools; they are available only through the authenticated REST staff workspace.</p>
-        <p>Household evaluation over MCP uses the existing audited evaluation workflow. Do not send real household records through it unless the applicable audit and data-handling rules permit that use.</p>
+        <p>MCP household evaluation uses the configurable evaluation workflow described above.
+          Audit logging remains off unless explicitly enabled by an operator. MCP runs through
+          local standard input/output, not an HTTP endpoint at <code>/mcp</code>.</p>
       </section>
 
       <section class="section" aria-labelledby="model-setup-heading">
@@ -69,7 +78,10 @@
         <h2 id="staff-setup-heading">Protected staff workspace</h2>
         <p>Staff access uses external Clerk session tokens and server-side role checks. Configure <code>CLERK_ISSUER</code>, <code>CLERK_PUBLISHABLE_KEY</code>, and <code>CLERK_AUTHORIZED_PARTIES</code> as deployment environment settings. Case-record access accepts only the <code>caseworker</code>, <code>reviewer</code>, or <code>supervisor</code> roles. Policy publication requires a separate <code>owner</code> role claim and the operator edit switch. The owner role does not grant access to household records. The server does not accept client-supplied role labels.</p>
         <p>Install Tesseract OCR 5 or later on the host and make the <code>tesseract</code> executable available on <code>PATH</code>. PDF text extraction and image OCR run locally in process memory. The uploaded file, extracted text, and review records are cleared when the staff session ends or expires.</p>
-        <p>The browser loads the pinned MIT-licensed Clerk JavaScript package only on the staff page. The rest of the site does not depend on a third-party runtime script.</p>
+        <p>The staff, partner and policy-editor pages load the configured, pinned Clerk browser
+          packages for protected actions. Public scanning and calculation do not require Clerk.
+          Partner records additionally require PostgreSQL migration <code>004_partner_certifications.sql</code>;
+          a connected rules database alone does not create those tables.</p>
       </section>
 
       <section class="section" aria-labelledby="registered-heading">

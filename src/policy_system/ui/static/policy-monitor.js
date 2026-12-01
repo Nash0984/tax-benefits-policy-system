@@ -2,6 +2,7 @@
   "use strict";
   var result = document.getElementById("monitor-result");
   var windowsButton = document.getElementById("monitor-windows");
+  var coverageButton = document.getElementById("monitor-coverage");
   var sourcesButton = document.getElementById("monitor-sources");
   var busy = false;
   document.getElementById("monitor-date").value = PolicyUI.getStoredContext().as_of_date;
@@ -17,6 +18,7 @@
     var isOwner = identity && identity.role === "owner";
     sourcesButton.disabled = busy || !isOwner;
     windowsButton.disabled = busy;
+    coverageButton.disabled = busy;
     document.getElementById("monitor-access").textContent = isOwner
       ? "Owner access confirmed. Live checks report source changes for review, not legal currency."
       : "Owner sign-in is required for live source requests. Stored-date checks remain public.";
@@ -43,7 +45,9 @@
     result.appendChild(details);
   }
 
-  async function run(live) {
+  async function run(mode) {
+    var live = mode === "live";
+    var sourceReport = mode !== "windows";
     var date = document.getElementById("monitor-date");
     var days = document.getElementById("monitor-days");
     if (!date.reportValidity() || !days.reportValidity()) return;
@@ -56,10 +60,10 @@
     try {
       var report = live
         ? await OwnerPublishing.request("/api/v1/staleness/sources" + query, {})
-        : await PolicyUI.apiGet("/api/v1/staleness/windows" + query);
+        : await PolicyUI.apiGet("/api/v1/staleness/" + (sourceReport ? "sources" : "windows") + query);
       result.replaceChildren();
-      renderWindows(live ? report.parameter_windows : report);
-      if (live) {
+      renderWindows(sourceReport ? report.parameter_windows : report);
+      if (sourceReport) {
         result.appendChild(node("h3", "Federal source check: " + report.live_api_status));
         result.appendChild(node("p", report.scope));
         result.appendChild(node("p", "Parameters without a recognized monitored reference: " +
@@ -70,6 +74,12 @@
             " · " + finding.detail));
         });
         result.appendChild(list);
+        var uncovered = document.createElement("details");
+        uncovered.appendChild(node("summary", "Inspect unmonitored parameter IDs"));
+        var ids = document.createElement("ul");
+        report.unmonitored_parameter_ids.forEach(function (id) { ids.appendChild(node("li", id)); });
+        uncovered.appendChild(ids);
+        result.appendChild(uncovered);
       }
     } catch (error) {
       result.replaceChildren(node("p", "The check was not completed: " + error.message));
@@ -81,8 +91,9 @@
     }
   }
 
-  windowsButton.addEventListener("click", function () { run(false); });
-  sourcesButton.addEventListener("click", function () { run(true); });
+  windowsButton.addEventListener("click", function () { run("windows"); });
+  coverageButton.addEventListener("click", function () { run("coverage"); });
+  sourcesButton.addEventListener("click", function () { run("live"); });
   window.addEventListener("owner-access-changed", updateAccess);
   updateAccess();
 })();
