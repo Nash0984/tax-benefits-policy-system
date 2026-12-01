@@ -58,6 +58,30 @@
         <button type="button" id="owner-sign-out" hidden>Sign out</button>
       </section>
 
+      <section id="policy-monitor" class="section" aria-labelledby="policy-monitor-heading">
+        <h2 id="policy-monitor-heading">Check policy dates and sources</h2>
+        <p>Stored-date checks are public. Live federal source checks require Owner sign-in
+          above. Neither action changes policy rules or makes an eligibility decision.</p>
+        <div class="field-row">
+          <div class="field">
+            <label for="monitor-date">Date to check</label>
+            <input id="monitor-date" type="date" required />
+          </div>
+          <div class="field">
+            <label for="monitor-days">Warn this many days before a rule expires</label>
+            <input id="monitor-days" type="number" value="60" min="0" max="3660" step="1" required />
+          </div>
+        </div>
+        <div class="button-group">
+          <button id="monitor-windows" type="button">Check stored rule dates</button>
+          <button id="monitor-sources" type="button" class="button-secondary" disabled>
+            Check official federal sources
+          </button>
+        </div>
+        <p id="monitor-access">Owner sign-in is required for live source requests.</p>
+        <div id="monitor-result" role="status" aria-live="polite" tabindex="-1"></div>
+      </section>
+
       <div id="error-summary"></div>
 
       <form id="studio-form" novalidate>
@@ -185,6 +209,7 @@
 
   <script src="/static/common.js"></script>
   <script src="/static/owner-publishing.js"></script>
+  <script src="/static/policy-monitor.js"></script>
   <script>
     var providerStatus = null;
     var studioStatus = null;

@@ -122,8 +122,6 @@ _STATIC_MIME_TYPES: dict[str, str] = {
     ".svg": "image/svg+xml",
 }
 
-from policy_system.tool_directory import TOOL_CARDS
-
 _VERIFIED_REFERRALS = [
     {
         "jurisdiction": "us",
