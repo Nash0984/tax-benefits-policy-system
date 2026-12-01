@@ -95,7 +95,7 @@ CREATE INDEX IF NOT EXISTS idx_parameters_lookup
 CREATE TABLE IF NOT EXISTS audit_events (
     event_id          UUID PRIMARY KEY DEFAULT gen_random_uuid(),
     workflow_role     TEXT NOT NULL CHECK (workflow_role IN (
-        'caseworker', 'vita_preparer', 'public', 'mcp_client', 'policy_editor'
+        'caseworker', 'navigator', 'vita_preparer', 'public', 'mcp_client', 'policy_editor'
     )),
     jurisdiction_code TEXT NOT NULL,
     as_of_date        DATE NOT NULL,

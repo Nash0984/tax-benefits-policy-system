@@ -467,7 +467,12 @@
           }).catch(function (err) { return { error: err.message }; });
       try {
         var out = await Promise.all([
-          PolicyUI.apiPost("/api/v1/evaluate", { audience: ctx.audience, members: members, case: caseFacts }),
+          PolicyUI.apiPost("/api/v1/evaluate", {
+            audience: ctx.audience,
+            service_area: ctx.audience === "navigator" ? ctx.service_area || null : null,
+            members: members,
+            case: caseFacts
+          }),
           qcCall,
           PolicyUI.jurisdictionName(ctx.jurisdiction),
         ]);

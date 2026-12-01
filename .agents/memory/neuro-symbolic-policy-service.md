@@ -13,7 +13,7 @@ Treat this as a modular, application-level hybrid when a language model is activ
 
 # Owner controls
 
-Use the application-host Ollama connection as the explicitly selected local model option. Policy publication requires the Owner role; that role does not grant access to household case records. External providers remain opt-in and require clear consent for each request that sends question or case-evaluation content.
+Use the application-host Ollama connection as the explicitly selected local model option. Policy publication requires the Owner role. Owner is the application administrator and includes household case-review access. External providers remain opt-in and require clear consent for each request that sends question or case-evaluation content.
 
 **Why:** The owner selected local Ollama and Owner-only publication for this product.
 

@@ -38,20 +38,23 @@
       </div>
       <div class="alert alert-warning">
         <p class="alert-heading"><strong>Session-only handling</strong></p>
-        <p>Uploaded files are processed locally and are not saved to disk or sent to an AI service. Extracted text and review work stay in one organization workspace in server memory. A supervisor can clear it; otherwise it expires after 30 minutes without activity or when the process stops. Do not enter a name or identifier unless it is needed for the document-review task.</p>
+        <p>Uploaded files are processed locally and are not saved to disk or sent to an AI service. Extracted text and review work stay in one organization workspace in server memory. A supervisor or Owner can clear it; otherwise it expires after 30 minutes without activity or when the process stops. Do not enter a name or identifier unless it is needed for the document-review task.</p>
       </div>
       <div id="staff-status" role="status" aria-live="polite" class="section">Checking staff sign-in setup.</div>
       <section id="sign-in-panel" class="section" aria-labelledby="sign-in-heading" hidden>
         <h2 id="sign-in-heading">Sign in</h2>
         <div id="clerk-sign-in"></div>
       </section>
+      <div id="staff-auth-controls" hidden>
+        <div id="staff-organization"></div>
+        <button type="button" class="button-secondary" id="sign-out">Sign out of Clerk</button>
+      </div>
       <section id="workspace" class="section" aria-labelledby="workspace-heading" hidden>
         <h2 id="workspace-heading">Your session</h2>
         <p id="staff-identity"></p>
-        <p>Each organization has one in-memory review workspace shared by its approved staff. It expires after 30 minutes without activity. Only a supervisor can clear its documents, extracted text, review decisions, and corrective actions for everyone.</p>
+        <p>Each organization has one in-memory review workspace shared by its approved staff. It expires after 30 minutes without activity. A supervisor or Owner can clear its documents, extracted text, review decisions, and corrective actions for everyone.</p>
         <div class="button-group">
           <button type="button" class="button-secondary" id="end-session" hidden>Clear the organization workspace</button>
-          <button type="button" class="button-secondary" id="sign-out">Sign out of Clerk</button>
         </div>
 
         <section id="document-work" class="section" aria-labelledby="documents-heading" hidden>
@@ -148,7 +151,7 @@
   </main>
   <footer class="site-footer">
     <div class="container">
-      <p>Case-record roles are checked on every protected request. Policy owners do not receive access to household records. A role displayed in the browser is not authority to access a record.</p>
+      <p>Case-record roles are checked on every protected request. Owner access includes household review. A role displayed in the browser is not authority to access a record.</p>
       <ul class="footer-links">
         <li><a href="/developer">Read setup and data-handling guidance</a></li>
         <li><a href="/tasks">Choose another task</a></li>
@@ -171,6 +174,73 @@
       var activeSession = false;
       var householdMemberIds = [];
       var nextHouseholdMemberNumber = 1;
+      var identityKey = null;
+      var authGeneration = 0;
+      var organizationSwitcherMounted = false;
+      var signInMounted = false;
+
+      function clearDisplayedCaseData() {
+        activeSession = false;
+        principal = null;
+        selectedDocumentId = null;
+        workspace.hidden = true;
+        documentList.replaceChildren();
+        reviewQueue.replaceChildren();
+        document.getElementById("evaluation-result").replaceChildren();
+        document.getElementById("report-result").replaceChildren();
+        document.getElementById("upload-form").reset();
+        document.getElementById("evaluation-form").reset();
+        document.getElementById("sample-form").reset();
+        document.getElementById("household-evaluation").hidden = true;
+        document.getElementById("household-members").replaceChildren();
+        householdMemberIds = [];
+        nextHouseholdMemberNumber = 1;
+        addHouseholdMember(false);
+      }
+
+      async function synchronizeIdentity() {
+        var membership = clerk.user && clerk.organization
+          ? clerk.user.organizationMemberships.find(function (item) {
+              return item.organization.id === clerk.organization.id;
+            })
+          : null;
+        var key = clerk.session
+          ? clerk.session.id + ":" + (clerk.organization ? clerk.organization.id : "") +
+            ":" + (membership ? membership.role : "")
+          : "";
+        if (key === identityKey) return;
+        identityKey = key;
+        var generation = ++authGeneration;
+        clearDisplayedCaseData();
+        signInPanel.hidden = Boolean(clerk.user);
+        document.getElementById("staff-auth-controls").hidden = !clerk.user;
+        if (clerk.user && !organizationSwitcherMounted) {
+          clerk.mountOrganizationSwitcher(document.getElementById("staff-organization"), {
+            hidePersonal: true
+          });
+          organizationSwitcherMounted = true;
+        }
+        if (!clerk.user) {
+          if (!signInMounted) {
+            clerk.mountSignIn(document.getElementById("clerk-sign-in"));
+            signInMounted = true;
+          }
+          showMessage("Sign in through the configured Clerk organization.", "alert-info");
+          return;
+        }
+        try {
+          var me = await api("/api/v1/staff/me");
+          if (generation !== authGeneration) return;
+          principal = me;
+          await api("/api/v1/staff/session", { method: "POST" });
+          if (generation !== authGeneration) return;
+          await loadWorkspaces();
+        } catch (error) {
+          if (generation !== authGeneration) return;
+          clearDisplayedCaseData();
+          showMessage(error.message + " Select your organization if needed.", "alert-error");
+        }
+      }
 
       function el(tag, text, className) {
         var item = document.createElement(tag);
@@ -312,7 +382,7 @@
         parentField.appendChild(parentLabel);
         var parentStatus = document.createElement("select");
         parentStatus.id = "member-parent-status-" + memberId;
-        parentStatus.add(
+        parentStatus.append(
           new Option("Unknown", ""),
           new Option("Known: no parent in this roster", "none"),
           new Option("Known: select parent members", "members")
@@ -530,7 +600,9 @@
       }
 
       async function api(path, options) {
+        var generation = authGeneration;
         var bearer = await token();
+        if (!bearer) throw new Error("Your sign-in expired. Sign in again.");
         var settings = Object.assign({
           credentials: "same-origin",
           headers: { Authorization: "Bearer " + bearer, Accept: "application/json" }
@@ -538,6 +610,8 @@
         settings.headers = Object.assign({}, settings.headers || {}, { Authorization: "Bearer " + bearer, Accept: "application/json" });
         var response = await fetch(path, settings);
         var body = response.status === 204 ? {} : await response.json();
+        if (generation !== authGeneration) throw new Error("Your signed-in identity changed. The previous request was discarded.");
+        if (response.status === 401) clearDisplayedCaseData();
         if (!response.ok) throw new Error(body.detail || "The staff request failed.");
         return body;
       }
@@ -546,17 +620,33 @@
         status.replaceChildren(el("p", message, "alert " + (kind || "alert-info")));
       }
 
+      function loadClerkScript(source, attributes) {
+        return new Promise(function (resolve, reject) {
+          var script = document.createElement("script");
+          script.src = source;
+          script.crossOrigin = "anonymous";
+          Object.entries(attributes || {}).forEach(function (entry) {
+            script.setAttribute(entry[0], entry[1]);
+          });
+          script.onload = resolve;
+          script.onerror = function () {
+            reject(new Error("Clerk sign-in resources could not be loaded."));
+          };
+          document.head.appendChild(script);
+        });
+      }
+
       async function loadWorkspaces() {
         var session = await api("/api/v1/staff/session");
         activeSession = true;
         document.getElementById("staff-identity").textContent = "Signed in as " + principal.role + " for this organization.";
         workspace.hidden = false;
-        document.getElementById("document-work").hidden = !["caseworker", "supervisor"].includes(principal.role);
-        document.getElementById("review-work").hidden = !["reviewer", "supervisor"].includes(principal.role);
-        document.getElementById("supervisor-controls").hidden = principal.role !== "supervisor";
-        document.getElementById("end-session").hidden = principal.role !== "supervisor";
-        if (principal.role === "caseworker" || principal.role === "supervisor") await loadDocuments();
-        if (principal.role === "reviewer" || principal.role === "supervisor") await loadQueue();
+        document.getElementById("document-work").hidden = !["owner", "caseworker", "supervisor"].includes(principal.role);
+        document.getElementById("review-work").hidden = !["owner", "reviewer", "supervisor"].includes(principal.role);
+        document.getElementById("supervisor-controls").hidden = !["owner", "supervisor"].includes(principal.role);
+        document.getElementById("end-session").hidden = !["owner", "supervisor"].includes(principal.role);
+        if (["owner", "caseworker", "supervisor"].includes(principal.role)) await loadDocuments();
+        if (["owner", "reviewer", "supervisor"].includes(principal.role)) await loadQueue();
         if (!session.document_count) showMessage("Secure session started. No files or review records have been added.", "alert-info");
         else showMessage("Secure session is active. " + session.document_count + " document(s) are held in memory.", "alert-success");
       }
@@ -571,36 +661,24 @@
             showMessage("External Clerk is not configured. Set CLERK_ISSUER, CLERK_PUBLISHABLE_KEY, and CLERK_AUTHORIZED_PARTIES in the deployment environment before staff sign-in can be used.", "alert-warning");
             return;
           }
-          var script = document.createElement("script");
-          script.src = "https://cdn.jsdelivr.net/npm/@clerk/clerk-js@6.48.1/dist/clerk.browser.js";
-          script.crossOrigin = "anonymous";
-          script.setAttribute("data-clerk-publishable-key", data.publishable_key);
-          script.onload = async function () {
-            try {
-              clerk = window.Clerk;
-              if (!clerk) throw new Error("Clerk did not initialize.");
-              await clerk.load();
-              if (!clerk.user) {
-                signInPanel.hidden = false;
-                clerk.mountSignIn(document.getElementById("clerk-sign-in"));
-                showMessage("Sign in through the configured Clerk organization.", "alert-info");
-                return;
-              }
-              var me = await api("/api/v1/staff/me");
-              principal = me;
-              await api("/api/v1/staff/session", { method: "POST" });
-              await loadWorkspaces();
-            } catch (error) {
-              showMessage(error.message, "alert-error");
-              signInPanel.hidden = !clerk || Boolean(clerk.user);
-            }
-          };
-          script.onerror = function () {
-            showMessage("The pinned Clerk sign-in library could not be loaded. Check network access to jsDelivr.", "alert-error");
-          };
-          document.head.appendChild(script);
+          await loadClerkScript(data.clerk_ui_url);
+          await loadClerkScript(data.clerk_js_url, {
+            "data-clerk-js-script": "true",
+            "data-clerk-publishable-key": data.publishable_key
+          });
+          clerk = window.Clerk;
+          if (!clerk) throw new Error("Clerk did not initialize.");
+          if (!window.__internal_ClerkUICtor) {
+            throw new Error("Clerk sign-in components did not initialize.");
+          }
+          await clerk.load({
+            ui: { ClerkUI: window.__internal_ClerkUICtor }
+          });
+          clerk.addListener(synchronizeIdentity);
+          await synchronizeIdentity();
         } catch (error) {
           showMessage(error.message, "alert-error");
+          signInPanel.hidden = !clerk || Boolean(clerk.user);
         }
       }
 
@@ -615,7 +693,7 @@
         text.className = "copy-text";
         details.appendChild(text);
         card.appendChild(details);
-        if (["caseworker", "supervisor"].includes(principal.role) && !record.worker_confirmed_by) {
+        if (["owner", "caseworker", "supervisor"].includes(principal.role) && !record.worker_confirmed_by) {
           var confirmation = document.createElement("form");
           confirmation.className = "section";
           confirmation.appendChild(el("h5", "Confirm or correct the pay facts"));
@@ -675,7 +753,7 @@
           });
           card.appendChild(confirmation);
         }
-        if (record.confirmed_pay && ["caseworker", "supervisor"].includes(principal.role)) {
+        if (record.confirmed_pay && ["owner", "caseworker", "supervisor"].includes(principal.role)) {
           card.appendChild(el("p", "Worker-confirmed gross pay: " + money(record.confirmed_pay.gross_pay_cents) + " per " + record.confirmed_pay.pay_frequency + "."));
           var evaluateButton = el("button", "Evaluate household with confirmed pay", "button-secondary");
           evaluateButton.type = "button";
@@ -763,7 +841,7 @@
           } else {
             card.appendChild(el("p", "Review decision: " + record.review_decision));
           }
-          if (principal.role === "supervisor" && record.state === "corrective_action") {
+          if (["owner", "supervisor"].includes(principal.role) && record.state === "corrective_action") {
             var actionForm = document.createElement("form");
             var actionWrap = document.createElement("div");
             actionWrap.className = "field";
@@ -893,8 +971,12 @@
 
       async function endWorkspace(signOut, clearWorkspace) {
         try {
+          ++authGeneration;
           if (activeSession && clearWorkspace) {
             await api("/api/v1/staff/workspace/clear", { method: "POST" });
+            var currentPrincipal = principal;
+            clearDisplayedCaseData();
+            principal = currentPrincipal;
             await api("/api/v1/staff/session", { method: "POST" });
             activeSession = true;
             await loadWorkspaces();
@@ -903,14 +985,8 @@
           } else if (activeSession) {
             await api("/api/v1/staff/session", { method: "DELETE" });
           }
-          activeSession = false;
-          workspace.hidden = true;
+          clearDisplayedCaseData();
           signInPanel.hidden = true;
-          document.getElementById("clerk-sign-in").replaceChildren();
-          documentList.replaceChildren();
-          reviewQueue.replaceChildren();
-          document.getElementById("evaluation-result").replaceChildren();
-          document.getElementById("report-result").replaceChildren();
           if (signOut && clerk) await clerk.signOut();
           showMessage(
             clearWorkspace
@@ -920,7 +996,6 @@
                 : "Your access to the shared workspace has ended.",
             "alert-info"
           );
-          if (signOut) await authenticate();
         } catch (error) {
           showMessage(error.message, "alert-error");
         }

@@ -547,10 +547,70 @@
     }
 
     if (audSel) {
+      var caseworker = audSel.querySelector('option[value="caseworker"]');
+      if (caseworker) caseworker.textContent = "Caseworker";
+      audSel.add(new Option("Navigator", "navigator"));
       audSel.value = ctx.audience;
       audSel.addEventListener("change", function () {
         changed({ audience: audSel.value }, "Role changed.");
       });
+
+      var field = document.createElement("div");
+      field.className = "field";
+      var label = document.createElement("label");
+      label.htmlFor = "ctx-navigator-service";
+      label.textContent = "Navigator service";
+      var serviceSelect = document.createElement("select");
+      serviceSelect.id = "ctx-navigator-service";
+      var noService = new Option("Choose a service", "");
+      serviceSelect.add(noService);
+      field.append(label, serviceSelect);
+      audSel.parentElement.after(field);
+      var guidance = document.createElement("section");
+      guidance.className = "section";
+      guidance.setAttribute("aria-label", "Navigator assistance steps");
+      guidance.setAttribute("aria-live", "polite");
+      var bar = audSel.closest(".context-bar") || audSel.parentElement.parentElement;
+      bar.after(guidance);
+      var services = [];
+      function renderService() {
+        var current = getStoredContext();
+        field.hidden = current.audience !== "navigator";
+        guidance.hidden = field.hidden || !current.service_area;
+        guidance.replaceChildren();
+        var service = services.find(function (item) { return item.service_area === current.service_area; });
+        if (!service || guidance.hidden) return;
+        var heading = document.createElement("h2");
+        heading.textContent = service.title + ": assistance steps";
+        var list = document.createElement("ol");
+        service.steps.forEach(function (text) {
+          var item = document.createElement("li");
+          item.textContent = text;
+          list.appendChild(item);
+        });
+        var link = document.createElement("a");
+        link.href = service.source_url;
+        link.textContent = service.source_title;
+        guidance.append(heading, list, link);
+      }
+      audSel.addEventListener("change", renderService);
+      serviceSelect.addEventListener("change", function () {
+        changed({ service_area: serviceSelect.value || null }, "Navigator service changed.");
+        renderService();
+      });
+      renderService();
+      try {
+        services = await apiGet("/api/v1/navigator/services");
+        services.forEach(function (service) {
+          serviceSelect.add(new Option(service.title, service.service_area));
+        });
+        serviceSelect.value = ctx.service_area || "";
+        renderService();
+      } catch (error) {
+        serviceSelect.disabled = true;
+        guidance.hidden = false;
+        guidance.textContent = "Navigator service guidance could not be loaded. " + error.message;
+      }
     }
 
     return getStoredContext();

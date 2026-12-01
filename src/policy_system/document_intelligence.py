@@ -371,17 +371,21 @@ def visible_documents(
         ]
     if principal.role == "caseworker":
         return [item for item in records if item.uploaded_by_subject == principal.subject]
-    if principal.role == "supervisor":
+    if principal.role in {"owner", "supervisor"}:
         return records
-    return []
+    raise PermissionError("This role cannot view staff documents.")
 
 
 def require_document_owner(
     record: DocumentReviewRecord,
     principal: StaffPrincipal,
 ) -> None:
-    if principal.role != "supervisor" and record.uploaded_by_subject != principal.subject:
-        raise PermissionError("Only the uploading caseworker or a supervisor may change this document.")
+    if principal.role not in {"owner", "supervisor"} and (
+        principal.role != "caseworker" or record.uploaded_by_subject != principal.subject
+    ):
+        raise PermissionError(
+            "Only the uploading caseworker, a supervisor, or the Owner may change this document."
+        )
 
 
 def get_document(session: ActiveStaffSession, document_id: str) -> DocumentReviewRecord:

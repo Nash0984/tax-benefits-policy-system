@@ -1,13 +1,14 @@
 from __future__ import annotations
 
 import os
-from collections.abc import Callable
 from dataclasses import dataclass
 from functools import lru_cache
+from typing import Annotated
+from collections.abc import Callable
 from urllib.parse import urlsplit
 
 import jwt
-from fastapi import HTTPException, Request
+from fastapi import Depends, HTTPException, Request
 from jwt import PyJWKClient
 
 StaffRole = str
@@ -21,15 +22,46 @@ class StaffPrincipal:
     organization_id: str | None
 
 
+def can_publish_policy(principal: StaffPrincipal) -> bool:
+    owner_organization = os.environ.get("CLERK_OWNER_ORGANIZATION_ID", "").strip()
+    return bool(
+        owner_organization
+        and principal.role == "owner"
+        and principal.organization_id == owner_organization
+    )
+
+
 def clerk_browser_config() -> dict[str, str | bool]:
-    """Expose only Clerk's public key; never return server-side credentials."""
+    """Expose public Clerk browser settings without returning server credentials."""
     issuer = os.environ.get("CLERK_ISSUER", "").strip().rstrip("/")
     parties = os.environ.get("CLERK_AUTHORIZED_PARTIES", "").strip()
     publishable_key = os.environ.get("CLERK_PUBLISHABLE_KEY", "").strip()
-    configured = bool(issuer and parties and publishable_key)
+    issuer_parts = urlsplit(issuer)
+    valid_issuer = (
+        issuer_parts.scheme == "https"
+        and bool(issuer_parts.hostname)
+        and not issuer_parts.username
+        and not issuer_parts.password
+        and issuer_parts.path in ("", "/")
+        and not issuer_parts.query
+        and not issuer_parts.fragment
+    )
+    issuer_origin = f"https://{issuer_parts.netloc}" if valid_issuer else ""
+    valid_publishable_key = publishable_key.startswith(("pk_test_", "pk_live_"))
+    configured = bool(issuer_origin and parties and valid_publishable_key)
     return {
         "configured": configured,
         "publishable_key": publishable_key if configured else "",
+        "clerk_js_url": (
+            f"{issuer_origin}/npm/@clerk/clerk-js@6/dist/clerk.browser.js"
+            if configured
+            else ""
+        ),
+        "clerk_ui_url": (
+            f"{issuer_origin}/npm/@clerk/ui@1/dist/ui.browser.js"
+            if configured
+            else ""
+        ),
     }
 
 
@@ -107,31 +139,25 @@ def require_staff_principal(request: Request) -> StaffPrincipal:
         raise HTTPException(status_code=401, detail="Staff sign-in origin is not authorized.")
 
     subject = claims.get("sub")
-    role: object = claims.get("role")
-    organization = claims.get("org")
-    organization_id: object = claims.get("org_id")
-    if isinstance(organization, dict):
-        organization_id = organization_id or organization.get("id")
-        if not role:
-            role = organization.get("rol")
-    if not role and isinstance(claims.get("org_role"), str):
-        role = claims.get("org_role")
-    normalized_role = role.removeprefix("org:") if isinstance(role, str) else ""
+    # Clerk session token v2: https://clerk.com/docs/guides/sessions/session-tokens
+    organization = claims.get("o")
+    organization_id = organization.get("id") if isinstance(organization, dict) else None
+    normalized_role = organization.get("rol") if isinstance(organization, dict) else None
     if (
-        not isinstance(subject, str)
+        claims.get("v") != 2
+        or not isinstance(subject, str)
         or not subject
         or not isinstance(claims.get("sid"), str)
         or not claims["sid"]
         or not isinstance(organization_id, str)
         or not organization_id
+        or not isinstance(normalized_role, str)
         or normalized_role not in STAFF_ROLES
     ):
         raise HTTPException(
             status_code=403,
             detail="This account does not have an approved staff role.",
         )
-    if organization_id is not None and not isinstance(organization_id, str):
-        raise HTTPException(status_code=401, detail="Staff organization claim is invalid.")
     return StaffPrincipal(
         subject=subject,
         role=normalized_role,
@@ -139,14 +165,15 @@ def require_staff_principal(request: Request) -> StaffPrincipal:
     )
 
 
-def require_roles(*roles: StaffRole) -> Callable[[Request], StaffPrincipal]:
+def require_roles(*roles: StaffRole) -> Callable[..., StaffPrincipal]:
     allowed_roles = frozenset(roles)
     if not allowed_roles or not allowed_roles.issubset(STAFF_ROLES):
         raise ValueError("require_roles needs one or more approved staff roles.")
 
-    def dependency(request: Request) -> StaffPrincipal:
-        principal = require_staff_principal(request)
-        if principal.role not in allowed_roles:
+    def dependency(
+        principal: Annotated[StaffPrincipal, Depends(require_staff_principal)],
+    ) -> StaffPrincipal:
+        if principal.role != "owner" and principal.role not in allowed_roles:
             raise HTTPException(
                 status_code=403,
                 detail="This staff role cannot perform that action.",

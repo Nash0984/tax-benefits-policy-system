@@ -149,104 +149,93 @@ class TestTask5Capabilities(unittest.TestCase):
         app, _ = create_app_and_mcp(lambda: self.service)
         principal = StaffPrincipal(subject="caseworker-a", role="caseworker", organization_id="org-a")
         app.dependency_overrides[require_staff_principal] = lambda: principal
-        with (
-            patch("policy_system.staff_auth.require_staff_principal", return_value=principal),
-        ):
-            with TestClient(app, base_url="https://testserver") as client:
-                self.assertEqual(client.post("/api/v1/staff/session").status_code, 200)
-                document_id = self.upload_staff_paystub(client)
-                confirmed = client.post(
-                    f"/api/v1/staff/documents/{document_id}/confirm",
-                    json={"confirmed": True, "gross_pay_cents": 25_000, "pay_frequency": "weekly"},
+        with TestClient(app, base_url="https://testserver") as client:
+            self.assertEqual(client.post("/api/v1/staff/session").status_code, 200)
+            document_id = self.upload_staff_paystub(client)
+            confirmed = client.post(
+                f"/api/v1/staff/documents/{document_id}/confirm",
+                json={"confirmed": True, "gross_pay_cents": 25_000, "pay_frequency": "weekly"},
+            )
+            self.assertEqual(confirmed.status_code, 200, confirmed.text)
+            with patch.object(
+                self.service,
+                "evaluate_household_ephemeral",
+                wraps=self.service.evaluate_household_ephemeral,
+            ) as evaluate:
+                response = client.post(
+                    f"/api/v1/staff/documents/{document_id}/evaluate",
+                    json=self.staff_evaluation_payload(),
                 )
-                self.assertEqual(confirmed.status_code, 200, confirmed.text)
-
-                with patch.object(
-                    self.service,
-                    "evaluate_household_ephemeral",
-                    wraps=self.service.evaluate_household_ephemeral,
-                ) as evaluate:
-                    response = client.post(
-                        f"/api/v1/staff/documents/{document_id}/evaluate",
-                        json=self.staff_evaluation_payload(),
-                    )
-                self.assertEqual(response.status_code, 200, response.text)
-                result = response.json()
-                self.assertIsNone(result["audit_event_id"])
-                self.assertIn("3 member(s)", result["household_units"]["snap_unit_summary"])
-                self.assertIn("child-1.claimed_as_dependent_by", result["missing_fields_summary"])
-                eitc = next(card for card in result["program_cards"] if card["program"] == "EITC")
-                self.assertEqual(eitc["status"], "MISSING_FACTS")
-                self.assertIn("child-1.claimed_as_dependent_by", eitc["missing_fields"])
-                self.assertTrue(eitc["explanation"])
-                authority_sources = [
-                    source
-                    for card in result["program_cards"]
-                    for source in card["authority_drawers"]
-                ]
-                self.assertTrue(authority_sources)
-                self.assertTrue(
-                    all(source["source_url"].startswith("https://") for source in authority_sources)
-                )
-                self.assertNotIn("agency_decision", result)
-                self.assertIn("not an agency decision", client.get("/staff").text)
-
-                evaluation_request = evaluate.call_args.args[0]
-                wages_by_member = {
-                    member.person_id: member.monthly_wages_cents
-                    for member in evaluation_request.members
-                }
-                self.assertEqual(wages_by_member["member-1"], 50_000)
-                self.assertEqual(wages_by_member["member-2"], 107_500)
-                self.assertEqual(wages_by_member["child-1"], 0)
-                saved = client.get("/api/v1/staff/documents")
-                self.assertEqual(saved.status_code, 200)
-                self.assertEqual(saved.json()[0]["state"], "ready_for_review")
+            self.assertEqual(response.status_code, 200, response.text)
+            result = response.json()
+            self.assertIsNone(result["audit_event_id"])
+            self.assertIn("3 member(s)", result["household_units"]["snap_unit_summary"])
+            self.assertIn("child-1.claimed_as_dependent_by", result["missing_fields_summary"])
+            eitc = next(card for card in result["program_cards"] if card["program"] == "EITC")
+            self.assertEqual(eitc["status"], "MISSING_FACTS")
+            self.assertIn("child-1.claimed_as_dependent_by", eitc["missing_fields"])
+            self.assertTrue(eitc["explanation"])
+            authority_sources = [
+                source
+                for card in result["program_cards"]
+                for source in card["authority_drawers"]
+            ]
+            self.assertTrue(authority_sources)
+            self.assertTrue(all(source["source_url"].startswith("https://") for source in authority_sources))
+            self.assertNotIn("agency_decision", result)
+            self.assertIn("not an agency decision", client.get("/staff").text)
+            evaluation_request = evaluate.call_args.args[0]
+            wages_by_member = {
+                member.person_id: member.monthly_wages_cents
+                for member in evaluation_request.members
+            }
+            self.assertEqual(wages_by_member["member-1"], 50_000)
+            self.assertEqual(wages_by_member["member-2"], 107_500)
+            self.assertEqual(wages_by_member["child-1"], 0)
+            saved = client.get("/api/v1/staff/documents")
+            self.assertEqual(saved.status_code, 200)
+            self.assertEqual(saved.json()[0]["state"], "ready_for_review")
         self.assertEqual(self.repo.audit_log, [])
 
     def test_staff_evaluation_rejects_unconfirmed_and_unassigned_document_pay(self) -> None:
         app, _ = create_app_and_mcp(lambda: self.service)
         principal = StaffPrincipal(subject="caseworker-a", role="caseworker", organization_id="org-a")
         app.dependency_overrides[require_staff_principal] = lambda: principal
-        with (
-            patch("policy_system.staff_auth.require_staff_principal", return_value=principal),
-        ):
-            with TestClient(app, base_url="https://testserver") as client:
-                self.assertEqual(client.post("/api/v1/staff/session").status_code, 200)
-                document_id = self.upload_staff_paystub(client)
-                unconfirmed = client.post(
-                    f"/api/v1/staff/documents/{document_id}/evaluate",
-                    json=self.staff_evaluation_payload(),
-                )
-                self.assertEqual(unconfirmed.status_code, 409, unconfirmed.text)
-
-                confirmed = client.post(
-                    f"/api/v1/staff/documents/{document_id}/confirm",
-                    json={"confirmed": True, "gross_pay_cents": 25_000, "pay_frequency": "weekly"},
-                )
-                self.assertEqual(confirmed.status_code, 200, confirmed.text)
-                unchecked = self.staff_evaluation_payload()
-                unchecked["confirm_replace_monthly_wages"] = False
-                missing_confirmation = client.post(
-                    f"/api/v1/staff/documents/{document_id}/evaluate",
-                    json=unchecked,
-                )
-                self.assertEqual(missing_confirmation.status_code, 400, missing_confirmation.text)
-                wrong_member = client.post(
-                    f"/api/v1/staff/documents/{document_id}/evaluate",
-                    json=self.staff_evaluation_payload("not-in-roster"),
-                )
-                self.assertEqual(wrong_member.status_code, 422, wrong_member.text)
-                duplicate_members = self.staff_evaluation_payload()
-                duplicate_members["members"] = [
-                    duplicate_members["members"][0],
-                    duplicate_members["members"][0],
-                ]
-                duplicate_ids = client.post(
-                    f"/api/v1/staff/documents/{document_id}/evaluate",
-                    json=duplicate_members,
-                )
-                self.assertEqual(duplicate_ids.status_code, 422, duplicate_ids.text)
+        with TestClient(app, base_url="https://testserver") as client:
+            self.assertEqual(client.post("/api/v1/staff/session").status_code, 200)
+            document_id = self.upload_staff_paystub(client)
+            unconfirmed = client.post(
+                f"/api/v1/staff/documents/{document_id}/evaluate",
+                json=self.staff_evaluation_payload(),
+            )
+            self.assertEqual(unconfirmed.status_code, 409, unconfirmed.text)
+            confirmed = client.post(
+                f"/api/v1/staff/documents/{document_id}/confirm",
+                json={"confirmed": True, "gross_pay_cents": 25_000, "pay_frequency": "weekly"},
+            )
+            self.assertEqual(confirmed.status_code, 200, confirmed.text)
+            unchecked = self.staff_evaluation_payload()
+            unchecked["confirm_replace_monthly_wages"] = False
+            missing_confirmation = client.post(
+                f"/api/v1/staff/documents/{document_id}/evaluate",
+                json=unchecked,
+            )
+            self.assertEqual(missing_confirmation.status_code, 400, missing_confirmation.text)
+            wrong_member = client.post(
+                f"/api/v1/staff/documents/{document_id}/evaluate",
+                json=self.staff_evaluation_payload("not-in-roster"),
+            )
+            self.assertEqual(wrong_member.status_code, 422, wrong_member.text)
+            duplicate_members = self.staff_evaluation_payload()
+            duplicate_members["members"] = [
+                duplicate_members["members"][0],
+                duplicate_members["members"][0],
+            ]
+            duplicate_ids = client.post(
+                f"/api/v1/staff/documents/{document_id}/evaluate",
+                json=duplicate_members,
+            )
+            self.assertEqual(duplicate_ids.status_code, 422, duplicate_ids.text)
 
     def test_new_pages_and_task_referrals_are_registered(self) -> None:
         app, _ = create_app_and_mcp(lambda: self.service)

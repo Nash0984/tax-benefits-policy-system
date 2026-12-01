@@ -42,27 +42,6 @@
 
       <!-- EDITS_OFF_NOTICE -->
 
-      <section class="section" aria-labelledby="policy-currency-heading">
-        <h2 id="policy-currency-heading">Check policy dates and sources</h2>
-        <p>Inspect stored rule dates without changing them. A federal source change is a reason to review the cited rule, not proof that it changed.</p>
-        <div class="field-row">
-          <div class="field">
-            <label for="currency-date">Date to check</label>
-            <input type="date" id="currency-date" required />
-          </div>
-          <div class="field">
-            <label for="currency-days">Warn this many days before a rule expires</label>
-            <input type="number" id="currency-days" min="0" max="3660" value="60" required />
-          </div>
-        </div>
-        <div class="button-group">
-          <button type="button" class="button-secondary" id="check-rule-windows">Check stored dates</button>
-          <button type="button" class="button-secondary" id="check-live-sources" disabled>Check official federal sources</button>
-        </div>
-        <p class="field-hint">Live checks require Owner sign-in and contact eCFR and the Federal Register. No household information is sent. State and local sources still need separate review.</p>
-        <div id="currency-output" role="status" aria-live="polite" tabindex="-1"></div>
-      </section>
-
       <!-- EDITS_ON_NOTICE --><div class="alert alert-warning" id="edits-on-notice">
         <p class="alert-heading"><strong>Saved versions are visible to everyone using this site.</strong> Use real rule text only, and do not enter personal details.</p>
       </div><!-- /EDITS_ON_NOTICE -->
@@ -70,11 +49,13 @@
       <section class="section" aria-labelledby="studio-access-heading">
         <h2 id="studio-access-heading">Owner sign-in</h2>
         <div id="studio-auth-status" role="status" aria-live="polite">
-          Checking sign-in and model settings.
+          Checking model settings.
         </div>
-        <div id="studio-sign-in" hidden>
-          <div id="clerk-sign-in"></div>
-        </div>
+        <p>Public checks are available without sign-in. Only the signed-in Owner can publish a reviewed revision.</p>
+        <div id="owner-auth-status" role="status" aria-live="polite">Checking sign-in…</div>
+        <div id="owner-sign-in"></div>
+        <div id="owner-organization"></div>
+        <button type="button" id="owner-sign-out" hidden>Sign out</button>
       </section>
 
       <div id="error-summary"></div>
@@ -182,7 +163,7 @@
         <div class="button-group">
           <button type="button" id="btn-draft" disabled>Draft from source text</button>
           <button type="button" class="button-secondary" id="btn-check">Check draft without saving</button>
-          <button type="button" id="btn-publish">Publish reviewed version</button>
+          <button type="button" id="btn-publish" disabled>Publish reviewed version</button>
         </div>
       </form>
 
@@ -203,13 +184,14 @@
   </footer>
 
   <script src="/static/common.js"></script>
+  <script src="/static/owner-publishing.js"></script>
   <script>
     var providerStatus = null;
     var studioStatus = null;
-    var clerk = null;
     var principal = null;
     var reviewedSnapshot = null;
     var lastCheckPassed = false;
+    var ownerIdentityKey = "";
 
     function val(id) {
       return document.getElementById(id).value.trim();
@@ -312,28 +294,14 @@
       }
       var canPublish = Boolean(
         principal && principal.role === "owner" &&
-        studioStatus && studioStatus.edits_allowed &&
+        OwnerPublishing.authorized &&
         lastCheckPassed && reviewedSnapshot === currentSnapshot
       );
       document.getElementById("btn-publish").disabled = !canPublish;
     }
 
     async function authorizedPost(path, payload) {
-      if (!clerk || !clerk.session) throw new Error("Sign in as the owner to continue.");
-      var bearer = await clerk.session.getToken();
-      var response = await fetch(path, {
-        method: "POST",
-        credentials: "same-origin",
-        headers: {
-          Authorization: "Bearer " + bearer,
-          "Content-Type": "application/json",
-          Accept: "application/json",
-        },
-        body: JSON.stringify(payload),
-      });
-      var body = await response.json();
-      if (!response.ok) throw new Error(body.detail || "The request could not be completed.");
-      return body;
+      return OwnerPublishing.request(path, payload);
     }
 
     function setProviderControls() {
@@ -408,62 +376,9 @@
       ]);
       studioStatus = values[0];
       configureProviders(values[1]);
+      document.getElementById("studio-auth-status").textContent =
+        "Public checks are available. Model drafting requires Owner sign-in.";
       updatePublishButton();
-    }
-
-    async function authenticateOwner() {
-      var status = document.getElementById("studio-auth-status");
-      var signIn = document.getElementById("studio-sign-in");
-      try {
-        var config = await PolicyUI.apiGet("/api/v1/staff/config");
-        if (!config.configured) {
-          status.textContent = "External Clerk sign-in is not configured. Drafting and publication require the signed-in owner role.";
-          document.getElementById("btn-draft").disabled = true;
-          return;
-        }
-        var script = document.createElement("script");
-        script.src = "https://cdn.jsdelivr.net/npm/@clerk/clerk-js@6.48.1/dist/clerk.browser.js";
-        script.crossOrigin = "anonymous";
-        script.setAttribute("data-clerk-publishable-key", config.publishable_key);
-        script.onload = async function () {
-          try {
-            clerk = window.Clerk;
-            if (!clerk) throw new Error("Clerk did not initialize.");
-            await clerk.load();
-            if (!clerk.user) {
-              signIn.hidden = false;
-              clerk.mountSignIn(document.getElementById("clerk-sign-in"));
-              status.textContent = "Sign in through the configured Clerk organization. Only the owner role can draft or publish.";
-              return;
-            }
-            var bearer = await clerk.session.getToken();
-            var response = await fetch("/api/v1/staff/me", {
-              headers: { Authorization: "Bearer " + bearer, Accept: "application/json" },
-            });
-            var identity = await response.json();
-            if (!response.ok) throw new Error(identity.detail || "Your sign-in could not be verified.");
-            principal = identity;
-            if (principal.role !== "owner") {
-              status.textContent = "Signed in, but this account does not have the owner role. It cannot draft or publish policy revisions.";
-            } else {
-              status.textContent = studioStatus && studioStatus.edits_allowed
-                ? "Signed in as owner. Review, check and publish are separate steps."
-                : "Signed in as owner. Publishing remains disabled on this read-only copy.";
-              document.getElementById("btn-draft").disabled = false;
-              document.getElementById("check-live-sources").disabled = false;
-            }
-            updatePublishButton();
-          } catch (err) {
-            status.textContent = err.message;
-          }
-        };
-        script.onerror = function () {
-          status.textContent = "The sign-in library could not be loaded. No draft can be sent and no revision can be published.";
-        };
-        document.head.appendChild(script);
-      } catch (err) {
-        status.textContent = err.message;
-      }
     }
 
     async function draftWithModel() {
@@ -551,7 +466,7 @@
 
     async function publishReviewedDraft() {
       var output = document.getElementById("st-output");
-      if (!principal || principal.role !== "owner" || !studioStatus.edits_allowed) return;
+      if (!OwnerPublishing.authorized) return;
       if (!lastCheckPassed || reviewedSnapshot !== snapshot()) return;
       var button = document.getElementById("btn-publish");
       button.disabled = true;
@@ -590,90 +505,22 @@
     document.getElementById("studio-provider").addEventListener("change", setProviderControls);
     document.getElementById("studio-form").addEventListener("input", invalidateReview);
     document.getElementById("studio-form").addEventListener("change", invalidateReview);
-
-    function currencyQuery() {
-      var day = document.getElementById("currency-date");
-      var days = document.getElementById("currency-days");
-      if (!day.reportValidity() || !days.reportValidity()) throw new Error("Check the date and warning horizon.");
-      return "?as_of_date=" + encodeURIComponent(day.value) + "&warn_days=" + encodeURIComponent(days.value);
-    }
-
-    function renderCurrency(report) {
-      var root = document.getElementById("currency-output");
-      root.replaceChildren();
-      var windows = report.parameter_windows || report;
-      var heading = document.createElement("h3");
-      heading.textContent = "Stored parameter windows: " + windows.as_of_date;
-      root.appendChild(heading);
-      var counts = document.createElement("ul");
-      Object.keys(windows.counts).sort().forEach(function (name) {
-        var row = document.createElement("li");
-        row.textContent = name.replace(/_/g, " ") + ": " + windows.counts[name];
-        counts.appendChild(row);
-      });
-      root.appendChild(counts);
-      var scope = document.createElement("p");
-      scope.textContent = windows.verification_scope;
-      root.appendChild(scope);
-      if (report.live_api_status) {
-        var live = document.createElement("p");
-        live.textContent = "Live API check: " + report.live_api_status.replace(/_/g, " ") + ". " + report.scope;
-        root.appendChild(live);
-        var unmonitored = document.createElement("p");
-        unmonitored.textContent = "Parameters without a recognized federal API reference: " +
-          report.unmonitored_parameter_ids.length + ". These still need separate source review.";
-        root.appendChild(unmonitored);
-        var findings = document.createElement("ul");
-        report.findings.forEach(function (finding) {
-          var item = document.createElement("li");
-          item.textContent = finding.citation + " — " + finding.status.replace(/_/g, " ") + ". " + finding.detail;
-          findings.appendChild(item);
-        });
-        root.appendChild(findings);
+    window.addEventListener("owner-access-changed", function () {
+      principal = OwnerPublishing.identity;
+      document.getElementById("btn-draft").disabled = !principal || principal.role !== "owner";
+      var key = principal ? principal.subject + ":" + principal.role + ":" +
+        OwnerPublishing.authorized : "";
+      if (key !== ownerIdentityKey) {
+        ownerIdentityKey = key;
+        invalidateReview();
+      } else {
+        updatePublishButton();
       }
-      var details = document.createElement("details");
-      var summary = document.createElement("summary");
-      summary.textContent = "Inspect individual parameter windows";
-      details.appendChild(summary);
-      var list = document.createElement("ul");
-      windows.parameters.forEach(function (p) {
-        var row = document.createElement("li");
-        row.textContent = p.jurisdiction + " / " + p.key + " / " + p.dimension + ": " +
-          p.status.replace(/_/g, " ") + " (" + p.effective_from + " to " +
-          (p.effective_to || "no stored end date") + "; end date excluded)";
-        list.appendChild(row);
-      });
-      details.appendChild(list);
-      root.appendChild(details);
-    }
+    });
 
-    async function runCurrency(live) {
-      var root = document.getElementById("currency-output");
-      var button = document.getElementById(live ? "check-live-sources" : "check-rule-windows");
-      button.disabled = true;
-      root.textContent = live ? "Checking official sources. This may take a moment." : "Checking stored dates.";
-      try {
-        var query = currencyQuery();
-        var data = live
-          ? await authorizedPost("/api/v1/staleness/sources" + query, {})
-          : await PolicyUI.apiGet("/api/v1/staleness/windows" + query);
-        renderCurrency(data);
-      } catch (err) {
-        root.textContent = "Check could not be completed: " + err.message;
-      } finally {
-        button.disabled = live && (!principal || principal.role !== "owner");
-      }
-    }
-
-    var currencyToday = new Date();
-    document.getElementById("currency-date").value = currencyToday.getFullYear() + "-" +
-      String(currencyToday.getMonth() + 1).padStart(2, "0") + "-" +
-      String(currencyToday.getDate()).padStart(2, "0");
-    document.getElementById("check-rule-windows").addEventListener("click", function () { runCurrency(false); });
-    document.getElementById("check-live-sources").addEventListener("click", function () { runCurrency(true); });
     PolicyUI.initGlobalHeader("/studio", function () {});
     Promise.all([loadJurisdictions(), loadStudioSettings()])
-      .then(authenticateOwner)
+      .then(updatePublishButton)
       .catch(function (err) {
         document.getElementById("studio-auth-status").textContent =
           "Configuration could not be loaded. Drafting and publication are unavailable: " + err.message;

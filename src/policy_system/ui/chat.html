@@ -195,6 +195,7 @@
         audience: ctx.audience,
         provider: document.getElementById("chat-provider").value,
         external_provider_consent: document.getElementById("external-provider-consent").checked,
+        service_area: ctx.audience === "navigator" ? ctx.service_area || null : null,
       };
       if (body.provider === "ollama") {
         body.model = document.getElementById("chat-model").value;

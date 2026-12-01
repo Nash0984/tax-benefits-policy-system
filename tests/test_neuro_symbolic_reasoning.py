@@ -237,7 +237,10 @@ class TestNeuroSymbolicReasoning(unittest.TestCase):
                 "source_quote": changed_source,
             }
         )
-        service = PolicyService(repo, settings=PolicySystemSettings(allow_edits=True))
+        owner_org = patch.dict(os.environ, {"CLERK_OWNER_ORGANIZATION_ID": "org-test"})
+        owner_org.start()
+        self.addCleanup(owner_org.stop)
+        service = PolicyService(repo, settings=PolicySystemSettings())
         app, _ = create_app_and_mcp(lambda: service)
         app.dependency_overrides[require_staff_principal] = lambda: StaffPrincipal(
             subject="caseworker", role="caseworker", organization_id="org-test"
@@ -458,15 +461,16 @@ class TestNeuroSymbolicReasoning(unittest.TestCase):
         self.assertEqual(response.status, "NO_VERIFIED_AUTHORITY")
         self.assertIn("No answer is shown", response.answer_plain_text)
 
-    def test_owner_role_cannot_start_a_household_case_session(self) -> None:
+    def test_owner_role_can_start_a_household_case_session(self) -> None:
         repo, _, _, _ = rule_fixture()
         app, _ = create_app_and_mcp(lambda: PolicyService(repo))
         app.dependency_overrides[require_staff_principal] = lambda: StaffPrincipal(
             subject="policy-owner", role="owner", organization_id="org-test"
         )
-        response = TestClient(app).post("/api/v1/staff/session")
-        self.assertEqual(response.status_code, 403)
-        self.assertFalse(response.cookies)
+        with TestClient(app, base_url="https://testserver") as client:
+            response = client.post("/api/v1/staff/session")
+            self.assertEqual(response.status_code, 200)
+            self.assertTrue(response.cookies)
 
     def test_model_draft_response_rejects_untyped_extra_fields(self) -> None:
         with self.assertRaises(ValidationError):

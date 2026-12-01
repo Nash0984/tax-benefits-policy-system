@@ -47,7 +47,6 @@ from policy_system.mcp_server import MCPServerProtocol
 from policy_system.model_providers import ChatProviderStatus, LLMClientProtocol
 from policy_system.partners import PostgresPartnerStore
 from policy_system.policy_authoring import (
-    EDITS_TURNED_OFF_MESSAGE,
     PolicyAuthoringService,
     StudioCheckRequest,
     StudioDraftRequest,
@@ -86,6 +85,7 @@ from policy_system.repository import (
 from policy_system.settings import PolicySystemSettings, load_settings
 from policy_system.staff_auth import (
     StaffPrincipal,
+    can_publish_policy,
     clerk_browser_config,
     require_roles,
     require_staff_principal,
@@ -107,7 +107,13 @@ from policy_system.verification import (
     solve_snap_gross_income_cliff,
 )
 
-AudienceLens = Literal["public", "caseworker", "vita_preparer", "policy_editor"]
+from policy_system.navigator_services import (
+    AudienceLens,
+    NAVIGATOR_SERVICES,
+    NavigatorGuidance,
+    NavigatorServiceArea,
+    navigator_guidance,
+)
 
 _UI_DIR = Path(__file__).resolve().parent / "ui"
 _STATIC_MIME_TYPES: dict[str, str] = {
@@ -309,10 +315,12 @@ class HumanCenteredEvaluationResponse(BaseModel):
     household_units: HouseholdUnitExplainer
     copy_ready_case_narrative: str | None = None
     audit_event_id: str | None = None
+    navigator_guidance: NavigatorGuidance | None = None
 
 
 class EvaluationRequest(BaseModel):
     audience: AudienceLens = "caseworker"
+    service_area: NavigatorServiceArea | None = None
     members: list[PersonFact]
     case: DwellingAndCaseFacts
 
@@ -390,6 +398,11 @@ class PhlReliefCompareRequest(BaseModel):
     case: DwellingAndCaseFacts
     prior_assessed_value_cents: int
     members: list[PersonFact] | None = None
+
+
+
+
+OWNER_PUBLISH_MESSAGE = "Only the signed-in Owner may publish policy revisions."
 
 
 class ManualSearchResponse(BaseModel):
@@ -564,6 +577,7 @@ class PolicyService:
             chapters_by_program.setdefault(ch.program, []).append(ch)
 
         response = self._compose_view(req.audience, raw_eval, chapters_by_program)
+        response.navigator_guidance = navigator_guidance(req.service_area)
         response.snap_z3_proof = prove_snap_denial_unsat_core(self._repo, req.members, req.case)
         response.snap_cliff_proof = solve_snap_gross_income_cliff(
             self._repo, req.members, req.case
@@ -597,11 +611,9 @@ class PolicyService:
         chapters_by_program: dict[str, list[PolicyChapterRecord]] = {}
         for chapter in chapters:
             chapters_by_program.setdefault(chapter.program, []).append(chapter)
-        return self._compose_view(req.audience, raw_eval, chapters_by_program)
-
-    @property
-    def edits_allowed(self) -> bool:
-        return self._authoring.edits_allowed
+        response = self._compose_view(req.audience, raw_eval, chapters_by_program)
+        response.navigator_guidance = navigator_guidance(req.service_area)
+        return response
 
     def studio_status(self) -> StudioStatusResponse:
         return self._authoring.status()
@@ -629,11 +641,14 @@ class PolicyService:
         draft: ChapterRevisionDraft,
         candidate_params: dict[str, int] | None = None,
         parameter_candidates: list[ParameterRevisionDraft] | None = None,
+        *,
+        principal: StaffPrincipal | None = None,
     ) -> PolicyChapterRecord:
         return self._authoring.publish_revision(
             draft,
             candidate_params,
             parameter_candidates,
+            principal=principal,
         )
 
     def audit_pre_issuance(self, req: QCPreIssuanceRequest) -> PreIssuanceQCReport:
@@ -720,6 +735,11 @@ class PolicyService:
                 next_action = (
                     "Please confirm these remaining household details so we can finish your exact "
                     f"estimate (we never assume blank answers are $0): {', '.join(dedup_missing)}."
+                )
+            elif audience == "navigator":
+                next_action = (
+                    "Help the household confirm missing information: "
+                    f"{', '.join(dedup_missing)}. The administering agency decides eligibility."
                 )
             else:
                 next_action = (
@@ -839,20 +859,6 @@ class PolicyService:
         )
 
 
-_EDITS_OFF_NOTICE_MARKER = "<!-- EDITS_OFF_NOTICE -->"
-_EDITS_OFF_NOTICE_HTML = (
-    '<div class="alert alert-info" id="edits-off-notice">'
-    '<p class="alert-heading"><strong>Proposing rule changes is turned off on this copy.'
-    "</strong> The form below does not save. You can still try the check with a figure "
-    "that fails.</p>"
-    "<details><summary>Turn saving on in your own copy</summary>"
-    '<div class="details-body"><p>Set <code>POLICY_SYSTEM_ALLOW_EDITS=1</code> or start it '
-    "with <code>policy-system serve --allow-edits</code>.</p></div></details>"
-    "</div>"
-)
-_EDITS_ON_NOTICE_PATTERN = re.compile(r"<!-- EDITS_ON_NOTICE -->.*?<!-- /EDITS_ON_NOTICE -->", re.S)
-
-
 def _render_ui_page(filename: str) -> HTMLResponse:
     page_path = (_UI_DIR / filename).resolve()
     if not page_path.is_relative_to(_UI_DIR.resolve()) or not page_path.exists():
@@ -970,20 +976,8 @@ def create_app_and_mcp(
         return _render_ui_page("screener.html")
 
     @app.get("/studio", response_class=HTMLResponse)
-    def ui_studio(*, svc: PolicyServiceDep) -> HTMLResponse:
-        page = _render_ui_page("studio.html")
-        if svc.edits_allowed:
-            return page
-        html = bytes(page.body).decode("utf-8")
-        html = html.replace(_EDITS_OFF_NOTICE_MARKER, _EDITS_OFF_NOTICE_HTML, 1)
-        # Nothing saves on a read-only copy, so the warning about saved versions is not shown.
-        html = _EDITS_ON_NOTICE_PATTERN.sub("", html, count=1)
-        html = html.replace(
-            'id="btn-publish">',
-            'id="btn-publish" disabled aria-describedby="edits-off-notice">',
-            1,
-        )
-        return HTMLResponse(html)
+    def ui_studio() -> HTMLResponse:
+        return _render_ui_page("studio.html")
 
     @app.get("/static/{asset_name}")
     def ui_static_asset(asset_name: str) -> Response:
@@ -1088,8 +1082,12 @@ def create_app_and_mcp(
     @app.get("/api/v1/staff/me")
     def api_staff_identity(
         principal: Annotated[StaffPrincipal, Depends(require_staff_principal)],
-    ) -> dict[str, str]:
-        return {"subject": principal.subject, "role": principal.role}
+    ) -> dict[str, str | bool]:
+        return {
+            "subject": principal.subject,
+            "role": principal.role,
+            "can_publish_policy": can_publish_policy(principal),
+        }
 
     @app.post("/api/v1/staff/session")
     def api_start_staff_session(
@@ -1098,10 +1096,10 @@ def create_app_and_mcp(
         response: Response,
         principal: Annotated[StaffPrincipal, Depends(require_staff_principal)],
     ) -> dict[str, Any]:
-        if principal.role not in {"caseworker", "reviewer", "supervisor"}:
+        if principal.role not in {"owner", "caseworker", "reviewer", "supervisor"}:
             raise HTTPException(
                 status_code=403,
-                detail="This role does not grant access to staff case records.",
+                detail="This role cannot open a staff case session.",
             )
         try:
             session = staff_sessions.start(
@@ -1654,6 +1652,10 @@ def create_app_and_mcp(
     ) -> SourceReport:
         return svc.regulatory_sources(as_of_date or date.today(), warn_days, live=True)
 
+    @app.get("/api/v1/navigator/services", response_model=list[NavigatorGuidance])
+    def api_navigator_services() -> list[NavigatorGuidance]:
+        return [item.model_copy(deep=True) for item in NAVIGATOR_SERVICES.values()]
+
     @app.get("/api/v1/studio/status", response_model=StudioStatusResponse)
     def api_studio_status(
         *,
@@ -1692,26 +1694,23 @@ def create_app_and_mcp(
     @app.post(
         "/api/v1/studio/chapters",
         response_model=PolicyChapterRecord,
-        responses={403: {"description": EDITS_TURNED_OFF_MESSAGE}},
+        responses={403: {"description": OWNER_PUBLISH_MESSAGE}},
     )
     def api_publish_chapter_revision(
         *,
         req: StudioPublishRequest | ChapterRevisionDraft,
         svc: PolicyServiceDep,
-        principal: Annotated[StaffPrincipal, Depends(require_staff_principal)],
+        principal: Annotated[StaffPrincipal, Depends(require_roles("owner"))],
     ) -> PolicyChapterRecord:
-        if principal.role != "owner":
-            raise HTTPException(status_code=403, detail="Only the owner may publish policy revisions.")
-        if not svc.edits_allowed:
-            raise HTTPException(status_code=403, detail=EDITS_TURNED_OFF_MESSAGE)
+        if not can_publish_policy(principal):
+            raise HTTPException(status_code=403, detail=OWNER_PUBLISH_MESSAGE)
         try:
             if isinstance(req, StudioPublishRequest):
                 return svc.publish_revision(
-                    req.draft,
-                    req.candidate_params,
-                    req.parameter_candidates,
+                    req.draft, req.candidate_params, req.parameter_candidates,
+                    principal=principal,
                 )
-            return svc.publish_revision(req)
+            return svc.publish_revision(req, principal=principal)
         except Exception as exc:
             raise HTTPException(status_code=400, detail=str(exc)) from exc
 

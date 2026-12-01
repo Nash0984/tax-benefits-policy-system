@@ -29,6 +29,7 @@ from policy_system.repository import (
     verify_parameter_against_quote,
 )
 from policy_system.settings import PolicySystemSettings, load_settings
+from policy_system.navigator_services import AudienceLens, NavigatorServiceArea, navigator_guidance
 from policy_system.units import PersonFact
 from policy_system.verification import (
     clone_case_with_updates,
@@ -39,12 +40,9 @@ from policy_system.verification import (
 
 if TYPE_CHECKING:
     from policy_system.api_and_mcp import (
-        AudienceLens,
         HumanCenteredEvaluationResponse,
         PolicyService,
     )
-else:
-    AudienceLens = Literal["public", "caseworker", "vita_preparer", "policy_editor"]
 
 _SSN_PATTERN = re.compile(r"(?:\b\d{3}-\d{2}-\d{4}\b|\bssn\s*[:=#]?\s*\d{9}\b)", re.IGNORECASE)
 _CITE_TAG_PATTERN = re.compile(r"\[cite:([a-z0-9-]+)\]")
@@ -380,6 +378,7 @@ class ChatRequest(BaseModel):
     as_of_date: date = Field(default_factory=lambda: date(2026, 11, 29))
     compare_as_of_date: date | None = None
     audience: AudienceLens = "caseworker"
+    service_area: NavigatorServiceArea | None = None
     program: str | None = None
     members: list[PersonFact] | None = None
     case: DwellingAndCaseFacts | None = None
@@ -1171,12 +1170,16 @@ class GroundedPolicyChatOrchestrator:
                     ):
                         normalized = re.sub(r"\s+", " ", claim).strip().casefold()
                         calculation_claims[normalized] = supported_slugs
+        workflow = navigator_guidance(req.service_area)
+        if workflow:
+            det_paragraphs.insert(0, workflow.title + ": " + " ".join(workflow.steps))
 
         if llm is not None:
             context_bundle = {
                 "jurisdiction": req.jurisdiction,
                 "as_of_date": req.as_of_date.isoformat(),
                 "audience": req.audience,
+                "navigator_workflow": workflow.model_dump() if workflow else None,
                 "verified_chapters": jsonable_encoder(source_items),
                 "household_evaluation_summary": (
                     {

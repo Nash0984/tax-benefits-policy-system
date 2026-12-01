@@ -5,7 +5,7 @@ import json
 import os
 import re
 import unittest
-from contextlib import AbstractContextManager, nullcontext
+from contextlib import nullcontext
 from datetime import UTC, date, datetime
 from pathlib import Path
 from typing import Any
@@ -15,7 +15,7 @@ from fastapi.encoders import jsonable_encoder
 from fastapi.testclient import TestClient
 
 from policy_system.api_and_mcp import (
-    EDITS_TURNED_OFF_MESSAGE,
+    OWNER_PUBLISH_MESSAGE,
     PhlReliefCompareRequest,
     PolicyService,
     create_app_and_mcp,
@@ -25,7 +25,6 @@ from policy_system.conformance import audit_vector_against_evaluator, load_confo
 from policy_system.evaluator import DwellingAndCaseFacts, MultiProgramEvaluator
 from policy_system.main import main as cli_main
 from policy_system.mcp_server import JsonRpcMCPServer
-from policy_system.policy_authoring import EditsTurnedOffError
 from policy_system.qc import (
     convert_pay_to_monthly_cents,
     run_pre_issuance_qc_check,
@@ -41,13 +40,12 @@ from policy_system.repository import (
 )
 from policy_system.seed_repository import SeedSqlMemoryRepository
 from policy_system.settings import (
-    ALLOW_EDITS_ENV_VAR,
     DEFAULT_CLAUDE_MODEL,
     PolicySystemSettings,
     load_settings,
 )
-from policy_system.staff_auth import StaffPrincipal, require_staff_principal
 from policy_system.units import PersonFact, partition_household_units
+from policy_system.staff_auth import StaffPrincipal, require_staff_principal
 from policy_system.verification import (
     clone_case_with_updates,
     prove_snap_denial_unsat_core,
@@ -116,7 +114,7 @@ class TestPrimarySourcePolicySystem(unittest.TestCase):
             def cursor(self, **_: Any) -> RecordingCursor:
                 return self.cursor_instance
 
-            def transaction(self) -> AbstractContextManager[None]:
+            def transaction(self) -> Any:
                 return nullcontext()
 
         values = {
@@ -1006,18 +1004,7 @@ class TestPrimarySourcePolicySystem(unittest.TestCase):
         self.assertNotRegex(page, r'id="sc-consent"[^>]*checked')
         self.assertIn("I confirm the client signed the IRS consent form", page)
 
-    def test_public_copy_is_read_only_unless_edits_are_turned_on(self) -> None:
-        prev = os.environ.pop(ALLOW_EDITS_ENV_VAR, None)
-        try:
-            self.assertFalse(load_settings().allow_edits)
-            for raw, expected in (("1", True), ("true", True), ("TRUE", True), ("0", False)):
-                os.environ[ALLOW_EDITS_ENV_VAR] = raw
-                self.assertEqual(load_settings().allow_edits, expected, raw)
-        finally:
-            os.environ.pop(ALLOW_EDITS_ENV_VAR, None)
-            if prev is not None:
-                os.environ[ALLOW_EDITS_ENV_VAR] = prev
-
+    def test_public_checks_and_owner_only_publishing(self) -> None:
         draft = ChapterRevisionDraft(
             slug="pa-snap-bbce-200",
             program="SNAP",
@@ -1037,20 +1024,13 @@ class TestPrimarySourcePolicySystem(unittest.TestCase):
         before = self.repo.get_chapter_by_slug("pa-snap-bbce-200", date(2026, 11, 29), "pa")
         assert before is not None
 
-        # Default: writes are off. The endpoint refuses, the service refuses, nothing changes.
+        # The service requires an Owner even when called outside the HTTP route.
         off_svc = PolicyService(self.repo, settings=PolicySystemSettings())
         off_app, _ = create_app_and_mcp(lambda: off_svc)
-        off_app.dependency_overrides[require_staff_principal] = lambda: StaffPrincipal(
-            subject="policy-owner", role="owner", organization_id="org-test"
-        )
         off = TestClient(off_app)
         self.assertEqual(
             off.get("/api/v1/studio/status").json(),
-            {
-                "edits_allowed": False,
-                "owner_required": True,
-                "message": EDITS_TURNED_OFF_MESSAGE,
-            },
+            {"edits_allowed": False, "owner_required": True, "message": "Public checks are available. Publishing requires Owner sign-in."},
         )
         res = off.post(
             "/api/v1/studio/chapters",
@@ -1059,28 +1039,19 @@ class TestPrimarySourcePolicySystem(unittest.TestCase):
                 "candidate_params": {"snap_gross_limit_bps": 20000},
             },
         )
-        self.assertEqual(res.status_code, 403)
-        self.assertEqual(res.json()["detail"], "Proposing rule changes is turned off on this copy.")
-        self.assertEqual(
-            off.post("/api/v1/studio/chapters", json=jsonable_encoder(draft)).status_code, 403
-        )
-        with self.assertRaises(EditsTurnedOffError):
+        self.assertIn(res.status_code, (401, 503))
+        with self.assertRaisesRegex(PermissionError, OWNER_PUBLISH_MESSAGE):
             off_svc.publish_revision(draft)
         after = self.repo.get_chapter_by_slug("pa-snap-bbce-200", date(2026, 11, 29), "pa")
         assert after is not None
         self.assertEqual(after.chapter_id, before.chapter_id)
         self.assertEqual(after.citation, before.citation)
 
-        # The page says so at the top and disables the save button.
+        # Public drafting remains visible; saving starts disabled.
         page = off.get("/studio").text
-        self.assertIn('id="edits-off-notice"', page)
-        self.assertIn("Proposing rule changes is turned off on this copy.", page)
-        self.assertIn("POLICY_SYSTEM_ALLOW_EDITS=1", page)
         self.assertIn('id="btn-publish" disabled', page)
-        self.assertNotIn("<!-- EDITS_OFF_NOTICE -->", page)
-        self.assertLess(page.index('id="edits-off-notice"'), page.index('id="studio-form"'))
-        # Nothing saves here, so the warning about saved versions is left out.
-        self.assertNotIn('id="edits-on-notice"', page)
+        self.assertIn("Only the signed-in Owner", page)
+        self.assertIn('id="edits-on-notice"', page)
 
         # The check step never saves, so it stays available on a read-only copy.
         failing = off.post(
@@ -1100,28 +1071,24 @@ class TestPrimarySourcePolicySystem(unittest.TestCase):
             tool_names = {t["name"] for t in off_mcp.list_tools_payload()}
             self.assertFalse(any("publish" in n or "revision" in n for n in tool_names))
 
-        # Turned on explicitly: no notice, button enabled, the save goes through.
-        on_svc = PolicyService(self.repo, settings=PolicySystemSettings(allow_edits=True))
+        # Isolated authorization test, not proof of a real Clerk login.
+        on_svc = PolicyService(self.repo, settings=PolicySystemSettings())
         on_app, _ = create_app_and_mcp(lambda: on_svc)
-        on_app.dependency_overrides[require_staff_principal] = lambda: StaffPrincipal(
-            subject="policy-owner", role="owner", organization_id="org-test"
-        )
-        on = TestClient(on_app)
-        self.assertTrue(on.get("/api/v1/studio/status").json()["edits_allowed"])
-        on_page = on.get("/studio").text
-        self.assertNotIn('id="edits-off-notice"', on_page)
-        self.assertIn('id="edits-on-notice"', on_page)
-        self.assertIn('<button type="button" id="btn-publish">', on_page)
-        saved = on.post("/api/v1/studio/chapters", json=jsonable_encoder(draft))
+        owner = StaffPrincipal(subject="owner", role="owner", organization_id="org-a")
+        on_app.dependency_overrides[require_staff_principal] = lambda: owner
+        with patch.dict(os.environ, {"CLERK_OWNER_ORGANIZATION_ID": "org-a"}):
+            saved = TestClient(on_app).post("/api/v1/studio/chapters", json=jsonable_encoder(draft))
         self.assertEqual(saved.status_code, 200)
         self.assertEqual(saved.json()["citation"], "55 Pa. Code § 501.7 (Read-only gate test)")
 
     def test_multipage_ui_mcp_jsonrpc_and_bitemporal_revisions(self) -> None:
-        # This test saves a revision, so it turns rule changes on explicitly.
-        service = PolicyService(self.repo, settings=PolicySystemSettings(allow_edits=True))
+        env = patch.dict(os.environ, {"CLERK_OWNER_ORGANIZATION_ID": "org-a"})
+        env.start()
+        self.addCleanup(env.stop)
+        service = PolicyService(self.repo, settings=PolicySystemSettings())
         app, mcp_srv = create_app_and_mcp(lambda: service)
         app.dependency_overrides[require_staff_principal] = lambda: StaffPrincipal(
-            subject="policy-owner", role="owner", organization_id="org-test"
+            "owner", "owner", "org-a",
         )
         client = TestClient(app)
 

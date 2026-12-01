@@ -17,17 +17,11 @@ from policy_system.repository import (
     verify_parameter_against_quote,
 )
 from policy_system.settings import PolicySystemSettings
+from policy_system.staff_auth import StaffPrincipal, can_publish_policy
 from policy_system.verification import (
     ParameterConsistencyReport,
     verify_chapter_parameter_consistency,
 )
-
-EDITS_TURNED_OFF_MESSAGE = "Proposing rule changes is turned off on this copy."
-
-
-class EditsTurnedOffError(PermissionError):
-    """Raised when a save is attempted while policy edits are disabled."""
-
 
 class StudioPublishRequest(BaseModel):
     draft: ChapterRevisionDraft
@@ -80,14 +74,10 @@ class PolicyAuthoringService:
         self._chat = chat
         self._settings = settings
 
-    @property
-    def edits_allowed(self) -> bool:
-        return self._settings.allow_edits
-
     def status(self) -> StudioStatusResponse:
         return StudioStatusResponse(
-            edits_allowed=self.edits_allowed,
-            message=None if self.edits_allowed else EDITS_TURNED_OFF_MESSAGE,
+            edits_allowed=False,
+            message="Public checks are available. Publishing requires Owner sign-in.",
         )
 
     def draft_revision(self, request: StudioDraftRequest) -> StudioDraftResponse:
@@ -293,9 +283,11 @@ class PolicyAuthoringService:
         draft: ChapterRevisionDraft,
         candidate_params: dict[str, int] | None = None,
         candidates: list[ParameterRevisionDraft] | None = None,
+        *,
+        principal: StaffPrincipal | None = None,
     ) -> PolicyChapterRecord:
-        if not self.edits_allowed:
-            raise EditsTurnedOffError(EDITS_TURNED_OFF_MESSAGE)
+        if principal is None or not can_publish_policy(principal):
+            raise PermissionError("Only the signed-in Owner may publish policy revisions.")
         if candidate_params:
             raise ValueError(
                 "Bare parameter values cannot be published. Provide typed candidates with "

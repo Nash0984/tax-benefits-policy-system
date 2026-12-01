@@ -17,6 +17,7 @@ if TYPE_CHECKING:
 
 WorkflowRole = Literal[
     "caseworker",
+    "navigator",
     "vita_preparer",
     "public",
     "mcp_client",
@@ -632,15 +633,6 @@ class PolicyRepository:
             SET recorded_period = tstzrange(lower(recorded_period), %s::timestamptz, '[)')
             WHERE chapter_id = %s::uuid
               AND upper_inf(recorded_period)
-              AND NOT EXISTS (
-                  SELECT 1
-                  FROM jsonb_to_recordset(%s::jsonb) AS candidate(
-                      param_key TEXT,
-                      dimension TEXT
-                  )
-                  WHERE candidate.param_key = parameters.param_key
-                    AND candidate.dimension = parameters.dimension
-              )
             RETURNING
                 jurisdiction_code, param_key, dimension, value_int, unit,
                 citation, source_quote, source_url, checked_date, quote_sha256
@@ -654,7 +646,16 @@ class PolicyRepository:
             %s::uuid, jurisdiction_code, param_key, dimension, value_int, unit,
             citation, source_quote, source_url, checked_date, quote_sha256,
             %s::daterange, tstzrange(%s::timestamptz, NULL, '[)')
-        FROM closed_params;
+        FROM closed_params
+        WHERE NOT EXISTS (
+            SELECT 1
+            FROM jsonb_to_recordset(%s::jsonb) AS candidate(
+                param_key TEXT,
+                dimension TEXT
+            )
+            WHERE candidate.param_key = closed_params.param_key
+              AND candidate.dimension = closed_params.dimension
+        );
         """
         insert_param_sql = """
         INSERT INTO parameters (
@@ -666,7 +667,7 @@ class PolicyRepository:
             %s::daterange, tstzrange(%s::timestamptz, NULL, '[)')
         );
         """
-        with self._conn.cursor(row_factory=dict_row) as cur:
+        with self._conn.transaction(), self._conn.cursor(row_factory=dict_row) as cur:
             cur.execute(
                 close_sql,
                 (
@@ -702,6 +703,9 @@ class PolicyRepository:
                     (
                         now_utc,
                         row["old_chapter_id"],
+                        new_id,
+                        eff_range,
+                        now_utc,
                         json.dumps(
                             [
                                 {
@@ -711,9 +715,6 @@ class PolicyRepository:
                                 for item in parameter_drafts or []
                             ]
                         ),
-                        new_id,
-                        eff_range,
-                        now_utc,
                     ),
                 )
             for parameter in parameter_drafts or []:

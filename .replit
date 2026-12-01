@@ -2,7 +2,7 @@ modules = ["python-3.11", "web", "nodejs-20"]
 
 [nix]
 channel = "stable-25_05"
-packages = ["freetype", "lcms2", "libimagequant", "libjpeg", "libtiff", "libwebp", "libxcrypt", "libyaml", "openjpeg", "postgresql", "tcl", "tesseract", "tk", "zlib"]
+packages = ["freetype", "gitFull", "lcms2", "libimagequant", "libjpeg", "libtiff", "libwebp", "libxcrypt", "libyaml", "openjpeg", "playwright-driver", "postgresql", "tcl", "tesseract", "tk", "zlib"]
 
 [agent]
 expertMode = true
@@ -28,9 +28,16 @@ outputType = "webview"
 
 [[workflows.workflow.tasks]]
 task = "shell.exec"
-args = "env -u DATABASE_URL policy-system serve --seed-sql-dev --host 0.0.0.0 --port 5000"
+args = "env -u DATABASE_URL python -m policy_system.main serve --seed-sql-dev --host 0.0.0.0 --port 5000"
 waitForPort = 5000
 
 [[ports]]
 localPort = 5000
 externalPort = 80
+
+[userenv]
+
+[userenv.development]
+CLERK_AUTHORIZED_PARTIES = "https://34ff58e1-1295-43b1-960b-221d3f7b75e6-00-c6c6ekhpap9n-q2icxo4r.sisko.replit.dev"
+CLERK_ISSUER = "https://lasting-flea-7771.clerk.accounts.dev"
+CLERK_OWNER_ORGANIZATION_ID = "org_3Mt4UvdgmG7yQGiS2s90ISCRDRE"
