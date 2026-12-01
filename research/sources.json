@@ -406,6 +406,15 @@
       "claim": "Official announcement of 11 public-benefit AI projects in development/test; page body dates the announcement October 22, 2026.",
       "evidence_path": "research/sources/news-and-primary-checks.json",
       "date_note": "Parallel metadata reports 2025-04-17, conflicting with the page body’s October 22, 2026 date; use the page-body date and disclose the metadata discrepancy."
+    },
+    {
+      "key": "angelopoulos-bates-conformal-tutorial",
+      "title": "A Gentle Introduction to Conformal Prediction and Distribution-Free Uncertainty Quantification",
+      "url": "https://arxiv.org/abs/2107.07511",
+      "published": "2022-12-08",
+      "tier": 2,
+      "claim": "Tutorial on conformal prediction, marginal coverage under exchangeability, group-balanced variants, conformal risk control, and distribution-shift limitations; supplied PDF version 6 reviewed.",
+      "evidence_path": "attached_assets/angelopoulos-bates-conformal-prediction-2021_1796150352356.pdf"
     }
   ]
 }

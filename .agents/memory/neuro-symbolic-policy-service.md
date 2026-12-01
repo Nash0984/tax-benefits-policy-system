@@ -29,3 +29,17 @@ Neuro-symbolic AI is a family of architectures, not one required model design. A
 - Commercial materials position neuro-symbolic methods for industrial knowledge graphs, finance/process automation, credit-risk explanation, compliance, and commercial strategy. Bosch describes industrial research; Kognitos, Prometheux, and EY describe their own products and claims, which are not independent performance validation: https://www.bosch.com/research/bcai/neuro-symbolic-ai, https://www.kognitos.com/platform/neurosymbolic-ai, https://www.prometheux.ai/capabilities/neurosymbolic-ai, and https://www.ey.com/en_us/services/strategy/neurosymbolic-ai.
 
 The owner approved all previously presented analog-derived features. Keep those approved ideas in scope, while verifying each against the real policy sources and current runtime before implementation.
+
+# Analog selection and prediction boundaries
+
+Select analogs by matching workflow shape and controls, not only by matching product names or sectors. Relevant shapes include authoritative source → versioned rule → deterministic result → sourced explanation → human review, even when the analog serves a different population or does not use the neuro-symbolic label. An analog can suggest a pattern; it cannot transfer legal authority, performance, maturity, or completeness.
+
+**Why:** The user clarified that matching shape and pattern matters more than an exact name match. The supplied portfolio notes map related product families and distinguish policy reference, rule execution, formal assurance, and adjacent service workflows.
+
+**How to apply:** Compare each candidate by its authority, inputs, transformations, checks, user roles, outputs, and review path. Label evidence maturity and state which parts are adaptable; do not infer features from a product name or category.
+
+Conformal prediction is distinct from symbolic policy reasoning. It calibrates uncertainty around an existing predictive model and, under exchangeability assumptions, can provide marginal coverage for a defined outcome. That does not verify legal authority, rule completeness, eligibility, or subgroup performance. Do not add conformal methods to the deterministic eligibility path; consider them only for a separate predictive feature with labeled calibration data, group-level evaluation, drift checks, and a safe abstention path.
+
+**Why:** Angelopoulos and Bates, “A Gentle Introduction to Conformal Prediction and Distribution-Free Uncertainty Quantification,” arXiv:2107.07511v6 (2022-12-08), explains marginal coverage, group-balanced variants, and limitations under distribution shift: https://arxiv.org/abs/2107.07511. The current policy-system source has no prediction-calibration implementation.
+
+**How to apply:** Keep any future predictive uncertainty output separate from the authoritative policy result, and describe exactly which statistical guarantee is measured and under what data assumptions.

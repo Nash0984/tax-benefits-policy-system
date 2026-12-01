@@ -2,7 +2,7 @@
 
 **Research Date:** 2026-12-01  
 **Depth:** Quick  
-**Sources Consulted:** 25
+**Sources Consulted:** 26
 
 ## Executive Summary
 
@@ -15,6 +15,8 @@ The reason to use this design is practical: a living benefits manual changes acr
 ## Background
 
 This brief answers three questions: what the term means, whether the current application fits, and what relevant analogs and competitors use similar approaches for. Research used public online sources and the current repository; Google Drive was excluded. Vendor claims are identified as such. The source registry and fetched excerpts are retained under research/ for verification.
+
+The supplied [product-universe analog map](../attached_assets/jawn-product-universe-analogs-2026-09-17_1796150352301.md), [portfolio analog notes](../attached_assets/portfolio-analog-notes_1796150352340.md), [predictive workflow assessment](../attached_assets/ml-predictive-analytics-workflow-assessment-2026-10-29_1796150352375.md), and [predictive governance notes](../attached_assets/ml-predictive-analytics-governance-notes_%281%29_1796150352397.md) are owner-provided context, not independent validation. I use the portfolio material to compare workflow shapes beyond exact product matches. The workflow assessment describes itself as a pre-repair snapshot and refers to `jawn_iee` and `jawn_qc` code that was not found in this workspace; its code-specific claims are not transferred to this `policy-system` app.
 
 ## Key Findings
 
@@ -57,6 +59,25 @@ Across commercial materials, Bosch describes industrial knowledge-graph reasonin
 
 Recent public-sector activity should not be confused with proven neuro-symbolic adoption. The Center for Civic Futures lists 11 benefits-modernization projects in development or testing; its page body gives an October 22, 2026 date, while fetched page metadata reports a different date. A Stanford public-administration brief says an unemployment-insurance fact-finding assistant did not substantially improve quality or efficiency against a control, illustrating why deployment value must be measured against the existing process. [[24]](https://www.centerforcivicfutures.org/resources/center-for-civic-futures-awards-11-million-to-tackle-the-toughest-barriers-in-safety-net-delivery-with-ai) [[25]](https://hai.stanford.edu/assets/files/hai-reglab-issue-brief-blueprint-for-evaluating-ai-public-administration.pdf)
 
+### 4. Select analogs by workflow shape, not product name
+
+The relevant comparison is how a service moves from authoritative material to a usable, checked result—not whether it has the same name or serves the same population. The supplied portfolio notes broaden the analog set in exactly this way. For this app, the useful shape is: policy source and effective date → explicit rule representation → deterministic calculation and checks → source-linked explanation → human review for policy changes. Comparable patterns can come from benefits screeners, tax calculators, policy-to-code research, and legal explanation auditing, even when those products do not call themselves neuro-symbolic. [[6]](https://digitalgovernmenthub.org/publications/ai-powered-rules-as-code-experiments-with-public-benefits-policy) [[7]](https://screeningapidocs.cityofnewyork.us/) [[10]](https://dl.acm.org/doi/10.1145/3805689.3812335) [[12]](https://digitalgovernmenthub.org/publications/18fs-eligibility-apis-initiative/) [[13]](https://policyengine.github.io/policyengine-core/)
+
+| Workflow shape | Relevant analogs | Pattern worth adopting | Boundary |
+|---|---|---|---|
+| Policy text becomes explicit, reusable rules and calculations. | Policy2Code, NYC Screening API, 18F, mRelief, PolicyEngine. | Keep source, jurisdiction, date, rule representation, and calculation steps connected. | An analog does not establish that its rules or authority transfer to this app. |
+| A language interface retrieves or explains information grounded in policy or calculations. | PolicyEngine AI, IRS VITA/TCE proof of concept, Nava prototypes. | Keep retrieved authority and calculated results distinct; cite the material behind the response. | A retrieval chatbot is not an eligibility engine, and vendor descriptions are not outcome evaluations. |
+| Formal checks detect conflicts between an explanation and encoded constraints. | CalFresh explanation audit and the housing-allowance recommender prototype. | Check claims against explicit constraints and surface mismatches for review. | A solver validates the supplied representation, not the law or completeness of the encoding. |
+| A predictive model reports uncertainty or abstains. | Conformal-prediction research. | Consider calibrated uncertainty only for a defined predictive task with suitable labeled calibration data. | This is not symbolic policy reasoning and does not establish legal correctness. |
+
+These are reusable design patterns, not a claim that the analogs provide the same capabilities or have proven them safe for this application. The app should adopt only the pattern that fits its authority, users, and current executable paths.
+
+### 5. Conformal prediction is separate from policy reasoning
+
+The supplied Angelopoulos–Bates tutorial describes conformal prediction as a calibration method around an existing predictive model. With a separate labeled calibration sample and an i.i.d./exchangeability assumption, it can produce prediction sets with finite-sample marginal coverage. Marginal coverage can still hide poor coverage for a subgroup; group-specific coverage requires a separate method and enough relevant calibration examples. Under distribution drift, the paper's guarantee weakens according to the shift, and practical recency weighting is not a blanket guarantee when the shift cannot be measured. [[26]](https://arxiv.org/abs/2107.07511)
+
+The current `policy-system` source and tests contain no conformal-prediction or predictive-model calibration implementation. Its evaluator calculates from explicit policy rules; conformal prediction should not be added to that eligibility path or used to qualify rule answers. It may become relevant only if this app later adds a distinct advisory prediction task, such as prioritizing review, with a defined outcome, independent calibration data, subgroup evaluation, drift checks, and a safe abstention path. A prediction-coverage guarantee would still say nothing by itself about statutory authority or legal correctness.
+
 ## Analysis
 
 The strongest justification is not the label itself. It is a clear division of responsibility. Public users need plain language; preparers and caseworkers need reliable references and calculations; policy editors need explicit, reviewable rules; API/MCP clients need consistent machine-readable results. One versioned policy engine can serve those paths, while a language model reduces the effort required to ask questions and interpret outputs. The NYC, 18F, mRelief, and PolicyEngine examples show the importance of reusable rule logic and explanation, even though they do not all use neuro-symbolic methods. [[7]](https://screeningapidocs.cityofnewyork.us/) [[11]](https://digitalgovernmenthub.org/publications/mrelief/) [[12]](https://digitalgovernmenthub.org/publications/18fs-eligibility-apis-initiative/) [[8]](https://www.policyengine.org/us/research/us-household-ai)
@@ -76,6 +97,8 @@ This is a focused research brief, not an independent audit of the analog product
 3. Before calling outputs verified, strengthen checks so each eligibility statement is tied to the actual evaluation result and applicable authority. The current figure/citation gate does not check every semantic claim.
 4. After the pending merge, verify the current branch before editing overlapping chat or policy-evaluation code. Then test boundary values, missing facts, effective-date changes, and the same results through the UI, REST API, and MCP.
 5. No new model SDK package is needed for the existing HTTP clients. Running the language portion still requires selecting and configuring an external LLM provider; do not claim the live service is hybrid until that path is active.
+6. Select analogs by matching workflow shape and controls, not exact product names. Use them to identify adaptable patterns, not to inherit authority, performance claims, or scope.
+7. Do not add conformal prediction to deterministic eligibility calculations. Revisit it only if a separate predictive feature is introduced and can be calibrated and monitored against its own labeled outcomes.
 
 ## Sources
 
@@ -104,3 +127,4 @@ This is a focused research brief, not an independent audit of the analog product
 23. [Neuro-Symbolic Compliance: Integrating LLMs and SMT Solvers for Automated Financial Legal Analysis](https://arxiv.org/html/2601.06181) — Published 2026-01-07, Tier 2.
 24. [Center for Civic Futures Awards $11 Million to Tackle the Toughest Barriers in Safety Net Delivery with AI](https://www.centerforcivicfutures.org/resources/center-for-civic-futures-awards-11-million-to-tackle-the-toughest-barriers-in-safety-net-delivery-with-ai) — Published 2026-10-22, Tier 2.
 25. [Issue Brief HAI Policy & Society Stanford RegLab November 2026](https://hai.stanford.edu/assets/files/hai-reglab-issue-brief-blueprint-for-evaluating-ai-public-administration.pdf) — Published 2026-11-09, Tier 1.
+26. [A Gentle Introduction to Conformal Prediction and Distribution-Free Uncertainty Quantification](https://arxiv.org/abs/2107.07511) — Angelopoulos and Bates, arXiv:2107.07511v6, 2022-12-08; supplied PDF reviewed, Tier 2.

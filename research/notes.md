@@ -6,7 +6,7 @@
 ## Plan
 
 - **Question:** Which neuro-symbolic definitions and market analogs justify a design for this living benefits policy manual, and does the current code meet those definitions?
-- **Scope:** Academic definitions; relevant benefits, tax, legal, policy-rule, and decision-support analogs; current public product claims; and the current project code. Exclude Drive materials. Separate verified implementations from vendor claims. No code changes until the evidence identifies a concrete gap.
+- **Scope:** Academic definitions; relevant benefits, tax, legal, policy-rule, and decision-support analogs; current public product claims; and the current project code. Select analogs by matching workflow shape, not only exact product names. Exclude Drive materials. Separate verified implementations from vendor claims. No code changes until the evidence identifies a concrete gap.
 - **Audience:** Product owner and public-benefit policy expert.
 - **Deliverable:** A concise, rendered-citation brief plus the saved product rationale in project memory.
 
@@ -17,6 +17,7 @@
 | 1 | Neuro-symbolic definitions and architectures | done | 11 |
 | 2 | Benefit, tax, legal, and policy-rule analogs | done | 19 |
 | 3 | Current products and what they actually use it for | done | 13 |
+| 4 | Conformal-prediction boundary and current-app relevance | done | 1 paper + 4 supplied notes |
 
 ## Coverage Checklist
 
@@ -27,6 +28,7 @@
 - [x] Which relevant analogs or competitors publicly document neural-symbolic integration, and for what use?
 - [x] Which adjacent services use rules, language models, or formal verification without substantiating a neuro-symbolic claim?
 - [x] What specific implementation gap is evidenced, and what remains uncertain?
+- [x] Is conformal prediction applicable to the current rule evaluator, or only to a separate predictive task?
 
 ## Findings Log
 
@@ -56,6 +58,9 @@ _[@key] markers reference sources in research/sources.json; they become numbered
 - A 2026 FAccT paper applies formal checks to CalFresh benefit explanations to find legal mismatches; it audits explanations, not the underlying eligibility determination. [@facct-public-sector-legal-accountability]
 - A 2026 public-benefit fund announcement lists projects still being developed, piloted, or tested; it documents sector activity, not proven outcomes or neuro-symbolic deployments. The page body says October 22, 2026, while fetched page metadata says April 17, 2025. [@public-benefit-innovation-fund-2026]
 - A Stanford public-administration evaluation brief reports that an unemployment-insurance fact-finding assistant did not substantially improve quality or efficiency against a control, underscoring the need to measure benefit against the existing workflow. [@stanford-public-ai-evaluation-brief]
+- The owner-provided product-universe and portfolio notes support selecting analogs by workflow shape (authority → rules → checks → explanation/review), not only by exact product name. Treat them as portfolio context, not external validation.
+- The supplied conformal-prediction paper describes a calibrated statistical wrapper around a predictive model, not symbolic policy reasoning. Its marginal coverage guarantee depends on exchangeability; group-conditional coverage and drift require separate treatment. [@angelopoulos-bates-conformal-tutorial]
+- The current app's source and tests contain no conformal-prediction or predictive-model calibration implementation. Do not transfer `jawn_iee` or `jawn_qc` implementation claims from the supplied pre-repair assessment to this app.
 
 ## Conflicts & Open Questions
 
@@ -65,10 +70,12 @@ _[@key] markers reference sources in research/sources.json; they become numbered
 - The IRS PIA's public posting date is after the chatbot's stated 2025 proof-of-concept expiry; no current production status was established.
 - The official public-benefit fund page's fetched publication metadata conflicts with the date printed in its body.
 - Public-service and commercial examples vary in maturity: live products, vendor-described deployments, pilots, research prototypes, and aspirational frameworks must remain separate.
+- The supplied workflow assessment is explicitly pre-repair and names `jawn_iee`/`jawn_qc` code not found in this workspace. Its code-specific findings remain out of scope for this app.
 
 ## Gaps
 
 - No independent evidence reviewed establishes a neuro-symbolic benefits eligibility system in production.
 - No independent outcome evaluation reviewed validates the commercial vendors' performance claims for a policy-manual use case.
 - Current code's numeric/citation check does not establish that all semantic claims, eligibility conclusions, or rule interpretations are valid.
+- No predictive model or calibration pipeline was found in the current app, so conformal prediction has no present role in its eligibility calculations.
 - Implementation timing remains constrained by the user's earlier instruction to await the incoming branch merge.
