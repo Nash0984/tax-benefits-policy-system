@@ -76,6 +76,25 @@
           <input type="checkbox" id="attach-sample-case" />
           <label for="attach-sample-case">Work out amounts for an example household: 1 adult and 2 children, $2,000 monthly wages, $900 rent, pays for heating</label>
         </div>
+        <div class="field-row">
+          <div class="field">
+            <label for="chat-provider">Answer method</label>
+            <select id="chat-provider">
+              <option value="none">Stored rules only</option>
+            </select>
+          </div>
+          <div class="field" id="chat-model-field" hidden>
+            <label for="chat-model">Local model</label>
+            <select id="chat-model"></select>
+          </div>
+        </div>
+        <p id="provider-status" class="field-hint" aria-live="polite">Checking model availability.</p>
+        <div class="check" id="external-consent-wrap" hidden>
+          <input type="checkbox" id="external-provider-consent" />
+          <label for="external-provider-consent" id="external-provider-consent-label">
+            I agree to send this question, conversation history, and any attached household results to the selected external provider.
+          </label>
+        </div>
         <div class="button-group">
           <button type="submit" id="btn-ask">Get answer</button>
         </div>
@@ -109,17 +128,63 @@
 
   <script src="/static/common.js"></script>
   <script>
+    var providerStatus = null;
+
     async function loadMode() {
       var el = document.getElementById("chat-mode");
       try {
         var status = await PolicyUI.apiGet("/api/v1/chat/status");
-        el.innerHTML = status.llm_configured
-          ? "<p>An AI model writes each answer from the stored rules. Every dollar amount and percentage must match a stored source quote, or the answer is held back.</p>"
-          : "<p>Answers are built from stored rule text only. No AI model is connected on this site. Every dollar amount and percentage must match a stored source quote, or the answer is held back.</p>";
+        providerStatus = status;
+        configureProviders(status);
+        el.textContent = "Model-assisted answers are optional. Choose Ollama for local processing or select an identified external provider for this request. There is no automatic provider switching. Each model-written sentence must match a cited source passage or an exact deterministic result; unsupported sentences are withheld.";
       } catch (err) {
         el.className = "page-note";
-        el.innerHTML = "<p>How answers are written could not be loaded. You can still ask a question.</p>";
+        el.textContent = "Model availability could not be loaded. You can still ask using stored rules only.";
       }
+    }
+
+    function configureProviders(status) {
+      var select = document.getElementById("chat-provider");
+      var modelSelect = document.getElementById("chat-model");
+      var modelField = document.getElementById("chat-model-field");
+      var statusText = document.getElementById("provider-status");
+      var options = [new Option("Stored rules only", "none")];
+      var available = (status.providers || []).filter(function (item) { return item.available; });
+      available.forEach(function (item) {
+        options.push(new Option(item.label + " — " + item.models.join(", "), item.provider));
+      });
+      select.replaceChildren.apply(select, options);
+      var local = available.find(function (item) { return item.provider === "ollama"; });
+      select.value = local ? "ollama" : "none";
+      var details = (status.providers || []).map(function (item) {
+        return item.label + ": " + item.detail;
+      });
+      statusText.textContent = details.length ? details.join(" ") : "No model provider is configured.";
+      updateProviderControls();
+    }
+
+    function updateProviderControls() {
+      var provider = document.getElementById("chat-provider").value;
+      var option = providerStatus && (providerStatus.providers || []).find(function (item) {
+        return item.provider === provider;
+      });
+      var isLocal = Boolean(option && option.is_local);
+      var external = Boolean(option && !option.is_local);
+      var modelSelect = document.getElementById("chat-model");
+      var modelField = document.getElementById("chat-model-field");
+      var consentWrap = document.getElementById("external-consent-wrap");
+      var consent = document.getElementById("external-provider-consent");
+      modelField.hidden = !isLocal;
+      consentWrap.hidden = !external;
+      consent.required = external;
+      if (isLocal) {
+        modelSelect.replaceChildren.apply(modelSelect, option.models.map(function (model) {
+          return new Option(model, model);
+        }));
+      } else {
+        modelSelect.replaceChildren();
+      }
+      if (!external) consent.checked = false;
     }
 
     function payload(ctx) {
@@ -128,7 +193,12 @@
         jurisdiction: ctx.jurisdiction,
         as_of_date: ctx.as_of_date,
         audience: ctx.audience,
+        provider: document.getElementById("chat-provider").value,
+        external_provider_consent: document.getElementById("external-provider-consent").checked,
       };
+      if (body.provider === "ollama") {
+        body.model = document.getElementById("chat-model").value;
+      }
       if (document.getElementById("attach-sample-case").checked) {
         body.members = [
           { person_id: "Adult 1", age: 34, is_primary_applicant: true, purchases_and_prepares_together: true,
@@ -171,7 +241,7 @@
     var STATUS_TEXT = {
       VERIFIED: ["success", "Checked against the sources", "Every figure in this answer matches a stored source quote."],
       NO_VERIFIED_AUTHORITY: ["warning", "No stored rule answers this question", "The tool does not guess. The closest rules on file are listed below, if any."],
-      ENTAILMENT_FAILED: ["error", "Answer held back", "A figure in the draft answer did not match its source quote, so the answer is not shown as checked."],
+      ENTAILMENT_FAILED: ["error", "Answer held back", "A figure, citation, or sentence did not pass the source and calculation checks. The draft answer is not shown."],
     };
 
     function citeLinks(text, used) {
@@ -252,6 +322,7 @@
       e.preventDefault();
       runChat();
     });
+    document.getElementById("chat-provider").addEventListener("change", updateProviderControls);
     document.querySelectorAll("[data-prompt]").forEach(function (btn) {
       btn.addEventListener("click", function () {
         document.getElementById("chat-input").value = btn.getAttribute("data-prompt");

@@ -1,25 +1,24 @@
 from __future__ import annotations
 
+import hashlib
+import json
 import re
 from datetime import UTC, date, datetime
 from pathlib import Path
 from typing import Any, cast
 
 from policy_system.repository import (
+    AuditChainVerificationReport,
     ChapterRevisionDraft,
     JurisdictionRecord,
     ParameterRecord,
+    ParameterRevisionDraft,
     ParameterUnit,
     PolicyChapterRecord,
     WorkflowRole,
     compute_sha256_hex,
-    AuditChainVerificationReport,
 )
 from policy_system.settings import audit_logging_enabled_from_env
-
-
-import hashlib
-import json
 
 
 def _split_sql_statements(sql_text: str) -> list[str]:
@@ -418,7 +417,11 @@ class SeedSqlMemoryRepository:
             and self._in_recorded(rec_ts, r_start, r_end)
         ]
 
-    def publish_chapter_revision(self, draft: ChapterRevisionDraft) -> PolicyChapterRecord:
+    def publish_chapter_revision(
+        self,
+        draft: ChapterRevisionDraft,
+        parameter_drafts: list[ParameterRevisionDraft] | None = None,
+    ) -> PolicyChapterRecord:
         now_utc = datetime.now(UTC)
         new_id = f"rev-{len(self.chapters) + 1}"
         closed_chapter_ids: list[str] = []
@@ -461,9 +464,14 @@ class SeedSqlMemoryRepository:
             tuple[ParameterRecord, date, date | None, datetime, datetime | None]
         ] = []
         cloned: list[tuple[ParameterRecord, date, date | None, datetime, datetime | None]] = []
+        replaced_pairs = {
+            (item.param_key, item.dimension) for item in parameter_drafts or []
+        }
         for p_rec, e_start, e_end, r_start, r_end in self.parameters:
             if p_rec.chapter_id in closed_chapter_ids and r_end is None:
                 updated_params.append((p_rec, e_start, e_end, r_start, now_utc))
+                if (p_rec.param_key, p_rec.dimension) in replaced_pairs:
+                    continue
                 cloned_rec = ParameterRecord(
                     param_id=f"{p_rec.param_id}-rev-{len(cloned) + 1}",
                     chapter_id=new_id,
@@ -483,6 +491,32 @@ class SeedSqlMemoryRepository:
                 cloned.append((cloned_rec, draft.effective_from, draft.effective_to, now_utc, None))
             else:
                 updated_params.append((p_rec, e_start, e_end, r_start, r_end))
+        for index, parameter in enumerate(parameter_drafts or []):
+            parameter_record = ParameterRecord(
+                param_id=f"{new_id}-parameter-{index + 1}",
+                chapter_id=new_id,
+                jurisdiction_code=parameter.jurisdiction_code,
+                param_key=parameter.param_key,
+                dimension=parameter.dimension,
+                value_int=parameter.value_int,
+                unit=parameter.unit,
+                effective_from=parameter.effective_from,
+                effective_to=parameter.effective_to,
+                citation=parameter.citation,
+                source_quote=parameter.source_quote,
+                source_url=parameter.source_url,
+                checked_date=date.today(),
+                quote_sha256=compute_sha256_hex(parameter.source_quote),
+            )
+            cloned.append(
+                (
+                    parameter_record,
+                    parameter.effective_from,
+                    parameter.effective_to,
+                    now_utc,
+                    None,
+                )
+            )
         self.parameters = updated_params + cloned
         return new_rec
 
@@ -513,7 +547,7 @@ class SeedSqlMemoryRepository:
         }
         canonical = json.dumps(payload, sort_keys=True, default=str, separators=(",", ":"))
         event_hash = hashlib.sha256(
-            f"{sequence_id}|{previous_hash}|{canonical}".encode("utf-8")
+            f"{sequence_id}|{previous_hash}|{canonical}".encode()
         ).hexdigest()
         self.audit_log.append(
             {
@@ -550,7 +584,7 @@ class SeedSqlMemoryRepository:
             }
             canonical = json.dumps(payload, sort_keys=True, default=str, separators=(",", ":"))
             expected_hash = hashlib.sha256(
-                f"{expected_sequence}|{previous_hash}|{canonical}".encode("utf-8")
+                f"{expected_sequence}|{previous_hash}|{canonical}".encode()
             ).hexdigest()
             if (
                 sequence_id != expected_sequence

@@ -59,9 +59,15 @@
         <p>Household evaluation over MCP uses the existing audited evaluation workflow. Do not send real household records through it unless the applicable audit and data-handling rules permit that use.</p>
       </section>
 
+      <section class="section" aria-labelledby="model-setup-heading">
+        <h2 id="model-setup-heading">Optional model providers</h2>
+        <p>Model assistance is off unless a person selects a provider for that request. The preferred local option is Ollama on the application host, discovered through <code>POLICY_SYSTEM_OLLAMA_URL</code> (default <code>http://127.0.0.1:11434</code>). The local server must already be running with a model available; the app does not download models or switch providers automatically.</p>
+        <p>External providers are listed only when their server-side credential is configured. The user must select the named provider and confirm before their question, chat history, or household evaluation details are sent. Personal document text is not sent. Keep credentials in the host's secret store, never in browser code.</p>
+      </section>
+
       <section class="section" aria-labelledby="staff-setup-heading">
         <h2 id="staff-setup-heading">Protected staff workspace</h2>
-        <p>Staff access uses external Clerk session tokens and server-side role checks. Configure <code>CLERK_ISSUER</code>, <code>CLERK_PUBLISHABLE_KEY</code>, and <code>CLERK_AUTHORIZED_PARTIES</code> as deployment environment settings. The Clerk organization must issue an active organization role claim of <code>caseworker</code>, <code>reviewer</code>, or <code>supervisor</code>. The staff workspace does not accept client-supplied role labels.</p>
+        <p>Staff access uses external Clerk session tokens and server-side role checks. Configure <code>CLERK_ISSUER</code>, <code>CLERK_PUBLISHABLE_KEY</code>, and <code>CLERK_AUTHORIZED_PARTIES</code> as deployment environment settings. Case-record access accepts only the <code>caseworker</code>, <code>reviewer</code>, or <code>supervisor</code> roles. Policy publication requires a separate <code>owner</code> role claim and the operator edit switch. The owner role does not grant access to household records. The server does not accept client-supplied role labels.</p>
         <p>Install Tesseract OCR 5 or later on the host and make the <code>tesseract</code> executable available on <code>PATH</code>. PDF text extraction and image OCR run locally in process memory. The uploaded file, extracted text, and review records are cleared when the staff session ends or expires.</p>
         <p>The browser loads the pinned MIT-licensed Clerk JavaScript package only on the staff page. The rest of the site does not depend on a third-party runtime script.</p>
       </section>

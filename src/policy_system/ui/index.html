@@ -229,9 +229,10 @@
       try {
         var status = await PolicyUI.apiGet("/api/v1/chat/status");
         chatMode.classList.remove("loading");
-        chatMode.textContent = status.llm_configured
-          ? "An AI model (" + (status.active_model || status.active_provider) + ") writes each answer from the stored rules. Every dollar amount and percentage in the answer must match a stored source quote, or the answer is held back."
-          : "No AI model is connected on this site. Answers are built from stored rule text only. Every dollar amount and percentage must match a stored source quote, or the answer is held back.";
+        var providers = (status.providers || []).filter(function (item) { return item.available; });
+        chatMode.textContent = providers.length
+          ? "Optional models are available for explicit per-question selection. Local Ollama is listed first; external providers are used only when selected and confirmed. Unsupported answer claims are withheld."
+          : "No model is available right now. Answers use stored rules only. When a model is enabled, it will require explicit provider selection and its unsupported claims will be withheld.";
       } catch (err) {
         chatMode.classList.remove("loading");
         chatMode.textContent = "How answers are written could not be loaded. Reload the page to try again.";

@@ -16,7 +16,6 @@ from fastapi.testclient import TestClient
 
 from policy_system.api_and_mcp import (
     EDITS_TURNED_OFF_MESSAGE,
-    EditsTurnedOffError,
     PhlReliefCompareRequest,
     PolicyService,
     create_app_and_mcp,
@@ -26,6 +25,7 @@ from policy_system.conformance import audit_vector_against_evaluator, load_confo
 from policy_system.evaluator import DwellingAndCaseFacts, MultiProgramEvaluator
 from policy_system.main import main as cli_main
 from policy_system.mcp_server import JsonRpcMCPServer
+from policy_system.policy_authoring import EditsTurnedOffError
 from policy_system.qc import (
     convert_pay_to_monthly_cents,
     run_pre_issuance_qc_check,
@@ -46,6 +46,7 @@ from policy_system.settings import (
     PolicySystemSettings,
     load_settings,
 )
+from policy_system.staff_auth import StaffPrincipal, require_staff_principal
 from policy_system.units import PersonFact, partition_household_units
 from policy_system.verification import (
     clone_case_with_updates,
@@ -1039,10 +1040,17 @@ class TestPrimarySourcePolicySystem(unittest.TestCase):
         # Default: writes are off. The endpoint refuses, the service refuses, nothing changes.
         off_svc = PolicyService(self.repo, settings=PolicySystemSettings())
         off_app, _ = create_app_and_mcp(lambda: off_svc)
+        off_app.dependency_overrides[require_staff_principal] = lambda: StaffPrincipal(
+            subject="policy-owner", role="owner", organization_id="org-test"
+        )
         off = TestClient(off_app)
         self.assertEqual(
             off.get("/api/v1/studio/status").json(),
-            {"edits_allowed": False, "message": EDITS_TURNED_OFF_MESSAGE},
+            {
+                "edits_allowed": False,
+                "owner_required": True,
+                "message": EDITS_TURNED_OFF_MESSAGE,
+            },
         )
         res = off.post(
             "/api/v1/studio/chapters",
@@ -1095,12 +1103,15 @@ class TestPrimarySourcePolicySystem(unittest.TestCase):
         # Turned on explicitly: no notice, button enabled, the save goes through.
         on_svc = PolicyService(self.repo, settings=PolicySystemSettings(allow_edits=True))
         on_app, _ = create_app_and_mcp(lambda: on_svc)
+        on_app.dependency_overrides[require_staff_principal] = lambda: StaffPrincipal(
+            subject="policy-owner", role="owner", organization_id="org-test"
+        )
         on = TestClient(on_app)
         self.assertTrue(on.get("/api/v1/studio/status").json()["edits_allowed"])
         on_page = on.get("/studio").text
         self.assertNotIn('id="edits-off-notice"', on_page)
         self.assertIn('id="edits-on-notice"', on_page)
-        self.assertIn('<button type="submit" id="btn-publish">', on_page)
+        self.assertIn('<button type="button" id="btn-publish">', on_page)
         saved = on.post("/api/v1/studio/chapters", json=jsonable_encoder(draft))
         self.assertEqual(saved.status_code, 200)
         self.assertEqual(saved.json()["citation"], "55 Pa. Code § 501.7 (Read-only gate test)")
@@ -1109,6 +1120,9 @@ class TestPrimarySourcePolicySystem(unittest.TestCase):
         # This test saves a revision, so it turns rule changes on explicitly.
         service = PolicyService(self.repo, settings=PolicySystemSettings(allow_edits=True))
         app, mcp_srv = create_app_and_mcp(lambda: service)
+        app.dependency_overrides[require_staff_principal] = lambda: StaffPrincipal(
+            subject="policy-owner", role="owner", organization_id="org-test"
+        )
         client = TestClient(app)
 
         # Verify all 6 multi-page UI routes, their shared shell and task-named navigation

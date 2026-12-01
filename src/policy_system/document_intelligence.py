@@ -371,7 +371,9 @@ def visible_documents(
         ]
     if principal.role == "caseworker":
         return [item for item in records if item.uploaded_by_subject == principal.subject]
-    return records
+    if principal.role == "supervisor":
+        return records
+    return []
 
 
 def require_document_owner(

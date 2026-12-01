@@ -12,33 +12,24 @@ from typing import Annotated, Any, Literal, cast
 from fastapi import Depends, FastAPI, HTTPException, Query, Request, Response
 from fastapi.concurrency import run_in_threadpool
 from fastapi.encoders import jsonable_encoder
-from fastapi.responses import HTMLResponse, Response, StreamingResponse
+from fastapi.responses import HTMLResponse, StreamingResponse
 from pydantic import BaseModel, Field
 
 from policy_system.chat import (
-    ChatProviderStatus,
     ChatRequest,
     ChatTurnResponse,
     GroundedPolicyChatOrchestrator,
-    LLMClientProtocol,
     RuleMapRequest,
     RuleMapResponse,
     RuleSuggestionItem,
     TermHelpItem,
     enforce_no_ssn,
 )
-from policy_system.evaluator import (
-    DwellingAndCaseFacts,
-    MultiProgramEvaluation,
-    MultiProgramEvaluator,
-    WorksheetLine,
-)
 from policy_system.document_intelligence import (
-    ActiveStaffSession,
+    MAX_DOCUMENT_BYTES,
     CorrectiveActionRecord,
     DocumentReviewRecord,
     EphemeralStaffSessions,
-    MAX_DOCUMENT_BYTES,
     PayCandidate,
     add_document,
     extract_document,
@@ -46,25 +37,22 @@ from policy_system.document_intelligence import (
     require_document_owner,
     visible_documents,
 )
-from policy_system.mcp_server import MCPServerProtocol
-from policy_system.qc import (
-    InitialProrationTrace,
-    PayConversionTrace,
-    PayFrequency,
-    ProrationMethod,
-    PreIssuanceQCReport,
-    convert_pay_to_monthly_cents,
-    prorate_initial_snap_allotment,
-    run_pre_issuance_qc_check,
+from policy_system.evaluator import (
+    DwellingAndCaseFacts,
+    MultiProgramEvaluation,
+    MultiProgramEvaluator,
+    WorksheetLine,
 )
-from policy_system.repository import (
-    AuditChainVerificationReport,
-    ChapterRevisionDraft,
-    JurisdictionRecord,
-    ParameterRecord,
-    PolicyChapterRecord,
-    PolicyRepositoryProtocol,
-    verify_parameter_against_quote,
+from policy_system.mcp_server import MCPServerProtocol
+from policy_system.model_providers import ChatProviderStatus, LLMClientProtocol
+from policy_system.policy_authoring import (
+    EDITS_TURNED_OFF_MESSAGE,
+    PolicyAuthoringService,
+    StudioCheckRequest,
+    StudioDraftRequest,
+    StudioDraftResponse,
+    StudioPublishRequest,
+    StudioStatusResponse,
 )
 from policy_system.public_capabilities import (
     JointCliffRequest,
@@ -74,13 +62,33 @@ from policy_system.public_capabilities import (
     compute_joint_cliff_schedule,
     generate_notice_draft,
 )
+from policy_system.qc import (
+    InitialProrationTrace,
+    PayConversionTrace,
+    PayFrequency,
+    PreIssuanceQCReport,
+    ProrationMethod,
+    convert_pay_to_monthly_cents,
+    prorate_initial_snap_allotment,
+    run_pre_issuance_qc_check,
+)
+from policy_system.repository import (
+    AuditChainVerificationReport,
+    ChapterRevisionDraft,
+    JurisdictionRecord,
+    ParameterRecord,
+    ParameterRevisionDraft,
+    PolicyChapterRecord,
+    PolicyRepositoryProtocol,
+    verify_parameter_against_quote,
+)
+from policy_system.settings import PolicySystemSettings, load_settings
 from policy_system.staff_auth import (
     StaffPrincipal,
     clerk_browser_config,
     require_roles,
     require_staff_principal,
 )
-from policy_system.settings import PolicySystemSettings, load_settings
 from policy_system.units import PersonFact
 from policy_system.verification import (
     BenefitCliffProof,
@@ -90,7 +98,6 @@ from policy_system.verification import (
     compare_phl_homestead_vs_loop_10yr,
     prove_snap_denial_unsat_core,
     solve_snap_gross_income_cliff,
-    verify_chapter_parameter_consistency,
 )
 
 AudienceLens = Literal["public", "caseworker", "vita_preparer", "policy_editor"]
@@ -378,27 +385,6 @@ class PhlReliefCompareRequest(BaseModel):
     members: list[PersonFact] | None = None
 
 
-EDITS_TURNED_OFF_MESSAGE = "Proposing rule changes is turned off on this copy."
-
-
-class EditsTurnedOffError(PermissionError):
-    """Raised when a save is attempted while POLICY_SYSTEM_ALLOW_EDITS is off."""
-
-
-class StudioPublishRequest(BaseModel):
-    draft: ChapterRevisionDraft
-    candidate_params: dict[str, int] | None = None
-
-
-class StudioCheckRequest(BaseModel):
-    candidate_params: dict[str, int]
-
-
-class StudioStatusResponse(BaseModel):
-    edits_allowed: bool
-    message: str | None = None
-
-
 class ManualSearchResponse(BaseModel):
     status: Literal["VERIFIED", "NO_VERIFIED_AUTHORITY"]
     audience: AudienceLens
@@ -437,13 +423,14 @@ class PolicyService:
         settings: PolicySystemSettings | None = None,
     ) -> None:
         self._repo = repo
-        self._settings = settings or load_settings()
+        resolved_settings = settings or load_settings()
         self._evaluator = MultiProgramEvaluator(repo)
         self._chat = GroundedPolicyChatOrchestrator(
             self,
             llm_client=llm_client,
-            settings=settings,
+            settings=resolved_settings,
         )
+        self._authoring = PolicyAuthoringService(repo, self._chat, resolved_settings)
 
     def chat_status(self) -> ChatProviderStatus:
         return self._chat.provider_status()
@@ -461,6 +448,9 @@ class PolicyService:
 
     def run_grounded_chat(self, req: ChatRequest) -> ChatTurnResponse:
         return self._chat.run_turn(req)
+
+    def validate_chat_provider(self, req: ChatRequest) -> None:
+        self._chat.resolve_selected_llm(req)
 
     def stream_grounded_chat(self, req: ChatRequest) -> Iterator[str]:
         return self._chat.stream_turn_sse(req)
@@ -602,30 +592,40 @@ class PolicyService:
 
     @property
     def edits_allowed(self) -> bool:
-        return self._settings.allow_edits
+        return self._authoring.edits_allowed
 
     def studio_status(self) -> StudioStatusResponse:
-        return StudioStatusResponse(
-            edits_allowed=self.edits_allowed,
-            message=None if self.edits_allowed else EDITS_TURNED_OFF_MESSAGE,
-        )
+        return self._authoring.status()
 
-    def check_parameters(self, candidate_params: dict[str, int]) -> ParameterConsistencyReport:
-        """Runs the pre-save consistency check without saving anything."""
-        return verify_chapter_parameter_consistency(candidate_params)
+    def draft_revision_proposal(
+        self,
+        req: StudioDraftRequest,
+    ) -> StudioDraftResponse:
+        return self._authoring.draft_revision(req)
+
+    def check_revision(
+        self,
+        draft: ChapterRevisionDraft | None,
+        parameter_candidates: list[ParameterRevisionDraft],
+        candidate_params: dict[str, int] | None = None,
+    ) -> ParameterConsistencyReport:
+        return self._authoring.check_revision(
+            draft,
+            parameter_candidates,
+            candidate_params,
+        )
 
     def publish_revision(
         self,
         draft: ChapterRevisionDraft,
         candidate_params: dict[str, int] | None = None,
+        parameter_candidates: list[ParameterRevisionDraft] | None = None,
     ) -> PolicyChapterRecord:
-        if not self.edits_allowed:
-            raise EditsTurnedOffError(EDITS_TURNED_OFF_MESSAGE)
-        if candidate_params:
-            check = verify_chapter_parameter_consistency(candidate_params)
-            if not check.is_consistent:
-                raise ValueError("; ".join(check.violations))
-        return self._repo.publish_chapter_revision(draft)
+        return self._authoring.publish_revision(
+            draft,
+            candidate_params,
+            parameter_candidates,
+        )
 
     def audit_pre_issuance(self, req: QCPreIssuanceRequest) -> PreIssuanceQCReport:
         ev = self._evaluator.evaluate_all(req.members, req.case)
@@ -1073,6 +1073,11 @@ def create_app_and_mcp(
         response: Response,
         principal: Annotated[StaffPrincipal, Depends(require_staff_principal)],
     ) -> dict[str, Any]:
+        if principal.role not in {"caseworker", "reviewer", "supervisor"}:
+            raise HTTPException(
+                status_code=403,
+                detail="The owner role is reserved for policy publication, not case records.",
+            )
         try:
             session = staff_sessions.start(
                 principal,
@@ -1573,16 +1578,11 @@ def create_app_and_mcp(
             enforce_no_ssn(req.message)
             for h in req.history:
                 enforce_no_ssn(h.content)
-            if req.require_llm and not svc.chat_status().llm_configured:
-                raise HTTPException(
-                    status_code=503,
-                    detail=(
-                        "LLM_PROVIDER_UNCONFIGURED: Set ANTHROPIC_API_KEY, "
-                        "GEMINI_API_KEY, or OPENAI_API_KEY."
-                    ),
-                )
+            svc.validate_chat_provider(req)
         except ValueError as exc:
             raise HTTPException(status_code=400, detail=str(exc)) from exc
+        except RuntimeError as exc:
+            raise HTTPException(status_code=503, detail=str(exc)) from exc
         return StreamingResponse(svc.stream_grounded_chat(req), media_type="text/event-stream")
 
     @app.post("/api/v1/evaluate", response_model=HumanCenteredEvaluationResponse)
@@ -1608,13 +1608,33 @@ def create_app_and_mcp(
     ) -> StudioStatusResponse:
         return svc.studio_status()
 
+    @app.post("/api/v1/studio/draft", response_model=StudioDraftResponse)
+    def api_draft_studio_revision(
+        *,
+        req: StudioDraftRequest,
+        svc: PolicyServiceDep,
+        principal: Annotated[StaffPrincipal, Depends(require_staff_principal)],
+    ) -> StudioDraftResponse:
+        if principal.role != "owner":
+            raise HTTPException(status_code=403, detail="Only the owner may draft policy revisions.")
+        try:
+            return svc.draft_revision_proposal(req)
+        except ValueError as exc:
+            raise HTTPException(status_code=400, detail=str(exc)) from exc
+        except RuntimeError as exc:
+            raise HTTPException(status_code=503, detail=str(exc)) from exc
+
     @app.post("/api/v1/studio/check", response_model=ParameterConsistencyReport)
     def api_check_studio_parameters(
         *,
         req: StudioCheckRequest,
         svc: PolicyServiceDep,
     ) -> ParameterConsistencyReport:
-        return svc.check_parameters(req.candidate_params)
+        return svc.check_revision(
+            req.draft,
+            req.parameter_candidates,
+            req.candidate_params,
+        )
 
     @app.post(
         "/api/v1/studio/chapters",
@@ -1625,12 +1645,19 @@ def create_app_and_mcp(
         *,
         req: StudioPublishRequest | ChapterRevisionDraft,
         svc: PolicyServiceDep,
+        principal: Annotated[StaffPrincipal, Depends(require_staff_principal)],
     ) -> PolicyChapterRecord:
+        if principal.role != "owner":
+            raise HTTPException(status_code=403, detail="Only the owner may publish policy revisions.")
         if not svc.edits_allowed:
             raise HTTPException(status_code=403, detail=EDITS_TURNED_OFF_MESSAGE)
         try:
             if isinstance(req, StudioPublishRequest):
-                return svc.publish_revision(req.draft, req.candidate_params)
+                return svc.publish_revision(
+                    req.draft,
+                    req.candidate_params,
+                    req.parameter_candidates,
+                )
             return svc.publish_revision(req)
         except Exception as exc:
             raise HTTPException(status_code=400, detail=str(exc)) from exc

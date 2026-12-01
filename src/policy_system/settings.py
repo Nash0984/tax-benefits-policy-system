@@ -7,8 +7,10 @@ from pydantic import BaseModel, Field
 DEFAULT_CLAUDE_MODEL = "claude-sonnet-5-5"
 DEFAULT_GEMINI_MODEL = "gemini-2.5-flash"
 DEFAULT_OPENAI_MODEL = "gpt-4.1"
+DEFAULT_OLLAMA_URL = "http://127.0.0.1:11434"
 ALLOW_EDITS_ENV_VAR = "POLICY_SYSTEM_ALLOW_EDITS"
 AUDIT_LOGGING_ENV_VAR = "POLICY_SYSTEM_AUDIT_LOGGING"
+OLLAMA_URL_ENV_VAR = "POLICY_SYSTEM_OLLAMA_URL"
 _TRUE_VALUES = frozenset({"1", "true", "yes", "on"})
 
 
@@ -18,6 +20,7 @@ class PolicySystemSettings(BaseModel):
     default_claude_model: str = Field(default=DEFAULT_CLAUDE_MODEL)
     default_gemini_model: str = Field(default=DEFAULT_GEMINI_MODEL)
     default_openai_model: str = Field(default=DEFAULT_OPENAI_MODEL)
+    ollama_url: str = Field(default=DEFAULT_OLLAMA_URL)
     allow_edits: bool = Field(
         default=False,
         description=(
@@ -61,10 +64,12 @@ def load_settings() -> PolicySystemSettings:
         or os.environ.get("OPENAI_MODEL", "").strip()
         or DEFAULT_OPENAI_MODEL
     )
+    ollama_url = os.environ.get(OLLAMA_URL_ENV_VAR, "").strip() or DEFAULT_OLLAMA_URL
     return PolicySystemSettings(
         default_claude_model=claude_model,
         default_gemini_model=gemini_model,
         default_openai_model=openai_model,
+        ollama_url=ollama_url,
         allow_edits=edits_allowed_from_env(),
         audit_logging_enabled=audit_logging_enabled_from_env(),
     )

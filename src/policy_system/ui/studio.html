@@ -37,7 +37,7 @@
     <div class="container">
       <div class="page-intro">
         <h1>Propose a rule change</h1>
-        <p class="lead">The tool checks the figure before saving. Each save adds a new version and keeps the earlier ones.</p>
+        <p class="lead">A model can prepare a source-linked draft. You review it, run the source and consistency checks, then publish it yourself.</p>
       </div>
 
       <!-- EDITS_OFF_NOTICE -->
@@ -45,6 +45,16 @@
       <!-- EDITS_ON_NOTICE --><div class="alert alert-warning" id="edits-on-notice">
         <p class="alert-heading"><strong>Saved versions are visible to everyone using this site.</strong> Use real rule text only, and do not enter personal details.</p>
       </div><!-- /EDITS_ON_NOTICE -->
+
+      <section class="section" aria-labelledby="studio-access-heading">
+        <h2 id="studio-access-heading">Owner sign-in</h2>
+        <div id="studio-auth-status" role="status" aria-live="polite">
+          Checking sign-in and model settings.
+        </div>
+        <div id="studio-sign-in" hidden>
+          <div id="clerk-sign-in"></div>
+        </div>
+      </section>
 
       <div id="error-summary"></div>
 
@@ -125,17 +135,33 @@
         </fieldset>
 
         <fieldset>
-          <legend>Figure to check</legend>
-          <div class="field" id="field-st-gross-pct">
-            <label for="st-gross-pct">SNAP gross income limit, as a percent of the federal poverty level</label>
-            <span class="field-hint" id="st-gross-pct-hint">For example 200. The check rejects a limit below 100, because the net income limit is 100% of the poverty level.</span>
-            <input type="number" id="st-gross-pct" inputmode="decimal" value="200" step="any" aria-describedby="st-gross-pct-hint" />
+          <legend>Model-assisted draft</legend>
+          <div class="field">
+            <label for="studio-provider">Drafting provider</label>
+            <select id="studio-provider"><option value="">Checking available providers</option></select>
+          </div>
+          <div class="field" id="studio-model-field" hidden>
+            <label for="studio-model">Local model</label>
+            <select id="studio-model"></select>
+          </div>
+          <p id="studio-provider-status" class="field-hint" aria-live="polite"></p>
+          <div class="check" id="studio-external-consent-wrap" hidden>
+            <input type="checkbox" id="studio-external-consent" />
+            <label for="studio-external-consent" id="studio-external-consent-label">
+              I agree to send this policy source text to the selected external provider.
+            </label>
+          </div>
+          <div class="field field-wide">
+            <label for="st-candidates">Typed parameter candidates</label>
+            <span class="field-hint" id="st-candidates-hint">Model proposals appear here as JSON. Review every jurisdiction, date, unit, value, citation and exact source quote. Leave [] if this revision changes no stored parameter.</span>
+            <textarea id="st-candidates" rows="10" aria-describedby="st-candidates-hint">[]</textarea>
           </div>
         </fieldset>
 
         <div class="button-group">
-          <button type="submit" id="btn-publish">Check and save this version</button>
-          <button type="button" class="button-secondary" id="btn-test-invalid">Try the check with a figure that fails (90%)</button>
+          <button type="button" id="btn-draft" disabled>Draft from source text</button>
+          <button type="button" class="button-secondary" id="btn-check">Check draft without saving</button>
+          <button type="button" id="btn-publish">Publish reviewed version</button>
         </div>
       </form>
 
@@ -157,179 +183,399 @@
 
   <script src="/static/common.js"></script>
   <script>
-    var FIELDS = [
-      ["st-slug", "Enter a rule ID."],
-      ["st-program", "Enter the program."],
-      ["st-title", "Enter a title."],
-      ["st-eff-from", "Enter the first day in effect."],
-      ["st-eff-last", "Enter the last day in effect."],
-      ["st-cite", "Enter the citation."],
-      ["st-verbatim", "Enter the exact words from the source."],
-      ["st-url", "Enter the link to the source."],
-      ["st-summary", "Enter a summary in plain words."],
-      ["st-guide", "Enter guidance for caseworkers and preparers."],
-      ["st-gross-pct", "Enter the SNAP gross income limit as a percent."],
-    ];
+    var providerStatus = null;
+    var studioStatus = null;
+    var clerk = null;
+    var principal = null;
+    var reviewedSnapshot = null;
+    var lastCheckPassed = false;
 
     function val(id) {
       return document.getElementById(id).value.trim();
     }
 
-    function setError(id, message) {
-      var wrap = document.getElementById("field-" + id);
-      var input = document.getElementById(id);
-      var old = wrap.querySelector(".error-message");
-      if (old) old.remove();
-      wrap.classList.toggle("field-error", Boolean(message));
-      if (message) {
-        var span = document.createElement("span");
-        span.className = "error-message";
-        span.id = id + "-error";
-        span.textContent = "Error: " + message;
-        input.before(span);
-        input.setAttribute("aria-invalid", "true");
-        input.setAttribute("aria-describedby", id + "-hint " + id + "-error");
-      } else {
-        input.removeAttribute("aria-invalid");
-        input.setAttribute("aria-describedby", id + "-hint");
-      }
+    function draftPayload() {
+      return {
+        slug: val("st-slug"),
+        program: val("st-program"),
+        jurisdiction_code: document.getElementById("st-jur").value,
+        citation: val("st-cite"),
+        title: val("st-title"),
+        effective_from: val("st-eff-from"),
+        effective_to: val("st-eff-last") ? PolicyUI.shiftIsoDate(val("st-eff-last"), 1) : null,
+        public_summary: val("st-summary"),
+        practitioner_guide: val("st-guide"),
+        verbatim_authority: val("st-verbatim"),
+        source_url: val("st-url"),
+      };
+    }
+
+    function candidatePayload() {
+      var parsed = JSON.parse(document.getElementById("st-candidates").value || "[]");
+      if (!Array.isArray(parsed)) throw new Error("Parameter candidates must be a JSON list.");
+      if (parsed.length > 100) throw new Error("A revision can include no more than 100 candidates.");
+      return parsed;
+    }
+
+    function revisionPayload() {
+      return { draft: draftPayload(), parameter_candidates: candidatePayload() };
+    }
+
+    function snapshot() {
+      return JSON.stringify(revisionPayload());
     }
 
     function validate() {
       var errors = [];
-      FIELDS.forEach(function (f) {
-        var message = val(f[0]) ? "" : f[1];
-        if (!message && f[0] === "st-slug" && !/^[a-z0-9]+(-[a-z0-9]+)*$/.test(val(f[0]))) {
-          message = "Use only lowercase letters, numbers and hyphens in the rule ID.";
-        }
-        if (!message && f[0] === "st-url" && !/^https?:\/\/\S+\.\S+/.test(val(f[0]))) {
-          message = "Enter a web address that starts with https://";
-        }
-        if (!message && f[0] === "st-eff-last" && val("st-eff-from") && val("st-eff-last") < val("st-eff-from")) {
-          message = "The last day in effect must be on or after the first day.";
-        }
-        if (!message && f[0] === "st-gross-pct" && (isNaN(Number(val(f[0]))) || Number(val(f[0])) <= 0)) {
-          message = "Enter the limit as a number above 0, such as 200.";
-        }
-        setError(f[0], message);
-        if (message) errors.push({ id: f[0], message: message });
+      var required = [
+        ["st-slug", "Enter a rule ID."],
+        ["st-program", "Enter the program."],
+        ["st-title", "Enter a title."],
+        ["st-eff-from", "Enter the first day in effect."],
+        ["st-cite", "Enter the citation."],
+        ["st-verbatim", "Enter the exact words from the source."],
+        ["st-url", "Enter the link to the source."],
+        ["st-summary", "Enter a summary in plain words."],
+        ["st-guide", "Enter guidance for caseworkers and preparers."],
+      ];
+      required.forEach(function (field) {
+        if (!val(field[0])) errors.push({ id: field[0], message: field[1] });
       });
+      if (val("st-slug") && !/^[a-z0-9]+(-[a-z0-9]+)*$/.test(val("st-slug"))) {
+        errors.push({ id: "st-slug", message: "Use lowercase letters, numbers and hyphens in the rule ID." });
+      }
+      if (val("st-url")) {
+        try {
+          var url = new URL(val("st-url"));
+          if (url.protocol !== "https:" || !url.hostname || url.username || url.password || url.hash) {
+            errors.push({ id: "st-url", message: "Use an HTTPS source link without credentials or a fragment." });
+          }
+        } catch (_err) {
+          errors.push({ id: "st-url", message: "Enter a valid HTTPS source link." });
+        }
+      }
+      if (val("st-eff-last") && val("st-eff-last") < val("st-eff-from")) {
+        errors.push({ id: "st-eff-last", message: "The last day in effect must be on or after the first day." });
+      }
+      try {
+        candidatePayload();
+      } catch (err) {
+        errors.push({ id: "st-candidates", message: err.message });
+      }
       var box = document.getElementById("error-summary");
       if (errors.length) {
         box.innerHTML = '<div class="alert alert-error" role="alert" tabindex="-1" id="error-summary-box">' +
-          '<p class="alert-heading"><strong>Error: Fix ' + (errors.length === 1 ? "this problem" : "these " + errors.length + " problems") + " before saving</strong></p><ul>" +
-          errors.map(function (e) { return '<li><a href="#' + e.id + '">' + PolicyUI.escapeHtml(e.message) + "</a></li>"; }).join("") +
-          "</ul></div>";
+          '<p class="alert-heading"><strong>Error: fix these fields before continuing</strong></p><ul>' +
+          errors.map(function (item) {
+            return '<li><a href="#' + item.id + '">' + PolicyUI.escapeHtml(item.message) + "</a></li>";
+          }).join("") + "</ul></div>";
         document.getElementById("error-summary-box").focus();
-      } else {
-        box.innerHTML = "";
+        return false;
       }
-      return !errors.length;
+      box.replaceChildren();
+      return true;
     }
 
-    function plainServerMessage(message) {
-      return String(message).replace(/(\d+) bps/g, function (_m, n) { return Number(n) / 100 + "%"; });
+    function invalidateReview() {
+      reviewedSnapshot = null;
+      lastCheckPassed = false;
+      updatePublishButton();
     }
 
-    async function checkFailingFigure(pct) {
-      var outEl = document.getElementById("st-output");
-      var buttons = [document.getElementById("btn-publish"), document.getElementById("btn-test-invalid")];
-      var wasDisabled = buttons.map(function (b) { return b.disabled; });
-      buttons.forEach(function (b) { b.disabled = true; });
-      PolicyUI.showLoading(outEl, "Checking the figure (" + pct + "%). Nothing is saved.");
+    function updatePublishButton() {
+      var currentSnapshot;
       try {
-        var res = await PolicyUI.apiPost("/api/v1/studio/check", {
-          candidate_params: { snap_gross_limit_bps: Math.round(pct * 100) },
-        });
-        PolicyUI.doneLoading(outEl);
-        outEl.innerHTML =
-          '<h2 id="result-heading">Result</h2>' +
-          (res.is_consistent
-            ? PolicyUI.alertHtml("success", "The figure passed the check.", "Nothing was saved.")
-            : PolicyUI.alertHtml("error", "The check found a problem.", plainServerMessage(res.violations.join("; ")))) +
-          "<p>This is the expected result: a 90% gross income limit is below the 100% net income limit, so the check blocks it. Nothing was saved.</p>";
-      } catch (err) {
-        PolicyUI.showError(outEl, "The check did not run.", err);
-      } finally {
-        buttons.forEach(function (b, i) { b.disabled = wasDisabled[i]; });
-        PolicyUI.focusHeading(document.getElementById("result-heading") || outEl);
+        currentSnapshot = snapshot();
+      } catch (_err) {
+        currentSnapshot = null;
       }
+      var canPublish = Boolean(
+        principal && principal.role === "owner" &&
+        studioStatus && studioStatus.edits_allowed &&
+        lastCheckPassed && reviewedSnapshot === currentSnapshot
+      );
+      document.getElementById("btn-publish").disabled = !canPublish;
     }
 
-    async function submitStudio() {
-      var outEl = document.getElementById("st-output");
-      if (document.getElementById("btn-publish").disabled) return;
-      if (!validate()) return;
-      var pct = Number(val("st-gross-pct"));
-      var payload = {
-        draft: {
-          slug: val("st-slug"),
-          program: val("st-program"),
-          jurisdiction_code: document.getElementById("st-jur").value,
-          citation: val("st-cite"),
-          title: val("st-title"),
-          effective_from: val("st-eff-from"),
-          effective_to: PolicyUI.shiftIsoDate(val("st-eff-last"), 1),
-          public_summary: val("st-summary"),
-          practitioner_guide: val("st-guide"),
-          verbatim_authority: val("st-verbatim"),
-          source_url: val("st-url"),
+    async function authorizedPost(path, payload) {
+      if (!clerk || !clerk.session) throw new Error("Sign in as the owner to continue.");
+      var bearer = await clerk.session.getToken();
+      var response = await fetch(path, {
+        method: "POST",
+        credentials: "same-origin",
+        headers: {
+          Authorization: "Bearer " + bearer,
+          "Content-Type": "application/json",
+          Accept: "application/json",
         },
-        candidate_params: { snap_gross_limit_bps: Math.round(pct * 100) },
-      };
-      var buttons = [document.getElementById("btn-publish"), document.getElementById("btn-test-invalid")];
-      buttons.forEach(function (b) { b.disabled = true; });
-      PolicyUI.showLoading(outEl, "Checking the figure and saving.");
-      try {
-        var res = await PolicyUI.apiPost("/api/v1/studio/chapters", payload);
-        PolicyUI.doneLoading(outEl);
-        var lookUp = "/navigator?rule=" + encodeURIComponent(val("st-slug")) +
-          "&jurisdiction=" + encodeURIComponent(res.jurisdiction_code || payload.draft.jurisdiction_code) +
-          "&date=" + encodeURIComponent(res.effective_from);
-        outEl.innerHTML =
-          '<h2 id="result-heading">Result</h2>' +
-          PolicyUI.alertHtml("success", "Saved. The new version passed the check.",
-            "The figure of " + pct + "% fits the related limits. Earlier versions are still on file.") +
-          "<dl><dt><strong>Title</strong></dt><dd>" + PolicyUI.escapeHtml(res.title) + "</dd>" +
-          "<dt><strong>In effect</strong></dt><dd>" + PolicyUI.escapeHtml(PolicyUI.formatPeriod(res.effective_from, res.effective_to)) + "</dd>" +
-          "<dt><strong>Version ID</strong></dt><dd><code>" + PolicyUI.escapeHtml(res.chapter_id) + "</code></dd></dl>" +
-          PolicyUI.sourceHtml({ quote: res.verbatim_authority, citation: res.citation, url: res.source_url }) +
-          '<p><a href="' + PolicyUI.escapeHtml(lookUp) + '">Look up the saved rule</a></p>';
-      } catch (err) {
-        PolicyUI.doneLoading(outEl);
-        outEl.innerHTML =
-          '<h2 id="result-heading">Result</h2>' +
-          PolicyUI.alertHtml("error", "Not saved. The check found a problem.", plainServerMessage(err.message)) +
-          "<p>Change the figure or the dates and try again. Nothing was saved.</p>";
-      } finally {
-        buttons.forEach(function (b) { b.disabled = false; });
-        PolicyUI.focusHeading(document.getElementById("result-heading") || outEl);
+        body: JSON.stringify(payload),
+      });
+      var body = await response.json();
+      if (!response.ok) throw new Error(body.detail || "The request could not be completed.");
+      return body;
+    }
+
+    function setProviderControls() {
+      var provider = document.getElementById("studio-provider").value;
+      var option = providerStatus && (providerStatus.providers || []).find(function (item) {
+        return item.provider === provider;
+      });
+      var local = Boolean(option && option.is_local);
+      var external = Boolean(option && !option.is_local);
+      var modelField = document.getElementById("studio-model-field");
+      var modelSelect = document.getElementById("studio-model");
+      var consentWrap = document.getElementById("studio-external-consent-wrap");
+      var consent = document.getElementById("studio-external-consent");
+      modelField.hidden = !local;
+      consentWrap.hidden = !external;
+      consent.required = external;
+      if (local) {
+        modelSelect.replaceChildren.apply(modelSelect, option.models.map(function (model) {
+          return new Option(model, model);
+        }));
+      } else {
+        modelSelect.replaceChildren();
       }
+      if (!external) consent.checked = false;
+    }
+
+    function configureProviders(status) {
+      providerStatus = status;
+      var select = document.getElementById("studio-provider");
+      var available = (status.providers || []).filter(function (item) { return item.available; });
+      select.replaceChildren.apply(select, available.map(function (item) {
+        return new Option(item.label + " — " + item.models.join(", "), item.provider);
+      }));
+      var local = available.find(function (item) { return item.provider === "ollama"; });
+      if (local) select.value = "ollama";
+      document.getElementById("studio-provider-status").textContent =
+        (status.providers || []).map(function (item) {
+          return item.label + ": " + item.detail;
+        }).join(" ");
+      setProviderControls();
     }
 
     async function loadJurisdictions() {
-      var sel = document.getElementById("st-jur");
       try {
-        var jurs = await PolicyUI.getJurisdictions();
-        sel.innerHTML = jurs
+        var select = document.getElementById("st-jur");
+        var jurisdictions = await PolicyUI.getJurisdictions();
+        select.replaceChildren.apply(select, jurisdictions
           .sort(function (a, b) { return a.name.localeCompare(b.name); })
-          .map(function (j) {
-            return '<option value="' + PolicyUI.escapeHtml(j.code) + '">' + PolicyUI.escapeHtml(j.name) + "</option>";
-          }).join("");
-        sel.value = "pa";
+          .map(function (item) { return new Option(item.name, item.code); }));
+        select.value = "pa";
       } catch (_err) {
-        // Keep the built-in Pennsylvania option.
+        document.getElementById("studio-auth-status").textContent +=
+          " Jurisdictions could not be refreshed; the saved default remains selected.";
       }
     }
 
-    document.getElementById("studio-form").addEventListener("submit", function (e) {
-      e.preventDefault();
-      submitStudio();
-    });
-    document.getElementById("btn-test-invalid").addEventListener("click", function () { checkFailingFigure(90); });
+    async function studioApi(path, payload) {
+      var response = await fetch(path, {
+        method: "POST",
+        headers: { "Content-Type": "application/json", Accept: "application/json" },
+        body: JSON.stringify(payload),
+      });
+      var body = await response.json();
+      if (!response.ok) throw new Error(body.detail || "The request could not be completed.");
+      return body;
+    }
+
+    async function loadStudioSettings() {
+      var values = await Promise.all([
+        PolicyUI.apiGet("/api/v1/studio/status"),
+        PolicyUI.apiGet("/api/v1/chat/status"),
+      ]);
+      studioStatus = values[0];
+      configureProviders(values[1]);
+      updatePublishButton();
+    }
+
+    async function authenticateOwner() {
+      var status = document.getElementById("studio-auth-status");
+      var signIn = document.getElementById("studio-sign-in");
+      try {
+        var config = await PolicyUI.apiGet("/api/v1/staff/config");
+        if (!config.configured) {
+          status.textContent = "External Clerk sign-in is not configured. Drafting and publication require the signed-in owner role.";
+          document.getElementById("btn-draft").disabled = true;
+          return;
+        }
+        var script = document.createElement("script");
+        script.src = "https://cdn.jsdelivr.net/npm/@clerk/clerk-js@6.48.1/dist/clerk.browser.js";
+        script.crossOrigin = "anonymous";
+        script.setAttribute("data-clerk-publishable-key", config.publishable_key);
+        script.onload = async function () {
+          try {
+            clerk = window.Clerk;
+            if (!clerk) throw new Error("Clerk did not initialize.");
+            await clerk.load();
+            if (!clerk.user) {
+              signIn.hidden = false;
+              clerk.mountSignIn(document.getElementById("clerk-sign-in"));
+              status.textContent = "Sign in through the configured Clerk organization. Only the owner role can draft or publish.";
+              return;
+            }
+            var bearer = await clerk.session.getToken();
+            var response = await fetch("/api/v1/staff/me", {
+              headers: { Authorization: "Bearer " + bearer, Accept: "application/json" },
+            });
+            var identity = await response.json();
+            if (!response.ok) throw new Error(identity.detail || "Your sign-in could not be verified.");
+            principal = identity;
+            if (principal.role !== "owner") {
+              status.textContent = "Signed in, but this account does not have the owner role. It cannot draft or publish policy revisions.";
+            } else {
+              status.textContent = studioStatus && studioStatus.edits_allowed
+                ? "Signed in as owner. Review, check and publish are separate steps."
+                : "Signed in as owner. Publishing remains disabled on this read-only copy.";
+              document.getElementById("btn-draft").disabled = false;
+            }
+            updatePublishButton();
+          } catch (err) {
+            status.textContent = err.message;
+          }
+        };
+        script.onerror = function () {
+          status.textContent = "The sign-in library could not be loaded. No draft can be sent and no revision can be published.";
+        };
+        document.head.appendChild(script);
+      } catch (err) {
+        status.textContent = err.message;
+      }
+    }
+
+    async function draftWithModel() {
+      var output = document.getElementById("st-output");
+      if (!principal || principal.role !== "owner") return;
+      if (!validate()) return;
+      var provider = document.getElementById("studio-provider").value;
+      var option = providerStatus && (providerStatus.providers || []).find(function (item) {
+        return item.provider === provider;
+      });
+      if (!option || !option.available) {
+        PolicyUI.showError(output, "No selected model is available.", new Error("Choose a configured provider."));
+        return;
+      }
+      if (!option.is_local && !document.getElementById("studio-external-consent").checked) {
+        PolicyUI.showError(output, "External provider choice is required.", new Error("Confirm before sending policy source text."));
+        return;
+      }
+      var buttons = ["btn-draft", "btn-check", "btn-publish"].map(function (id) {
+        return document.getElementById(id);
+      });
+      buttons.forEach(function (button) { button.disabled = true; });
+      PolicyUI.showLoading(output, "Drafting from the supplied source text. Nothing will be saved.");
+      try {
+        var req = {
+          draft: draftPayload(),
+          provider: provider,
+          external_provider_consent: document.getElementById("studio-external-consent").checked,
+        };
+        if (provider === "ollama") req.model = document.getElementById("studio-model").value;
+        var result = await authorizedPost("/api/v1/studio/draft", req);
+        document.getElementById("st-title").value = result.draft.title;
+        document.getElementById("st-summary").value = result.draft.public_summary;
+        document.getElementById("st-guide").value = result.draft.practitioner_guide;
+        document.getElementById("st-candidates").value =
+          JSON.stringify(result.parameter_candidates, null, 2);
+        invalidateReview();
+        PolicyUI.doneLoading(output);
+        output.innerHTML =
+          '<h2 id="result-heading">Draft proposal</h2>' +
+          PolicyUI.alertHtml("info", "Draft prepared; nothing was saved.", "Review every field and candidate before running the checks.") +
+          "<p>Provider: " + PolicyUI.escapeHtml(result.provider) +
+          " · Model: " + PolicyUI.escapeHtml(result.model) + "</p>";
+      } catch (err) {
+        PolicyUI.showError(output, "The draft could not be prepared.", err);
+      } finally {
+        buttons.forEach(function (button) { button.disabled = false; });
+        updatePublishButton();
+        PolicyUI.focusHeading(document.getElementById("result-heading") || output);
+      }
+    }
+
+    async function checkDraft() {
+      var output = document.getElementById("st-output");
+      if (!validate()) return;
+      var buttons = ["btn-draft", "btn-check", "btn-publish"].map(function (id) {
+        return document.getElementById(id);
+      });
+      buttons.forEach(function (button) { button.disabled = true; });
+      PolicyUI.showLoading(output, "Checking source evidence, dates, units and symbolic consistency. Nothing is saved.");
+      try {
+        var payload = revisionPayload();
+        var result = await studioApi("/api/v1/studio/check", payload);
+        lastCheckPassed = result.is_consistent;
+        reviewedSnapshot = result.is_consistent ? JSON.stringify(payload) : null;
+        PolicyUI.doneLoading(output);
+        output.innerHTML =
+          '<h2 id="result-heading">Review check</h2>' +
+          (result.is_consistent
+            ? PolicyUI.alertHtml("success", "The draft passed its checks.", "Nothing was saved. Read the source and every candidate, then choose Publish reviewed version.")
+            : PolicyUI.alertHtml("error", "The draft did not pass.", (result.violations || []).map(PolicyUI.escapeHtml).join("; "))) +
+          ((result.violations || []).length && !result.is_consistent
+            ? "<ul>" + result.violations.map(function (item) { return "<li>" + PolicyUI.escapeHtml(item) + "</li>"; }).join("") + "</ul>"
+            : "");
+      } catch (err) {
+        lastCheckPassed = false;
+        reviewedSnapshot = null;
+        PolicyUI.showError(output, "The draft check did not run.", err);
+      } finally {
+        buttons.forEach(function (button) { button.disabled = false; });
+        updatePublishButton();
+        PolicyUI.focusHeading(document.getElementById("result-heading") || output);
+      }
+    }
+
+    async function publishReviewedDraft() {
+      var output = document.getElementById("st-output");
+      if (!principal || principal.role !== "owner" || !studioStatus.edits_allowed) return;
+      if (!lastCheckPassed || reviewedSnapshot !== snapshot()) return;
+      var button = document.getElementById("btn-publish");
+      button.disabled = true;
+      PolicyUI.showLoading(output, "Publishing the exact reviewed version.");
+      try {
+        var payload = revisionPayload();
+        var result = await authorizedPost("/api/v1/studio/chapters", payload);
+        var lookup = "/navigator?rule=" + encodeURIComponent(result.slug) +
+          "&jurisdiction=" + encodeURIComponent(result.jurisdiction_code) +
+          "&date=" + encodeURIComponent(result.effective_from);
+        PolicyUI.doneLoading(output);
+        output.innerHTML =
+          '<h2 id="result-heading">Published version</h2>' +
+          PolicyUI.alertHtml("success", "The owner published the reviewed version.", "Earlier versions remain available.") +
+          "<dl><dt><strong>Title</strong></dt><dd>" + PolicyUI.escapeHtml(result.title) + "</dd>" +
+          "<dt><strong>In effect</strong></dt><dd>" + PolicyUI.escapeHtml(PolicyUI.formatPeriod(result.effective_from, result.effective_to)) + "</dd>" +
+          "<dt><strong>Version ID</strong></dt><dd><code>" + PolicyUI.escapeHtml(result.chapter_id) + "</code></dd></dl>" +
+          PolicyUI.sourceHtml({ quote: result.verbatim_authority, citation: result.citation, url: result.source_url }) +
+          '<p><a href="' + PolicyUI.escapeHtml(lookup) + '">Look up the saved rule</a></p>';
+        invalidateReview();
+      } catch (err) {
+        PolicyUI.doneLoading(output);
+        output.innerHTML =
+          '<h2 id="result-heading">Not published</h2>' +
+          PolicyUI.alertHtml("error", "The version was not saved.", PolicyUI.escapeHtml(err.message)) +
+          "<p>Nothing was saved. Review the message, correct the draft, and run the checks again.</p>";
+      } finally {
+        updatePublishButton();
+        PolicyUI.focusHeading(document.getElementById("result-heading") || output);
+      }
+    }
+
+    document.getElementById("btn-draft").addEventListener("click", draftWithModel);
+    document.getElementById("btn-check").addEventListener("click", checkDraft);
+    document.getElementById("btn-publish").addEventListener("click", publishReviewedDraft);
+    document.getElementById("studio-provider").addEventListener("change", setProviderControls);
+    document.getElementById("studio-form").addEventListener("input", invalidateReview);
+    document.getElementById("studio-form").addEventListener("change", invalidateReview);
 
     PolicyUI.initGlobalHeader("/studio", function () {});
-    loadJurisdictions();
+    Promise.all([loadJurisdictions(), loadStudioSettings()])
+      .then(authenticateOwner)
+      .catch(function (err) {
+        document.getElementById("studio-auth-status").textContent =
+          "Configuration could not be loaded. Drafting and publication are unavailable: " + err.message;
+      });
   </script>
 </body>
 </html>

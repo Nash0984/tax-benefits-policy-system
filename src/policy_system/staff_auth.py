@@ -1,9 +1,9 @@
 from __future__ import annotations
 
 import os
+from collections.abc import Callable
 from dataclasses import dataclass
 from functools import lru_cache
-from collections.abc import Callable
 from urllib.parse import urlsplit
 
 import jwt
@@ -11,7 +11,7 @@ from fastapi import HTTPException, Request
 from jwt import PyJWKClient
 
 StaffRole = str
-STAFF_ROLES = frozenset({"caseworker", "reviewer", "supervisor"})
+STAFF_ROLES = frozenset({"caseworker", "reviewer", "supervisor", "owner"})
 
 
 @dataclass(frozen=True)

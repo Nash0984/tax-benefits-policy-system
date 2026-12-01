@@ -11,6 +11,14 @@ Treat this as a modular, application-level hybrid when a language model is activ
 
 **How to apply:** Use language models for question interpretation, retrieval/tool selection, and explanations grounded in the engine's returned results. Use explicit rules and solver checks for calculations. Preserve jurisdiction, effective dates, source citations, rule steps, and missing-fact states. Require a human policy review for updates. Test the same rule results through the web UI, API, and MCP path.
 
+# Owner controls
+
+Use the application-host Ollama connection as the explicitly selected local model option. Policy publication requires the Owner role; that role does not grant access to household case records. External providers remain opt-in and require clear consent for each request that sends question or case-evaluation content.
+
+**Why:** The owner selected local Ollama and Owner-only publication for this product.
+
+**How to apply:** Keep provider selection visible, do not silently switch providers, and keep policy publishing authorization separate from casework access.
+
 # Classification boundary
 
 Neuro-symbolic AI is a family of architectures, not one required model design. A separate LLM and explicit rule/solver system can count under broad system-level definitions when they interact; stricter work may reserve the label for deeper integration or shared representations. Prefer the precise description “modular/application-level hybrid” and distinguish code that supports that path from a runtime that actually has a language model configured.

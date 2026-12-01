@@ -7,7 +7,7 @@ import uuid
 from datetime import UTC, date, datetime
 from typing import TYPE_CHECKING, Any, Literal, Protocol
 
-from pydantic import BaseModel
+from pydantic import BaseModel, ConfigDict, Field
 
 from policy_system.settings import audit_logging_enabled_from_env
 
@@ -72,18 +72,33 @@ class ParameterRecord(BaseModel):
     quote_sha256: str
 
 
-class ChapterRevisionDraft(BaseModel):
-    slug: str
-    program: str
-    jurisdiction_code: str
-    citation: str
-    title: str
+class ParameterRevisionDraft(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    jurisdiction_code: str = Field(min_length=2, max_length=40)
+    param_key: str = Field(min_length=1, max_length=120)
+    dimension: str = Field(min_length=1, max_length=120)
+    value_int: int = Field(strict=True, ge=-(2**63), le=2**63 - 1)
+    unit: ParameterUnit
     effective_from: date
     effective_to: date | None = None
-    public_summary: str
-    practitioner_guide: str
-    verbatim_authority: str
-    source_url: str
+    citation: str = Field(min_length=1, max_length=1000)
+    source_quote: str = Field(min_length=1, max_length=50_000)
+    source_url: str = Field(min_length=1, max_length=2048)
+
+
+class ChapterRevisionDraft(BaseModel):
+    slug: str = Field(min_length=1, max_length=200)
+    program: str = Field(min_length=1, max_length=200)
+    jurisdiction_code: str = Field(min_length=2, max_length=40)
+    citation: str = Field(min_length=1, max_length=1000)
+    title: str = Field(min_length=1, max_length=500)
+    effective_from: date
+    effective_to: date | None = None
+    public_summary: str = Field(min_length=1, max_length=20_000)
+    practitioner_guide: str = Field(min_length=1, max_length=40_000)
+    verbatim_authority: str = Field(min_length=1, max_length=50_000)
+    source_url: str = Field(min_length=1, max_length=2048)
 
 
 class AuditChainVerificationReport(BaseModel):
@@ -258,6 +273,7 @@ class PolicyRepositoryProtocol(Protocol):
     def publish_chapter_revision(
         self,
         draft: ChapterRevisionDraft,
+        parameter_drafts: list[ParameterRevisionDraft] | None = None,
     ) -> PolicyChapterRecord: ...
 
     def record_audit_event(
@@ -528,6 +544,7 @@ class PolicyRepository:
     def publish_chapter_revision(
         self,
         draft: ChapterRevisionDraft,
+        parameter_drafts: list[ParameterRevisionDraft] | None = None,
     ) -> PolicyChapterRecord:
         from psycopg.rows import dict_row
 
@@ -568,6 +585,15 @@ class PolicyRepository:
             SET recorded_period = tstzrange(lower(recorded_period), %s::timestamptz, '[)')
             WHERE chapter_id = %s::uuid
               AND upper_inf(recorded_period)
+              AND NOT EXISTS (
+                  SELECT 1
+                  FROM jsonb_to_recordset(%s::jsonb) AS candidate(
+                      param_key TEXT,
+                      dimension TEXT
+                  )
+                  WHERE candidate.param_key = parameters.param_key
+                    AND candidate.dimension = parameters.dimension
+              )
             RETURNING
                 jurisdiction_code, param_key, dimension, value_int, unit,
                 citation, source_quote, source_url, checked_date, quote_sha256
@@ -582,6 +608,16 @@ class PolicyRepository:
             citation, source_quote, source_url, checked_date, quote_sha256,
             %s::daterange, tstzrange(%s::timestamptz, NULL, '[)')
         FROM closed_params;
+        """
+        insert_param_sql = """
+        INSERT INTO parameters (
+            chapter_id, jurisdiction_code, param_key, dimension, value_int, unit,
+            citation, source_quote, source_url, checked_date, quote_sha256,
+            effective_period, recorded_period
+        ) VALUES (
+            %s::uuid, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s,
+            %s::daterange, tstzrange(%s::timestamptz, NULL, '[)')
+        );
         """
         with self._conn.cursor(row_factory=dict_row) as cur:
             cur.execute(
@@ -616,7 +652,47 @@ class PolicyRepository:
             for row in closed:
                 cur.execute(
                     clone_params_sql,
-                    (now_utc, row["old_chapter_id"], new_id, eff_range, now_utc),
+                    (
+                        now_utc,
+                        row["old_chapter_id"],
+                        json.dumps(
+                            [
+                                {
+                                    "param_key": item.param_key,
+                                    "dimension": item.dimension,
+                                }
+                                for item in parameter_drafts or []
+                            ]
+                        ),
+                        new_id,
+                        eff_range,
+                        now_utc,
+                    ),
+                )
+            for parameter in parameter_drafts or []:
+                parameter_upper = (
+                    parameter.effective_to.isoformat() if parameter.effective_to else ""
+                )
+                parameter_range = (
+                    f"[{parameter.effective_from.isoformat()},{parameter_upper})"
+                )
+                cur.execute(
+                    insert_param_sql,
+                    (
+                        new_id,
+                        parameter.jurisdiction_code,
+                        parameter.param_key,
+                        parameter.dimension,
+                        parameter.value_int,
+                        parameter.unit,
+                        parameter.citation,
+                        parameter.source_quote,
+                        parameter.source_url,
+                        date.today(),
+                        compute_sha256_hex(parameter.source_quote),
+                        parameter_range,
+                        now_utc,
+                    ),
                 )
             assert created_row is not None
             return PolicyChapterRecord(**created_row)
