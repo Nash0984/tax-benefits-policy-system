@@ -1,0 +1,16 @@
+uploads = []
+generated = []
+
+[[outputs]]
+id = "cV8o5mblfmnO3jZmXXs0G"
+uri = "file://research/notes.md"
+type = "text"
+title = "Neuro-Symbolic AI Research Notes"
+description = "Research scope, questions, and evidence log for this policy manual."
+logical_id = "39405ec6-865c-4304-b118-3dc2d873711c"
+content_hash = "sha256:30ecac0ba5f01f52a9434119ae83de970643b39d174fd0cfb04aa9a20c2d8e58"
+size = 2586
+mtime_ms = 1796139477732
+storage_uri = "gcs://replit-rams-assets-sisko/rams/assets/repl:34ff58e1-1295-43b1-960b-221d3f7b75e6/39405ec6-865c-4304-b118-3dc2d873711c/a382e907-1972-4473-9373-840fb0b58ade"
+storage_version_token = "1796139479849078"
+content_type = "text/markdown"

@@ -1,0 +1,411 @@
+{
+  "research_topic": "Neuro-symbolic AI for the Living Policy Manual",
+  "sources": [
+    {
+      "key": "oxford-neurosymbolic-overview",
+      "title": "Neuro-symbolic approaches in artificial intelligence | National Science Review | Oxford Academic",
+      "url": "https://academic.oup.com/nsr/article/9/6/nwac035/6542460",
+      "published": "2022-03-04",
+      "tier": 1,
+      "claim": "Peer-reviewed broad definition and integration patterns.",
+      "evidence_path": "research/sources/parallel-fetch-evidence.json"
+    },
+    {
+      "key": "springer-neurosymbolic-survey",
+      "title": "Neuro-symbolic artificial intelligence: a survey | Neural Computing and Applications | Springer Nature Link",
+      "url": "https://link.springer.com/article/10.1007/s00521-024-09960-z",
+      "published": "2024-06-06",
+      "tier": 1,
+      "claim": "Peer-reviewed survey of definitions, applications, and limits.",
+      "evidence_path": "research/sources/parallel-fetch-evidence.json"
+    },
+    {
+      "key": "pmlr-neurosymbolic-comparison",
+      "title": "A Comparative Study of Neurosymbolic AI Approaches to Interpretable Logical Reasoning",
+      "url": "https://proceedings.mlr.press/v284/chen25b.html",
+      "published": "2025-10-07",
+      "tier": 1,
+      "claim": "Peer-reviewed comparison of integrative and hybrid solver designs.",
+      "evidence_path": "research/sources/parallel-fetch-evidence.json"
+    },
+    {
+      "key": "springer-hybrid-design-patterns",
+      "title": "Modular design patterns for hybrid learning and reasoning systems | Applied Intelligence | Springer Nature Link",
+      "url": "https://link.springer.com/article/10.1007/s10489-021-02394-3",
+      "published": "2021-06-18",
+      "tier": 1,
+      "claim": "Peer-reviewed taxonomy of hybrid neural-symbolic designs.",
+      "evidence_path": "research/sources/parallel-fetch-evidence.json"
+    },
+    {
+      "key": "springer-llm-integration-survey",
+      "title": "Neurosymbolic Large Language Models: A Survey of Symbolic Integration, Reasoning and Explainability | Information Systems Frontiers | Springer Nature Link",
+      "url": "https://link.springer.com/article/10.1007/s10796-026-10794-4",
+      "published": "2026-08-28",
+      "tier": 1,
+      "claim": "Recent survey distinguishing application-level from algorithm-level LLM integration.",
+      "evidence_path": "research/sources/parallel-fetch-evidence.json"
+    },
+    {
+      "key": "policy2code-benefits-study",
+      "title": "AI-Powered Rules as Code: Experiments with Public Benefits Policy - Digital Government Hub",
+      "url": "https://digitalgovernmenthub.org/publications/ai-powered-rules-as-code-experiments-with-public-benefits-policy",
+      "published": "2025-03-24",
+      "tier": 1,
+      "claim": "Georgetown study of LLMs translating SNAP/Medicaid policies into rules and code.",
+      "evidence_path": "research/sources/parallel-fetch-evidence.json"
+    },
+    {
+      "key": "policy2code-demo-recap",
+      "title": "Policy2Code Demo Day Recap - Digital Government Hub",
+      "url": "https://digitalgovernmenthub.org/publications/policy2code-demo-day-recap",
+      "published": "2024-11-11",
+      "tier": 1,
+      "claim": "Georgetown summary of benefit-policy prototypes and human-validation findings.",
+      "evidence_path": "research/sources/additional-evidence.json"
+    },
+    {
+      "key": "nyc-benefits-screening-api",
+      "title": "NYC Benefits Platform | Screening API",
+      "url": "https://screeningapidocs.cityofnewyork.us/",
+      "published": null,
+      "tier": 1,
+      "claim": "Official API documentation for eligibility screening and policy rules.",
+      "evidence_path": "research/sources/parallel-fetch-evidence.json"
+    },
+    {
+      "key": "nyc-benefits-platform-overview",
+      "title": "NYC Benefits Platform: Dataset and Screening API",
+      "url": "https://www.nyc.gov/site/opportunity/portfolio/nyc-screening-api.page",
+      "published": null,
+      "tier": 1,
+      "claim": "NYC description of eligibility APIs, program coverage, and Drools engine.",
+      "evidence_path": "research/sources/parallel-fetch-evidence.json"
+    },
+    {
+      "key": "mrelief-project-snapshot",
+      "title": "Project Snapshot: mRelief - Digital Government Hub",
+      "url": "https://digitalgovernmenthub.org/publications/mrelief/",
+      "published": "2022-10-19",
+      "tier": 2,
+      "claim": "Georgetown snapshot of deployed SNAP screening and hard-coded rules.",
+      "evidence_path": "research/sources/parallel-fetch-evidence.json"
+    },
+    {
+      "key": "eighteenf-eligibility-api-snapshot",
+      "title": "Project Snapshot: 18F's Eligibility APIs Initiative - Digital Government Hub",
+      "url": "https://digitalgovernmenthub.org/publications/18fs-eligibility-apis-initiative/",
+      "published": "2022-10-18",
+      "tier": 2,
+      "claim": "Snapshot of GSA prototype eligibility rules API and transparent calculator.",
+      "evidence_path": "research/sources/parallel-fetch-evidence.json"
+    },
+    {
+      "key": "code-for-america-policy-to-code",
+      "title": "How Policy Becomes Code — Code for America",
+      "url": "https://codeforamerica.org/news/how-policy-becomes-code",
+      "published": "2023-03-21",
+      "tier": 3,
+      "claim": "First-party explanation of GetCalFresh policy logic and user-facing service design.",
+      "evidence_path": "research/sources/parallel-fetch-evidence.json"
+    },
+    {
+      "key": "nava-benefits-ai",
+      "title": "Experimenting with AI-powered tools in public benefits | Nava",
+      "url": "https://www.navapbc.com/case-studies/ai-tools-public-benefits",
+      "published": null,
+      "tier": 3,
+      "claim": "Nava’s public-benefit AI prototypes and human-review approach.",
+      "evidence_path": "research/sources/parallel-fetch-evidence.json"
+    },
+    {
+      "key": "policyengine-ai-explanations",
+      "title": "New AI Feature Helps People Understand Their Taxes and Benefits | PolicyEngine",
+      "url": "https://www.policyengine.org/us/research/us-household-ai",
+      "published": "2024-12-26",
+      "tier": 3,
+      "claim": "First-party LLM explanations over tax-benefit calculations.",
+      "evidence_path": "research/sources/additional-evidence.json"
+    },
+    {
+      "key": "policyengine-core-docs",
+      "title": "PolicyEngine Core",
+      "url": "https://policyengine.github.io/policyengine-core/",
+      "published": null,
+      "tier": 3,
+      "claim": "Official policy calculation and computation-tree documentation.",
+      "evidence_path": "research/sources/additional-evidence.json"
+    },
+    {
+      "key": "public-service-neurosymbolic-prototype",
+      "title": "A Framework for a Public Service Recommender System Based on Neuro-Symbolic AI",
+      "url": "https://www.mdpi.com/2076-3417/15/20/11235",
+      "published": "2025-10-01",
+      "tier": 1,
+      "claim": "Peer-reviewed public-service recommender prototype using LLM extraction and symbolic validation.",
+      "evidence_path": "research/sources/additional-evidence.json"
+    },
+    {
+      "key": "ibm-neurosymbolic-research",
+      "title": "Neuro-symbolic AI - IBM Research",
+      "url": "https://research.ibm.com/topics/neuro-symbolic-ai",
+      "published": "2021-02-09",
+      "tier": 2,
+      "claim": "Official research overview of neural and symbolic integration.",
+      "evidence_path": "research/sources/parallel-fetch-evidence.json"
+    },
+    {
+      "key": "bosch-neurosymbolic-research",
+      "title": "Neuro-symbolic AI | Bosch Global",
+      "url": "https://www.bosch.com/research/bcai/neuro-symbolic-ai",
+      "published": null,
+      "tier": 2,
+      "claim": "Industrial research uses involving knowledge graphs and reasoning.",
+      "evidence_path": "research/sources/parallel-fetch-evidence.json"
+    },
+    {
+      "key": "kognitos-neurosymbolic-product",
+      "title": "How Kognitos Uses Neurosymbolic AI | Kognitos Platform",
+      "url": "https://www.kognitos.com/platform/neurosymbolic-ai",
+      "published": null,
+      "tier": 3,
+      "claim": "Vendor-described deterministic SOP execution for finance and banking workflows.",
+      "evidence_path": "research/sources/parallel-fetch-evidence.json"
+    },
+    {
+      "key": "prometheux-neurosymbolic-product",
+      "title": "Neurosymbolic AI: LLMs Grounded in Logical Reasoning | Prometheux",
+      "url": "https://www.prometheux.ai/capabilities/neurosymbolic-ai",
+      "published": null,
+      "tier": 3,
+      "claim": "Vendor-described rules/LLM workflow for credit-risk and regulated tasks.",
+      "evidence_path": "research/sources/parallel-fetch-evidence.json"
+    },
+    {
+      "key": "ey-neurosymbolic-platform",
+      "title": "Neurosymbolic AI with EY Growth Platforms | EY - US",
+      "url": "https://www.ey.com/en_us/services/strategy/neurosymbolic-ai",
+      "published": "2026-01-21",
+      "tier": 3,
+      "claim": "Vendor-described commercial and financial-services workflows.",
+      "evidence_path": "research/sources/parallel-fetch-evidence.json"
+    },
+    {
+      "key": "financial-compliance-preprint",
+      "title": "Neuro-Symbolic Compliance: Integrating LLMs and SMT Solvers for Automated Financial Legal Analysis",
+      "url": "https://arxiv.org/html/2601.06181",
+      "published": null,
+      "tier": 2,
+      "claim": "Preprint on LLM plus SMT for financial legal compliance; not deployment evidence.",
+      "evidence_path": "research/sources/additional-evidence.json"
+    },
+    {
+      "key": "graph-neural-networks-meet-neural-symbolic-computing-a-survey-an",
+      "title": "Graph Neural Networks Meet Neural-Symbolic Computing: A Survey and Perspective",
+      "url": "https://ijcai.org/proceedings/2020/0679.pdf",
+      "published": "2020-07-20",
+      "tier": 1,
+      "claim": "Source identified and summarized by the focused research pass; not necessarily cited in the final report.",
+      "evidence_path": "research/sources/subagent-research-findings.md"
+    },
+    {
+      "key": "is-neuro-symbolic-ai-meeting-its-promises-in-natural-language-pr",
+      "title": "Is neuro-symbolic AI meeting its promises in natural language processing? A structured review",
+      "url": "https://journals.sagepub.com/doi/10.3233/SW-223228",
+      "published": "2022-11-09",
+      "tier": 1,
+      "claim": "Source identified and summarized by the focused research pass; not necessarily cited in the final report.",
+      "evidence_path": "research/sources/subagent-research-findings.md"
+    },
+    {
+      "key": "a-survey-on-neural-symbolic-learning-systems",
+      "title": "A survey on neural-symbolic learning systems",
+      "url": "https://www.sciencedirect.com/science/article/pii/S0893608023003398",
+      "published": "2023-09-01",
+      "tier": 1,
+      "claim": "Source identified and summarized by the focused research pass; not necessarily cited in the final report.",
+      "evidence_path": "research/sources/subagent-research-findings.md"
+    },
+    {
+      "key": "pal-program-aided-language-models",
+      "title": "PAL: Program-aided Language Models",
+      "url": "https://proceedings.mlr.press/v202/gao23f.html",
+      "published": "2023-07-03",
+      "tier": 1,
+      "claim": "Source identified and summarized by the focused research pass; not necessarily cited in the final report.",
+      "evidence_path": "research/sources/subagent-research-findings.md"
+    },
+    {
+      "key": "logic-lm-empowering-large-language-models-with-symbolic-solvers-",
+      "title": "Logic-LM: Empowering Large Language Models with Symbolic Solvers for Faithful Logical Reasoning",
+      "url": "https://aclanthology.org/2023.findings-emnlp.248",
+      "published": "2023-12-01",
+      "tier": 1,
+      "claim": "Source identified and summarized by the focused research pass; not necessarily cited in the final report.",
+      "evidence_path": "research/sources/subagent-research-findings.md"
+    },
+    {
+      "key": "bridging-language-models-and-symbolic-solvers-via-the-model-cont",
+      "title": "Bridging Language Models and Symbolic Solvers via the Model Context Protocol",
+      "url": "https://drops.dagstuhl.de/storage/00lipics/lipics-vol341-sat2025/html/LIPIcs.SAT.2025.30/LIPIcs.SAT.2025.30.html",
+      "published": "2025-08-07",
+      "tier": 1,
+      "claim": "Source identified and summarized by the focused research pass; not necessarily cited in the final report.",
+      "evidence_path": "research/sources/subagent-research-findings.md"
+    },
+    {
+      "key": "mayor-s-office-for-economic-opportunity-releases-nyc-s-first-eve",
+      "title": "Mayor’s Office for Economic Opportunity Releases NYC’s First-Ever Benefits Screening API",
+      "url": "https://www.nyc.gov/site/opportunity/news/036/mayor-s-office-economic-opportunity-releases-new-york-city-s-first-ever-benefits-screening-api",
+      "published": "2019-04-16",
+      "tier": 1,
+      "claim": "Source identified and summarized by the focused research pass; not necessarily cited in the final report.",
+      "evidence_path": "research/sources/subagent-research-findings.md"
+    },
+    {
+      "key": "project-snapshot-mrelief",
+      "title": "Project Snapshot: mRelief",
+      "url": "https://digitalgovernmenthub.org/publications/mrelief",
+      "published": "2022-10-19",
+      "tier": 2,
+      "claim": "Source identified and summarized by the focused research pass; not necessarily cited in the final report.",
+      "evidence_path": "research/sources/subagent-research-findings.md"
+    },
+    {
+      "key": "announcing-mrelief-s-snap-pre-screener-on-the-gsa-schedule",
+      "title": "Announcing mRelief’s SNAP Pre-Screener on the GSA Schedule",
+      "url": "https://www.new.mrelief.com/blog/announcing_mrelief_on_gsa_schedule",
+      "published": "2020-06-17",
+      "tier": 3,
+      "claim": "Source identified and summarized by the focused research pass; not necessarily cited in the final report.",
+      "evidence_path": "research/sources/subagent-research-findings.md"
+    },
+    {
+      "key": "policyengine-household-api",
+      "title": "PolicyEngine Household API",
+      "url": "https://policyengine.org/us/api",
+      "published": null,
+      "tier": 3,
+      "claim": "Source identified and summarized by the focused research pass; not necessarily cited in the final report.",
+      "evidence_path": "research/sources/subagent-research-findings.md"
+    },
+    {
+      "key": "building-a-trustworthy-ai-chatbot",
+      "title": "Building a Trustworthy AI Chatbot",
+      "url": "https://www.navapbc.com/case-studies/building-a-trustworthy-ai-chatbot",
+      "published": null,
+      "tier": 3,
+      "claim": "Source identified and summarized by the focused research pass; not necessarily cited in the final report.",
+      "evidence_path": "research/sources/subagent-research-findings.md"
+    },
+    {
+      "key": "vita-tce-gen-ai-chatbot-proof-of-concept",
+      "title": "VITA/TCE Gen AI Chatbot Proof of Concept",
+      "url": "https://www.irs.gov/pub/irs-pia/vita-genai-pia.pdf",
+      "published": "2025-09-24",
+      "tier": 1,
+      "claim": "Source identified and summarized by the focused research pass; not necessarily cited in the final report.",
+      "evidence_path": "research/sources/subagent-research-findings.md"
+    },
+    {
+      "key": "vita-tce-gen-ai-chatbot-poc",
+      "title": "VITA/TCE Gen AI Chatbot PoC",
+      "url": "https://www.actiac.org/et-use-case/volunteer-income-tax-assistance-vita-tax-counseling-elderly-tce-generative-ai-chatbot",
+      "published": null,
+      "tier": 2,
+      "claim": "Source identified and summarized by the focused research pass; not necessarily cited in the final report.",
+      "evidence_path": "research/sources/subagent-research-findings.md"
+    },
+    {
+      "key": "a-neuro-symbolic-framework-for-legal-accountability-in-public-se",
+      "title": "A Neuro-Symbolic Framework for Legal Accountability in Public-Sector AI",
+      "url": "https://dl.acm.org/doi/10.1145/3805689.3812335",
+      "published": "2026-06-25",
+      "tier": 1,
+      "claim": "Source identified and summarized by the focused research pass; not necessarily cited in the final report.",
+      "evidence_path": "research/sources/subagent-research-findings.md"
+    },
+    {
+      "key": "products",
+      "title": "Products \\",
+      "url": "https://www.beyond.ai/products",
+      "published": null,
+      "tier": 3,
+      "claim": "Source identified and summarized by the focused research pass; not necessarily cited in the final report.",
+      "evidence_path": "research/sources/subagent-research-findings.md"
+    },
+    {
+      "key": "how-sella-delivers-scalable-credit-risk-explanations-with-promet",
+      "title": "How Sella Delivers Scalable Credit Risk Explanations with Prometheux",
+      "url": "https://www.prometheux.ai/resource-how-sella-delivers-credit-risk.html",
+      "published": "2026-02-16",
+      "tier": 3,
+      "claim": "Source identified and summarized by the focused research pass; not necessarily cited in the final report.",
+      "evidence_path": "research/sources/subagent-research-findings.md"
+    },
+    {
+      "key": "neuro-symbolic-ai-for-auditable-cognitive-information-extraction",
+      "title": "Neuro-symbolic AI for auditable cognitive information extraction from medical reports",
+      "url": "https://www.nature.com/articles/s43856-025-01194-x",
+      "published": "2025-11-21",
+      "tier": 1,
+      "claim": "Source identified and summarized by the focused research pass; not necessarily cited in the final report.",
+      "evidence_path": "research/sources/subagent-research-findings.md"
+    },
+    {
+      "key": "deep-expert-network-a-unified-method-toward-knowledge-informed-f",
+      "title": "Deep expert network: A unified method toward knowledge-informed fault diagnosis via fully interpretable neuro-symbolic AI",
+      "url": "https://www.sciencedirect.com/science/article/pii/S0278612524002334",
+      "published": "2024-12-01",
+      "tier": 1,
+      "claim": "Source identified and summarized by the focused research pass; not necessarily cited in the final report.",
+      "evidence_path": "research/sources/subagent-research-findings.md"
+    },
+    {
+      "key": "neuro-symbolic-llm-integration-in-clinical-medicine-a-systematic",
+      "title": "Neuro-symbolic LLM Integration in Clinical Medicine: A Systematic Review and Taxonomy",
+      "url": "https://www.researchsquare.com/article/rs-8902022/v1",
+      "published": "2026-02-18",
+      "tier": 2,
+      "claim": "Source identified and summarized by the focused research pass; not necessarily cited in the final report.",
+      "evidence_path": "research/sources/subagent-research-findings.md"
+    },
+    {
+      "key": "cai4dsa-collaborative-explainable-neuro-symbolic-ai-for-decision",
+      "title": "CAI4DSA: Collaborative Explainable neuro-symbolic AI for Decision Support Assistant",
+      "url": "https://www.snap4city.org/drupal/node/1016",
+      "published": null,
+      "tier": 1,
+      "claim": "Source identified and summarized by the focused research pass; not necessarily cited in the final report.",
+      "evidence_path": "research/sources/subagent-research-findings.md"
+    },
+    {
+      "key": "ai-voyager-civic-policy-preprint",
+      "title": "AI-Voyager: A Public-Interest System for Human-AI Civic Reasoning to Contest and Shape the Rules That Govern AI",
+      "url": "https://arxiv.org/pdf/2611.17564",
+      "published": "2026-11-16",
+      "tier": 2,
+      "claim": "Preprint describing a civic policy-document assistant with version-bound evidence and statement verification; adjacent product pattern, not a benefits eligibility engine.",
+      "evidence_path": "research/sources/news-and-primary-checks.json"
+    },
+    {
+      "key": "stanford-public-ai-evaluation-brief",
+      "title": "Issue Brief HAI Policy & Society Stanford RegLab November 2026",
+      "url": "https://hai.stanford.edu/assets/files/hai-reglab-issue-brief-blueprint-for-evaluating-ai-public-administration.pdf",
+      "published": "2026-11-09",
+      "tier": 1,
+      "claim": "Stanford brief on evaluating AI in public administration, including an unemployment-insurance fact-finding study that did not substantially improve quality or efficiency over control.",
+      "evidence_path": "research/sources/news-and-primary-checks.json"
+    },
+    {
+      "key": "public-benefit-innovation-fund-2026",
+      "title": "Center for Civic Futures Awards $11 Million to Tackle the Toughest Barriers in Safety Net Delivery with AI",
+      "url": "https://www.centerforcivicfutures.org/resources/center-for-civic-futures-awards-11-million-to-tackle-the-toughest-barriers-in-safety-net-delivery-with-ai",
+      "published": "2026-10-22",
+      "tier": 1,
+      "claim": "Official announcement of 11 public-benefit AI projects in development/test; page body dates the announcement October 22, 2026.",
+      "evidence_path": "research/sources/news-and-primary-checks.json",
+      "date_note": "Parallel metadata reports 2025-04-17, conflicting with the page body’s October 22, 2026 date; use the page-body date and disclose the metadata discrepancy."
+    }
+  ]
+}
