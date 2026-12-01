@@ -5,7 +5,7 @@ import json
 import re
 import sys
 from collections.abc import Callable
-from typing import Any, Protocol, TextIO, TypeVar, cast
+from typing import Any, Protocol, TextIO, TypeVar, cast, get_type_hints
 
 from fastapi.encoders import jsonable_encoder
 from pydantic import BaseModel
@@ -77,7 +77,10 @@ def _build_function_schema(
     fn: Callable[..., Any],
 ) -> tuple[dict[str, Any], tuple[str, type[BaseModel]] | None]:
     sig = inspect.signature(fn)
-    hints = fn.__annotations__
+    try:
+        hints = get_type_hints(fn)
+    except (NameError, TypeError):
+        hints = fn.__annotations__
     params = list(sig.parameters.values())
     if len(params) == 1:
         p0 = params[0]

@@ -1,0 +1,135 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>API and MCP setup | Living Policy Manual</title>
+  <meta name="description" content="Connect to the currently registered REST API or local MCP tools, with setup guidance and data-handling notes." />
+  <link rel="icon" href="data:," />
+  <link rel="stylesheet" href="/static/styles.css" />
+  <script>document.documentElement.className += " js";</script>
+</head>
+<body>
+  <a class="skip-link" href="#main-content">Skip to main content</a>
+  <header class="site-header">
+    <div class="container">
+      <a class="site-name" href="/">Living Policy Manual<span class="site-tagline">Tax and benefit rules, with the source for every figure</span></a>
+      <button type="button" class="menu-button" id="menu-button" aria-expanded="false" aria-controls="site-nav">Menu</button>
+    </div>
+  </header>
+  <nav class="site-nav" id="site-nav" aria-label="Primary navigation">
+    <div class="container">
+      <ul>
+        <li><a href="/tasks">Choose a task</a></li>
+        <li><a href="/screener">Check program rules</a></li>
+        <li><a href="/analysis">Rule analysis tools</a></li>
+        <li><a href="/navigator">Look up a rule</a></li>
+        <li><a href="/staff">Staff workspace</a></li>
+        <li><a href="/developer" aria-current="page">API and MCP</a></li>
+      </ul>
+    </div>
+  </nav>
+  <main id="main-content" tabindex="-1">
+    <div class="container">
+      <div class="page-intro">
+        <h1>Connect to the policy service</h1>
+        <p class="lead">REST and MCP are separate connection methods. They call the same policy service, but their requests and setup are different.</p>
+      </div>
+
+      <section aria-labelledby="rest-heading">
+        <h2 id="rest-heading">REST API</h2>
+        <ol>
+          <li>Install the Python package with <code>python -m pip install .</code>.</li>
+          <li>Start the application with <code>policy-system serve</code> and a configured PostgreSQL database. Use <code>policy-system serve --seed-sql-dev</code> only for local development.</li>
+          <li>Open <a href="/docs">the live OpenAPI reference</a> to see the routes and schemas currently served by this instance.</li>
+          <li>Send JSON to the same host under <code>/api/v1/</code>. Use HTTPS outside local development.</li>
+        </ol>
+        <p>For a no-retention calculation, use <code>POST /api/v1/evaluate/ephemeral</code>. The existing <code>POST /api/v1/evaluate</code> workflow writes its inputs and results to the audit ledger; use it only under that workflow's approved data rules.</p>
+      </section>
+
+      <section class="section" aria-labelledby="mcp-heading">
+        <h2 id="mcp-heading">MCP over standard input and output</h2>
+        <ol>
+          <li>Install the package and configure the database as above.</li>
+          <li>Configure your MCP client to start <code>policy-system mcp</code> as a local process.</li>
+          <li>For development data only, add <code>--seed-sql-dev</code> to the command.</li>
+          <li>Use the client's discovery function to request the current tool and resource list.</li>
+        </ol>
+        <p>This project does not expose an unauthenticated remote MCP endpoint. MCP document uploads and the staff review queue are not registered tools; they are available only through the authenticated REST staff workspace.</p>
+        <p>Household evaluation over MCP uses the existing audited evaluation workflow. Do not send real household records through it unless the applicable audit and data-handling rules permit that use.</p>
+      </section>
+
+      <section class="section" aria-labelledby="staff-setup-heading">
+        <h2 id="staff-setup-heading">Protected staff workspace</h2>
+        <p>Staff access uses external Clerk session tokens and server-side role checks. Configure <code>CLERK_ISSUER</code>, <code>CLERK_PUBLISHABLE_KEY</code>, and <code>CLERK_AUTHORIZED_PARTIES</code> as deployment environment settings. The Clerk organization must issue an active organization role claim of <code>caseworker</code>, <code>reviewer</code>, or <code>supervisor</code>. The staff workspace does not accept client-supplied role labels.</p>
+        <p>Install Tesseract OCR 5 or later on the host and make the <code>tesseract</code> executable available on <code>PATH</code>. PDF text extraction and image OCR run locally in process memory. The uploaded file, extracted text, and review records are cleared when the staff session ends or expires.</p>
+        <p>The browser loads the pinned MIT-licensed Clerk JavaScript package only on the staff page. The rest of the site does not depend on a third-party runtime script.</p>
+      </section>
+
+      <section class="section" aria-labelledby="registered-heading">
+        <h2 id="registered-heading">Interfaces registered on this server</h2>
+        <p>This list is generated from the live REST routes and the MCP tool registration, not from a separate static catalog.</p>
+        <div id="catalog-status" aria-live="polite"><p class="loading">Loading registered interfaces.</p></div>
+        <div id="catalog-output"></div>
+      </section>
+
+      <section class="section" aria-labelledby="migration-heading">
+        <h2 id="migration-heading">Audit-chain schema change</h2>
+        <p>The additive SQL migration <code>003_audit_hash_chain.sql</code> backfills and verifies hashes for existing audit entries. It is not applied at startup. Review it with the existing schema and seed files, then apply it explicitly in a controlled environment before using persistent-store audit verification. No production migration was run as part of this change.</p>
+      </section>
+    </div>
+  </main>
+  <footer class="site-footer">
+    <div class="container">
+      <p><strong>Independent tool.</strong> API and MCP users are responsible for protecting any data they submit.</p>
+      <ul class="footer-links">
+        <li><a href="/tasks">Choose a task</a></li>
+        <li><a href="/docs">API documentation</a></li>
+      </ul>
+    </div>
+  </footer>
+  <script src="/static/common.js"></script>
+  <script>
+    (function () {
+      "use strict";
+      PolicyUI.initGlobalHeader();
+      var status = document.getElementById("catalog-status");
+      var output = document.getElementById("catalog-output");
+      function section(title, items) {
+        var block = document.createElement("section");
+        block.className = "section";
+        var heading = document.createElement("h3");
+        heading.textContent = title;
+        block.appendChild(heading);
+        var list = document.createElement("ul");
+        items.forEach(function (item) {
+          var row = document.createElement("li");
+          row.textContent = item;
+          list.appendChild(row);
+        });
+        block.appendChild(list);
+        return block;
+      }
+      fetch("/api/v1/integration-catalog", { headers: { Accept: "application/json" } })
+        .then(function (response) {
+          if (!response.ok) throw new Error("The catalog returned status " + response.status + ".");
+          return response.json();
+        })
+        .then(function (catalog) {
+          status.textContent = "Loaded the registered interfaces.";
+          output.appendChild(section("REST routes", catalog.rest.map(function (route) {
+            return route.methods.join(", ") + " " + route.path;
+          })));
+          output.appendChild(section("MCP tools", catalog.mcp_tools));
+          output.appendChild(section("MCP resources", catalog.mcp_resources));
+          var transport = document.createElement("p");
+          transport.textContent = "MCP transport: " + catalog.mcp_transport + " · Command: " + catalog.mcp_command;
+          output.appendChild(transport);
+        })
+        .catch(function (error) {
+          status.textContent = "Registered interfaces could not be loaded. " + error.message;
+        });
+    })();
+  </script>
+</body>
+</html>

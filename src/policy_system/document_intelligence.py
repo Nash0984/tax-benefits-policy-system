@@ -1,0 +1,390 @@
+from __future__ import annotations
+
+import io
+import re
+import shutil
+import subprocess
+from dataclasses import dataclass, field
+from datetime import UTC, datetime, timedelta
+from decimal import Decimal, InvalidOperation
+from threading import RLock
+from uuid import uuid4
+
+from PIL import Image, UnidentifiedImageError
+from pydantic import BaseModel, Field
+from pypdf import PdfReader
+import pypdfium2 as pdfium
+
+from policy_system.staff_auth import StaffPrincipal
+
+MAX_DOCUMENT_BYTES = 12 * 1024 * 1024
+MAX_PDF_PAGES = 12
+MAX_SESSION_DOCUMENTS = 25
+MAX_ACTIVE_STAFF_SESSIONS = 100
+MAX_EXTRACTED_CHARACTERS = 24_000
+MAX_OCR_PAGE_PIXELS = 16_000_000
+MAX_OCR_TOTAL_PIXELS = 60_000_000
+SESSION_IDLE_TIMEOUT = timedelta(minutes=30)
+
+DocumentType = str
+ReviewState = str
+ReviewAction = str
+
+
+class PayCandidate(BaseModel):
+    gross_pay_cents: int | None = Field(default=None, ge=0)
+    pay_frequency: str | None = None
+
+
+class DocumentReviewRecord(BaseModel):
+    document_id: str
+    uploaded_by_subject: str
+    document_type: DocumentType
+    extraction_method: str
+    extracted_text: str
+    pay_candidate: PayCandidate
+    state: ReviewState
+    uploaded_at: datetime
+    worker_confirmed_by: str | None = None
+    confirmed_pay: PayCandidate | None = None
+    pay_conversion: dict[str, object] | None = None
+    evaluation: dict[str, object] | None = None
+    sampled_for_review: bool = False
+    assigned_reviewer: str | None = None
+    review_decision: ReviewAction | None = None
+    reviewer_subject: str | None = None
+    corrective_action: str | None = None
+
+
+class CorrectiveActionRecord(BaseModel):
+    document_id: str
+    action: str = Field(min_length=1, max_length=2000)
+    status: str = Field(default="open", pattern="^(open|resolved)$")
+
+
+@dataclass
+class ActiveStaffSession:
+    session_id: str
+    owner_subject: str
+    organization_id: str | None
+    created_at: datetime
+    last_activity: datetime
+    documents: dict[str, DocumentReviewRecord] = field(default_factory=dict)
+    corrective_actions: list[CorrectiveActionRecord] = field(default_factory=list)
+    lock: RLock = field(default_factory=RLock, repr=False)
+
+
+class EphemeralStaffSessions:
+    """Process-memory case workspace with idle expiry and explicit session clearing."""
+
+    def __init__(self) -> None:
+        self._sessions: dict[str, ActiveStaffSession] = {}
+        self._sessions_by_org: dict[str, str] = {}
+        self._lock = RLock()
+
+    def _purge_expired(self, now: datetime) -> None:
+        expired = [
+            session_id
+            for session_id, session in self._sessions.items()
+            if now - session.last_activity > SESSION_IDLE_TIMEOUT
+        ]
+        for session_id in expired:
+            session = self._sessions.pop(session_id, None)
+            if session and session.organization_id:
+                self._sessions_by_org.pop(session.organization_id, None)
+
+    def start(self, principal: StaffPrincipal, session_id: str | None = None) -> ActiveStaffSession:
+        now = datetime.now(UTC)
+        with self._lock:
+            self._purge_expired(now)
+            if session_id:
+                session = self._sessions.get(session_id)
+                if session is not None and (
+                    session.organization_id == principal.organization_id
+                    if session.organization_id
+                    else session.owner_subject == principal.subject
+                ):
+                    session.last_activity = now
+                    return session
+            if principal.organization_id:
+                organization_session_id = self._sessions_by_org.get(principal.organization_id)
+                organization_session = self._sessions.get(organization_session_id or "")
+                if organization_session is not None:
+                    organization_session.last_activity = now
+                    return organization_session
+            if len(self._sessions) >= MAX_ACTIVE_STAFF_SESSIONS:
+                raise RuntimeError("The active staff session limit has been reached.")
+            session = ActiveStaffSession(
+                session_id=uuid4().hex,
+                owner_subject=principal.subject,
+                organization_id=principal.organization_id,
+                created_at=now,
+                last_activity=now,
+            )
+            self._sessions[session.session_id] = session
+            if session.organization_id:
+                self._sessions_by_org[session.organization_id] = session.session_id
+            return session
+
+    def purge_expired(self) -> int:
+        with self._lock:
+            before = len(self._sessions)
+            self._purge_expired(datetime.now(UTC))
+            return before - len(self._sessions)
+
+    def get(self, session_id: str | None, principal: StaffPrincipal) -> ActiveStaffSession:
+        if not session_id or not re.fullmatch(r"[0-9a-f]{32}", session_id):
+            raise KeyError("An active staff session is required.")
+        now = datetime.now(UTC)
+        with self._lock:
+            self._purge_expired(now)
+            session = self._sessions.get(session_id)
+            if session is None:
+                raise KeyError("The staff session has ended or expired.")
+            self._authorize(session, principal)
+            session.last_activity = now
+            return session
+
+    def clear(self, session_id: str | None, principal: StaffPrincipal) -> None:
+        session = self.get(session_id, principal)
+        with self._lock:
+            self._sessions.pop(session.session_id, None)
+            if session.organization_id:
+                self._sessions_by_org.pop(session.organization_id, None)
+
+    @staticmethod
+    def _authorize(session: ActiveStaffSession, principal: StaffPrincipal) -> None:
+        if session.organization_id:
+            allowed = principal.organization_id == session.organization_id
+        else:
+            allowed = principal.subject == session.owner_subject
+        if not allowed:
+            raise PermissionError("This staff session belongs to a different user or organization.")
+
+
+def _require_tesseract() -> str:
+    executable = shutil.which("tesseract")
+    if executable is None:
+        raise RuntimeError(
+            "Local OCR is not installed. Install Tesseract OCR and restart the application."
+        )
+    return executable
+
+
+def _ocr_image(image: Image.Image) -> str:
+    executable = _require_tesseract()
+    image_buffer = io.BytesIO()
+    image.convert("RGB").save(image_buffer, format="PNG")
+    try:
+        result = subprocess.run(
+            [executable, "stdin", "stdout", "-l", "eng", "--psm", "6"],
+            input=image_buffer.getvalue(),
+            stdout=subprocess.PIPE,
+            stderr=subprocess.DEVNULL,
+            timeout=30,
+            check=False,
+            shell=False,
+        )
+    except (OSError, subprocess.TimeoutExpired) as exc:
+        raise RuntimeError("Local OCR did not finish processing the document.") from exc
+    if result.returncode != 0:
+        raise RuntimeError("Local OCR could not read the uploaded document.")
+    return result.stdout.decode("utf-8", errors="replace")
+
+
+def _pdf_text(raw_bytes: bytes) -> str:
+    reader = PdfReader(io.BytesIO(raw_bytes), strict=True)
+    if len(reader.pages) > MAX_PDF_PAGES:
+        raise ValueError(f"PDFs may contain no more than {MAX_PDF_PAGES} pages.")
+    return "\n".join(page.extract_text() or "" for page in reader.pages)
+
+
+def _ocr_pdf(raw_bytes: bytes) -> str:
+    pdf = pdfium.PdfDocument(raw_bytes)
+    try:
+        page_count = len(pdf)
+        if page_count > MAX_PDF_PAGES:
+            raise ValueError(f"PDFs may contain no more than {MAX_PDF_PAGES} pages.")
+        if page_count == 0:
+            raise ValueError("The PDF does not contain readable pages.")
+        extracted: list[str] = []
+        total_pixels = 0
+        for page_number in range(page_count):
+            page = pdf[page_number]
+            try:
+                width, height = page.get_size()
+                pixel_count = int(width * 1.6) * int(height * 1.6)
+                total_pixels += pixel_count
+                if pixel_count > MAX_OCR_PAGE_PIXELS or total_pixels > MAX_OCR_TOTAL_PIXELS:
+                    raise ValueError("The PDF pages exceed the local OCR processing limit.")
+                bitmap = page.render(scale=1.6)
+                try:
+                    image = bitmap.to_pil()
+                    try:
+                        extracted.append(_ocr_image(image))
+                    finally:
+                        image.close()
+                finally:
+                    bitmap.close()
+            finally:
+                page.close()
+        return "\n".join(extracted)
+    finally:
+        pdf.close()
+
+
+def _redact_sensitive_patterns(text: str) -> str:
+    # Full tax identifiers are not needed to evaluate the policy facts supported here.
+    return re.sub(r"(?<!\d)\d{3}[- ]?\d{2}[- ]?\d{4}(?!\d)", "[redacted identifier]", text)
+
+
+def _classify_document(text: str) -> str:
+    normalized = text.lower()
+    if any(term in normalized for term in ("gross pay", "pay period", "paystub", "pay stub")):
+        return "paystub"
+    if any(term in normalized for term in ("benefit award", "award notice", "benefit amount")):
+        return "award_notice"
+    if any(term in normalized for term in ("utility bill", "electric service", "gas service")):
+        return "utility_bill"
+    if any(term in normalized for term in ("social security card", "driver license", "birth certificate")):
+        return "identity_document"
+    if any(term in normalized for term in ("form w-2", "form 1099", "irs", "tax return")):
+        return "tax_document"
+    return "unknown"
+
+
+def _parse_money_cents(value: str) -> int | None:
+    try:
+        amount = Decimal(value.replace(",", "").replace("$", "")).quantize(Decimal("0.01"))
+    except InvalidOperation:
+        return None
+    if amount < 0 or amount > Decimal("100000000"):
+        return None
+    return int(amount * 100)
+
+
+def _extract_pay_candidate(text: str, document_type: str) -> PayCandidate:
+    if document_type != "paystub":
+        return PayCandidate()
+    match = re.search(
+        r"\bgross\s+(?:pay|earnings|wages)\b[^\d$]{0,50}\$?\s*([\d,]+(?:\.\d{1,2})?)",
+        text,
+        flags=re.IGNORECASE,
+    )
+    gross_pay = _parse_money_cents(match.group(1)) if match else None
+    normalized = text.lower().replace("-", "")
+    frequencies = (
+        ("weekly", r"\bweekly\b|\bper week\b"),
+        ("biweekly", r"\bbiweekly\b|\bevery two weeks\b|\bevery other week\b"),
+        ("semimonthly", r"\bsemimonthly\b|\btwice a month\b"),
+        ("monthly", r"\bmonthly\b|\bper month\b"),
+    )
+    frequency = next(
+        (name for name, pattern in frequencies if re.search(pattern, normalized)),
+        None,
+    )
+    return PayCandidate(gross_pay_cents=gross_pay, pay_frequency=frequency)
+
+
+def extract_document(raw_bytes: bytes, content_type: str) -> tuple[str, str, PayCandidate, str]:
+    """Extract text in memory; never write the upload or OCR output to disk."""
+    if not raw_bytes or len(raw_bytes) > MAX_DOCUMENT_BYTES:
+        raise ValueError(f"Documents must be between 1 byte and {MAX_DOCUMENT_BYTES} bytes.")
+    if raw_bytes.startswith(b"%PDF-"):
+        try:
+            text = _pdf_text(raw_bytes)
+            method = "pdf_text"
+        except ValueError:
+            raise
+        except Exception as exc:
+            raise ValueError("The PDF could not be read.") from exc
+        if len(text.strip()) < 40:
+            try:
+                text = _ocr_pdf(raw_bytes)
+                method = "local_ocr"
+            except (RuntimeError, ValueError):
+                raise
+            except Exception as exc:
+                raise ValueError("The scanned PDF could not be processed locally.") from exc
+    elif raw_bytes.startswith((b"\x89PNG\r\n\x1a\n", b"\xff\xd8\xff", b"II*\x00", b"MM\x00*")):
+        if content_type not in {"image/png", "image/jpeg", "image/tiff"}:
+            raise ValueError("The declared image type does not match an accepted image.")
+        try:
+            image = Image.open(io.BytesIO(raw_bytes))
+            image.verify()
+            image = Image.open(io.BytesIO(raw_bytes))
+            if image.width * image.height > 30_000_000:
+                raise ValueError("Images may not exceed 30 megapixels.")
+            text = _ocr_image(image)
+            image.close()
+            method = "local_ocr"
+        except (UnidentifiedImageError, OSError) as exc:
+            raise ValueError("The image could not be read.") from exc
+    else:
+        raise ValueError("Only PDF, PNG, JPEG, or TIFF documents are accepted.")
+
+    clean_text = _redact_sensitive_patterns(text)[:MAX_EXTRACTED_CHARACTERS]
+    document_type = _classify_document(clean_text)
+    return document_type, clean_text, _extract_pay_candidate(clean_text, document_type), method
+
+
+def add_document(
+    session: ActiveStaffSession,
+    uploaded_by_subject: str,
+    document_type: str,
+    extracted_text: str,
+    pay_candidate: PayCandidate,
+    extraction_method: str,
+) -> DocumentReviewRecord:
+    with session.lock:
+        if len(session.documents) >= MAX_SESSION_DOCUMENTS:
+            raise ValueError(
+                f"This session reached its limit of {MAX_SESSION_DOCUMENTS} documents. "
+                "End it before starting another."
+            )
+        record = DocumentReviewRecord(
+            document_id=uuid4().hex,
+            uploaded_by_subject=uploaded_by_subject,
+            document_type=document_type,
+            extraction_method=extraction_method,
+            extracted_text=extracted_text,
+            pay_candidate=pay_candidate,
+            state="needs_worker_confirmation",
+            uploaded_at=datetime.now(UTC),
+        )
+        session.documents[record.document_id] = record
+        return record
+
+
+def visible_documents(
+    session: ActiveStaffSession,
+    principal: StaffPrincipal,
+) -> list[DocumentReviewRecord]:
+    with session.lock:
+        records = [item.model_copy(deep=True) for item in session.documents.values()]
+    if principal.role == "reviewer":
+        return [
+            item
+            for item in records
+            if item.sampled_for_review
+            and (item.assigned_reviewer is None or item.assigned_reviewer == principal.subject)
+        ]
+    if principal.role == "caseworker":
+        return [item for item in records if item.uploaded_by_subject == principal.subject]
+    return records
+
+
+def require_document_owner(
+    record: DocumentReviewRecord,
+    principal: StaffPrincipal,
+) -> None:
+    if principal.role != "supervisor" and record.uploaded_by_subject != principal.subject:
+        raise PermissionError("Only the uploading caseworker or a supervisor may change this document.")
+
+
+def get_document(session: ActiveStaffSession, document_id: str) -> DocumentReviewRecord:
+    with session.lock:
+        record = session.documents.get(document_id)
+        if record is None:
+            raise KeyError("Document was not found in this active session.")
+        return record

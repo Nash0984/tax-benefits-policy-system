@@ -1,0 +1,253 @@
+from __future__ import annotations
+
+import io
+import os
+import unittest
+from datetime import UTC, date, datetime, timedelta
+from pathlib import Path
+from unittest.mock import patch
+
+from fastapi.testclient import TestClient
+from PIL import Image, ImageDraw, ImageFont
+
+from policy_system.api_and_mcp import (
+    DwellingAndCaseFacts,
+    EvaluationRequest,
+    PolicyService,
+    create_app_and_mcp,
+)
+from policy_system.document_intelligence import (
+    EphemeralStaffSessions,
+    PayCandidate,
+    add_document,
+    extract_document,
+    require_document_owner,
+    visible_documents,
+)
+from policy_system.mcp_server import JsonRpcMCPServer
+from policy_system.qc import prorate_initial_snap_allotment
+from policy_system.repository import AuditChainVerificationReport
+from policy_system.seed_repository import SeedSqlMemoryRepository
+from policy_system.settings import PolicySystemSettings
+from policy_system.staff_auth import StaffPrincipal
+from policy_system.units import PersonFact
+
+ROOT = Path(__file__).resolve().parents[1]
+SEEDS = ROOT / "src" / "policy_system" / "migrations" / "002_seed_programs.sql"
+
+
+class TestTask5Capabilities(unittest.TestCase):
+    def setUp(self) -> None:
+        self.repo = SeedSqlMemoryRepository(SEEDS)
+        self.service = PolicyService(self.repo, settings=PolicySystemSettings())
+
+    def household(self) -> EvaluationRequest:
+        return EvaluationRequest(
+            members=[
+                PersonFact(
+                    person_id="member-1",
+                    age=34,
+                    is_primary_applicant=True,
+                    purchases_and_prepares_together=True,
+                    monthly_wages_cents=200_000,
+                    monthly_unearned_income_cents=0,
+                ),
+                PersonFact(
+                    person_id="child-1",
+                    age=8,
+                    parent_ids=["member-1"],
+                    claimed_as_dependent_by="member-1",
+                    purchases_and_prepares_together=True,
+                    monthly_wages_cents=0,
+                    monthly_unearned_income_cents=0,
+                ),
+            ],
+            case=DwellingAndCaseFacts(
+                jurisdiction="phl",
+                as_of_date=date(2026, 11, 29),
+                monthly_rent_or_mortgage_cents=90_000,
+                has_heating_cooling_or_liheap_gt_20=True,
+                countable_resources_cents=0,
+            ),
+        )
+
+    def test_new_pages_and_task_referrals_are_registered(self) -> None:
+        app, _ = create_app_and_mcp(lambda: self.service)
+        with TestClient(app) as client:
+            for path in ("/tasks", "/analysis", "/developer", "/staff", "/cliffs", "/notices"):
+                response = client.get(path)
+                self.assertEqual(response.status_code, 200, path)
+                self.assertIn('id="main-content"', response.text)
+            tasks = client.get("/api/v1/tasks").json()
+            self.assertTrue(any(task["href"] == "/staff#documents" for task in tasks))
+            response = client.get(
+                "/api/v1/next-steps",
+                params={"jurisdiction": "phl", "program": "SNAP"},
+            )
+            self.assertEqual(response.status_code, 200)
+            self.assertEqual(response.json()["referrals"][0]["scope"], "program")
+            self.assertEqual(
+                response.json()["referrals"][0]["url"],
+                "https://www.compass.dhs.pa.gov/",
+            )
+            generic = client.get(
+                "/api/v1/next-steps",
+                params={"jurisdiction": "tx", "program": "unlisted program"},
+            )
+            self.assertEqual(generic.status_code, 200)
+            self.assertEqual(generic.json()["referrals"][0]["scope"], "general")
+            catalog = client.get("/api/v1/integration-catalog").json()
+            self.assertIn("POST", next(route["methods"] for route in catalog["rest"] if route["path"] == "/api/v1/cliffs"))
+            self.assertIn("analyze_joint_benefit_cliffs", catalog["mcp_tools"])
+
+    def test_ephemeral_evaluation_and_notice_do_not_add_audit_rows(self) -> None:
+        app, _ = create_app_and_mcp(lambda: self.service)
+        before = len(self.repo.audit_log)
+        with TestClient(app) as client:
+            evaluation = client.post(
+                "/api/v1/evaluate/ephemeral",
+                json=self.household().model_dump(mode="json"),
+            )
+            self.assertEqual(evaluation.status_code, 200, evaluation.text)
+            self.assertIsNone(evaluation.json()["audit_event_id"])
+            notice = client.post(
+                "/api/v1/notices/draft",
+                json={
+                    "program": "SNAP",
+                    "members": self.household().model_dump(mode="json")["members"],
+                    "case": self.household().model_dump(mode="json")["case"],
+                },
+            )
+            self.assertEqual(notice.status_code, 200, notice.text)
+            self.assertEqual(notice.json()["notice_status"], "DRAFT_ONLY_NOT_AN_AGENCY_NOTICE")
+            self.assertTrue(notice.json()["citations"])
+        self.assertEqual(len(self.repo.audit_log), before)
+
+    def test_initial_proration_requires_agency_method_and_rounds_down(self) -> None:
+        standard = prorate_initial_snap_allotment(
+            25_000,
+            date(2026, 2, 15),
+            "standard_30_day",
+        )
+        exact = prorate_initial_snap_allotment(
+            25_000,
+            date(2026, 2, 15),
+            "exact_calendar_month",
+        )
+        self.assertEqual(standard.prorated_issued_cents, 13_300)
+        self.assertEqual(exact.prorated_issued_cents, 12_500)
+        suppressed = prorate_initial_snap_allotment(
+            20_000,
+            date(2026, 3, 31),
+            "standard_30_day",
+        )
+        self.assertTrue(suppressed.suppressed_under_minimum)
+        self.assertEqual(suppressed.prorated_issued_cents, 0)
+
+    def test_audit_hash_chain_detects_tampering_and_session_expires(self) -> None:
+        with patch.dict(os.environ, {"POLICY_SYSTEM_AUDIT_LOGGING": "1"}):
+            self.repo.record_audit_event(
+                "public",
+                "pa",
+                date(2026, 11, 29),
+                datetime.now(UTC),
+                {"member_count": 1},
+                {"status": "ELIGIBLE"},
+                ["7 CFR § 273.10"],
+            )
+        self.assertTrue(self.repo.verify_audit_chain().valid)
+        self.repo.audit_log[0]["decision_output"]["status"] = "INELIGIBLE"
+        broken: AuditChainVerificationReport = self.repo.verify_audit_chain()
+        self.assertFalse(broken.valid)
+        self.assertEqual(broken.first_broken_sequence_id, 1)
+
+        sessions = EphemeralStaffSessions()
+        principal = StaffPrincipal(subject="staff-a", role="caseworker", organization_id="org-a")
+        session = sessions.start(principal)
+        reviewer = StaffPrincipal(subject="reviewer-a", role="reviewer", organization_id="org-a")
+        shared_session = sessions.start(reviewer)
+        self.assertIs(shared_session, session)
+        record = add_document(
+            session,
+            principal.subject,
+            "paystub",
+            "Gross Pay $250 weekly",
+            PayCandidate(gross_pay_cents=25_000, pay_frequency="weekly"),
+            "local_ocr",
+        )
+        self.assertEqual(len(visible_documents(session, principal)), 1)
+        self.assertEqual(visible_documents(session, reviewer), [])
+        record.sampled_for_review = True
+        record.assigned_reviewer = reviewer.subject
+        self.assertEqual([item.document_id for item in visible_documents(session, reviewer)], [record.document_id])
+        other_caseworker = StaffPrincipal(
+            subject="staff-b",
+            role="caseworker",
+            organization_id="org-a",
+        )
+        self.assertEqual(visible_documents(session, other_caseworker), [])
+        with self.assertRaises(PermissionError):
+            require_document_owner(record, other_caseworker)
+        require_document_owner(record, StaffPrincipal(
+            subject="supervisor-a",
+            role="supervisor",
+            organization_id="org-a",
+        ))
+        other = StaffPrincipal(subject="staff-b", role="reviewer", organization_id="org-b")
+        with self.assertRaises(PermissionError):
+            sessions.get(session.session_id, other)
+        other_org_session = sessions.start(other)
+        self.assertNotEqual(other_org_session.session_id, session.session_id)
+        session.last_activity -= timedelta(minutes=31)
+        self.assertEqual(sessions.purge_expired(), 1)
+        with self.assertRaises(KeyError):
+            sessions.get(session.session_id, principal)
+
+    def test_local_ocr_extracts_a_worker_confirmable_pay_candidate(self) -> None:
+        image = Image.new("RGB", (1600, 500), "white")
+        ImageDraw.Draw(image).text(
+            (40, 100),
+            "Gross Pay $250.00 Weekly",
+            font=ImageFont.load_default(size=80),
+            fill="black",
+        )
+        buffer = io.BytesIO()
+        image.save(buffer, format="PNG")
+        document_type, extracted_text, candidate, method = extract_document(
+            buffer.getvalue(),
+            "image/png",
+        )
+        self.assertEqual(document_type, "paystub")
+        self.assertEqual(candidate.gross_pay_cents, 25_000)
+        self.assertEqual(candidate.pay_frequency, "weekly")
+        self.assertEqual(method, "local_ocr")
+        self.assertIn("Gross Pay", extracted_text)
+
+    def test_mcp_tool_schemas_and_staff_auth_fail_closed(self) -> None:
+        with patch(
+            "policy_system.mcp_tools.create_mcp_server",
+            side_effect=lambda name, instructions: JsonRpcMCPServer(name, instructions),
+        ):
+            _, mcp = create_app_and_mcp(lambda: self.service)
+        tools = {item["name"]: item for item in mcp.list_tools_payload()}
+        self.assertIn("prorate_initial_snap", tools)
+        payload_schema = tools["analyze_joint_benefit_cliffs"]["inputSchema"]["properties"]["payload"]
+        self.assertEqual(payload_schema["type"], "object")
+        self.assertIn("members", payload_schema["properties"])
+
+        app, _ = create_app_and_mcp(lambda: self.service)
+        with patch.dict(
+            os.environ,
+            {
+                "CLERK_ISSUER": "",
+                "CLERK_PUBLISHABLE_KEY": "",
+                "CLERK_AUTHORIZED_PARTIES": "",
+            },
+        ):
+            with TestClient(app) as client:
+                response = client.get("/api/v1/staff/me")
+        self.assertEqual(response.status_code, 503)
+
+
+if __name__ == "__main__":
+    unittest.main()

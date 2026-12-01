@@ -1,0 +1,632 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Rule analysis tools | Living Policy Manual</title>
+  <meta name="description" content="Use the deterministic policy rules for wage-change analysis, SNAP initial-month proration, notice drafts, and denial proofs." />
+  <link rel="icon" href="data:," />
+  <link rel="stylesheet" href="/static/styles.css" />
+  <script>document.documentElement.className += " js";</script>
+</head>
+<body>
+  <a class="skip-link" href="#main-content">Skip to main content</a>
+  <header class="site-header">
+    <div class="container">
+      <a class="site-name" href="/">Living Policy Manual<span class="site-tagline">Tax and benefit rules, with the source for every figure</span></a>
+      <button type="button" class="menu-button" id="menu-button" aria-expanded="false" aria-controls="site-nav">Menu</button>
+    </div>
+  </header>
+  <nav class="site-nav" id="site-nav" aria-label="Primary navigation">
+    <div class="container">
+      <ul>
+        <li><a href="/tasks">Choose a task</a></li>
+        <li><a href="/screener">Check program rules</a></li>
+        <li><a href="/analysis" aria-current="page">Rule analysis tools</a></li>
+        <li><a href="/navigator">Look up a rule</a></li>
+        <li><a href="/staff">Staff workspace</a></li>
+        <li><a href="/developer">API and MCP</a></li>
+      </ul>
+    </div>
+  </nav>
+  <main id="main-content" tabindex="-1">
+    <div class="container">
+      <div class="page-intro">
+        <h1>Rule analysis tools</h1>
+        <p class="lead">Enter household facts once. Each tool runs the existing deterministic rules and returns its calculations and citations without saving the information.</p>
+      </div>
+      <div class="alert alert-warning">
+        <p class="alert-heading"><strong>Before you start</strong></p>
+        <p>Do not enter names, Social Security numbers, account numbers, or other direct identifiers. This page is not an official agency decision or notice. Results are not saved by these tools.</p>
+      </div>
+
+      <form id="analysis-form">
+        <fieldset>
+          <legend>Rules and household</legend>
+          <div class="field">
+            <label for="jurisdiction">Jurisdiction</label>
+            <select id="jurisdiction" required>
+              <option value="">Choose a jurisdiction</option>
+            </select>
+          </div>
+          <div class="field">
+            <label for="as-of-date">Date the facts apply</label>
+            <input id="as-of-date" type="date" required />
+          </div>
+          <div class="field">
+            <label for="rent">Rent or mortgage per month, in dollars</label>
+            <input id="rent" type="number" min="0" step="0.01" inputmode="decimal" required />
+            <span class="field-hint">Enter 0 if there is none.</span>
+          </div>
+          <div class="field">
+            <label for="utilities">Does the household pay heating or cooling costs, or receive more than $20 in LIHEAP?</label>
+            <select id="utilities" required>
+              <option value="">Choose yes or no</option>
+              <option value="true">Yes</option>
+              <option value="false">No</option>
+            </select>
+          </div>
+          <div class="field">
+            <label for="tax-liability">Annual federal income tax liability, in dollars</label>
+            <input id="tax-liability" type="number" min="0" step="0.01" inputmode="decimal" required />
+            <span class="field-hint">Enter 0 if there is none.</span>
+          </div>
+          <div class="field">
+            <label for="countable-resources">Countable household resources, in dollars</label>
+            <input id="countable-resources" type="number" min="0" step="0.01" inputmode="decimal" />
+            <span class="field-hint">If unknown, leave blank. The rules engine may return that SNAP needs more information.</span>
+          </div>
+        </fieldset>
+
+        <section aria-labelledby="members-heading">
+          <h2 id="members-heading">People in the household</h2>
+          <p>Use one row for each person included in the household facts. Select how each person is related to the first person; the rules engine uses these relationships to form separate program units.</p>
+          <div id="members"></div>
+          <div class="button-group">
+            <button type="button" class="button-secondary" id="add-member">Add a person</button>
+          </div>
+        </section>
+
+        <fieldset id="home-facts">
+          <legend>Property facts (if relevant)</legend>
+          <div class="field">
+            <label for="homeowner">Is the home owner-occupied?</label>
+            <select id="homeowner">
+              <option value="">Not provided</option>
+              <option value="true">Yes</option>
+              <option value="false">No</option>
+            </select>
+          </div>
+          <div class="field">
+            <label for="years-owned">Years owned and occupied</label>
+            <input id="years-owned" type="number" min="0" step="1" inputmode="numeric" />
+          </div>
+          <div class="field">
+            <label for="property-value">Assessed property value, in dollars</label>
+            <input id="property-value" type="number" min="0" step="0.01" inputmode="decimal" />
+          </div>
+          <div class="field">
+            <label for="tax-current">Are property taxes current or in a payment agreement?</label>
+            <select id="tax-current">
+              <option value="">Not provided</option>
+              <option value="true">Yes</option>
+              <option value="false">No</option>
+            </select>
+          </div>
+        </fieldset>
+
+        <fieldset id="tool-settings">
+          <legend>Tool-specific choices</legend>
+          <div id="notices">
+            <h3>Notice draft</h3>
+            <p>Choose a program to create a review-only draft from the current rules.</p>
+          </div>
+          <div class="field" id="field-program">
+            <label for="program">Program for the notice draft</label>
+            <select id="program">
+              <option value="">Choose a jurisdiction first</option>
+            </select>
+          </div>
+          <div id="cliffs">
+            <h3>Wage-change analysis</h3>
+            <p>Choose the person and the wage range to test.</p>
+          </div>
+          <div class="field">
+            <label for="cliff-member">Person whose wages will change</label>
+            <select id="cliff-member">
+              <option value="">Add a person first</option>
+            </select>
+          </div>
+          <div class="field">
+            <label for="max-wages">Highest monthly wages to analyze, in dollars</label>
+            <input id="max-wages" type="number" min="0" max="25000" step="0.01" inputmode="decimal" />
+          </div>
+          <div class="field">
+            <label for="wage-step">Wage step for the overview, in dollars</label>
+            <input id="wage-step" type="number" min="10" max="1000" step="0.01" inputmode="decimal" />
+            <span class="field-hint">The engine refines each detected eligibility boundary to the cent.</span>
+          </div>
+          <div id="proration">
+            <h3>Initial SNAP month</h3>
+            <p>Select the calculation method used by the agency.</p>
+          </div>
+          <div class="field">
+            <label for="proration-method">SNAP initial-month method selected by the agency</label>
+            <select id="proration-method">
+              <option value="">Choose the method used by the agency</option>
+              <option value="standard_30_day">Standard 30-day method</option>
+              <option value="exact_calendar_month">Exact calendar-month method</option>
+            </select>
+            <span class="field-hint">Federal rules allow either method. This tool does not choose one for a state.</span>
+          </div>
+          <div class="field">
+            <label for="application-date">Date of SNAP application</label>
+            <input id="application-date" type="date" />
+            <span class="field-hint">This is separate from the date used to select policy rules.</span>
+          </div>
+        </fieldset>
+
+        <div class="button-group">
+          <button type="button" id="run-cliffs">Analyze wage changes</button>
+          <button type="button" class="button-secondary" id="run-notice">Prepare notice draft</button>
+          <button type="button" class="button-secondary" id="run-proration">Calculate initial SNAP amount</button>
+          <button type="button" class="button-secondary" id="run-denial">Run SNAP denial proof</button>
+        </div>
+      </form>
+      <section id="analysis-result" class="section" aria-live="polite" aria-atomic="true" tabindex="-1"></section>
+    </div>
+  </main>
+  <footer class="site-footer">
+    <div class="container">
+      <p><strong>Independent tool.</strong> The agency makes final eligibility and issuance decisions. A generated draft is not an agency notice.</p>
+      <ul class="footer-links">
+        <li><a href="/tasks">Choose another task</a></li>
+        <li><a href="/docs">API documentation</a></li>
+      </ul>
+    </div>
+  </footer>
+  <script src="/static/common.js"></script>
+  <script>
+    (function () {
+      "use strict";
+      PolicyUI.initGlobalHeader();
+      var memberRoot = document.getElementById("members");
+      var resultRoot = document.getElementById("analysis-result");
+      var people = [];
+
+      function element(tag, text, className) {
+        var item = document.createElement(tag);
+        if (text) item.textContent = text;
+        if (className) item.className = className;
+        return item;
+      }
+
+      function dollarsToCents(value, required) {
+        if (value === "" || value == null) return required ? null : null;
+        var number = Number(value);
+        if (!Number.isFinite(number) || number < 0) return null;
+        return Math.round(number * 100);
+      }
+
+      function addField(parent, labelText, type, name, options) {
+        var wrap = element("div", null, "field");
+        var label = element("label", labelText);
+        label.htmlFor = name;
+        var input;
+        if (type === "select") {
+          input = document.createElement("select");
+          (options || []).forEach(function (choice) {
+            input.add(new Option(choice.label, choice.value));
+          });
+        } else {
+          input = document.createElement("input");
+          input.type = type;
+          if (type === "number") {
+            input.min = "0";
+            input.step = "0.01";
+            input.inputMode = "decimal";
+          }
+        }
+        input.id = name;
+        input.name = name;
+        input.required = true;
+        wrap.append(label, input);
+        parent.appendChild(wrap);
+        return input;
+      }
+
+      function renderMembers() {
+        var oldValues = {};
+        people.forEach(function (person) {
+          ["relation", "age", "wages", "unearned", "investment", "profit", "expenses", "food", "student", "elderly", "business", "rental"].forEach(function (suffix) {
+            var input = document.getElementById(person.id + "-" + suffix);
+            if (input) oldValues[person.id + "-" + suffix] = input.value;
+          });
+        });
+        memberRoot.replaceChildren();
+        people.forEach(function (person) {
+          memberRoot.appendChild(makeMemberView(person));
+        });
+        Object.keys(oldValues).forEach(function (id) {
+          var input = document.getElementById(id);
+          if (input) input.value = oldValues[id];
+        });
+        updateCliffMembers();
+        document.getElementById("add-member").disabled = people.length >= 6;
+      }
+
+      function makeMemberView(person) {
+        var id = person.id;
+        var fieldset = element("fieldset", null, "section member-card");
+        fieldset.dataset.memberId = id;
+        fieldset.appendChild(element("legend", "Person " + person.index));
+        if (person.index > 1) {
+          addField(fieldset, "Relationship to Person 1", "select", id + "-relation", [
+            { value: "", label: "Choose a relationship" },
+            { value: "spouse", label: "Spouse" },
+            { value: "child", label: "Child" },
+            { value: "dependent", label: "Other tax dependent" },
+            { value: "other", label: "Other household member" }
+          ]).options[0].disabled = true;
+        }
+        var age = addField(fieldset, "Age", "number", id + "-age");
+        age.step = "1";
+        age.max = "120";
+        addField(fieldset, "Monthly wages, before deductions, in dollars", "number", id + "-wages");
+        addField(fieldset, "Monthly unearned income, in dollars", "number", id + "-unearned");
+        addField(fieldset, "Annual investment income, in dollars", "number", id + "-investment");
+        addField(fieldset, "Annual self-employment net profit, in dollars", "number", id + "-profit");
+        addField(fieldset, "Annual self-employment expenses, in dollars", "number", id + "-expenses");
+        [
+          ["student", "Is this person a student?"],
+          ["elderly", "Is this person age 60 or older, or disabled?"],
+          ["business", "Does the business have inventory or employees?"],
+          ["rental", "Does this person have rental or Schedule K-1 income?"]
+        ].forEach(function (field) {
+          addField(fieldset, field[1], "select", id + "-" + field[0], [
+            { value: "", label: "Choose yes or no" },
+            { value: "true", label: "Yes" },
+            { value: "false", label: "No" }
+          ]);
+        });
+        addField(fieldset, "Buys and prepares food with Person 1?", "select", id + "-food", [
+          { value: "", label: "Choose yes or no" },
+          { value: "true", label: "Yes" },
+          { value: "false", label: "No" }
+        ]);
+        if (person.index > 1) {
+          var remove = element("button", "Remove Person " + person.index, "button-secondary");
+          remove.type = "button";
+          remove.addEventListener("click", function () {
+            people = people.filter(function (item) { return item.id !== id; });
+            renderMembers();
+          });
+          fieldset.appendChild(remove);
+        }
+        return fieldset;
+      }
+
+      function updateCliffMembers() {
+        var select = document.getElementById("cliff-member");
+        select.replaceChildren(new Option("Choose a person", ""));
+        people.forEach(function (person) {
+          select.add(new Option("Person " + person.index, person.id));
+        });
+      }
+
+      function buildRequest() {
+        if (!document.getElementById("analysis-form").reportValidity()) {
+          throw new Error("Complete the required household and rule fields first.");
+        }
+        var memberFacts = people.map(function (person, index) {
+          var id = person.id;
+          var relation = index === 0 ? "primary" : document.getElementById(id + "-relation").value;
+          if (index > 0 && !relation) throw new Error("Choose each person's relationship to Person 1.");
+          var personFact = {
+            person_id: id,
+            age: Number(document.getElementById(id + "-age").value),
+            is_primary_applicant: index === 0,
+            purchases_and_prepares_together: document.getElementById(id + "-food").value === "true",
+            is_student: document.getElementById(id + "-student").value === "true",
+            is_elderly_or_disabled: document.getElementById(id + "-elderly").value === "true",
+            has_schedule_c_inventory_or_employees: document.getElementById(id + "-business").value === "true",
+            has_rental_or_k1_income: document.getElementById(id + "-rental").value === "true",
+            monthly_wages_cents: dollarsToCents(document.getElementById(id + "-wages").value, true),
+            monthly_unearned_income_cents: dollarsToCents(document.getElementById(id + "-unearned").value, true),
+            annual_investment_income_cents: dollarsToCents(document.getElementById(id + "-investment").value, true),
+            schedule_c_net_profit_cents: dollarsToCents(document.getElementById(id + "-profit").value, true),
+            schedule_c_expenses_cents: dollarsToCents(document.getElementById(id + "-expenses").value, true)
+          };
+          if (relation === "spouse") personFact.spouse_id = "member-1";
+          if (relation === "child") {
+            personFact.parent_ids = ["member-1"];
+            personFact.claimed_as_dependent_by = "member-1";
+          }
+          if (relation === "dependent") personFact.claimed_as_dependent_by = "member-1";
+          if (index === 0 && people.some(function (item, itemIndex) {
+            return itemIndex > 0 && document.getElementById(item.id + "-relation").value === "spouse";
+          })) personFact.spouse_id = people.find(function (item, itemIndex) {
+            return itemIndex > 0 && document.getElementById(item.id + "-relation").value === "spouse";
+          }).id;
+          return personFact;
+        });
+        var caseFacts = {
+          jurisdiction: document.getElementById("jurisdiction").value,
+          as_of_date: document.getElementById("as-of-date").value,
+          monthly_rent_or_mortgage_cents: dollarsToCents(document.getElementById("rent").value, true),
+          has_heating_cooling_or_liheap_gt_20: document.getElementById("utilities").value === "true",
+          federal_income_tax_liability_cents: dollarsToCents(document.getElementById("tax-liability").value, true),
+          countable_resources_cents: dollarsToCents(document.getElementById("countable-resources").value, false),
+          is_homeowner_primary_residence: triState("homeowner"),
+          years_owned_and_occupied: numberOrNull("years-owned"),
+          property_assessed_value_cents: dollarsToCents(document.getElementById("property-value").value, false),
+          real_estate_taxes_current_or_in_payment_agreement: triState("tax-current")
+        };
+        return { members: memberFacts, case: caseFacts };
+      }
+
+      function triState(id) {
+        var value = document.getElementById(id).value;
+        return value === "" ? null : value === "true";
+      }
+
+      function numberOrNull(id) {
+        var value = document.getElementById(id).value;
+        return value === "" ? null : Number(value);
+      }
+
+      function dollars(cents) {
+        return new Intl.NumberFormat("en-US", { style: "currency", currency: "USD" }).format((cents || 0) / 100);
+      }
+
+      async function postJson(url, payload) {
+        var response = await fetch(url, {
+          method: "POST",
+          headers: { "Content-Type": "application/json", Accept: "application/json" },
+          body: JSON.stringify(payload)
+        });
+        var data = await response.json();
+        if (!response.ok) throw new Error(data.detail || "The request could not be completed.");
+        return data;
+      }
+
+      function resultStatus(text, kind) {
+        var box = element("div", null, "alert " + (kind || "alert-info"));
+        box.setAttribute("role", "status");
+        box.appendChild(element("p", text, "alert-heading"));
+        return box;
+      }
+
+      function showError(message) {
+        resultRoot.replaceChildren(resultStatus(message, "alert-error"));
+        resultRoot.focus();
+      }
+
+      function renderNotice(data) {
+        var section = element("div");
+        section.appendChild(element("h2", data.title));
+        section.appendChild(resultStatus(data.notice_status.replace(/_/g, " "), "alert-warning"));
+        section.appendChild(element("p", data.explanation));
+        if (data.missing_facts.length) {
+          section.appendChild(element("h3", "Facts still needed"));
+          var missing = element("ul");
+          data.missing_facts.forEach(function (item) { missing.appendChild(element("li", item)); });
+          section.appendChild(missing);
+        }
+        if (data.worksheet.length) {
+          section.appendChild(element("h3", "Rule worksheet"));
+          var rows = element("ul");
+          data.worksheet.forEach(function (line) {
+            rows.appendChild(element("li", line.label + ": " + dollars(line.amount_cents)));
+          });
+          section.appendChild(rows);
+        }
+        appendCitations(section, data.citations);
+        return section;
+      }
+
+      function appendCitations(parent, citations) {
+        if (!citations.length) {
+          parent.appendChild(element("p", "No verified citation was returned; do not use this result as a decision."));
+          return;
+        }
+        parent.appendChild(element("h3", "Citations"));
+        var list = element("ul");
+        citations.forEach(function (citation) { list.appendChild(element("li", citation)); });
+        parent.appendChild(list);
+      }
+
+      function getPrimaryWagePayload() {
+        var payload = buildRequest();
+        return payload;
+      }
+
+      async function runButton(buttonId, action) {
+        var button = document.getElementById(buttonId);
+        button.disabled = true;
+        resultRoot.replaceChildren(element("p", "Running the verified rule calculations.", "loading"));
+        try {
+          var payload = getPrimaryWagePayload();
+          var result = await action(payload);
+          resultRoot.replaceChildren(result);
+          resultRoot.focus();
+        } catch (error) {
+          showError(error.message);
+        } finally {
+          button.disabled = false;
+        }
+      }
+
+      document.getElementById("add-member").addEventListener("click", function () {
+        if (people.length >= 6) return;
+        people.push({ id: "member-" + (people.length + 1), index: people.length + 1 });
+        renderMembers();
+      });
+
+      document.getElementById("run-cliffs").addEventListener("click", function () {
+        runButton("run-cliffs", async function (payload) {
+          var memberId = document.getElementById("cliff-member").value;
+          var max = dollarsToCents(document.getElementById("max-wages").value, true);
+          var step = dollarsToCents(document.getElementById("wage-step").value, true);
+          if (!memberId || max == null || step == null || step < 1000) {
+            throw new Error("Choose a person, a wage range, and a step of at least $10.");
+          }
+          var data = await postJson("/api/v1/cliffs", {
+            members: payload.members,
+            case: payload.case,
+            member_id: memberId,
+            max_monthly_wages_cents: max,
+            coarse_step_cents: step
+          });
+          var section = element("div");
+          section.appendChild(element("h2", "Wage-change analysis"));
+          section.appendChild(element("p", "This table shows snapshots from the existing rule engine. Detected eligibility boundaries are refined to the cent; unlisted changes between snapshots are not asserted."));
+          if (data.incomplete_programs.length) {
+            section.appendChild(resultStatus("More facts are needed for: " + data.incomplete_programs.join(", "), "alert-warning"));
+          }
+          if (data.cliffs.length) {
+            section.appendChild(element("h3", "Detected eligibility changes"));
+            var list = element("ul");
+            data.cliffs.forEach(function (cliff) {
+              list.appendChild(element("li", cliff.program + " changes at monthly wages of " + dollars(cliff.monthly_wages_cents) + "."));
+            });
+            section.appendChild(list);
+          } else {
+            section.appendChild(element("p", "No eligibility change was detected in the requested wage range."));
+          }
+          section.appendChild(element("h3", "Wage range snapshots"));
+          var tableWrap = element("div", null, "table-wrap");
+          var table = element("table");
+          var caption = element("caption", "Wage and annual resources at each sampled wage amount.");
+          table.appendChild(caption);
+          var head = element("thead");
+          var headerRow = element("tr");
+          ["Monthly wages", "Annual program resources", "Annual resources before tax"].forEach(function (label) {
+            var th = element("th", label);
+            th.scope = "col";
+            headerRow.appendChild(th);
+          });
+          head.appendChild(headerRow);
+          table.appendChild(head);
+          var body = element("tbody");
+          data.samples.forEach(function (sample) {
+            var row = element("tr");
+            [dollars(sample.monthly_wages_cents), dollars(sample.annual_program_resources_cents), dollars(sample.annual_total_resources_before_tax_cents)].forEach(function (value) {
+              row.appendChild(element("td", value));
+            });
+            body.appendChild(row);
+          });
+          table.appendChild(body);
+          tableWrap.appendChild(table);
+          section.appendChild(tableWrap);
+          data.cliffs.forEach(function (cliff) { appendCitations(section, cliff.citations); });
+          return section;
+        });
+      });
+
+      document.getElementById("run-notice").addEventListener("click", function () {
+        runButton("run-notice", async function (payload) {
+          var program = document.getElementById("program").value;
+          if (!program) throw new Error("Choose a program before preparing a draft.");
+          return renderNotice(await postJson("/api/v1/notices/draft", {
+            program: program, members: payload.members, case: payload.case
+          }));
+        });
+      });
+
+      document.getElementById("run-proration").addEventListener("click", function () {
+        runButton("run-proration", async function (payload) {
+          var method = document.getElementById("proration-method").value;
+          if (!method) throw new Error("Choose the method selected by the agency.");
+          var applicationDate = document.getElementById("application-date").value;
+          if (!applicationDate) throw new Error("Enter the date of application.");
+          var data = await postJson("/api/v1/qc/prorate-initial", {
+            members: payload.members,
+            case: payload.case,
+            method: method,
+            application_date: applicationDate
+          });
+          var section = element("div");
+          section.appendChild(element("h2", "Initial-month SNAP calculation"));
+          section.appendChild(element("p", "Full-month amount: " + dollars(data.full_monthly_allotment_cents)));
+          section.appendChild(element("p", "Prorated amount before the minimum issuance rule: " + dollars(data.prorated_before_whole_dollar_rounding_cents)));
+          section.appendChild(element("p", data.suppressed_under_minimum ? "Amount issued under this calculation: $0. The result is below the federal minimum issuance threshold." : "Prorated amount after whole-dollar rounding: " + dollars(data.prorated_issued_cents)));
+          section.appendChild(element("p", "Method: " + data.method + "; " + data.days_in_proration_period + " of " + data.proration_denominator_days + " days."));
+          appendCitations(section, [data.citation]);
+          var source = element("a", "Read 7 CFR § 273.10");
+          source.href = data.source_url;
+          source.target = "_blank";
+          source.rel = "noopener noreferrer";
+          section.appendChild(source);
+          return section;
+        });
+      });
+
+      document.getElementById("run-denial").addEventListener("click", function () {
+        runButton("run-denial", async function (payload) {
+          var data = await postJson("/api/v1/proofs/denial", {
+            program: "SNAP", members: payload.members, case: payload.case
+          });
+          var section = element("div");
+          section.appendChild(element("h2", "SNAP denial proof"));
+          section.appendChild(resultStatus("Proof status: " + data.solver_status, data.solver_status === "UNSAT" ? "alert-success" : "alert-warning"));
+          section.appendChild(element("p", data.proof_explanation));
+          if (data.violated_rule_ids.length) {
+            section.appendChild(element("h3", "Rule checks"));
+            var list = element("ul");
+            data.violated_rule_ids.forEach(function (item) { list.appendChild(element("li", item)); });
+            section.appendChild(list);
+          }
+          appendCitations(section, data.violated_citations);
+          return section;
+        });
+      });
+
+      document.getElementById("jurisdiction").addEventListener("change", async function () {
+        var program = document.getElementById("program");
+        program.replaceChildren(new Option("Choose a program", ""));
+        if (!this.value) return;
+        try {
+          var date = document.getElementById("as-of-date").value || new Date().toISOString().slice(0, 10);
+          var response = await fetch("/api/v1/manual/chapters?jurisdiction=" + encodeURIComponent(this.value) + "&as_of=" + encodeURIComponent(date));
+          if (!response.ok) throw new Error("Program list could not be loaded.");
+          var chapters = await response.json();
+          Array.from(new Set(chapters.map(function (item) { return item.program; })))
+            .sort(function (a, b) { return a.localeCompare(b); })
+            .forEach(function (item) { program.add(new Option(item, item)); });
+        } catch (_error) {
+          program.replaceChildren(new Option("Program list unavailable", ""));
+        }
+      });
+      document.getElementById("as-of-date").addEventListener("change", function () {
+        document.getElementById("jurisdiction").dispatchEvent(new Event("change"));
+      });
+
+      fetch("/api/v1/jurisdictions", { headers: { Accept: "application/json" } })
+        .then(function (response) {
+          if (!response.ok) throw new Error("Jurisdictions could not be loaded.");
+          return response.json();
+        })
+        .then(function (items) {
+          items.forEach(function (item) {
+            document.getElementById("jurisdiction").add(
+              new Option(item.name + " (" + item.code.toUpperCase() + ")", item.code)
+            );
+          });
+          people.push({ id: "member-1", index: 1 });
+          renderMembers();
+        })
+        .catch(function () {
+          showError("Jurisdictions could not be loaded. Try again later.");
+        });
+
+      window.addEventListener("load", function () {
+        if (window.location.hash) {
+          var target = document.querySelector(window.location.hash);
+          if (target) target.scrollIntoView({ block: "start" });
+        }
+      });
+    })();
+  </script>
+</body>
+</html>

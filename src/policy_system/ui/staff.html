@@ -1,0 +1,619 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Protected staff workspace | Living Policy Manual</title>
+  <meta name="description" content="Sign in through external Clerk to review documents and sampled cases in a session-only staff workspace." />
+  <link rel="icon" href="data:," />
+  <link rel="stylesheet" href="/static/styles.css" />
+  <script>document.documentElement.className += " js";</script>
+</head>
+<body>
+  <a class="skip-link" href="#main-content">Skip to main content</a>
+  <header class="site-header">
+    <div class="container">
+      <a class="site-name" href="/">Living Policy Manual<span class="site-tagline">Tax and benefit rules, with the source for every figure</span></a>
+      <button type="button" class="menu-button" id="menu-button" aria-expanded="false" aria-controls="site-nav">Menu</button>
+    </div>
+  </header>
+  <nav class="site-nav" id="site-nav" aria-label="Primary navigation">
+    <div class="container">
+      <ul>
+        <li><a href="/tasks">Choose a task</a></li>
+        <li><a href="/screener">Check program rules</a></li>
+        <li><a href="/analysis">Rule analysis tools</a></li>
+        <li><a href="/navigator">Look up a rule</a></li>
+        <li><a href="/staff" aria-current="page">Staff workspace</a></li>
+        <li><a href="/developer">API and MCP</a></li>
+      </ul>
+    </div>
+  </nav>
+  <main id="main-content" tabindex="-1">
+    <div class="container">
+      <div class="page-intro">
+        <h1>Protected staff workspace</h1>
+        <p class="lead">External Clerk sign-in, organization roles, and server-side checks protect document review and sampled case review.</p>
+      </div>
+      <div class="alert alert-warning">
+        <p class="alert-heading"><strong>Session-only handling</strong></p>
+        <p>Uploaded files are processed locally and are not saved to disk or sent to an AI service. Extracted text and review work stay in one organization workspace in server memory. A supervisor can clear it; otherwise it expires after 30 minutes without activity or when the process stops. Do not enter a name or identifier unless it is needed for the document-review task.</p>
+      </div>
+      <div id="staff-status" role="status" aria-live="polite" class="section">Checking staff sign-in setup.</div>
+      <section id="sign-in-panel" class="section" aria-labelledby="sign-in-heading" hidden>
+        <h2 id="sign-in-heading">Sign in</h2>
+        <div id="clerk-sign-in"></div>
+      </section>
+      <section id="workspace" class="section" aria-labelledby="workspace-heading" hidden>
+        <h2 id="workspace-heading">Your session</h2>
+        <p id="staff-identity"></p>
+        <p>Each organization has one in-memory review workspace shared by its approved staff. It expires after 30 minutes without activity. Only a supervisor can clear its documents, extracted text, review decisions, and corrective actions for everyone.</p>
+        <div class="button-group">
+          <button type="button" class="button-secondary" id="end-session" hidden>Clear the organization workspace</button>
+          <button type="button" class="button-secondary" id="sign-out">Sign out of Clerk</button>
+        </div>
+
+        <section id="document-work" class="section" aria-labelledby="documents-heading" hidden>
+          <h3 id="documents-heading">Scan and review documents</h3>
+          <p>Accepted files: PDF, PNG, JPEG, and TIFF, up to 12 MiB and 12 PDF pages. OCR reads locally. Check every extracted fact before using it in the policy rules.</p>
+          <form id="upload-form">
+            <div class="field">
+              <label for="document-file">Choose a document</label>
+              <input id="document-file" type="file" accept=".pdf,.png,.jpg,.jpeg,.tif,.tiff,application/pdf,image/png,image/jpeg,image/tiff" required />
+            </div>
+            <button type="submit" id="upload-button">Scan document</button>
+          </form>
+          <div id="document-list" class="section" aria-live="polite"></div>
+          <section id="single-person-evaluation" class="section" aria-labelledby="evaluation-heading" hidden>
+            <h4 id="evaluation-heading">Evaluate confirmed pay facts</h4>
+            <p>This form evaluates one person. For households with multiple people, provide the complete roster to <code>POST /api/v1/staff/documents/{document_id}/evaluate</code>; do not treat a one-person result as a household result.</p>
+            <form id="evaluation-form">
+              <div class="field">
+                <label for="staff-jurisdiction">Jurisdiction</label>
+                <select id="staff-jurisdiction" required>
+                  <option value="">Choose a jurisdiction</option>
+                </select>
+              </div>
+              <div class="field">
+                <label for="staff-date">Date the policy rules apply</label>
+                <input id="staff-date" type="date" required />
+              </div>
+              <div class="field">
+                <label for="staff-age">Age</label>
+                <input id="staff-age" type="number" min="0" max="120" step="1" required />
+              </div>
+              <div class="field">
+                <label for="staff-unearned">Monthly unearned income, in dollars</label>
+                <input id="staff-unearned" type="number" min="0" step="0.01" required />
+                <span class="field-hint">Enter 0 if there is none.</span>
+              </div>
+              <div class="field">
+                <label for="staff-investment">Annual investment income, in dollars</label>
+                <input id="staff-investment" type="number" min="0" step="0.01" required />
+                <span class="field-hint">Enter 0 if there is none.</span>
+              </div>
+              <div class="field">
+                <label for="staff-rent">Monthly rent or mortgage, in dollars</label>
+                <input id="staff-rent" type="number" min="0" step="0.01" required />
+                <span class="field-hint">Enter 0 if there is none.</span>
+              </div>
+              <div class="field">
+                <label for="staff-utilities">Pays heating or cooling costs, or received more than $20 in LIHEAP?</label>
+                <select id="staff-utilities" required>
+                  <option value="">Choose yes or no</option>
+                  <option value="true">Yes</option>
+                  <option value="false">No</option>
+                </select>
+              </div>
+              <div class="field">
+                <label for="staff-tax-liability">Annual federal income tax liability, in dollars</label>
+                <input id="staff-tax-liability" type="number" min="0" step="0.01" required />
+                <span class="field-hint">Enter 0 if there is none.</span>
+              </div>
+              <div class="check">
+                <input id="confirm-replace-wages" type="checkbox" required />
+                <label for="confirm-replace-wages">I confirm the reviewed pay amount should replace this person's monthly wage amount.</label>
+              </div>
+              <button type="submit" id="evaluate-button">Run rules without saving</button>
+            </form>
+            <div id="evaluation-result" class="section" aria-live="polite"></div>
+          </section>
+        </section>
+
+        <section id="review-work" class="section" aria-labelledby="review-heading" hidden>
+          <h3 id="review-heading">Independent review queue</h3>
+          <div id="supervisor-controls" hidden>
+            <form id="sample-form">
+              <div class="field">
+                <label for="sample-size">Number of cases to select at random</label>
+                <input id="sample-size" type="number" min="1" max="100" step="1" required />
+              </div>
+              <div class="field">
+                <label for="reviewer-subject">Reviewer account ID (optional)</label>
+                <input id="reviewer-subject" type="text" maxlength="200" />
+                <span class="field-hint">Leave blank to make selected cases available to any reviewer in this organization.</span>
+              </div>
+              <button type="submit">Select random cases</button>
+            </form>
+            <button type="button" class="button-secondary" id="load-report">Load session report</button>
+            <div id="report-result" aria-live="polite"></div>
+          </div>
+          <div id="review-queue-items" class="section" aria-live="polite"></div>
+        </section>
+      </section>
+    </div>
+  </main>
+  <footer class="site-footer">
+    <div class="container">
+      <p>Staff roles are checked on every protected request. A role displayed in the browser is not authority to access a record.</p>
+      <ul class="footer-links">
+        <li><a href="/developer">Read setup and data-handling guidance</a></li>
+        <li><a href="/tasks">Choose another task</a></li>
+      </ul>
+    </div>
+  </footer>
+  <script src="/static/common.js"></script>
+  <script>
+    (function () {
+      "use strict";
+      PolicyUI.initGlobalHeader();
+      var status = document.getElementById("staff-status");
+      var signInPanel = document.getElementById("sign-in-panel");
+      var workspace = document.getElementById("workspace");
+      var documentList = document.getElementById("document-list");
+      var reviewQueue = document.getElementById("review-queue-items");
+      var selectedDocumentId = null;
+      var clerk = null;
+      var principal = null;
+      var activeSession = false;
+
+      function el(tag, text, className) {
+        var item = document.createElement(tag);
+        if (text) item.textContent = text;
+        if (className) item.className = className;
+        return item;
+      }
+
+      function money(cents) {
+        return new Intl.NumberFormat("en-US", { style: "currency", currency: "USD" }).format((cents || 0) / 100);
+      }
+
+      function dollarsToCents(value) {
+        if (value === "" || !Number.isFinite(Number(value)) || Number(value) < 0) return null;
+        return Math.round(Number(value) * 100);
+      }
+
+      async function token() {
+        if (!clerk || !clerk.session) throw new Error("Sign in again to continue.");
+        return clerk.session.getToken();
+      }
+
+      async function api(path, options) {
+        var bearer = await token();
+        var settings = Object.assign({
+          credentials: "same-origin",
+          headers: { Authorization: "Bearer " + bearer, Accept: "application/json" }
+        }, options || {});
+        settings.headers = Object.assign({}, settings.headers || {}, { Authorization: "Bearer " + bearer, Accept: "application/json" });
+        var response = await fetch(path, settings);
+        var body = response.status === 204 ? {} : await response.json();
+        if (!response.ok) throw new Error(body.detail || "The staff request failed.");
+        return body;
+      }
+
+      function showMessage(message, kind) {
+        status.replaceChildren(el("p", message, "alert " + (kind || "alert-info")));
+      }
+
+      async function loadWorkspaces() {
+        var session = await api("/api/v1/staff/session");
+        activeSession = true;
+        document.getElementById("staff-identity").textContent = "Signed in as " + principal.role + " for this organization.";
+        workspace.hidden = false;
+        document.getElementById("document-work").hidden = !["caseworker", "supervisor"].includes(principal.role);
+        document.getElementById("review-work").hidden = !["reviewer", "supervisor"].includes(principal.role);
+        document.getElementById("supervisor-controls").hidden = principal.role !== "supervisor";
+        document.getElementById("end-session").hidden = principal.role !== "supervisor";
+        if (principal.role === "caseworker" || principal.role === "supervisor") await loadDocuments();
+        if (principal.role === "reviewer" || principal.role === "supervisor") await loadQueue();
+        if (!session.document_count) showMessage("Secure session started. No files or review records have been added.", "alert-info");
+        else showMessage("Secure session is active. " + session.document_count + " document(s) are held in memory.", "alert-success");
+      }
+
+      async function authenticate() {
+        try {
+          var data = await fetch("/api/v1/staff/config", { headers: { Accept: "application/json" } }).then(function (response) {
+            if (!response.ok) throw new Error("Staff sign-in configuration could not be checked.");
+            return response.json();
+          });
+          if (!data.configured) {
+            showMessage("External Clerk is not configured. Set CLERK_ISSUER, CLERK_PUBLISHABLE_KEY, and CLERK_AUTHORIZED_PARTIES in the deployment environment before staff sign-in can be used.", "alert-warning");
+            return;
+          }
+          var script = document.createElement("script");
+          script.src = "https://cdn.jsdelivr.net/npm/@clerk/clerk-js@6.48.1/dist/clerk.browser.js";
+          script.crossOrigin = "anonymous";
+          script.setAttribute("data-clerk-publishable-key", data.publishable_key);
+          script.onload = async function () {
+            try {
+              clerk = window.Clerk;
+              if (!clerk) throw new Error("Clerk did not initialize.");
+              await clerk.load();
+              if (!clerk.user) {
+                signInPanel.hidden = false;
+                clerk.mountSignIn(document.getElementById("clerk-sign-in"));
+                showMessage("Sign in through the configured Clerk organization.", "alert-info");
+                return;
+              }
+              var me = await api("/api/v1/staff/me");
+              principal = me;
+              await api("/api/v1/staff/session", { method: "POST" });
+              await loadWorkspaces();
+            } catch (error) {
+              showMessage(error.message, "alert-error");
+              signInPanel.hidden = !clerk || Boolean(clerk.user);
+            }
+          };
+          script.onerror = function () {
+            showMessage("The pinned Clerk sign-in library could not be loaded. Check network access to jsDelivr.", "alert-error");
+          };
+          document.head.appendChild(script);
+        } catch (error) {
+          showMessage(error.message, "alert-error");
+        }
+      }
+
+      function renderDocument(record) {
+        var card = el("article", null, "section document-card");
+        card.appendChild(el("h4", "Document " + record.document_id.slice(0, 8)));
+        card.appendChild(el("p", "Type: " + record.document_type + " · Method: " + record.extraction_method + " · Status: " + record.state));
+        var details = document.createElement("details");
+        var summary = el("summary", "Review extracted text");
+        details.appendChild(summary);
+        var text = el("pre", record.extracted_text);
+        text.className = "copy-text";
+        details.appendChild(text);
+        card.appendChild(details);
+        if (["caseworker", "supervisor"].includes(principal.role) && !record.worker_confirmed_by) {
+          var confirmation = document.createElement("form");
+          confirmation.className = "section";
+          confirmation.appendChild(el("h5", "Confirm or correct the pay facts"));
+          var pay = record.pay_candidate || {};
+          var amountField = document.createElement("div");
+          amountField.className = "field";
+          var amountLabel = el("label", "Gross pay for one pay period, in dollars");
+          var amount = document.createElement("input");
+          amount.type = "number";
+          amount.min = "0";
+          amount.step = "0.01";
+          amount.inputMode = "decimal";
+          amount.required = false;
+          amount.id = "gross-" + record.document_id;
+          amount.value = pay.gross_pay_cents == null ? "" : String(pay.gross_pay_cents / 100);
+          amountLabel.htmlFor = amount.id;
+          amountField.append(amountLabel, amount);
+          confirmation.appendChild(amountField);
+          var frequencyField = document.createElement("div");
+          frequencyField.className = "field";
+          var frequencyLabel = el("label", "Pay frequency");
+          var frequency = document.createElement("select");
+          frequency.id = "frequency-" + record.document_id;
+          frequency.add(new Option("Choose a pay frequency", ""));
+          ["weekly", "biweekly", "semimonthly", "monthly"].forEach(function (item) {
+            frequency.add(new Option(item, item));
+          });
+          frequency.value = pay.pay_frequency || "";
+          frequencyLabel.htmlFor = frequency.id;
+          frequencyField.append(frequencyLabel, frequency);
+          confirmation.appendChild(frequencyField);
+          var confirmButton = el("button", "Confirm reviewed facts");
+          confirmation.appendChild(confirmButton);
+          confirmation.addEventListener("submit", async function (event) {
+            event.preventDefault();
+            confirmButton.disabled = true;
+            try {
+              var amountCents = dollarsToCents(amount.value);
+              var frequencyValue = frequency.value;
+              var body = { confirmed: true };
+              if (amount.value !== "" || frequencyValue !== "") {
+                if (amountCents == null || !frequencyValue) throw new Error("Enter both gross pay and pay frequency, or leave both blank.");
+                body.gross_pay_cents = amountCents;
+                body.pay_frequency = frequencyValue;
+              }
+              await api("/api/v1/staff/documents/" + record.document_id + "/confirm", {
+                method: "POST",
+                headers: { "Content-Type": "application/json" },
+                body: JSON.stringify(body)
+              });
+              await loadDocuments();
+            } catch (error) {
+              showMessage(error.message, "alert-error");
+            } finally {
+              confirmButton.disabled = false;
+            }
+          });
+          card.appendChild(confirmation);
+        }
+        if (record.confirmed_pay && ["caseworker", "supervisor"].includes(principal.role)) {
+          card.appendChild(el("p", "Worker-confirmed gross pay: " + money(record.confirmed_pay.gross_pay_cents) + " per " + record.confirmed_pay.pay_frequency + "."));
+          var evaluateButton = el("button", "Evaluate one-person household with these wages", "button-secondary");
+          evaluateButton.type = "button";
+          evaluateButton.addEventListener("click", function () {
+            selectedDocumentId = record.document_id;
+            document.getElementById("single-person-evaluation").hidden = false;
+            document.getElementById("single-person-evaluation").scrollIntoView({ block: "start" });
+            document.getElementById("staff-age").focus();
+          });
+          card.appendChild(evaluateButton);
+        }
+        if (record.evaluation) {
+          var resultSummary = el("details");
+          resultSummary.appendChild(el("summary", "View rule-engine results"));
+          resultSummary.appendChild(el("pre", JSON.stringify(record.evaluation, null, 2), "copy-text"));
+          card.appendChild(resultSummary);
+        }
+        documentList.appendChild(card);
+      }
+
+      async function loadDocuments() {
+        var records = await api("/api/v1/staff/documents");
+        documentList.replaceChildren();
+        if (!records.length) documentList.appendChild(el("p", "No documents have been added in this session."));
+        records.forEach(renderDocument);
+      }
+
+      async function loadQueue() {
+        var records = await api("/api/v1/staff/documents");
+        reviewQueue.replaceChildren();
+        var sampled = records.filter(function (record) { return record.sampled_for_review; });
+        if (!sampled.length) {
+          reviewQueue.appendChild(el("p", "No sampled review cases are available to your role."));
+          return;
+        }
+        sampled.forEach(function (record) {
+          var card = el("article", null, "section");
+          card.appendChild(el("h4", "Review case " + record.document_id.slice(0, 8)));
+          card.appendChild(el("p", "Status: " + record.state + " · Document type: " + record.document_type));
+          card.appendChild(el("p", record.extracted_text.slice(0, 1500)));
+          if (record.evaluation) card.appendChild(el("pre", JSON.stringify(record.evaluation, null, 2), "copy-text"));
+          if (!record.review_decision) {
+            var form = document.createElement("form");
+            var decisionField = document.createElement("div");
+            decisionField.className = "field";
+            var label = el("label", "Review outcome");
+            var select = document.createElement("select");
+            select.required = true;
+            select.add(new Option("Choose an outcome", ""));
+            select.add(new Option("Accept", "accepted"));
+            select.add(new Option("Correction required", "correction_required"));
+            select.add(new Option("Request another review", "recheck_requested"));
+            label.htmlFor = "decision-" + record.document_id;
+            select.id = label.htmlFor;
+            decisionField.append(label, select);
+            form.appendChild(decisionField);
+            var noteField = document.createElement("div");
+            noteField.className = "field";
+            var noteLabel = el("label", "Review note (optional)");
+            var note = document.createElement("textarea");
+            note.id = "note-" + record.document_id;
+            note.maxLength = 2000;
+            noteLabel.htmlFor = note.id;
+            noteField.append(noteLabel, note);
+            form.appendChild(noteField);
+            var submit = el("button", "Save review decision");
+            form.appendChild(submit);
+            form.addEventListener("submit", async function (event) {
+              event.preventDefault();
+              submit.disabled = true;
+              try {
+                await api("/api/v1/staff/review-queue/" + record.document_id + "/decision", {
+                  method: "POST",
+                  headers: { "Content-Type": "application/json" },
+                  body: JSON.stringify({ decision: select.value, note: note.value })
+                });
+                await loadQueue();
+              } catch (error) {
+                showMessage(error.message, "alert-error");
+              } finally {
+                submit.disabled = false;
+              }
+            });
+            card.appendChild(form);
+          } else {
+            card.appendChild(el("p", "Review decision: " + record.review_decision));
+          }
+          if (principal.role === "supervisor" && record.state === "corrective_action") {
+            var actionForm = document.createElement("form");
+            var actionWrap = document.createElement("div");
+            actionWrap.className = "field";
+            var actionLabel = el("label", "Corrective action");
+            var actionText = document.createElement("textarea");
+            actionText.required = true;
+            actionText.maxLength = 2000;
+            actionText.id = "action-" + record.document_id;
+            actionLabel.htmlFor = actionText.id;
+            actionWrap.append(actionLabel, actionText);
+            actionForm.appendChild(actionWrap);
+            var saveAction = el("button", "Record corrective action");
+            actionForm.appendChild(saveAction);
+            actionForm.addEventListener("submit", async function (event) {
+              event.preventDefault();
+              try {
+                await api("/api/v1/staff/corrective-actions", {
+                  method: "POST",
+                  headers: { "Content-Type": "application/json" },
+                  body: JSON.stringify({ document_id: record.document_id, action: actionText.value })
+                });
+                await loadQueue();
+              } catch (error) {
+                showMessage(error.message, "alert-error");
+              }
+            });
+            card.appendChild(actionForm);
+          }
+          reviewQueue.appendChild(card);
+        });
+      }
+
+      document.getElementById("upload-form").addEventListener("submit", async function (event) {
+        event.preventDefault();
+        var fileInput = document.getElementById("document-file");
+        var file = fileInput.files && fileInput.files[0];
+        if (!file) return;
+        var button = document.getElementById("upload-button");
+        button.disabled = true;
+        showMessage("Reading the document locally. This may take a short time.", "alert-info");
+        try {
+          var bytes = await file.arrayBuffer();
+          await api("/api/v1/staff/documents", {
+            method: "POST",
+            headers: { "Content-Type": file.type || "application/octet-stream" },
+            body: bytes
+          });
+          fileInput.value = "";
+          await loadDocuments();
+          showMessage("Document was processed in the active session. Review the extracted text and confirm facts before evaluation.", "alert-success");
+        } catch (error) {
+          fileInput.value = "";
+          showMessage(error.message, "alert-error");
+        } finally {
+          button.disabled = false;
+        }
+      });
+
+      document.getElementById("evaluation-form").addEventListener("submit", async function (event) {
+        event.preventDefault();
+        if (!selectedDocumentId || !this.reportValidity()) return;
+        var button = document.getElementById("evaluate-button");
+        button.disabled = true;
+        var result = document.getElementById("evaluation-result");
+        result.replaceChildren(el("p", "Running existing rules without writing to the audit ledger.", "loading"));
+        try {
+          var members = [{
+            person_id: "member-1",
+            age: Number(document.getElementById("staff-age").value),
+            is_primary_applicant: true,
+            purchases_and_prepares_together: true,
+            monthly_unearned_income_cents: dollarsToCents(document.getElementById("staff-unearned").value),
+            annual_investment_income_cents: dollarsToCents(document.getElementById("staff-investment").value),
+            schedule_c_net_profit_cents: 0,
+            schedule_c_expenses_cents: 0
+          }];
+          var caseFacts = {
+            jurisdiction: document.getElementById("staff-jurisdiction").value,
+            as_of_date: document.getElementById("staff-date").value,
+            monthly_rent_or_mortgage_cents: dollarsToCents(document.getElementById("staff-rent").value),
+            has_heating_cooling_or_liheap_gt_20: document.getElementById("staff-utilities").value === "true",
+            federal_income_tax_liability_cents: dollarsToCents(document.getElementById("staff-tax-liability").value)
+          };
+          var response = await api("/api/v1/staff/documents/" + selectedDocumentId + "/evaluate", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({
+              members: members,
+              case: caseFacts,
+              member_id: "member-1",
+              confirm_replace_monthly_wages: document.getElementById("confirm-replace-wages").checked
+            })
+          });
+          result.replaceChildren(el("h5", "Rule-engine results"));
+          var list = document.createElement("ul");
+          response.program_cards.forEach(function (card) {
+            var item = el("li", card.program + ": " + card.status + " — " + card.explanation);
+            list.appendChild(item);
+          });
+          result.appendChild(list);
+          await loadDocuments();
+        } catch (error) {
+          result.replaceChildren(el("p", error.message, "alert alert-error"));
+        } finally {
+          button.disabled = false;
+        }
+      });
+
+      document.getElementById("sample-form").addEventListener("submit", async function (event) {
+        event.preventDefault();
+        try {
+          var payload = {
+            sample_size: Number(document.getElementById("sample-size").value),
+            reviewer_subject: document.getElementById("reviewer-subject").value.trim() || null
+          };
+          var result = await api("/api/v1/staff/review-queue/sample", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify(payload)
+          });
+          showMessage("Selected " + result.sampled_count + " case(s) for review.", "alert-success");
+          await loadQueue();
+        } catch (error) {
+          showMessage(error.message, "alert-error");
+        }
+      });
+
+      document.getElementById("load-report").addEventListener("click", async function () {
+        try {
+          var report = await api("/api/v1/staff/reports");
+          document.getElementById("report-result").replaceChildren(el("pre", JSON.stringify(report, null, 2), "copy-text"));
+        } catch (error) {
+          showMessage(error.message, "alert-error");
+        }
+      });
+
+      async function endWorkspace(signOut, clearWorkspace) {
+        try {
+          if (activeSession && clearWorkspace) {
+            await api("/api/v1/staff/workspace/clear", { method: "POST" });
+            await api("/api/v1/staff/session", { method: "POST" });
+            activeSession = true;
+            await loadWorkspaces();
+            showMessage("The organization workspace was cleared. A new empty workspace is active.", "alert-info");
+            return;
+          } else if (activeSession) {
+            await api("/api/v1/staff/session", { method: "DELETE" });
+          }
+          activeSession = false;
+          workspace.hidden = true;
+          signInPanel.hidden = true;
+          document.getElementById("clerk-sign-in").replaceChildren();
+          documentList.replaceChildren();
+          reviewQueue.replaceChildren();
+          document.getElementById("evaluation-result").replaceChildren();
+          document.getElementById("report-result").replaceChildren();
+          if (signOut && clerk) await clerk.signOut();
+          showMessage(
+            clearWorkspace
+              ? "The organization workspace and its in-memory records have been cleared."
+              : signOut
+                ? "You signed out. The shared workspace remains available to your organization until cleared or expired."
+                : "Your access to the shared workspace has ended.",
+            "alert-info"
+          );
+          if (signOut) await authenticate();
+        } catch (error) {
+          showMessage(error.message, "alert-error");
+        }
+      }
+
+      document.getElementById("end-session").addEventListener("click", function () { endWorkspace(false, true); });
+      document.getElementById("sign-out").addEventListener("click", function () { endWorkspace(true, false); });
+
+      fetch("/api/v1/jurisdictions", { headers: { Accept: "application/json" } })
+        .then(function (response) {
+          if (!response.ok) throw new Error("Jurisdictions could not be loaded.");
+          return response.json();
+        })
+        .then(function (items) {
+          items.forEach(function (item) {
+            document.getElementById("staff-jurisdiction").add(
+              new Option(item.name + " (" + item.code.toUpperCase() + ")", item.code)
+            );
+          });
+        })
+        .catch(function () {
+          showMessage("Jurisdictions could not be loaded. The staff workspace cannot evaluate a case.", "alert-error");
+        });
+      authenticate();
+    })();
+  </script>
+</body>
+</html>

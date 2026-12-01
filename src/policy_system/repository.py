@@ -86,6 +86,13 @@ class ChapterRevisionDraft(BaseModel):
     source_url: str
 
 
+class AuditChainVerificationReport(BaseModel):
+    valid: bool
+    checked_events: int
+    first_broken_sequence_id: int | None = None
+    detail: str
+
+
 def compute_sha256_hex(text: str) -> str:
     return hashlib.sha256(text.encode("utf-8")).hexdigest()
 
@@ -263,6 +270,8 @@ class PolicyRepositoryProtocol(Protocol):
         decision_output: dict[str, Any],
         citations_used: list[str],
     ) -> str | None: ...
+
+    def verify_audit_chain(self) -> AuditChainVerificationReport: ...
 
 
 class PolicyRepository:
@@ -628,30 +637,127 @@ class PolicyRepository:
         from psycopg.rows import dict_row
 
         sql = """
+        WITH previous AS (
+            SELECT
+                COALESCE(MAX(sequence_id), 0) + 1 AS sequence_id,
+                COALESCE(
+                    (SELECT event_sha256 FROM audit_events ORDER BY sequence_id DESC LIMIT 1),
+                    repeat('0', 64)
+                ) AS previous_hash
+            FROM audit_events
+        ),
+        hashed AS (
+            SELECT
+                sequence_id,
+                previous_hash,
+                encode(
+                    digest(
+                        sequence_id::text || '|' || previous_hash || '|' ||
+                        %s::text || '|' || %s::text || '|' || %s::text || '|' ||
+                        to_char(
+                            %s::timestamptz AT TIME ZONE 'UTC',
+                            'YYYY-MM-DD"T"HH24:MI:SS.US"Z"'
+                        ) || '|' || %s::jsonb::text || '|' ||
+                        %s::jsonb::text || '|' || %s::text[],
+                        'sha256'
+                    ),
+                    'hex'
+                ) AS event_hash
+            FROM previous
+        )
         INSERT INTO audit_events (
-            workflow_role,
-            jurisdiction_code,
-            as_of_date,
-            as_of_recorded,
-            input_payload,
-            decision_output,
-            citations_used
-        ) VALUES (%s, %s, %s, %s, %s::jsonb, %s::jsonb, %s::text[])
+            sequence_id, prev_event_sha256, event_sha256,
+            workflow_role, jurisdiction_code, as_of_date, as_of_recorded,
+            input_payload, decision_output, citations_used
+        )
+        SELECT
+            hashed.sequence_id, hashed.previous_hash, hashed.event_hash,
+            %s, %s, %s, %s, %s::jsonb, %s::jsonb, %s::text[]
+        FROM hashed
         RETURNING event_id::text AS event_id;
         """
-        with self._conn.cursor(row_factory=dict_row) as cur:
-            cur.execute(
-                sql,
-                (
-                    workflow_role,
-                    jurisdiction,
-                    as_of_date,
-                    as_of_recorded,
-                    json.dumps(input_payload, default=str),
-                    json.dumps(decision_output, default=str),
-                    citations_used,
+        with self._conn.transaction():
+            with self._conn.cursor(row_factory=dict_row) as cur:
+                cur.execute("SELECT pg_advisory_xact_lock(%s)", (731_041_227,))
+                payload_input = json.dumps(input_payload, sort_keys=True, default=str)
+                payload_output = json.dumps(decision_output, sort_keys=True, default=str)
+                cur.execute(
+                    sql,
+                    (
+                        workflow_role,
+                        jurisdiction,
+                        as_of_date,
+                        as_of_recorded,
+                        payload_input,
+                        payload_output,
+                        citations_used,
+                        workflow_role,
+                        jurisdiction,
+                        as_of_date,
+                        as_of_recorded,
+                        payload_input,
+                        payload_output,
+                        citations_used,
+                    ),
+                )
+                row = cur.fetchone()
+                assert row is not None
+                return str(row["event_id"])
+
+    def verify_audit_chain(self) -> AuditChainVerificationReport:
+        from psycopg.rows import dict_row
+
+        sql = """
+        SELECT
+            sequence_id,
+            prev_event_sha256,
+            event_sha256,
+            encode(
+                digest(
+                    sequence_id::text || '|' || prev_event_sha256 || '|' ||
+                    workflow_role || '|' || jurisdiction_code || '|' ||
+                    as_of_date::text || '|' ||
+                    to_char(
+                        as_of_recorded AT TIME ZONE 'UTC',
+                        'YYYY-MM-DD"T"HH24:MI:SS.US"Z"'
+                    ) || '|' ||
+                    input_payload::text || '|' || decision_output::text || '|' ||
+                    citations_used::text[],
+                    'sha256'
                 ),
-            )
-            row = cur.fetchone()
-            assert row is not None
-            return str(row["event_id"])
+                'hex'
+            ) AS expected_sha256
+        FROM audit_events
+        ORDER BY sequence_id ASC;
+        """
+        checked = 0
+        previous = "0" * 64
+        try:
+            with self._conn.cursor(row_factory=dict_row) as cur:
+                cur.execute(sql)
+                for row in cur.fetchall():
+                    checked += 1
+                    sequence_id = int(row["sequence_id"])
+                    if (
+                        sequence_id != checked
+                        or row["prev_event_sha256"] != previous
+                        or row["event_sha256"] != row["expected_sha256"]
+                    ):
+                        return AuditChainVerificationReport(
+                            valid=False,
+                            checked_events=checked,
+                            first_broken_sequence_id=sequence_id,
+                            detail=f"Audit hash chain verification failed at event {sequence_id}.",
+                        )
+                    previous = str(row["event_sha256"])
+        except Exception as exc:
+            if getattr(exc, "sqlstate", None) in {"42703", "42P01"}:
+                raise RuntimeError(
+                    "Audit hash-chain migration is required before verification is available."
+                ) from exc
+            raise
+        return AuditChainVerificationReport(
+            valid=True,
+            checked_events=checked,
+            detail=f"Verified {checked} append-only audit events.",
+        )

@@ -1,0 +1,201 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Choose what you need | Public Service Policy</title>
+  <meta name="description" content="Start with a household task, find official next steps, or open a staff review workspace." />
+  <link rel="icon" href="data:," />
+  <link rel="stylesheet" href="/static/styles.css" />
+  <script>document.documentElement.className += " js";</script>
+</head>
+<body>
+  <a class="skip-link" href="#main-content">Skip to main content</a>
+  <header class="site-header">
+    <div class="container">
+      <a class="site-name" href="/">Living Policy Manual<span class="site-tagline">Tax and benefit rules, with the source for every figure</span></a>
+      <button type="button" class="menu-button" id="menu-button" aria-expanded="false" aria-controls="site-nav">Menu</button>
+    </div>
+  </header>
+  <nav class="site-nav" id="site-nav" aria-label="Primary navigation">
+    <div class="container">
+      <ul>
+        <li><a href="/tasks" aria-current="page">Choose a task</a></li>
+        <li><a href="/screener">Check program rules</a></li>
+        <li><a href="/chat">Ask a policy question</a></li>
+        <li><a href="/navigator">Look up a rule</a></li>
+        <li><a href="/staff">Staff workspace</a></li>
+        <li><a href="/developer">API and MCP</a></li>
+      </ul>
+    </div>
+  </nav>
+  <main id="main-content" tabindex="-1">
+    <div class="container">
+      <div class="page-intro">
+        <h1>What do you need to do?</h1>
+        <p class="lead">Choose a task to get to the relevant policy tool or official next step.</p>
+      </div>
+
+      <section aria-labelledby="task-options-heading">
+        <h2 id="task-options-heading">Start with a task</h2>
+        <div id="task-options" aria-live="polite">
+          <p class="loading">Loading available tasks.</p>
+        </div>
+      </section>
+
+      <section id="referral-finder" class="section" aria-labelledby="referral-heading">
+        <h2 id="referral-heading">Find an official next step</h2>
+        <p>Choose a jurisdiction and, if known, a program. The links below go to official government sources. A general link is clearly labeled when a program-specific link has not been verified.</p>
+        <form id="referral-form">
+          <div class="field">
+            <label for="referral-jurisdiction">Jurisdiction</label>
+            <select id="referral-jurisdiction" required>
+              <option value="">Choose a jurisdiction</option>
+            </select>
+          </div>
+          <div class="field">
+            <label for="referral-program">Program</label>
+            <select id="referral-program">
+              <option value="*">General benefits information</option>
+            </select>
+            <span class="field-hint">Program names come from the current policy manual for the selected jurisdiction.</span>
+          </div>
+          <div class="button-group">
+            <button type="submit">Show official next steps</button>
+          </div>
+        </form>
+        <div id="referral-result" class="section" aria-live="polite" aria-atomic="true"></div>
+      </section>
+
+      <section class="section" aria-labelledby="related-heading">
+        <h2 id="related-heading">Other workspaces</h2>
+        <ul>
+          <li><a href="/analysis#cliffs">Explore how program results change as wages change</a></li>
+          <li><a href="/analysis#notices">Prepare a rule-based notice draft for review</a></li>
+          <li><a href="/staff#documents">Review a document in the protected staff workspace</a></li>
+          <li><a href="/developer">Connect through REST or MCP</a></li>
+        </ul>
+      </section>
+    </div>
+  </main>
+  <footer class="site-footer">
+    <div class="container">
+      <p><strong>Independent tool.</strong> This is not a government website. Government agencies make final decisions.</p>
+      <ul class="footer-links">
+        <li><a href="/#about">About and sources</a></li>
+        <li><a href="/docs">API documentation</a></li>
+      </ul>
+    </div>
+  </footer>
+  <script src="/static/common.js"></script>
+  <script>
+    (function () {
+      "use strict";
+      PolicyUI.initGlobalHeader();
+      var taskRoot = document.getElementById("task-options");
+      var jurisdictionSelect = document.getElementById("referral-jurisdiction");
+      var programSelect = document.getElementById("referral-program");
+      var resultRoot = document.getElementById("referral-result");
+
+      function node(tag, text, className) {
+        var item = document.createElement(tag);
+        if (text) item.textContent = text;
+        if (className) item.className = className;
+        return item;
+      }
+
+      async function getJson(url) {
+        var response = await fetch(url, { headers: { Accept: "application/json" } });
+        if (!response.ok) throw new Error("The service returned status " + response.status + ".");
+        return response.json();
+      }
+
+      function renderTasks(tasks) {
+        var list = node("ul", null, "task-list");
+        tasks.forEach(function (task) {
+          var row = node("li");
+          var link = node("a", task.title);
+          link.href = task.href;
+          row.appendChild(link);
+          row.appendChild(node("p", task.description));
+          row.appendChild(node("p", task.audience, "who"));
+          list.appendChild(row);
+        });
+        taskRoot.replaceChildren(list);
+      }
+
+      async function loadPrograms() {
+        var jurisdiction = jurisdictionSelect.value;
+        var selected = programSelect.value;
+        programSelect.replaceChildren(new Option("General benefits information", "*"));
+        if (!jurisdiction) return;
+        try {
+          var date = new Date().toISOString().slice(0, 10);
+          var chapters = await getJson(
+            "/api/v1/manual/chapters?jurisdiction=" + encodeURIComponent(jurisdiction) +
+            "&as_of=" + encodeURIComponent(date)
+          );
+          var programs = Array.from(new Set(chapters.map(function (chapter) { return chapter.program; })))
+            .sort(function (a, b) { return a.localeCompare(b); });
+          programs.forEach(function (program) {
+            programSelect.add(new Option(program, program));
+          });
+          if (Array.from(programSelect.options).some(function (option) { return option.value === selected; })) {
+            programSelect.value = selected;
+          }
+        } catch (_error) {
+          resultRoot.replaceChildren(node("p", "Program names could not be loaded. You can still request general official information.", "alert alert-warning"));
+        }
+      }
+
+      document.getElementById("referral-form").addEventListener("submit", async function (event) {
+        event.preventDefault();
+        resultRoot.replaceChildren(node("p", "Finding verified official links.", "loading"));
+        if (!jurisdictionSelect.value) {
+          resultRoot.replaceChildren(node("p", "Choose a jurisdiction first.", "alert alert-warning"));
+          jurisdictionSelect.focus();
+          return;
+        }
+        try {
+          var query = new URLSearchParams({
+            jurisdiction: jurisdictionSelect.value,
+            program: programSelect.value
+          });
+          var data = await getJson("/api/v1/next-steps?" + query.toString());
+          var section = node("div");
+          section.appendChild(node("p", data.message, data.referrals.some(function (referral) { return referral.scope === "program"; }) ? "alert alert-success" : "alert alert-info"));
+          data.referrals.forEach(function (referral) {
+            var card = node("article", null, "section");
+            card.appendChild(node("h3", referral.title));
+            card.appendChild(node("p", referral.description));
+            card.appendChild(node("p", referral.source_label + (referral.scope === "program" ? " · Program-specific" : " · General information")));
+            var link = node("a", "Open " + referral.source_label + " (opens in a new tab)");
+            link.href = referral.url;
+            link.target = "_blank";
+            link.rel = "noopener noreferrer";
+            card.appendChild(link);
+            section.appendChild(card);
+          });
+          resultRoot.replaceChildren(section);
+        } catch (error) {
+          resultRoot.replaceChildren(node("p", "Official links could not be loaded. " + error.message, "alert alert-error"));
+        }
+      });
+
+      Promise.all([
+        getJson("/api/v1/tasks"),
+        getJson("/api/v1/jurisdictions")
+      ]).then(function (results) {
+        renderTasks(results[0]);
+        results[1].forEach(function (jurisdiction) {
+          jurisdictionSelect.add(new Option(jurisdiction.name + " (" + jurisdiction.code.toUpperCase() + ")", jurisdiction.code));
+        });
+        loadPrograms();
+      }).catch(function (error) {
+        taskRoot.replaceChildren(node("p", "Available tasks could not be loaded. " + error.message, "alert alert-error"));
+      });
+      jurisdictionSelect.addEventListener("change", loadPrograms);
+    })();
+  </script>
+</body>
+</html>

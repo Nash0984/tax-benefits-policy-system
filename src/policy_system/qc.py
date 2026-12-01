@@ -1,5 +1,7 @@
 from __future__ import annotations
 
+from calendar import monthrange
+from datetime import date
 from typing import Literal
 
 from pydantic import BaseModel, Field
@@ -8,6 +10,7 @@ from policy_system.evaluator import MultiProgramEvaluation
 from policy_system.repository import PolicyRepositoryProtocol
 
 PayFrequency = Literal["weekly", "biweekly", "semimonthly", "monthly"]
+ProrationMethod = Literal["standard_30_day", "exact_calendar_month"]
 QCDisposition = Literal["CLEARED_FOR_ISSUANCE", "HOLD_FOR_SUPERVISOR_REVIEW"]
 
 
@@ -18,6 +21,26 @@ class PayConversionTrace(BaseModel):
     multiplier_display: str
     monthly_converted_cents: int
     citation: str = "7 CFR § 273.10(c)(2)(i)"
+
+
+class InitialProrationTrace(BaseModel):
+    method: ProrationMethod
+    application_date: date
+    full_monthly_allotment_cents: int
+    effective_application_day: int
+    days_in_proration_period: int
+    proration_denominator_days: int
+    prorated_before_whole_dollar_rounding_cents: int
+    prorated_issued_cents: int
+    minimum_issuance_cents: int
+    suppressed_under_minimum: bool
+    citation: str = (
+        "7 CFR § 273.10(a)(1)(ii)(A)-(B), (a)(1)(iii)(A)-(C), and (e)(2)(ii)(B)"
+    )
+    source_url: str = (
+        "https://www.ecfr.gov/current/title-7/subtitle-B/chapter-II/"
+        "subchapter-C/part-273/subpart-D/section-273.10"
+    )
 
 
 class ShelterSanitizationTrace(BaseModel):
@@ -80,6 +103,46 @@ def convert_pay_to_monthly_cents(
         multiplier_bps=mult_bps,
         multiplier_display=mult_disp,
         monthly_converted_cents=monthly,
+    )
+
+
+def prorate_initial_snap_allotment(
+    full_monthly_allotment_cents: int,
+    application_date: date,
+    method: ProrationMethod,
+) -> InitialProrationTrace:
+    """Trace a SNAP initial-month proration using the method selected by the agency."""
+    if full_monthly_allotment_cents < 0:
+        raise ValueError("full_monthly_allotment_cents must be non-negative.")
+
+    if method == "standard_30_day":
+        effective_day = min(30, application_date.day)
+        remaining_days = 31 - effective_day
+        denominator = 30
+    elif method == "exact_calendar_month":
+        effective_day = application_date.day
+        denominator = monthrange(application_date.year, application_date.month)[1]
+        remaining_days = denominator - effective_day + 1
+    else:
+        raise ValueError("An approved SNAP initial-month proration method is required.")
+
+    prorated_before_rounding = (
+        full_monthly_allotment_cents * remaining_days
+    ) // denominator
+    rounded_whole_dollar = (prorated_before_rounding // 100) * 100
+    suppressed = rounded_whole_dollar < 1_000
+    issued = 0 if suppressed else rounded_whole_dollar
+    return InitialProrationTrace(
+        method=method,
+        application_date=application_date,
+        full_monthly_allotment_cents=full_monthly_allotment_cents,
+        effective_application_day=effective_day,
+        days_in_proration_period=remaining_days,
+        proration_denominator_days=denominator,
+        prorated_before_whole_dollar_rounding_cents=prorated_before_rounding,
+        prorated_issued_cents=issued,
+        minimum_issuance_cents=1_000,
+        suppressed_under_minimum=suppressed,
     )
 
 

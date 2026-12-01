@@ -1,0 +1,135 @@
+from __future__ import annotations
+
+from collections.abc import Callable
+from datetime import date
+from typing import Any, cast
+
+from fastapi.encoders import jsonable_encoder
+
+from policy_system.api_and_mcp import (
+    ChatRequest,
+    DenialProofRequest,
+    EvaluationRequest,
+    InitialProrationRequest,
+    JointCliffRequest,
+    NoticeDraftRequest,
+    QCPreIssuanceRequest,
+    Z3DenialProof,
+    prove_snap_denial_unsat_core,
+)
+from policy_system.mcp_server import MCPServerProtocol, create_mcp_server
+
+
+def create_policy_mcp_server(service_provider: Callable[[], Any]) -> MCPServerProtocol:
+    """Register MCP-only transports over the shared policy service."""
+    mcp = create_mcp_server(
+        name="Public Service Policy MCP",
+        instructions=(
+            "Use the application's deterministic, citation-backed policy service. "
+            "Never infer unverified rules. Household evaluation calls use the existing "
+            "audited evaluator; transient document review is only available through the "
+            "authenticated REST staff workspace."
+        ),
+    )
+
+    @mcp.resource("policy://manual/{jurisdiction}/{slug}")
+    def read_policy_chapter(jurisdiction: str, slug: str) -> str:
+        """Reads a currently effective policy chapter and its source quote."""
+        svc = service_provider()
+        chapter = svc._repo.get_chapter_by_slug(
+            slug=slug,
+            as_of=date.today(),
+            jurisdiction=jurisdiction,
+        )
+        if chapter is None:
+            return f"NO_VERIFIED_AUTHORITY: No active chapter '{slug}' in '{jurisdiction}'."
+        return (
+            f"# {chapter.title}\n"
+            f"- Program: {chapter.program}\n"
+            f"- Jurisdiction: {chapter.jurisdiction_code}\n"
+            f"- Citation: {chapter.citation}\n"
+            f"- Effective From: {chapter.effective_from.isoformat()}\n\n"
+            f"## Plain-Language Summary\n{chapter.public_summary}\n\n"
+            f"## Practitioner Guidance\n{chapter.practitioner_guide}\n\n"
+            f'## Verbatim Governing Authority\n> "{chapter.verbatim_authority}"'
+        )
+
+    @mcp.tool()
+    def search_living_policy_manual(
+        query: str,
+        jurisdiction: str = "pa",
+        as_of_date: str | None = None,
+        audience: str = "caseworker",
+        program: str | None = None,
+    ) -> dict[str, Any]:
+        """Searches verified bi-temporal policy manual chapters; fails closed when unverified."""
+        svc = service_provider()
+        result = svc.search_living_manual(
+            query=query,
+            jurisdiction=jurisdiction,
+            as_of=date.fromisoformat(as_of_date) if as_of_date else date.today(),
+            audience=audience,
+            program=program,
+        )
+        return cast(dict[str, Any], jsonable_encoder(result))
+
+    @mcp.tool()
+    def evaluate_household_programs(payload: EvaluationRequest) -> dict[str, Any]:
+        """Runs the existing audited multi-program evaluation for a submitted household."""
+        svc = service_provider()
+        return cast(dict[str, Any], jsonable_encoder(svc.evaluate_household(payload)))
+
+    @mcp.tool()
+    def audit_pre_issuance_qc(payload: QCPreIssuanceRequest) -> dict[str, Any]:
+        """Runs the existing SNAP pre-issuance quality-control checks."""
+        svc = service_provider()
+        return cast(dict[str, Any], jsonable_encoder(svc.audit_pre_issuance(payload)))
+
+    @mcp.tool()
+    def ask_grounded_policy_navigator(payload: ChatRequest) -> dict[str, Any]:
+        """Answers a policy question with primary-source quote and citation checks."""
+        svc = service_provider()
+        return cast(dict[str, Any], jsonable_encoder(svc.run_grounded_chat(payload)))
+
+    @mcp.tool()
+    def analyze_joint_benefit_cliffs(payload: JointCliffRequest) -> dict[str, Any]:
+        """Sweeps one confirmed wage input through the existing deterministic program rules."""
+        svc = service_provider()
+        return cast(dict[str, Any], jsonable_encoder(svc.analyze_joint_cliffs(payload)))
+
+    @mcp.tool()
+    def generate_notice_draft(payload: NoticeDraftRequest) -> dict[str, Any]:
+        """Builds a non-official, citation-linked draft from verified evaluator results."""
+        svc = service_provider()
+        return cast(dict[str, Any], jsonable_encoder(svc.draft_notice(payload)))
+
+    @mcp.tool()
+    def prorate_initial_snap(payload: InitialProrationRequest) -> dict[str, Any]:
+        """Calculates SNAP initial-month proration using an explicitly selected method."""
+        svc = service_provider()
+        return cast(dict[str, Any], jsonable_encoder(svc.prorate_initial_snap(payload)))
+
+    @mcp.tool()
+    def prove_snap_denial(payload: DenialProofRequest) -> dict[str, Any]:
+        """Runs the existing formal SNAP denial proof; other programs fail closed."""
+        svc = service_provider()
+        if payload.program != "SNAP":
+            result = Z3DenialProof(
+                solver_status="NO_VERIFIED_AUTHORITY",
+                proof_explanation="The formal denial proof currently covers SNAP only.",
+            )
+        else:
+            result = prove_snap_denial_unsat_core(
+                svc._repo,
+                payload.members,
+                payload.case,
+            )
+        return cast(dict[str, Any], jsonable_encoder(result))
+
+    @mcp.tool()
+    def verify_audit_hash_chain() -> dict[str, Any]:
+        """Verifies the append-only audit hash chain; persistent stores require migration 003."""
+        svc = service_provider()
+        return cast(dict[str, Any], jsonable_encoder(svc.verify_audit_chain()))
+
+    return mcp

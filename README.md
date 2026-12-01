@@ -4,14 +4,17 @@ A standalone bi-temporal **Living Policy Manual**, **Quote-Verified Policy Chat*
 
 ## Multi-Page Web Application & MCP Server
 
-The FastAPI application (`policy-system serve`) serves six pages, each named for one user task and built on U.S. Web Design System (USWDS) patterns with self-hosted CSS and no outside scripts, backed by one bi-temporal PostgreSQL / SQL-seed repository and stateless integer evaluator:
+The FastAPI application (`policy-system serve`) serves task-focused public pages, rule-analysis tools, and an externally authenticated staff workspace. Public pages use self-hosted CSS; the Clerk browser SDK is loaded only on the staff page. REST routes and MCP tools are separate adapters over the same policy service, repository, and deterministic evaluator:
 
-1. **Start page and About and sources (`/`):** Task list for each user, what the tool covers, abbreviations, and a plain "How this works" section for technical reviewers. Live SHA-256 parameter quote verification summary, active Claude model configuration (`claude-sonnet-5-5` default), and jurisdiction inheritance table.
+1. **Start page and task routes (`/`, `/tasks`):** Resident and practitioner task links, verified official referral links, program/jurisdiction selection, and coverage information.
 2. **Ask a policy question (`/chat`, `/api/v1/chat`, `/api/v1/chat/stream`):** Searches stored chapter text and parameter quotes directly without hardcoded keyword lists. Every emitted dollar figure and percentage is checked against SHA-256 verified primary-source quotes or deterministic case worksheets before display.
 3. **Look up a rule (`/navigator`, `/api/v1/manual/*`):** Inspects verbatim eCFR, IRS Revenue Procedure, USDA FNS COLA, and state/municipal authorities across program-specific effective periods (Oct 1 to Sep 30 for SNAP/Medicaid/CHIP/LIHEAP; Jan 1 to Dec 31 for tax and property relief).
 4. **Compare years (`/rule-map`, `/api/v1/manual/rule-map`):** Renders worksheet dependency graphs, FY2026 vs FY2027 parameter diffs, and formal `QF_LIA` cliff and `unsat_core` proofs.
 5. **Check a household (`/screener`, `/api/v1/evaluate`, `/api/v1/qc/*`):** Partitions one roster into SNAP (`7 CFR § 273.1`), IRS Tax (`26 U.S.C. § 152`), and Medicaid MAGI (`42 CFR § 435.603`) units, evaluates IRS EIC Table whole-dollar credits, checks fiscal-year USDA FNS QC error tolerances (`$58` in FY2026, `$59` in FY2027), and compares 10-year Philadelphia Homestead vs LOOP savings.
 6. **Propose a rule change (`/studio`, `/api/v1/studio/chapters`):** Verifies candidate parameter edits with `QF_LIA` consistency constraints before recording non-destructive bi-temporal chapter revisions. Saving is off unless `POLICY_SYSTEM_ALLOW_EDITS=1` is set (see Hosted mode).
+7. **Rule analysis (`/analysis`, `/api/v1/cliffs`, `/api/v1/notices/draft`, `/api/v1/qc/prorate-initial`, `/api/v1/proofs/denial`, `/api/v1/audit/verify`):** Uses the existing rules engine for wage sweeps, review-only notice drafts, SNAP first-month proration, formal SNAP denial proofs, and audit hash-chain verification. These new public analysis routes do not write household inputs or results to the audit ledger.
+8. **Protected document review (`/staff`, `/api/v1/staff/*`):** External Clerk session tokens are checked server-side for organization ID and caseworker/reviewer/supervisor role. Local PDF text extraction and Tesseract OCR feed worker-confirmed facts into the existing evaluator. Files and review records remain in process memory and are cleared on session end or 30-minute idle expiry.
+9. **Developer onboarding (`/developer`, `/api/v1/integration-catalog`):** Shows the live REST route catalog, OpenAPI docs, registered MCP tools and resource, and setup guidance.
 
 ## Repository Layout
 
@@ -34,12 +37,14 @@ tax-benefits-policy-system/
 │   ├── qc.py                            # 7 CFR 273.10(c)(2) pay conversion & fiscal-year FNS QC check
 │   ├── chat.py                          # Corpus-indexed search & quote-attested entailment verifier
 │   ├── mcp_server.py                    # FastMCP (mcp>=1.2,<2) & JSON-RPC 2.0 MCP server
-│   ├── api_and_mcp.py                   # Multi-page FastAPI routes + MCP tool/resource bindings
+│   ├── api_and_mcp.py                   # FastAPI routes and shared policy application service
+│   ├── mcp_tools.py                      # Separate MCP tools/resources over the shared service
 │   ├── conformance.py                   # Float-rejecting YAML vector loader & auditor
 │   ├── migrations/                      # Shipped inside the package so a standard install can seed
 │   │   ├── 001_schema.sql               # Bi-temporal PostgreSQL schema + SHA-256 quote check + GiST
-│   │   └── 002_seed_programs.sql        # 11 jurisdictions, 73 chapters, 478 quote-attested parameters
-│   └── ui/                              # Multi-page HTML templates + /static/{styles.css,common.js}
+│   │   ├── 002_seed_programs.sql        # Existing quote-attested policy data
+│   │   └── 003_audit_hash_chain.sql     # Additive audit-chain migration; operator-applied only
+│   └── ui/                              # Task, analysis, developer and staff pages
 ├── tests/
 │   └── test_conformance.py              # Hand-worked primary-source test suite (pytest & unittest)
 └── docs/
@@ -83,6 +88,16 @@ tax-benefits-policy-system/
    ```bash
    policy-system mcp --seed-sql-dev
    ```
+
+## Document review and data handling
+
+- Install Tesseract OCR 5 or later on the host and ensure `tesseract` is on `PATH`; PDF text extraction, OCR, and fact extraction run locally without a document AI provider.
+- Set `CLERK_ISSUER`, `CLERK_PUBLISHABLE_KEY`, and `CLERK_AUTHORIZED_PARTIES` in the deployment environment. Clerk session tokens must include the organization ID and one approved role: `caseworker`, `reviewer`, or `supervisor`. No Replit authentication or runtime service is used.
+- Documents and review work remain in process memory only. Staff in the same organization share one active workspace; it is cleared by a supervisor or after 30 minutes without activity or when the process stops.
+- Caseworkers can see and change only their own uploads, reviewers see only assigned or unassigned sampled cases, and supervisors can access the organization workspace. This session-only store is single-process; do not run multiple workers or replicas because they do not share memory.
+- Use `POST /api/v1/evaluate/ephemeral` for calculations that must not write to the audit ledger. Existing `/api/v1/evaluate` and MCP household evaluation follow `POLICY_SYSTEM_AUDIT_LOGGING`, which is off by default; keep it off for household or chat data unless separately authorized.
+- `003_audit_hash_chain.sql` is not applied at startup. Review it with the existing schema and seed, then apply it explicitly in a controlled environment before persistent-store chain verification. No production database was changed for this task.
+
 ## Hosted mode
 
 The server reads the PORT and HOST environment variables that hosts such as Render set. Build with `pip install .` and start with `policy-system serve --seed-sql-dev --host 0.0.0.0`.

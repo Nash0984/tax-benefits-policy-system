@@ -1,12 +1,16 @@
 from __future__ import annotations
 
+import asyncio
+import contextlib
 import re
 from collections.abc import Callable, Iterator
+from contextlib import asynccontextmanager
 from datetime import UTC, date, datetime
 from pathlib import Path
 from typing import Annotated, Any, Literal, cast
 
-from fastapi import Depends, FastAPI, HTTPException, Query, Request
+from fastapi import Depends, FastAPI, HTTPException, Query, Request, Response
+from fastapi.concurrency import run_in_threadpool
 from fastapi.encoders import jsonable_encoder
 from fastapi.responses import HTMLResponse, Response, StreamingResponse
 from pydantic import BaseModel, Field
@@ -29,21 +33,52 @@ from policy_system.evaluator import (
     MultiProgramEvaluator,
     WorksheetLine,
 )
-from policy_system.mcp_server import MCPServerProtocol, create_mcp_server
+from policy_system.document_intelligence import (
+    ActiveStaffSession,
+    CorrectiveActionRecord,
+    DocumentReviewRecord,
+    EphemeralStaffSessions,
+    MAX_DOCUMENT_BYTES,
+    PayCandidate,
+    add_document,
+    extract_document,
+    get_document,
+    require_document_owner,
+    visible_documents,
+)
+from policy_system.mcp_server import MCPServerProtocol
 from policy_system.qc import (
+    InitialProrationTrace,
     PayConversionTrace,
     PayFrequency,
+    ProrationMethod,
     PreIssuanceQCReport,
     convert_pay_to_monthly_cents,
+    prorate_initial_snap_allotment,
     run_pre_issuance_qc_check,
 )
 from policy_system.repository import (
+    AuditChainVerificationReport,
     ChapterRevisionDraft,
     JurisdictionRecord,
     ParameterRecord,
     PolicyChapterRecord,
     PolicyRepositoryProtocol,
     verify_parameter_against_quote,
+)
+from policy_system.public_capabilities import (
+    JointCliffRequest,
+    JointCliffSchedule,
+    NoticeDraft,
+    NoticeDraftRequest,
+    compute_joint_cliff_schedule,
+    generate_notice_draft,
+)
+from policy_system.staff_auth import (
+    StaffPrincipal,
+    clerk_browser_config,
+    require_roles,
+    require_staff_principal,
 )
 from policy_system.settings import PolicySystemSettings, load_settings
 from policy_system.units import PersonFact
@@ -66,6 +101,147 @@ _STATIC_MIME_TYPES: dict[str, str] = {
     ".js": "application/javascript; charset=utf-8",
     ".svg": "image/svg+xml",
 }
+
+_TASK_CARDS = [
+    {
+        "title": "Check program rules",
+        "href": "/screener",
+        "audience": "Residents and practitioners",
+        "description": "Use the existing rules engine to review program results and source citations.",
+    },
+    {
+        "title": "Find an official next step",
+        "href": "/tasks#referral-finder",
+        "audience": "Residents and practitioners",
+        "description": "Choose a jurisdiction and program to see verified agency or government links.",
+    },
+    {
+        "title": "Review a document",
+        "href": "/staff#documents",
+        "audience": "Authorized staff",
+        "description": "Scan and review documents in a protected, session-only staff workspace.",
+    },
+    {
+        "title": "Analyze an income change",
+        "href": "/analysis#cliffs",
+        "audience": "Residents and practitioners",
+        "description": "See rule-engine eligibility changes as one member's wages change.",
+    },
+    {
+        "title": "Prepare a notice draft",
+        "href": "/analysis#notices",
+        "audience": "Practitioners",
+        "description": "Create an informational draft with the rule engine's worksheet and citations.",
+    },
+    {
+        "title": "Connect an API or MCP client",
+        "href": "/developer",
+        "audience": "Developers",
+        "description": "Get tested setup guidance for the registered REST API and MCP tools.",
+    },
+]
+
+_VERIFIED_REFERRALS = [
+    {
+        "jurisdiction": "us",
+        "program": "*",
+        "title": "USA.gov benefits finder",
+        "description": "Use the federal benefits finder to locate official program and agency information.",
+        "url": "https://www.usa.gov/benefit-finder",
+        "source_label": "USA.gov",
+        "scope": "general",
+    },
+    {
+        "jurisdiction": "pa",
+        "program": "*",
+        "title": "Pennsylvania COMPASS",
+        "description": "Apply for or manage Pennsylvania health and human services benefits.",
+        "url": "https://www.compass.dhs.pa.gov/",
+        "source_label": "Pennsylvania Department of Human Services",
+        "scope": "general",
+    },
+    {
+        "jurisdiction": "phl",
+        "program": "*",
+        "title": "Pennsylvania COMPASS",
+        "description": "Apply for or manage Pennsylvania health and human services benefits.",
+        "url": "https://www.compass.dhs.pa.gov/",
+        "source_label": "Pennsylvania Department of Human Services",
+        "scope": "general",
+    },
+    {
+        "jurisdiction": "ny",
+        "program": "*",
+        "title": "New York myBenefits",
+        "description": "Use New York's official benefits portal.",
+        "url": "https://mybenefits.ny.gov/mybenefits/begin",
+        "source_label": "New York State",
+        "scope": "general",
+    },
+    {
+        "jurisdiction": "nyc",
+        "program": "*",
+        "title": "New York myBenefits",
+        "description": "Use New York's official benefits portal.",
+        "url": "https://mybenefits.ny.gov/mybenefits/begin",
+        "source_label": "New York State",
+        "scope": "general",
+    },
+    {
+        "jurisdiction": "va",
+        "program": "*",
+        "title": "Virginia CommonHelp",
+        "description": "Apply for or manage Virginia assistance programs.",
+        "url": "https://commonhelp.virginia.gov/",
+        "source_label": "Virginia Department of Social Services",
+        "scope": "general",
+    },
+    {
+        "jurisdiction": "pa",
+        "program": "snap",
+        "title": "Pennsylvania COMPASS",
+        "description": "Apply for or manage SNAP and other Pennsylvania benefits.",
+        "url": "https://www.compass.dhs.pa.gov/",
+        "source_label": "Pennsylvania Department of Human Services",
+        "scope": "program",
+    },
+    {
+        "jurisdiction": "phl",
+        "program": "snap",
+        "title": "Pennsylvania COMPASS",
+        "description": "Apply for or manage SNAP and other Pennsylvania benefits.",
+        "url": "https://www.compass.dhs.pa.gov/",
+        "source_label": "Pennsylvania Department of Human Services",
+        "scope": "program",
+    },
+    {
+        "jurisdiction": "phl",
+        "program": "philadelphia homestead exemption",
+        "title": "Philadelphia Homestead Exemption",
+        "description": "Read Philadelphia's official Homestead Exemption instructions.",
+        "url": "https://www.phila.gov/services/payments-assistance-taxes/taxes/property-and-real-estate-taxes/get-real-estate-tax-relief/get-the-homestead-exemption/",
+        "source_label": "City of Philadelphia",
+        "scope": "program",
+    },
+    {
+        "jurisdiction": "phl",
+        "program": "philadelphia longtime owner occupants program",
+        "title": "Philadelphia LOOP",
+        "description": "Read Philadelphia's official Longtime Owner Occupants Program instructions.",
+        "url": "https://www.phila.gov/services/payments-assistance-taxes/payment-plans-and-assistance-programs/income-based-programs-for-residents/apply-for-the-longtime-owner-occupants-program-loop/",
+        "source_label": "City of Philadelphia",
+        "scope": "program",
+    },
+    {
+        "jurisdiction": "us",
+        "program": "vita",
+        "title": "IRS free tax preparation",
+        "description": "Find free tax return preparation assistance through the IRS.",
+        "url": "https://www.irs.gov/individuals/free-tax-return-preparation-for-qualifying-taxpayers",
+        "source_label": "Internal Revenue Service",
+        "scope": "program",
+    },
+]
 
 
 def format_cents_usd(cents: int) -> str:
@@ -131,6 +307,68 @@ class QCPreIssuanceRequest(BaseModel):
     case: DwellingAndCaseFacts
     external_wage_match_cents: int | None = None
     internet_fee_included_in_shelter_cents: int = 0
+
+
+class InitialProrationRequest(BaseModel):
+    members: list[PersonFact] = Field(min_length=1)
+    case: DwellingAndCaseFacts
+    method: ProrationMethod
+    application_date: date
+
+
+class DenialProofRequest(BaseModel):
+    program: str = Field(default="SNAP", min_length=1, max_length=120)
+    members: list[PersonFact] = Field(min_length=1)
+    case: DwellingAndCaseFacts
+
+
+class ConfirmDocumentRequest(BaseModel):
+    confirmed: bool
+    gross_pay_cents: int | None = Field(default=None, ge=0)
+    pay_frequency: PayFrequency | None = None
+
+
+class DocumentEvaluationRequest(BaseModel):
+    members: list[PersonFact] = Field(min_length=1)
+    case: DwellingAndCaseFacts
+    member_id: str = Field(min_length=1, max_length=100)
+    confirm_replace_monthly_wages: bool = False
+
+
+class ReviewSampleRequest(BaseModel):
+    sample_size: int = Field(ge=1, le=100)
+    reviewer_subject: str | None = Field(default=None, min_length=1, max_length=200)
+
+
+class ReviewDecisionRequest(BaseModel):
+    decision: Literal["accepted", "correction_required", "recheck_requested"]
+    note: str = Field(default="", max_length=2000)
+
+
+class NewCorrectiveActionRequest(BaseModel):
+    document_id: str = Field(min_length=1, max_length=64)
+    action: str = Field(min_length=1, max_length=2000)
+
+
+class CorrectiveActionUpdateRequest(BaseModel):
+    status: Literal["open", "resolved"]
+
+
+class ReferralItem(BaseModel):
+    program: str
+    jurisdiction: str
+    title: str
+    description: str
+    url: str
+    source_label: str
+    scope: Literal["program", "general"]
+
+
+class ReferralResponse(BaseModel):
+    program: str
+    jurisdiction: str
+    referrals: list[ReferralItem]
+    message: str
 
 
 class PhlReliefCompareRequest(BaseModel):
@@ -344,6 +582,23 @@ class PolicyService:
         response.audit_event_id = audit_id
         return response
 
+    def evaluate_household_ephemeral(
+        self,
+        req: EvaluationRequest,
+    ) -> HumanCenteredEvaluationResponse:
+        """Runs the existing evaluator without writing household inputs or outputs to audit storage."""
+        recorded_ts = req.case.as_of_recorded or datetime.now(UTC)
+        raw_eval = self._evaluator.evaluate_all(req.members, req.case)
+        chapters = self._repo.list_chapters(
+            as_of=req.case.as_of_date,
+            jurisdiction=req.case.jurisdiction,
+            as_of_recorded=recorded_ts,
+        )
+        chapters_by_program: dict[str, list[PolicyChapterRecord]] = {}
+        for chapter in chapters:
+            chapters_by_program.setdefault(chapter.program, []).append(chapter)
+        return self._compose_view(req.audience, raw_eval, chapters_by_program)
+
     @property
     def edits_allowed(self) -> bool:
         return self._settings.allow_edits
@@ -379,6 +634,30 @@ class PolicyService:
             external_wage_match_cents=req.external_wage_match_cents,
             internet_fee_included_in_shelter_cents=req.internet_fee_included_in_shelter_cents,
         )
+
+    def prorate_initial_snap(self, req: InitialProrationRequest) -> InitialProrationTrace:
+        evaluation = self._evaluator.evaluate_all(req.members, req.case)
+        snap = next((result for result in evaluation.results if result.program == "SNAP"), None)
+        if snap is None or snap.status != "ELIGIBLE":
+            status = "NO_VERIFIED_AUTHORITY" if snap is None else snap.status
+            raise ValueError(
+                f"Initial-month proration requires a verified, eligible full-month SNAP amount; "
+                f"the rule engine returned {status}."
+            )
+        return prorate_initial_snap_allotment(
+            full_monthly_allotment_cents=snap.monthly_amount_cents,
+            application_date=req.application_date,
+            method=req.method,
+        )
+
+    def analyze_joint_cliffs(self, req: JointCliffRequest) -> JointCliffSchedule:
+        return compute_joint_cliff_schedule(self._repo, req)
+
+    def draft_notice(self, req: NoticeDraftRequest) -> NoticeDraft:
+        return generate_notice_draft(self._repo, req)
+
+    def verify_audit_chain(self) -> AuditChainVerificationReport:
+        return self._repo.verify_audit_chain()
 
     def compare_phl_property_relief(
         self,
@@ -580,22 +859,74 @@ def create_app_and_mcp(
     """
     Creates the multi-page FastAPI application and MCP server over one PolicyService.
     """
+    staff_sessions = EphemeralStaffSessions()
+
+    async def expire_staff_sessions() -> None:
+        while True:
+            await asyncio.sleep(60)
+            staff_sessions.purge_expired()
+
+    @asynccontextmanager
+    async def lifespan(_app: FastAPI):
+        cleanup_task = asyncio.create_task(expire_staff_sessions())
+        try:
+            yield
+        finally:
+            cleanup_task.cancel()
+            with contextlib.suppress(asyncio.CancelledError):
+                await cleanup_task
+
     app = FastAPI(
         title="Living Policy Manual & Multi-Program Rules Engine",
         version="2.0.0",
+        lifespan=lifespan,
     )
     app.state.service_provider = service_provider
-    mcp = create_mcp_server(
-        name="Living Policy Manual MCP",
-        instructions=(
-            "Authoritative bi-temporal policy manual and deterministic multi-program "
-            "evaluator. Never guess unverified rules; return NO_VERIFIED_AUTHORITY."
-        ),
-    )
+    from policy_system.mcp_tools import create_policy_mcp_server
+
+    mcp = create_policy_mcp_server(service_provider)
+    @app.middleware("http")
+    async def protect_transient_staff_responses(request: Request, call_next):
+        response = await call_next(request)
+        response.headers["X-Content-Type-Options"] = "nosniff"
+        if request.url.path.startswith(("/staff", "/documents", "/review-queue", "/api/v1/staff")):
+            response.headers["Cache-Control"] = "no-store, private"
+            response.headers["Pragma"] = "no-cache"
+        return response
 
     @app.get("/", response_class=HTMLResponse)
     def ui_overview() -> HTMLResponse:
         return _render_ui_page("index.html")
+
+    @app.get("/tasks", response_class=HTMLResponse)
+    def ui_tasks() -> HTMLResponse:
+        return _render_ui_page("tasks.html")
+
+    @app.get("/analysis", response_class=HTMLResponse)
+    def ui_analysis() -> HTMLResponse:
+        return _render_ui_page("analysis.html")
+
+    @app.get("/cliffs", response_class=HTMLResponse)
+    def ui_cliffs() -> HTMLResponse:
+        return _render_ui_page("analysis.html")
+
+    @app.get("/notices", response_class=HTMLResponse)
+    def ui_notices() -> HTMLResponse:
+        return _render_ui_page("analysis.html")
+
+    @app.get("/proration", response_class=HTMLResponse)
+    def ui_proration() -> HTMLResponse:
+        return _render_ui_page("analysis.html")
+
+    @app.get("/developer", response_class=HTMLResponse)
+    def ui_developer() -> HTMLResponse:
+        return _render_ui_page("developer.html")
+
+    @app.get("/staff", response_class=HTMLResponse)
+    @app.get("/documents", response_class=HTMLResponse)
+    @app.get("/review-queue", response_class=HTMLResponse)
+    def ui_staff_workspace() -> HTMLResponse:
+        return _render_ui_page("staff.html")
 
     @app.get("/chat", response_class=HTMLResponse)
     def ui_chat() -> HTMLResponse:
@@ -644,6 +975,493 @@ def create_app_and_mcp(
         svc: PolicyServiceDep,
     ) -> list[JurisdictionRecord]:
         return svc._repo.list_jurisdictions()
+
+    @app.get("/api/v1/tasks")
+    def api_task_cards() -> list[dict[str, str]]:
+        return _TASK_CARDS
+
+    @app.get("/api/v1/next-steps", response_model=ReferralResponse)
+    def api_next_steps(
+        *,
+        jurisdiction: Annotated[str, Query(min_length=2, max_length=12)],
+        program: Annotated[str, Query(min_length=1, max_length=120)] = "*",
+        svc: PolicyServiceDep,
+    ) -> ReferralResponse:
+        known_jurisdictions = {item.code for item in svc._repo.list_jurisdictions()}
+        code = jurisdiction.strip().lower()
+        if code not in known_jurisdictions:
+            raise HTTPException(status_code=404, detail="Jurisdiction is not in the verified rule set.")
+        normalized_program = re.sub(r"\s+", " ", program.strip().lower())
+        exact = [
+            item
+            for item in _VERIFIED_REFERRALS
+            if item["jurisdiction"] == code and item["program"] == normalized_program
+        ]
+        if not exact and normalized_program != "*":
+            exact = [
+                item
+                for item in _VERIFIED_REFERRALS
+                if item["jurisdiction"] == "us" and item["program"] == normalized_program
+            ]
+        general = [
+            item
+            for item in _VERIFIED_REFERRALS
+            if item["jurisdiction"] == code and item["program"] == "*"
+        ]
+        if not general:
+            general = [
+                item
+                for item in _VERIFIED_REFERRALS
+                if item["jurisdiction"] == "us" and item["program"] == "*"
+            ]
+        chosen = exact or general
+        return ReferralResponse(
+            jurisdiction=code,
+            program=program.strip(),
+            referrals=[ReferralItem(**item) for item in chosen],
+            message=(
+                "Official next step verified for this program and jurisdiction."
+                if exact
+                else "No program-specific link is verified here. These official sources can help locate the right agency."
+            ),
+        )
+
+    @app.get("/api/v1/integration-catalog")
+    def api_integration_catalog() -> dict[str, Any]:
+        rest: list[dict[str, Any]] = []
+        for route in app.routes:
+            path = getattr(route, "path", "")
+            methods = getattr(route, "methods", set())
+            if path.startswith("/api/v1/"):
+                rest.append({"path": path, "methods": sorted(methods or [])})
+        rest.sort(key=lambda item: (item["path"], item["methods"]))
+        return {
+            "rest": rest,
+            "rest_docs": "/docs",
+            "mcp_transport": "stdio",
+            "mcp_command": "policy-system mcp",
+            "mcp_tools": [
+                "search_living_policy_manual",
+                "evaluate_household_programs",
+                "audit_pre_issuance_qc",
+                "ask_grounded_policy_navigator",
+                "analyze_joint_benefit_cliffs",
+                "generate_notice_draft",
+                "prorate_initial_snap",
+                "prove_snap_denial",
+                "verify_audit_hash_chain",
+            ],
+            "mcp_resources": ["policy://manual/{jurisdiction}/{slug}"],
+        }
+
+    @app.get("/api/v1/staff/config")
+    def api_staff_browser_config() -> dict[str, str | bool]:
+        return clerk_browser_config()
+
+    @app.get("/api/v1/staff/me")
+    def api_staff_identity(
+        principal: Annotated[StaffPrincipal, Depends(require_staff_principal)],
+    ) -> dict[str, str]:
+        return {"subject": principal.subject, "role": principal.role}
+
+    @app.post("/api/v1/staff/session")
+    def api_start_staff_session(
+        *,
+        request: Request,
+        response: Response,
+        principal: Annotated[StaffPrincipal, Depends(require_staff_principal)],
+    ) -> dict[str, Any]:
+        try:
+            session = staff_sessions.start(
+                principal,
+                request.cookies.get("policy_staff_session"),
+            )
+        except RuntimeError as exc:
+            raise HTTPException(status_code=429, detail=str(exc)) from exc
+        except PermissionError as exc:
+            raise HTTPException(status_code=403, detail=str(exc)) from exc
+        response.set_cookie(
+            "policy_staff_session",
+            session.session_id,
+            httponly=True,
+            secure=True,
+            samesite="strict",
+            path="/",
+        )
+        return {
+            "started": True,
+            "created_at": session.created_at,
+            "idle_timeout_minutes": 30,
+            "document_count": len(session.documents),
+        }
+
+    @app.get("/api/v1/staff/session")
+    def api_read_staff_session(
+        *,
+        request: Request,
+        principal: Annotated[StaffPrincipal, Depends(require_staff_principal)],
+    ) -> dict[str, Any]:
+        try:
+            session = staff_sessions.get(
+                request.cookies.get("policy_staff_session"),
+                principal,
+            )
+        except KeyError as exc:
+            raise HTTPException(status_code=401, detail=str(exc)) from exc
+        except PermissionError as exc:
+            raise HTTPException(status_code=403, detail=str(exc)) from exc
+        with session.lock:
+            return {
+                "created_at": session.created_at,
+                "idle_timeout_minutes": 30,
+                "document_count": len(session.documents),
+            }
+
+    @app.delete("/api/v1/staff/session")
+    def api_end_staff_session(
+        *,
+        request: Request,
+        response: Response,
+        principal: Annotated[StaffPrincipal, Depends(require_staff_principal)],
+    ) -> dict[str, bool]:
+        try:
+            staff_sessions.get(request.cookies.get("policy_staff_session"), principal)
+        except KeyError:
+            pass
+        except PermissionError as exc:
+            raise HTTPException(status_code=403, detail=str(exc)) from exc
+        response.delete_cookie(
+            "policy_staff_session",
+            path="/",
+            secure=True,
+            httponly=True,
+            samesite="strict",
+        )
+        return {"left": True}
+
+    @app.post("/api/v1/staff/workspace/clear")
+    def api_clear_staff_workspace(
+        *,
+        request: Request,
+        response: Response,
+        principal: Annotated[StaffPrincipal, Depends(require_roles("supervisor"))],
+    ) -> dict[str, bool]:
+        try:
+            staff_sessions.clear(request.cookies.get("policy_staff_session"), principal)
+        except KeyError as exc:
+            raise HTTPException(status_code=401, detail=str(exc)) from exc
+        except PermissionError as exc:
+            raise HTTPException(status_code=403, detail=str(exc)) from exc
+        response.delete_cookie(
+            "policy_staff_session",
+            path="/",
+            secure=True,
+            httponly=True,
+            samesite="strict",
+        )
+        return {"cleared": True}
+
+    @app.post("/api/v1/staff/documents", response_model=DocumentReviewRecord)
+    async def api_upload_staff_document(
+        *,
+        request: Request,
+        principal: Annotated[StaffPrincipal, Depends(require_roles("caseworker", "supervisor"))],
+    ) -> DocumentReviewRecord:
+        try:
+            session = staff_sessions.get(
+                request.cookies.get("policy_staff_session"),
+                principal,
+            )
+        except KeyError as exc:
+            raise HTTPException(status_code=401, detail=str(exc)) from exc
+        except PermissionError as exc:
+            raise HTTPException(status_code=403, detail=str(exc)) from exc
+
+        content_length = request.headers.get("content-length")
+        if content_length and content_length.isdigit() and int(content_length) > MAX_DOCUMENT_BYTES:
+            raise HTTPException(status_code=413, detail="Documents may not exceed 12 MiB.")
+        body = bytearray()
+        async for chunk in request.stream():
+            body.extend(chunk)
+            if len(body) > MAX_DOCUMENT_BYTES:
+                raise HTTPException(status_code=413, detail="Documents may not exceed 12 MiB.")
+        content_type = request.headers.get("content-type", "").split(";", 1)[0].strip().lower()
+        try:
+            document_type, extracted_text, candidate, method = await run_in_threadpool(
+                extract_document,
+                bytes(body),
+                content_type,
+            )
+            try:
+                staff_sessions.get(request.cookies.get("policy_staff_session"), principal)
+            except KeyError as exc:
+                raise HTTPException(status_code=401, detail=str(exc)) from exc
+            except PermissionError as exc:
+                raise HTTPException(status_code=403, detail=str(exc)) from exc
+            return add_document(
+                session,
+                principal.subject,
+                document_type,
+                extracted_text,
+                candidate,
+                method,
+            )
+        except RuntimeError as exc:
+            raise HTTPException(status_code=503, detail=str(exc)) from exc
+        except ValueError as exc:
+            raise HTTPException(status_code=400, detail=str(exc)) from exc
+
+    @app.get("/api/v1/staff/documents", response_model=list[DocumentReviewRecord])
+    def api_list_staff_documents(
+        *,
+        request: Request,
+        principal: Annotated[
+            StaffPrincipal,
+            Depends(require_roles("caseworker", "reviewer", "supervisor")),
+        ],
+    ) -> list[DocumentReviewRecord]:
+        try:
+            session = staff_sessions.get(request.cookies.get("policy_staff_session"), principal)
+        except KeyError as exc:
+            raise HTTPException(status_code=401, detail=str(exc)) from exc
+        except PermissionError as exc:
+            raise HTTPException(status_code=403, detail=str(exc)) from exc
+        return visible_documents(session, principal)
+
+    @app.post("/api/v1/staff/documents/{document_id}/confirm", response_model=DocumentReviewRecord)
+    def api_confirm_document_extraction(
+        *,
+        document_id: str,
+        req: ConfirmDocumentRequest,
+        request: Request,
+        principal: Annotated[StaffPrincipal, Depends(require_roles("caseworker", "supervisor"))],
+    ) -> DocumentReviewRecord:
+        try:
+            session = staff_sessions.get(request.cookies.get("policy_staff_session"), principal)
+            record = get_document(session, document_id)
+        except KeyError as exc:
+            raise HTTPException(status_code=404, detail=str(exc)) from exc
+        except PermissionError as exc:
+            raise HTTPException(status_code=403, detail=str(exc)) from exc
+        try:
+            require_document_owner(record, principal)
+        except PermissionError as exc:
+            raise HTTPException(status_code=403, detail=str(exc)) from exc
+        with session.lock:
+            if record.sampled_for_review or record.review_decision is not None:
+                raise HTTPException(
+                    status_code=409,
+                    detail="A case selected for independent review cannot be changed here.",
+                )
+            if not req.confirmed:
+                raise HTTPException(status_code=400, detail="A worker must confirm the extracted facts.")
+            if (req.gross_pay_cents is None) != (req.pay_frequency is None):
+                raise HTTPException(
+                    status_code=422,
+                    detail="Confirm both gross pay and pay frequency, or confirm neither.",
+                )
+            record.confirmed_pay = (
+                PayCandidate(
+                    gross_pay_cents=req.gross_pay_cents,
+                    pay_frequency=req.pay_frequency,
+                )
+                if req.gross_pay_cents is not None
+                else None
+            )
+            record.worker_confirmed_by = principal.subject
+            record.evaluation = None
+            record.pay_conversion = None
+            record.state = "ready_for_review"
+        return record
+
+    @app.post("/api/v1/staff/documents/{document_id}/evaluate")
+    def api_evaluate_confirmed_document(
+        *,
+        document_id: str,
+        req: DocumentEvaluationRequest,
+        request: Request,
+        svc: PolicyServiceDep,
+        principal: Annotated[StaffPrincipal, Depends(require_roles("caseworker", "supervisor"))],
+    ) -> HumanCenteredEvaluationResponse:
+        try:
+            session = staff_sessions.get(request.cookies.get("policy_staff_session"), principal)
+            record = get_document(session, document_id)
+        except KeyError as exc:
+            raise HTTPException(status_code=404, detail=str(exc)) from exc
+        except PermissionError as exc:
+            raise HTTPException(status_code=403, detail=str(exc)) from exc
+        try:
+            require_document_owner(record, principal)
+        except PermissionError as exc:
+            raise HTTPException(status_code=403, detail=str(exc)) from exc
+        with session.lock:
+            if record.sampled_for_review or record.review_decision is not None:
+                raise HTTPException(
+                    status_code=409,
+                    detail="A case selected for independent review cannot be changed here.",
+                )
+            if record.worker_confirmed_by is None or record.confirmed_pay is None:
+                raise HTTPException(status_code=409, detail="Confirm gross pay and frequency before evaluation.")
+            if not req.confirm_replace_monthly_wages:
+                raise HTTPException(
+                    status_code=400,
+                    detail="Confirm that this document replaces the selected member's monthly wage amount.",
+                )
+            if record.confirmed_pay.gross_pay_cents is None or record.confirmed_pay.pay_frequency is None:
+                raise HTTPException(status_code=409, detail="Confirmed pay facts are incomplete.")
+            try:
+                converted = convert_pay_to_monthly_cents(
+                    record.confirmed_pay.gross_pay_cents,
+                    record.confirmed_pay.pay_frequency,
+                )
+            except ValueError as exc:
+                raise HTTPException(status_code=422, detail="Confirmed pay could not be converted.") from exc
+            if not any(member.person_id == req.member_id for member in req.members):
+                raise HTTPException(status_code=422, detail="member_id must identify a submitted member.")
+            members = [
+                member.model_copy(update={"monthly_wages_cents": converted.monthly_converted_cents})
+                if member.person_id == req.member_id
+                else member
+                for member in req.members
+            ]
+            evaluation = svc.evaluate_household_ephemeral(
+                EvaluationRequest(audience="caseworker", members=members, case=req.case)
+            )
+            record.evaluation = cast(dict[str, object], jsonable_encoder(evaluation))
+            record.pay_conversion = cast(dict[str, object], jsonable_encoder(converted))
+            record.state = "ready_for_review"
+            return evaluation
+
+    @app.post("/api/v1/staff/review-queue/sample")
+    def api_sample_review_queue(
+        *,
+        req: ReviewSampleRequest,
+        request: Request,
+        principal: Annotated[StaffPrincipal, Depends(require_roles("supervisor"))],
+    ) -> dict[str, Any]:
+        import secrets
+
+        try:
+            session = staff_sessions.get(request.cookies.get("policy_staff_session"), principal)
+        except KeyError as exc:
+            raise HTTPException(status_code=401, detail=str(exc)) from exc
+        except PermissionError as exc:
+            raise HTTPException(status_code=403, detail=str(exc)) from exc
+        with session.lock:
+            eligible = [
+                item for item in session.documents.values()
+                if item.state == "ready_for_review" and not item.sampled_for_review
+            ]
+            sample = secrets.SystemRandom().sample(eligible, min(req.sample_size, len(eligible)))
+            for item in sample:
+                item.sampled_for_review = True
+                item.assigned_reviewer = req.reviewer_subject
+        return {
+            "requested_sample_size": req.sample_size,
+            "sampled_count": len(sample),
+            "document_ids": [item.document_id for item in sample],
+        }
+
+    @app.post("/api/v1/staff/review-queue/{document_id}/decision")
+    def api_review_sampled_document(
+        *,
+        document_id: str,
+        req: ReviewDecisionRequest,
+        request: Request,
+        principal: Annotated[StaffPrincipal, Depends(require_roles("reviewer", "supervisor"))],
+    ) -> DocumentReviewRecord:
+        try:
+            session = staff_sessions.get(request.cookies.get("policy_staff_session"), principal)
+            record = get_document(session, document_id)
+        except KeyError as exc:
+            raise HTTPException(status_code=404, detail=str(exc)) from exc
+        except PermissionError as exc:
+            raise HTTPException(status_code=403, detail=str(exc)) from exc
+        with session.lock:
+            if not record.sampled_for_review:
+                raise HTTPException(status_code=409, detail="Only supervisor-selected review samples can be decided.")
+            if record.assigned_reviewer and principal.role == "reviewer":
+                if record.assigned_reviewer != principal.subject:
+                    raise HTTPException(status_code=403, detail="This review item is assigned to another reviewer.")
+            record.review_decision = req.decision
+            record.reviewer_subject = principal.subject
+            record.corrective_action = req.note or None
+            record.state = "reviewed" if req.decision == "accepted" else "corrective_action"
+        return record
+
+    @app.get("/api/v1/staff/reports")
+    def api_staff_review_report(
+        *,
+        request: Request,
+        principal: Annotated[StaffPrincipal, Depends(require_roles("supervisor"))],
+    ) -> dict[str, Any]:
+        try:
+            session = staff_sessions.get(request.cookies.get("policy_staff_session"), principal)
+        except KeyError as exc:
+            raise HTTPException(status_code=401, detail=str(exc)) from exc
+        except PermissionError as exc:
+            raise HTTPException(status_code=403, detail=str(exc)) from exc
+        with session.lock:
+            records = list(session.documents.values())
+            actions = [item.model_copy(deep=True) for item in session.corrective_actions]
+        return {
+            "total_documents": len(records),
+            "awaiting_worker_confirmation": sum(
+                item.state == "needs_worker_confirmation" for item in records
+            ),
+            "awaiting_review": sum(
+                item.state == "ready_for_review" and item.sampled_for_review for item in records
+            ),
+            "reviewed": sum(item.state == "reviewed" for item in records),
+            "corrective_action": sum(item.state == "corrective_action" for item in records),
+            "actions": actions,
+        }
+
+    @app.post("/api/v1/staff/corrective-actions")
+    def api_add_corrective_action(
+        *,
+        req: NewCorrectiveActionRequest,
+        request: Request,
+        principal: Annotated[StaffPrincipal, Depends(require_roles("supervisor"))],
+    ) -> CorrectiveActionRecord:
+        try:
+            session = staff_sessions.get(request.cookies.get("policy_staff_session"), principal)
+            record = get_document(session, req.document_id)
+        except KeyError as exc:
+            raise HTTPException(status_code=404, detail=str(exc)) from exc
+        except PermissionError as exc:
+            raise HTTPException(status_code=403, detail=str(exc)) from exc
+        with session.lock:
+            action = CorrectiveActionRecord(document_id=record.document_id, action=req.action)
+            session.corrective_actions.append(action)
+            record.state = "corrective_action"
+            record.corrective_action = action.action
+        return action
+
+    @app.post("/api/v1/staff/corrective-actions/{document_id}/resolve")
+    def api_resolve_corrective_action(
+        *,
+        document_id: str,
+        req: CorrectiveActionUpdateRequest,
+        request: Request,
+        principal: Annotated[StaffPrincipal, Depends(require_roles("supervisor"))],
+    ) -> dict[str, str]:
+        try:
+            session = staff_sessions.get(request.cookies.get("policy_staff_session"), principal)
+            record = get_document(session, document_id)
+        except KeyError as exc:
+            raise HTTPException(status_code=404, detail=str(exc)) from exc
+        except PermissionError as exc:
+            raise HTTPException(status_code=403, detail=str(exc)) from exc
+        with session.lock:
+            actions = [item for item in session.corrective_actions if item.document_id == document_id]
+            if not actions:
+                raise HTTPException(status_code=404, detail="Corrective action was not found.")
+            for action in actions:
+                action.status = req.status
+            if req.status == "resolved":
+                record.state = "reviewed"
+        return {"document_id": document_id, "status": req.status}
 
     @app.get("/api/v1/manual/provenance", response_model=ProvenanceSummaryResponse)
     def api_provenance_summary(
@@ -770,6 +1588,14 @@ def create_app_and_mcp(
     ) -> HumanCenteredEvaluationResponse:
         return svc.evaluate_household(req)
 
+    @app.post("/api/v1/evaluate/ephemeral", response_model=HumanCenteredEvaluationResponse)
+    def api_evaluate_household_ephemeral(
+        *,
+        req: EvaluationRequest,
+        svc: PolicyServiceDep,
+    ) -> HumanCenteredEvaluationResponse:
+        return svc.evaluate_household_ephemeral(req)
+
     @app.get("/api/v1/studio/status", response_model=StudioStatusResponse)
     def api_studio_status(
         *,
@@ -812,6 +1638,17 @@ def create_app_and_mcp(
     ) -> PayConversionTrace:
         return convert_pay_to_monthly_cents(raw_pay_cents=raw_pay_cents, frequency=frequency)
 
+    @app.post("/api/v1/qc/prorate-initial", response_model=InitialProrationTrace)
+    def api_prorate_initial_snap(
+        *,
+        req: InitialProrationRequest,
+        svc: PolicyServiceDep,
+    ) -> InitialProrationTrace:
+        try:
+            return svc.prorate_initial_snap(req)
+        except ValueError as exc:
+            raise HTTPException(status_code=400, detail=str(exc)) from exc
+
     @app.post("/api/v1/qc/pre-issuance", response_model=PreIssuanceQCReport)
     def api_qc_pre_issuance(
         *,
@@ -820,6 +1657,53 @@ def create_app_and_mcp(
     ) -> PreIssuanceQCReport:
         return svc.audit_pre_issuance(req)
 
+    @app.post("/api/v1/cliffs", response_model=JointCliffSchedule)
+    def api_analyze_joint_cliffs(
+        *,
+        req: JointCliffRequest,
+        svc: PolicyServiceDep,
+    ) -> JointCliffSchedule:
+        try:
+            return svc.analyze_joint_cliffs(req)
+        except ValueError as exc:
+            raise HTTPException(status_code=400, detail=str(exc)) from exc
+
+    @app.post("/api/v1/notices/draft", response_model=NoticeDraft)
+    def api_generate_notice_draft(
+        *,
+        req: NoticeDraftRequest,
+        svc: PolicyServiceDep,
+    ) -> NoticeDraft:
+        try:
+            return svc.draft_notice(req)
+        except ValueError as exc:
+            raise HTTPException(status_code=400, detail=str(exc)) from exc
+
+    @app.post("/api/v1/proofs/denial", response_model=Z3DenialProof)
+    def api_prove_program_denial(
+        *,
+        req: DenialProofRequest,
+        svc: PolicyServiceDep,
+    ) -> Z3DenialProof:
+        if req.program != "SNAP":
+            return Z3DenialProof(
+                solver_status="NO_VERIFIED_AUTHORITY",
+                proof_explanation=(
+                    "The formal denial proof currently covers SNAP only; no proof was attempted "
+                    "for the requested program."
+                ),
+            )
+        return prove_snap_denial_unsat_core(svc._repo, req.members, req.case)
+
+    @app.get("/api/v1/audit/verify", response_model=AuditChainVerificationReport)
+    def api_verify_audit_chain(
+        svc: PolicyServiceDep,
+    ) -> AuditChainVerificationReport:
+        try:
+            return svc.verify_audit_chain()
+        except RuntimeError as exc:
+            raise HTTPException(status_code=503, detail=str(exc)) from exc
+
     @app.post("/api/v1/verify/phl-relief", response_model=PropertyReliefComparison)
     def api_compare_phl_relief(
         *,
@@ -827,64 +1711,5 @@ def create_app_and_mcp(
         svc: PolicyServiceDep,
     ) -> PropertyReliefComparison:
         return svc.compare_phl_property_relief(req)
-
-    @mcp.resource("policy://manual/{jurisdiction}/{slug}")
-    def mcp_read_chapter(jurisdiction: str, slug: str) -> str:
-        svc = service_provider()
-        ch = svc._repo.get_chapter_by_slug(
-            slug=slug,
-            as_of=date.today(),
-            jurisdiction=jurisdiction,
-        )
-        if ch is None:
-            return f"NO_VERIFIED_AUTHORITY: No active chapter '{slug}' in '{jurisdiction}'."
-        return (
-            f"# {ch.title}\n"
-            f"- Program: {ch.program}\n"
-            f"- Jurisdiction: {ch.jurisdiction_code}\n"
-            f"- Citation: {ch.citation}\n"
-            f"- Effective From: {ch.effective_from.isoformat()}\n\n"
-            f"## Plain-Language Summary\n{ch.public_summary}\n\n"
-            f"## Practitioner Guidance\n{ch.practitioner_guide}\n\n"
-            f'## Verbatim Governing Authority\n> "{ch.verbatim_authority}"'
-        )
-
-    @mcp.tool()
-    def search_living_policy_manual(
-        query: str,
-        jurisdiction: str = "pa",
-        as_of_date: str = "2026-11-29",
-        audience: AudienceLens = "caseworker",
-        program: str | None = None,
-    ) -> dict[str, Any]:
-        """Searches verified bi-temporal policy manual chapters; fails closed when unverified."""
-        svc = service_provider()
-        res = svc.search_living_manual(
-            query=query,
-            jurisdiction=jurisdiction,
-            as_of=date.fromisoformat(as_of_date),
-            audience=audience,
-            program=program,
-        )
-        return cast(dict[str, Any], jsonable_encoder(res))
-
-    @mcp.tool()
-    def evaluate_household_programs(payload: EvaluationRequest) -> dict[str, Any]:
-        """Runs deterministic multi-program unit partitioning, proofs, and evaluation."""
-        svc = service_provider()
-        res = svc.evaluate_household(payload)
-        return cast(dict[str, Any], jsonable_encoder(res))
-
-    @mcp.tool()
-    def audit_pre_issuance_qc(payload: QCPreIssuanceRequest) -> dict[str, Any]:
-        """Runs fiscal-year FNS QC tolerance and P.L. 119-21 § 10104 shelter checks."""
-        svc = service_provider()
-        return cast(dict[str, Any], jsonable_encoder(svc.audit_pre_issuance(payload)))
-
-    @mcp.tool()
-    def ask_grounded_policy_navigator(payload: ChatRequest) -> dict[str, Any]:
-        """Answers a policy question with primary-source quote and citation checks."""
-        svc = service_provider()
-        return cast(dict[str, Any], jsonable_encoder(svc.run_grounded_chat(payload)))
 
     return app, mcp

@@ -13,8 +13,13 @@ from policy_system.repository import (
     PolicyChapterRecord,
     WorkflowRole,
     compute_sha256_hex,
+    AuditChainVerificationReport,
 )
 from policy_system.settings import audit_logging_enabled_from_env
+
+
+import hashlib
+import json
 
 
 def _split_sql_statements(sql_text: str) -> list[str]:
@@ -495,9 +500,27 @@ class SeedSqlMemoryRepository:
             return None
 
         event_id = f"audit-{len(self.audit_log) + 1}"
+        sequence_id = len(self.audit_log) + 1
+        previous_hash = str(self.audit_log[-1]["event_sha256"]) if self.audit_log else "0" * 64
+        payload = {
+            "workflow_role": workflow_role,
+            "jurisdiction": jurisdiction,
+            "as_of_date": as_of_date,
+            "as_of_recorded": as_of_recorded,
+            "input_payload": input_payload,
+            "decision_output": decision_output,
+            "citations_used": citations_used,
+        }
+        canonical = json.dumps(payload, sort_keys=True, default=str, separators=(",", ":"))
+        event_hash = hashlib.sha256(
+            f"{sequence_id}|{previous_hash}|{canonical}".encode("utf-8")
+        ).hexdigest()
         self.audit_log.append(
             {
                 "event_id": event_id,
+                "sequence_id": sequence_id,
+                "prev_event_sha256": previous_hash,
+                "event_sha256": event_hash,
                 "workflow_role": workflow_role,
                 "jurisdiction": jurisdiction,
                 "as_of_date": as_of_date,
@@ -508,3 +531,41 @@ class SeedSqlMemoryRepository:
             }
         )
         return event_id
+
+    def verify_audit_chain(self) -> AuditChainVerificationReport:
+        previous_hash = "0" * 64
+        for expected_sequence, event in enumerate(self.audit_log, start=1):
+            sequence_id = int(event.get("sequence_id", -1))
+            payload = {
+                key: event[key]
+                for key in (
+                    "workflow_role",
+                    "jurisdiction",
+                    "as_of_date",
+                    "as_of_recorded",
+                    "input_payload",
+                    "decision_output",
+                    "citations_used",
+                )
+            }
+            canonical = json.dumps(payload, sort_keys=True, default=str, separators=(",", ":"))
+            expected_hash = hashlib.sha256(
+                f"{expected_sequence}|{previous_hash}|{canonical}".encode("utf-8")
+            ).hexdigest()
+            if (
+                sequence_id != expected_sequence
+                or event.get("prev_event_sha256") != previous_hash
+                or event.get("event_sha256") != expected_hash
+            ):
+                return AuditChainVerificationReport(
+                    valid=False,
+                    checked_events=expected_sequence,
+                    first_broken_sequence_id=sequence_id,
+                    detail=f"Audit hash chain verification failed at event {sequence_id}.",
+                )
+            previous_hash = expected_hash
+        return AuditChainVerificationReport(
+            valid=True,
+            checked_events=len(self.audit_log),
+            detail=f"Verified {len(self.audit_log)} append-only audit events.",
+        )
