@@ -5,6 +5,7 @@ import json
 import os
 import re
 import unittest
+from contextlib import AbstractContextManager, nullcontext
 from datetime import UTC, date, datetime
 from pathlib import Path
 from typing import Any
@@ -113,6 +114,9 @@ class TestPrimarySourcePolicySystem(unittest.TestCase):
 
             def cursor(self, **_: Any) -> RecordingCursor:
                 return self.cursor_instance
+
+            def transaction(self) -> AbstractContextManager[None]:
+                return nullcontext()
 
         values = {
             "workflow_role": "caseworker",

@@ -267,6 +267,7 @@ class ProgramViewCard(BaseModel):
     monthly_display: str
     annual_display: str
     explanation: str
+    missing_fields: list[str] = Field(default_factory=list)
     practitioner_checklist: str | None = None
     worksheet: list[WorksheetLine] = Field(default_factory=list)
     authority_drawers: list[AuthorityDrawer] = Field(default_factory=list)
@@ -763,6 +764,7 @@ class PolicyService:
                     monthly_display=format_cents_usd(det.monthly_amount_cents),
                     annual_display=format_cents_usd(det.annual_amount_cents),
                     explanation=explanation,
+                    missing_fields=det.missing_fields,
                     practitioner_checklist=practitioner_note,
                     worksheet=det.worksheet if audience != "public" else [],
                     authority_drawers=drawers,
@@ -1316,7 +1318,10 @@ def create_app_and_mcp(
                 )
             except ValueError as exc:
                 raise HTTPException(status_code=422, detail="Confirmed pay could not be converted.") from exc
-            if not any(member.person_id == req.member_id for member in req.members):
+            person_ids = [member.person_id for member in req.members]
+            if len(person_ids) != len(set(person_ids)):
+                raise HTTPException(status_code=422, detail="Household member IDs must be unique.")
+            if not any(member_id == req.member_id for member_id in person_ids):
                 raise HTTPException(status_code=422, detail="member_id must identify a submitted member.")
             members = [
                 member.model_copy(update={"monthly_wages_cents": converted.monthly_converted_cents})

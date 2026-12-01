@@ -29,7 +29,7 @@ from policy_system.qc import prorate_initial_snap_allotment
 from policy_system.repository import AuditChainVerificationReport
 from policy_system.seed_repository import SeedSqlMemoryRepository
 from policy_system.settings import PolicySystemSettings
-from policy_system.staff_auth import StaffPrincipal
+from policy_system.staff_auth import StaffPrincipal, require_staff_principal
 from policy_system.units import PersonFact
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -71,6 +71,183 @@ class TestTask5Capabilities(unittest.TestCase):
             ),
         )
 
+    def upload_staff_paystub(self, client: TestClient) -> str:
+        image = Image.new("RGB", (1600, 500), "white")
+        ImageDraw.Draw(image).text(
+            (40, 100),
+            "Gross Pay $250.00 Weekly",
+            font=ImageFont.load_default(size=80),
+            fill="black",
+        )
+        buffer = io.BytesIO()
+        image.save(buffer, format="PNG")
+        response = client.post(
+            "/api/v1/staff/documents",
+            content=buffer.getvalue(),
+            headers={"Content-Type": "image/png"},
+        )
+        self.assertEqual(response.status_code, 200, response.text)
+        return response.json()["document_id"]
+
+    def staff_evaluation_payload(self, member_id: str = "member-2") -> dict[str, object]:
+        return {
+            "members": [
+                {
+                    "person_id": "member-1",
+                    "age": 34,
+                    "is_primary_applicant": True,
+                    "spouse_id": "member-2",
+                    "purchases_and_prepares_together": True,
+                    "monthly_wages_cents": 50_000,
+                    "monthly_unearned_income_cents": 0,
+                    "annual_investment_income_cents": 0,
+                    "is_student": False,
+                    "is_elderly_or_disabled": False,
+                    "has_schedule_c_inventory_or_employees": False,
+                    "has_rental_or_k1_income": False,
+                },
+                {
+                    "person_id": "member-2",
+                    "age": 32,
+                    "spouse_id": "member-1",
+                    "purchases_and_prepares_together": True,
+                    "monthly_wages_cents": 100_000,
+                    "monthly_unearned_income_cents": 0,
+                    "annual_investment_income_cents": 0,
+                    "is_student": False,
+                    "is_elderly_or_disabled": False,
+                    "has_schedule_c_inventory_or_employees": False,
+                    "has_rental_or_k1_income": False,
+                },
+                {
+                    "person_id": "child-1",
+                    "age": 8,
+                    "parent_ids": ["member-1", "member-2"],
+                    "unresolved_facts": ["claimed_as_dependent_by"],
+                    "purchases_and_prepares_together": True,
+                    "monthly_wages_cents": 0,
+                    "monthly_unearned_income_cents": 0,
+                    "annual_investment_income_cents": 0,
+                    "is_student": False,
+                    "is_elderly_or_disabled": False,
+                    "has_schedule_c_inventory_or_employees": False,
+                    "has_rental_or_k1_income": False,
+                },
+            ],
+            "case": {
+                "jurisdiction": "phl",
+                "as_of_date": "2026-11-29",
+                "monthly_rent_or_mortgage_cents": 90_000,
+                "has_heating_cooling_or_liheap_gt_20": True,
+                "federal_income_tax_liability_cents": 0,
+            },
+            "member_id": member_id,
+            "confirm_replace_monthly_wages": True,
+        }
+
+    def test_staff_household_evaluation_applies_confirmed_pay_to_selected_member(self) -> None:
+        app, _ = create_app_and_mcp(lambda: self.service)
+        principal = StaffPrincipal(subject="caseworker-a", role="caseworker", organization_id="org-a")
+        app.dependency_overrides[require_staff_principal] = lambda: principal
+        with (
+            patch("policy_system.staff_auth.require_staff_principal", return_value=principal),
+        ):
+            with TestClient(app, base_url="https://testserver") as client:
+                self.assertEqual(client.post("/api/v1/staff/session").status_code, 200)
+                document_id = self.upload_staff_paystub(client)
+                confirmed = client.post(
+                    f"/api/v1/staff/documents/{document_id}/confirm",
+                    json={"confirmed": True, "gross_pay_cents": 25_000, "pay_frequency": "weekly"},
+                )
+                self.assertEqual(confirmed.status_code, 200, confirmed.text)
+
+                with patch.object(
+                    self.service,
+                    "evaluate_household_ephemeral",
+                    wraps=self.service.evaluate_household_ephemeral,
+                ) as evaluate:
+                    response = client.post(
+                        f"/api/v1/staff/documents/{document_id}/evaluate",
+                        json=self.staff_evaluation_payload(),
+                    )
+                self.assertEqual(response.status_code, 200, response.text)
+                result = response.json()
+                self.assertIsNone(result["audit_event_id"])
+                self.assertIn("3 member(s)", result["household_units"]["snap_unit_summary"])
+                self.assertIn("child-1.claimed_as_dependent_by", result["missing_fields_summary"])
+                eitc = next(card for card in result["program_cards"] if card["program"] == "EITC")
+                self.assertEqual(eitc["status"], "MISSING_FACTS")
+                self.assertIn("child-1.claimed_as_dependent_by", eitc["missing_fields"])
+                self.assertTrue(eitc["explanation"])
+                authority_sources = [
+                    source
+                    for card in result["program_cards"]
+                    for source in card["authority_drawers"]
+                ]
+                self.assertTrue(authority_sources)
+                self.assertTrue(
+                    all(source["source_url"].startswith("https://") for source in authority_sources)
+                )
+                self.assertNotIn("agency_decision", result)
+                self.assertIn("not an agency decision", client.get("/staff").text)
+
+                evaluation_request = evaluate.call_args.args[0]
+                wages_by_member = {
+                    member.person_id: member.monthly_wages_cents
+                    for member in evaluation_request.members
+                }
+                self.assertEqual(wages_by_member["member-1"], 50_000)
+                self.assertEqual(wages_by_member["member-2"], 107_500)
+                self.assertEqual(wages_by_member["child-1"], 0)
+                saved = client.get("/api/v1/staff/documents")
+                self.assertEqual(saved.status_code, 200)
+                self.assertEqual(saved.json()[0]["state"], "ready_for_review")
+        self.assertEqual(self.repo.audit_log, [])
+
+    def test_staff_evaluation_rejects_unconfirmed_and_unassigned_document_pay(self) -> None:
+        app, _ = create_app_and_mcp(lambda: self.service)
+        principal = StaffPrincipal(subject="caseworker-a", role="caseworker", organization_id="org-a")
+        app.dependency_overrides[require_staff_principal] = lambda: principal
+        with (
+            patch("policy_system.staff_auth.require_staff_principal", return_value=principal),
+        ):
+            with TestClient(app, base_url="https://testserver") as client:
+                self.assertEqual(client.post("/api/v1/staff/session").status_code, 200)
+                document_id = self.upload_staff_paystub(client)
+                unconfirmed = client.post(
+                    f"/api/v1/staff/documents/{document_id}/evaluate",
+                    json=self.staff_evaluation_payload(),
+                )
+                self.assertEqual(unconfirmed.status_code, 409, unconfirmed.text)
+
+                confirmed = client.post(
+                    f"/api/v1/staff/documents/{document_id}/confirm",
+                    json={"confirmed": True, "gross_pay_cents": 25_000, "pay_frequency": "weekly"},
+                )
+                self.assertEqual(confirmed.status_code, 200, confirmed.text)
+                unchecked = self.staff_evaluation_payload()
+                unchecked["confirm_replace_monthly_wages"] = False
+                missing_confirmation = client.post(
+                    f"/api/v1/staff/documents/{document_id}/evaluate",
+                    json=unchecked,
+                )
+                self.assertEqual(missing_confirmation.status_code, 400, missing_confirmation.text)
+                wrong_member = client.post(
+                    f"/api/v1/staff/documents/{document_id}/evaluate",
+                    json=self.staff_evaluation_payload("not-in-roster"),
+                )
+                self.assertEqual(wrong_member.status_code, 422, wrong_member.text)
+                duplicate_members = self.staff_evaluation_payload()
+                duplicate_members["members"] = [
+                    duplicate_members["members"][0],
+                    duplicate_members["members"][0],
+                ]
+                duplicate_ids = client.post(
+                    f"/api/v1/staff/documents/{document_id}/evaluate",
+                    json=duplicate_members,
+                )
+                self.assertEqual(duplicate_ids.status_code, 422, duplicate_ids.text)
+
     def test_new_pages_and_task_referrals_are_registered(self) -> None:
         app, _ = create_app_and_mcp(lambda: self.service)
         with TestClient(app) as client:
@@ -78,6 +255,10 @@ class TestTask5Capabilities(unittest.TestCase):
                 response = client.get(path)
                 self.assertEqual(response.status_code, 200, path)
                 self.assertIn('id="main-content"', response.text)
+            staff_page = client.get("/staff").text
+            self.assertIn('id="household-members"', staff_page)
+            self.assertIn('id="confirmed-pay-member"', staff_page)
+            self.assertIn("Authority and source links", staff_page)
             tasks = client.get("/api/v1/tasks").json()
             self.assertTrue(any(task["href"] == "/staff#documents" for task in tasks))
             response = client.get(

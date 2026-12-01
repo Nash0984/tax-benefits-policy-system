@@ -64,9 +64,9 @@
             <button type="submit" id="upload-button">Scan document</button>
           </form>
           <div id="document-list" class="section" aria-live="polite"></div>
-          <section id="single-person-evaluation" class="section" aria-labelledby="evaluation-heading" hidden>
-            <h4 id="evaluation-heading">Evaluate confirmed pay facts</h4>
-            <p>This form evaluates one person. For households with multiple people, provide the complete roster to <code>POST /api/v1/staff/documents/{document_id}/evaluate</code>; do not treat a one-person result as a household result.</p>
+          <section id="household-evaluation" class="section" aria-labelledby="evaluation-heading" hidden>
+            <h4 id="evaluation-heading">Review a household using confirmed pay</h4>
+            <p>Enter one row for each household member. Use a non-identifying member number; leave unknown facts unanswered so the rules can flag what still needs review.</p>
             <form id="evaluation-form">
               <div class="field">
                 <label for="staff-jurisdiction">Jurisdiction</label>
@@ -78,29 +78,31 @@
                 <label for="staff-date">Date the policy rules apply</label>
                 <input id="staff-date" type="date" required />
               </div>
-              <div class="field">
-                <label for="staff-age">Age</label>
-                <input id="staff-age" type="number" min="0" max="120" step="1" required />
-              </div>
-              <div class="field">
-                <label for="staff-unearned">Monthly unearned income, in dollars</label>
-                <input id="staff-unearned" type="number" min="0" step="0.01" required />
-                <span class="field-hint">Enter 0 if there is none.</span>
-              </div>
-              <div class="field">
-                <label for="staff-investment">Annual investment income, in dollars</label>
-                <input id="staff-investment" type="number" min="0" step="0.01" required />
-                <span class="field-hint">Enter 0 if there is none.</span>
-              </div>
+              <fieldset>
+                <legend>Household members</legend>
+                <p class="field-hint">Do not enter names. Member numbers are used only to connect household relationships during this session.</p>
+                <div class="field-row">
+                  <div class="field">
+                    <label for="staff-primary-applicant">Primary applicant</label>
+                    <select id="staff-primary-applicant" required></select>
+                  </div>
+                  <div class="field">
+                    <label for="confirmed-pay-member">Member whose wages this document replaces</label>
+                    <select id="confirmed-pay-member" required></select>
+                  </div>
+                </div>
+                <div id="household-members" aria-live="polite"></div>
+                <button type="button" class="button-secondary" id="add-household-member">Add household member</button>
+              </fieldset>
               <div class="field">
                 <label for="staff-rent">Monthly rent or mortgage, in dollars</label>
-                <input id="staff-rent" type="number" min="0" step="0.01" required />
-                <span class="field-hint">Enter 0 if there is none.</span>
+                <input id="staff-rent" type="number" min="0" step="0.01" />
+                <span class="field-hint">Leave blank if unknown. Enter 0 if there is none.</span>
               </div>
               <div class="field">
                 <label for="staff-utilities">Pays heating or cooling costs, or received more than $20 in LIHEAP?</label>
-                <select id="staff-utilities" required>
-                  <option value="">Choose yes or no</option>
+                <select id="staff-utilities">
+                  <option value="">Unknown</option>
                   <option value="true">Yes</option>
                   <option value="false">No</option>
                 </select>
@@ -112,9 +114,9 @@
               </div>
               <div class="check">
                 <input id="confirm-replace-wages" type="checkbox" required />
-                <label for="confirm-replace-wages">I confirm the reviewed pay amount should replace this person's monthly wage amount.</label>
+                <label id="confirm-replace-wages-label" for="confirm-replace-wages">I confirm the reviewed pay amount replaces the selected member’s monthly wage amount.</label>
               </div>
-              <button type="submit" id="evaluate-button">Run rules without saving</button>
+              <button type="submit" id="evaluate-button">Run household rules without saving</button>
             </form>
             <div id="evaluation-result" class="section" aria-live="polite"></div>
           </section>
@@ -166,6 +168,8 @@
       var clerk = null;
       var principal = null;
       var activeSession = false;
+      var householdMemberIds = [];
+      var nextHouseholdMemberNumber = 1;
 
       function el(tag, text, className) {
         var item = document.createElement(tag);
@@ -178,9 +182,345 @@
         return new Intl.NumberFormat("en-US", { style: "currency", currency: "USD" }).format((cents || 0) / 100);
       }
 
-      function dollarsToCents(value) {
-        if (value === "" || !Number.isFinite(Number(value)) || Number(value) < 0) return null;
+      function dollarsToCents(value, allowNegative) {
+        if (
+          value === "" ||
+          !Number.isFinite(Number(value)) ||
+          (!allowNegative && Number(value) < 0)
+        ) return null;
         return Math.round(Number(value) * 100);
+      }
+
+      function addField(parent, labelText, id, type, options, hint) {
+        var field = el("div", null, "field");
+        var label = el("label", labelText);
+        label.htmlFor = id;
+        var control = document.createElement(type);
+        control.id = id;
+        if (type === "input") {
+          control.type = options.type || "text";
+          if (options.min != null) control.min = options.min;
+          if (options.max != null) control.max = options.max;
+          if (options.step != null) control.step = options.step;
+          if (control.type === "number") control.inputMode = "decimal";
+        } else if (type === "select") {
+          options.forEach(function (option) {
+            control.add(new Option(option.label, option.value));
+          });
+        }
+        field.append(label, control);
+        if (hint) field.appendChild(el("span", hint, "field-hint"));
+        parent.appendChild(field);
+        return control;
+      }
+
+      function householdLabel(memberId) {
+        return "Member " + String(Number(memberId.slice("member-".length)));
+      }
+
+      function updateHouseholdSelectors() {
+        var primary = document.getElementById("staff-primary-applicant");
+        var payMember = document.getElementById("confirmed-pay-member");
+        var primaryValue = primary.value;
+        var payValue = payMember.value;
+        primary.replaceChildren(new Option("Choose a primary applicant", ""));
+        payMember.replaceChildren(new Option("Choose the member on this pay document", ""));
+        householdMemberIds.forEach(function (memberId) {
+          var label = householdLabel(memberId);
+          primary.add(new Option(label, memberId));
+          payMember.add(new Option(label, memberId));
+        });
+        if (householdMemberIds.includes(primaryValue)) primary.value = primaryValue;
+        if (householdMemberIds.includes(payValue)) payMember.value = payValue;
+        var selected = payMember.value;
+        document.getElementById("confirm-replace-wages-label").textContent =
+          "I confirm the reviewed pay amount replaces " +
+          (selected ? householdLabel(selected) : "the selected member") +
+          "’s monthly wage amount.";
+        householdMemberIds.forEach(function (memberId) {
+          var spouse = document.getElementById("member-spouse-" + memberId);
+          var dependent = document.getElementById("member-dependent-" + memberId);
+          var spouseValue = spouse.value;
+          var dependentValue = dependent.value;
+          spouse.replaceChildren(new Option("Unknown", ""), new Option("No spouse in this roster", "__none__"));
+          dependent.replaceChildren(
+            new Option("Unknown", ""),
+            new Option("Not claimed by a member here", "__none__")
+          );
+          householdMemberIds.filter(function (otherId) { return otherId !== memberId; }).forEach(function (otherId) {
+            var label = householdLabel(otherId);
+            spouse.add(new Option(label, otherId));
+            dependent.add(new Option(label, otherId));
+          });
+          if ([...spouse.options].some(function (option) { return option.value === spouseValue; })) spouse.value = spouseValue;
+          if ([...dependent.options].some(function (option) { return option.value === dependentValue; })) dependent.value = dependentValue;
+          var parentList = document.getElementById("member-parents-" + memberId);
+          var selectedParents = new Set(
+            Array.from(parentList.querySelectorAll("input:checked")).map(function (input) { return input.value; })
+          );
+          parentList.replaceChildren();
+          householdMemberIds.filter(function (otherId) { return otherId !== memberId; }).forEach(function (otherId) {
+            var wrap = el("div", null, "check");
+            var checkbox = document.createElement("input");
+            checkbox.type = "checkbox";
+            checkbox.id = "parent-" + memberId + "-" + otherId;
+            checkbox.value = otherId;
+            checkbox.checked = selectedParents.has(otherId);
+            var label = el("label", householdLabel(otherId));
+            label.htmlFor = checkbox.id;
+            wrap.append(checkbox, label);
+            parentList.appendChild(wrap);
+          });
+        });
+        document.querySelectorAll(".remove-household-member").forEach(function (button) {
+          button.disabled = householdMemberIds.length === 1;
+        });
+      }
+
+      function createHouseholdMember(memberId, number) {
+        var member = document.createElement("fieldset");
+        member.className = "household-member";
+        member.dataset.memberId = memberId;
+        member.appendChild(el("legend", "Member " + number));
+        var facts = el("div", null, "household-facts");
+        addField(facts, "Age in years", "member-age-" + memberId, "input", {
+          type: "number", min: "0", max: "120", step: "1"
+        }, "Leave blank if unknown.");
+        addField(facts, "Monthly wages, in dollars", "member-wages-" + memberId, "input", {
+          type: "number", min: "0", step: "0.01"
+        }, "The selected member’s amount is replaced by confirmed document pay. Leave blank if unknown.");
+        addField(facts, "Monthly unearned income, in dollars", "member-unearned-" + memberId, "input", {
+          type: "number", min: "0", step: "0.01"
+        }, "Leave blank if unknown. Enter 0 if there is none.");
+        addField(facts, "Annual investment income, in dollars", "member-investment-" + memberId, "input", {
+          type: "number", min: "0", step: "0.01"
+        }, "Leave blank if unknown. Enter 0 if there is none.");
+        addField(facts, "Annual self-employment net profit, in dollars", "member-profit-" + memberId, "input", {
+          type: "number", step: "0.01"
+        }, "Leave blank if unknown. Enter 0 if there is none.");
+        addField(facts, "Annual self-employment expenses, in dollars", "member-expenses-" + memberId, "input", {
+          type: "number", min: "0", step: "0.01"
+        }, "Leave blank if unknown. Enter 0 if there are none.");
+        addField(facts, "Spouse in this roster", "member-spouse-" + memberId, "select", [
+          { label: "Unknown", value: "" },
+          { label: "No spouse in this roster", value: "__none__" }
+        ]);
+        var parentField = el("div", null, "field");
+        var parentLabel = el("span", "Parent members in this roster");
+        parentLabel.className = "label";
+        parentField.appendChild(parentLabel);
+        var parentStatus = document.createElement("select");
+        parentStatus.id = "member-parent-status-" + memberId;
+        parentStatus.add(
+          new Option("Unknown", ""),
+          new Option("Known: no parent in this roster", "none"),
+          new Option("Known: select parent members", "members")
+        );
+        parentField.appendChild(parentStatus);
+        parentField.appendChild(el("span", "Select every parent in this roster when known.", "field-hint"));
+        var parents = el("div", null, "parent-member-list");
+        parents.id = "member-parents-" + memberId;
+        parentField.appendChild(parents);
+        facts.appendChild(parentField);
+        addField(facts, "Claimed as a dependent by", "member-dependent-" + memberId, "select", [
+          { label: "Unknown", value: "" },
+          { label: "Not claimed by a member here", value: "__none__" }
+        ]);
+        addField(facts, "Purchases and prepares food with this household", "member-meals-" + memberId, "select", [
+          { label: "Unknown", value: "" },
+          { label: "Yes", value: "true" },
+          { label: "No", value: "false" }
+        ]);
+        [
+          ["Is a student", "student"],
+          ["Is elderly or disabled", "elderly"],
+          ["Has self-employment inventory or employees", "business"],
+          ["Has rental or K-1 income", "rental"]
+        ].forEach(function (item) {
+          addField(facts, item[0], "member-" + item[1] + "-" + memberId, "select", [
+            { label: "Unknown", value: "" },
+            { label: "Yes", value: "true" },
+            { label: "No", value: "false" }
+          ]);
+        });
+        member.appendChild(facts);
+        var remove = el("button", "Remove " + householdLabel(memberId), "button-secondary remove-household-member");
+        remove.type = "button";
+        remove.addEventListener("click", function () {
+          if (householdMemberIds.length <= 1) return;
+          householdMemberIds = householdMemberIds.filter(function (id) { return id !== memberId; });
+          member.remove();
+          updateHouseholdSelectors();
+          document.getElementById("add-household-member").focus();
+        });
+        member.appendChild(remove);
+        document.getElementById("household-members").appendChild(member);
+        updateHouseholdSelectors();
+      }
+
+      function addHouseholdMember(focusNewMember) {
+        var number = nextHouseholdMemberNumber++;
+        var memberId = "member-" + number;
+        householdMemberIds.push(memberId);
+        createHouseholdMember(memberId, number);
+        if (focusNewMember) document.getElementById("member-age-" + memberId).focus();
+      }
+
+      function buildHouseholdMember(memberId) {
+        var value = function (field) {
+          return document.getElementById("member-" + field + "-" + memberId).value;
+        };
+        var age = value("age");
+        var facts = {
+          person_id: memberId,
+          age: age === "" ? null : Number(age),
+          is_primary_applicant: document.getElementById("staff-primary-applicant").value === memberId,
+          monthly_wages_cents: dollarsToCents(value("wages")),
+          monthly_unearned_income_cents: dollarsToCents(value("unearned")),
+          annual_investment_income_cents: dollarsToCents(value("investment")),
+          schedule_c_net_profit_cents: dollarsToCents(value("profit"), true),
+          schedule_c_expenses_cents: dollarsToCents(value("expenses")),
+          spouse_id: value("spouse") === "__none__" ? null : value("spouse"),
+          parent_ids: [],
+          claimed_as_dependent_by: value("dependent") === "__none__" ? null : value("dependent"),
+          purchases_and_prepares_together: value("meals") === "" ? null : value("meals") === "true",
+          is_student: value("student") === "true",
+          is_elderly_or_disabled: value("elderly") === "true",
+          has_schedule_c_inventory_or_employees: value("business") === "true",
+          has_rental_or_k1_income: value("rental") === "true",
+          unresolved_facts: []
+        };
+        var unresolved = facts.unresolved_facts;
+        if (value("spouse") === "") unresolved.push("spouse_id");
+        if (value("dependent") === "") unresolved.push("claimed_as_dependent_by");
+        var parentStatus = document.getElementById("member-parent-status-" + memberId).value;
+        var parentChecks = Array.from(
+          document.querySelectorAll("#member-parents-" + memberId + " input:checked")
+        ).map(function (input) { return input.value; });
+        if (parentStatus === "") {
+          unresolved.push("parent_ids");
+        } else if (parentStatus === "members") {
+          if (!parentChecks.length) throw new Error("Select at least one parent member or mark the relationship as unknown.");
+          facts.parent_ids = parentChecks;
+        }
+        [
+          ["student", "is_student"],
+          ["elderly", "is_elderly_or_disabled"],
+          ["business", "has_schedule_c_inventory_or_employees"],
+          ["rental", "has_rental_or_k1_income"]
+        ].forEach(function (item) {
+          if (value(item[0]) === "") unresolved.push(item[1]);
+        });
+        return facts;
+      }
+
+      function appendTextList(parent, heading, values) {
+        if (!values || !values.length) return;
+        parent.appendChild(el("h6", heading));
+        var list = document.createElement("ul");
+        values.forEach(function (value) { list.appendChild(el("li", value)); });
+        parent.appendChild(list);
+      }
+
+      function evaluationView(response) {
+        var view = el("section", null, "section evaluation-review");
+        view.appendChild(el("h5", "Review-only rule results"));
+        view.appendChild(el(
+          "p",
+          "This is an informational rules review, not an agency decision or authorization. No audit record is written."
+        ));
+        if (response.headline_summary) view.appendChild(el("p", response.headline_summary));
+        if (response.next_best_action) {
+          var next = el("p");
+          next.append(el("strong", "Next review step: "), document.createTextNode(response.next_best_action));
+          view.appendChild(next);
+        }
+        appendTextList(view, "Missing facts to review", response.missing_fields_summary);
+        if (response.household_units) {
+          var units = el("section", null, "section");
+          units.appendChild(el("h6", "How the rules counted this household"));
+          [
+            response.household_units.snap_unit_summary,
+            response.household_units.irs_tax_unit_summary,
+            response.household_units.medicaid_magi_unit_summary
+          ].filter(Boolean).forEach(function (summary) { units.appendChild(el("p", summary)); });
+          view.appendChild(units);
+        }
+        (response.program_cards || []).forEach(function (card) {
+          var article = el("article", null, "section program-review-card");
+          article.appendChild(el("h6", card.program + ": " + (card.badge_text || card.status)));
+          article.appendChild(el("p", "Status: " + card.status));
+          article.appendChild(el("p", card.explanation));
+          article.appendChild(el(
+            "p",
+            "Estimated monthly amount: " + card.monthly_display + " · Annual amount: " + card.annual_display
+          ));
+          appendTextList(article, "Facts still needed for this program", card.missing_fields);
+          if (card.worksheet && card.worksheet.length) {
+            var tableWrap = el("div", null, "table-wrap");
+            var table = el("table", null, "stack");
+            table.appendChild(el("caption", "Rule worksheet"));
+            var thead = document.createElement("thead");
+            var header = document.createElement("tr");
+            ["Step", "Amount", "Rule"].forEach(function (label) {
+              var th = el("th", label);
+              th.scope = "col";
+              header.appendChild(th);
+            });
+            thead.appendChild(header);
+            var tbody = document.createElement("tbody");
+            card.worksheet.forEach(function (line) {
+              var row = document.createElement("tr");
+              [line.label, money(line.amount_cents), line.citation].forEach(function (text, index) {
+                var cell = el("td", text);
+                if (index === 0) cell.dataset.label = "Step";
+                if (index === 1) {
+                  cell.dataset.label = "Amount";
+                  cell.className = "num";
+                }
+                if (index === 2) cell.dataset.label = "Rule";
+                row.appendChild(cell);
+              });
+              tbody.appendChild(row);
+            });
+            table.append(thead, tbody);
+            tableWrap.appendChild(table);
+            article.appendChild(tableWrap);
+          }
+          if (card.authority_drawers && card.authority_drawers.length) {
+            var sources = document.createElement("details");
+            sources.appendChild(el("summary", "Authority and source links"));
+            card.authority_drawers.forEach(function (authority) {
+              var source = el("section", null, "authority-review");
+              source.appendChild(el("h6", authority.title));
+              source.appendChild(el("p", authority.citation));
+              source.appendChild(el(
+                "p",
+                "Effective " + authority.effective_from +
+                (authority.effective_to ? " through " + authority.effective_to : "")
+              ));
+              source.appendChild(el("blockquote", authority.verbatim_authority));
+              try {
+                var sourceUrl = new URL(authority.source_url);
+                if (sourceUrl.protocol === "https:" || sourceUrl.protocol === "http:") {
+                  var link = el("a", "Open authority source");
+                  link.href = sourceUrl.href;
+                  link.target = "_blank";
+                  link.rel = "noopener noreferrer";
+                  source.appendChild(link);
+                }
+              } catch (_error) {
+                source.appendChild(el("p", "No valid authority link is available."));
+              }
+              sources.appendChild(source);
+            });
+            article.appendChild(sources);
+          } else {
+            article.appendChild(el("p", "No authority source is on file for this program."));
+          }
+          view.appendChild(article);
+        });
+        return view;
       }
 
       async function token() {
@@ -336,20 +676,20 @@
         }
         if (record.confirmed_pay && ["caseworker", "supervisor"].includes(principal.role)) {
           card.appendChild(el("p", "Worker-confirmed gross pay: " + money(record.confirmed_pay.gross_pay_cents) + " per " + record.confirmed_pay.pay_frequency + "."));
-          var evaluateButton = el("button", "Evaluate one-person household with these wages", "button-secondary");
+          var evaluateButton = el("button", "Evaluate household with confirmed pay", "button-secondary");
           evaluateButton.type = "button";
           evaluateButton.addEventListener("click", function () {
             selectedDocumentId = record.document_id;
-            document.getElementById("single-person-evaluation").hidden = false;
-            document.getElementById("single-person-evaluation").scrollIntoView({ block: "start" });
-            document.getElementById("staff-age").focus();
+            document.getElementById("household-evaluation").hidden = false;
+            document.getElementById("household-evaluation").scrollIntoView({ block: "start" });
+            document.getElementById("confirmed-pay-member").focus();
           });
           card.appendChild(evaluateButton);
         }
         if (record.evaluation) {
           var resultSummary = el("details");
-          resultSummary.appendChild(el("summary", "View rule-engine results"));
-          resultSummary.appendChild(el("pre", JSON.stringify(record.evaluation, null, 2), "copy-text"));
+          resultSummary.appendChild(el("summary", "View review-only rule results"));
+          resultSummary.appendChild(evaluationView(record.evaluation));
           card.appendChild(resultSummary);
         }
         documentList.appendChild(card);
@@ -489,21 +829,18 @@
         var result = document.getElementById("evaluation-result");
         result.replaceChildren(el("p", "Running existing rules without writing to the audit ledger.", "loading"));
         try {
-          var members = [{
-            person_id: "member-1",
-            age: Number(document.getElementById("staff-age").value),
-            is_primary_applicant: true,
-            purchases_and_prepares_together: true,
-            monthly_unearned_income_cents: dollarsToCents(document.getElementById("staff-unearned").value),
-            annual_investment_income_cents: dollarsToCents(document.getElementById("staff-investment").value),
-            schedule_c_net_profit_cents: 0,
-            schedule_c_expenses_cents: 0
-          }];
+          if (!householdMemberIds.length) throw new Error("Add at least one household member.");
+          if (!document.getElementById("staff-primary-applicant").value) throw new Error("Choose the primary applicant.");
+          if (!document.getElementById("confirmed-pay-member").value) throw new Error("Choose the member whose wages this document replaces.");
+          var members = householdMemberIds.map(buildHouseholdMember);
           var caseFacts = {
             jurisdiction: document.getElementById("staff-jurisdiction").value,
             as_of_date: document.getElementById("staff-date").value,
             monthly_rent_or_mortgage_cents: dollarsToCents(document.getElementById("staff-rent").value),
-            has_heating_cooling_or_liheap_gt_20: document.getElementById("staff-utilities").value === "true",
+            has_heating_cooling_or_liheap_gt_20:
+              document.getElementById("staff-utilities").value === ""
+                ? null
+                : document.getElementById("staff-utilities").value === "true",
             federal_income_tax_liability_cents: dollarsToCents(document.getElementById("staff-tax-liability").value)
           };
           var response = await api("/api/v1/staff/documents/" + selectedDocumentId + "/evaluate", {
@@ -512,17 +849,11 @@
             body: JSON.stringify({
               members: members,
               case: caseFacts,
-              member_id: "member-1",
+              member_id: document.getElementById("confirmed-pay-member").value,
               confirm_replace_monthly_wages: document.getElementById("confirm-replace-wages").checked
             })
           });
-          result.replaceChildren(el("h5", "Rule-engine results"));
-          var list = document.createElement("ul");
-          response.program_cards.forEach(function (card) {
-            var item = el("li", card.program + ": " + card.status + " — " + card.explanation);
-            list.appendChild(item);
-          });
-          result.appendChild(list);
+          result.replaceChildren(evaluationView(response));
           await loadDocuments();
         } catch (error) {
           result.replaceChildren(el("p", error.message, "alert alert-error"));
@@ -596,6 +927,11 @@
 
       document.getElementById("end-session").addEventListener("click", function () { endWorkspace(false, true); });
       document.getElementById("sign-out").addEventListener("click", function () { endWorkspace(true, false); });
+      document.getElementById("add-household-member").addEventListener("click", function () {
+        addHouseholdMember(true);
+      });
+      document.getElementById("confirmed-pay-member").addEventListener("change", updateHouseholdSelectors);
+      addHouseholdMember(false);
 
       fetch("/api/v1/jurisdictions", { headers: { Accept: "application/json" } })
         .then(function (response) {

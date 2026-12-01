@@ -12,6 +12,17 @@ class PersonFact(BaseModel):
     """Household roster member with tri-state facts (None != 0)."""
 
     person_id: str
+    unresolved_facts: set[
+        Literal[
+            "spouse_id",
+            "parent_ids",
+            "claimed_as_dependent_by",
+            "is_student",
+            "is_elderly_or_disabled",
+            "has_schedule_c_inventory_or_employees",
+            "has_rental_or_k1_income",
+        ]
+    ] = Field(default_factory=set, exclude=True)
     age: int | None = None
     is_primary_applicant: bool = False
     spouse_id: str | None = None
@@ -67,6 +78,10 @@ def partition_household_units(members: list[PersonFact]) -> LegalUnitPartition:
     meal_group = [m.person_id for m in members if m.purchases_and_prepares_together is True]
 
     for m in members:
+        if "spouse_id" in m.unresolved_facts:
+            snap_missing.append(f"{m.person_id}.spouse_id")
+        if "parent_ids" in m.unresolved_facts and (m.age is None or m.age < 22):
+            snap_missing.append(f"{m.person_id}.parent_ids")
         if m.purchases_and_prepares_together is None:
             snap_missing.append(f"{m.person_id}.purchases_and_prepares_together")
         # 7 CFR § 273.1(b)(1)(i): Spouses living together cannot be separate SNAP units
@@ -107,15 +122,40 @@ def partition_household_units(members: list[PersonFact]) -> LegalUnitPartition:
         if m.spouse_id == primary.person_id:
             filer_set.add(m.person_id)
     irs_filer_ids = sorted(filer_set)
+    for pid in irs_filer_ids:
+        filer = by_id[pid]
+        if "spouse_id" in filer.unresolved_facts:
+            irs_missing.append(f"{pid}.spouse_id")
+        for field_name in (
+            "has_schedule_c_inventory_or_employees",
+            "has_rental_or_k1_income",
+        ):
+            if field_name in filer.unresolved_facts:
+                irs_missing.append(f"{pid}.{field_name}")
 
     qualifying_children: list[str] = []
     other_dependents: list[str] = []
     for m in members:
         if m.person_id in filer_set:
             continue
+        if "claimed_as_dependent_by" in m.unresolved_facts:
+            irs_missing.append(f"{m.person_id}.claimed_as_dependent_by")
+            continue
         if m.claimed_as_dependent_by in filer_set:
             if m.age is None:
                 irs_missing.append(f"{m.person_id}.age")
+                continue
+            if (
+                19 <= m.age < 24
+                and "is_student" in m.unresolved_facts
+            ):
+                irs_missing.append(f"{m.person_id}.is_student")
+                continue
+            if (
+                m.age >= 19
+                and "is_elderly_or_disabled" in m.unresolved_facts
+            ):
+                irs_missing.append(f"{m.person_id}.is_elderly_or_disabled")
                 continue
             is_qc = (
                 m.age < 19
