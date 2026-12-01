@@ -122,44 +122,7 @@ _STATIC_MIME_TYPES: dict[str, str] = {
     ".svg": "image/svg+xml",
 }
 
-_TASK_CARDS = [
-    {
-        "title": "Check program rules",
-        "href": "/screener",
-        "audience": "Residents and practitioners",
-        "description": "Use the existing rules engine to review program results and source citations.",
-    },
-    {
-        "title": "Find an official next step",
-        "href": "/tasks#referral-finder",
-        "audience": "Residents and practitioners",
-        "description": "Choose a jurisdiction and program to see verified agency or government links.",
-    },
-    {
-        "title": "Review a document",
-        "href": "/staff#documents",
-        "audience": "Authorized staff",
-        "description": "Scan and review documents in a protected, session-only staff workspace.",
-    },
-    {
-        "title": "Analyze an income change",
-        "href": "/analysis#cliffs",
-        "audience": "Residents and practitioners",
-        "description": "See rule-engine eligibility changes as one member's wages change.",
-    },
-    {
-        "title": "Prepare a notice draft",
-        "href": "/analysis#notices",
-        "audience": "Practitioners",
-        "description": "Create an informational draft with the rule engine's worksheet and citations.",
-    },
-    {
-        "title": "Connect an API or MCP client",
-        "href": "/developer",
-        "audience": "Developers",
-        "description": "Get tested setup guidance for the registered REST API and MCP tools.",
-    },
-]
+from policy_system.tool_directory import TOOL_CARDS
 
 _VERIFIED_REFERRALS = [
     {
@@ -997,7 +960,7 @@ def create_app_and_mcp(
 
     @app.get("/api/v1/tasks")
     def api_task_cards() -> list[dict[str, str]]:
-        return _TASK_CARDS
+        return TOOL_CARDS
 
     @app.get("/api/v1/next-steps", response_model=ReferralResponse)
     def api_next_steps(

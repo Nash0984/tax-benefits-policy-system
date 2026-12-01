@@ -492,11 +492,37 @@
     var btn = document.getElementById("menu-button");
     var nav = document.getElementById("site-nav");
     if (!btn || !nav) return;
+    var list = nav.querySelector("ul");
+    var destinations = [
+      ["/tasks", "All tools"], ["/screener", "Household rules"],
+      ["/chat", "Policy questions"], ["/navigator", "Policy manual"],
+      ["/rule-map", "Compare versions"], ["/analysis", "Analysis and scanning"],
+      ["/studio", "Policy editor"], ["/staff", "Staff workspace"],
+      ["/partners", "Partner workspace"], ["/developer", "API and MCP"]
+    ];
+    if (list) {
+      list.replaceChildren();
+      destinations.forEach(function (destination) {
+        var row = document.createElement("li");
+        var link = document.createElement("a");
+        link.href = destination[0];
+        link.textContent = destination[1];
+        if (window.location.pathname === destination[0]) link.setAttribute("aria-current", "page");
+        row.appendChild(link);
+        list.appendChild(row);
+      });
+    }
     nav.setAttribute("data-open", "false");
     btn.addEventListener("click", function () {
       var open = btn.getAttribute("aria-expanded") === "true";
       btn.setAttribute("aria-expanded", open ? "false" : "true");
       nav.setAttribute("data-open", open ? "false" : "true");
+    });
+    nav.addEventListener("keydown", function (event) {
+      if (event.key !== "Escape") return;
+      btn.setAttribute("aria-expanded", "false");
+      nav.setAttribute("data-open", "false");
+      btn.focus();
     });
   }
 
