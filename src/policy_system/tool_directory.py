@@ -11,7 +11,8 @@ TOOL_CARDS = [
                      "monthly pay to a person in the analysis form. Uploads are not retained."),
     dict(title="Ask a grounded policy question", href="/chat", group="Public tools",
          audience="Residents and professionals", access="No sign-in; model availability is shown",
-         description="Ask about stored policy, inspect citations, and select available model modes."),
+         description="Ask about stored policy, inspect citations, "
+                     "and select available model modes."),
     dict(title="Look up rules and terminology", href="/navigator", group="Public tools",
          audience="Residents and professionals", access="No sign-in",
          description="Search the living manual, source quotes, figures and term help."),
@@ -38,7 +39,8 @@ TOOL_CARDS = [
          description="Inspect the formal proof result and violated-rule citations."),
     dict(title="Run pre-issuance quality checks", href="/analysis#pre-issuance",
          group="Analysis and checks", audience="Program professionals", access="No sign-in",
-         description="Check household calculations against an external wage match and shelter fees. "
+         description="Check household calculations against an external wage match "
+                     "and shelter fees. "
                      "No case export or issuance action is performed."),
     dict(title="Compare Philadelphia property relief", href="/analysis#property-relief",
          group="Analysis and checks", audience="Philadelphia residents and professionals",
@@ -51,8 +53,8 @@ TOOL_CARDS = [
     dict(title="Draft, check and publish policy revisions", href="/studio#studio-access-heading",
          group="Policy tools", audience="Policy editors",
          access="Public checks; protected drafting and publication require Owner access",
-         description="Review source-linked drafts, run consistency checks and publish with "
-                     "the separate operator edit permission."),
+         description="Review source-linked drafts, run consistency checks and publish as "
+                     "the Owner in the configured owner organization."),
     dict(title="Scan and review staff documents", href="/staff#document-work",
          group="Protected workspaces", audience="Caseworkers and supervisors",
          access="Organization sign-in required",
@@ -72,5 +74,6 @@ TOOL_CARDS = [
     dict(title="Use the API, MCP and operational interfaces", href="/developer",
          group="Developer access", audience="API and MCP users",
          access="Public and protected routes are documented separately",
-         description="Find registered routes, MCP tools, setup requirements and API-only operations."),
+         description="Find registered routes, MCP tools, setup requirements "
+                     "and API-only operations."),
 ]

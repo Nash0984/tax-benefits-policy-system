@@ -28,3 +28,39 @@ env -u DATABASE_URL policy-system serve --seed-sql-dev --host 0.0.0.0 --port 800
 
 For PostgreSQL-backed use, set `POLICY_SYSTEM_DATABASE_URL` or `DATABASE_URL` and run the packaged
 schema and seed migrations as described in `README.md`. LLM provider credentials are optional.
+
+## Development verification
+
+Install the existing development extras with `python -m pip install -e '.[dev]'`.
+Tests must not use the application's database. To include the partner-storage checks, start
+an isolated UTF-8 PostgreSQL instance on a private Unix socket:
+
+```bash
+(
+  set -eu
+  PGDIR=$(mktemp -d /tmp/policy-partner-pg.XXXXXX)
+  initdb -D "$PGDIR/data" -A trust --no-locale --encoding=UTF8 > "$PGDIR/init.log"
+  pg_ctl -D "$PGDIR/data" -o "-k $PGDIR -p 55439 -h ''" -l "$PGDIR/server.log" -w start
+  trap 'pg_ctl -D "$PGDIR/data" -m fast -w stop >/dev/null; rm -rf "$PGDIR"' EXIT
+  env -u DATABASE_URL -u POLICY_SYSTEM_DATABASE_URL -u POLICY_SYSTEM_ALLOW_SEED_SQL_DEV \
+    POLICY_PARTNER_TEST_SOCKET="$PGDIR" python -m pytest
+)
+```
+
+The explicit encoding matters: `--no-locale` alone can select SQL_ASCII and reject multilingual
+policy seeds. These server tools are development requirements, not application runtime dependencies.
+
+The public browser checks use the real application and Chromium:
+
+```bash
+PLAYWRIGHT_NODEJS_PATH="$(command -v node)" python tests/browser_tool_access.py APP_ORIGIN
+PLAYWRIGHT_NODEJS_PATH="$(command -v node)" python tests/browser_public_access.py APP_ORIGIN
+```
+
+Replace `APP_ORIGIN` with the running application's HTTPS origin. On this Nix environment, use
+the existing Node executable through Playwright's supported `PLAYWRIGHT_NODEJS_PATH` setting;
+the bundled Node executable can fail to load `libatomic.so.1`.
+
+Signed-in checks require genuine Clerk-created test identities and sessions. Never use forged
+claims, real household records, or committed authentication fixtures. Temporary sign-in tickets
+must remain private, and the test accounts and organizations must be removed after verification.

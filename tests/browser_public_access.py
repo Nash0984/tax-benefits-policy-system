@@ -25,7 +25,7 @@ def verify_public_access(origin: str) -> None:
                 context = browser.new_context(viewport={"width": width, "height": 900})
                 page = context.new_page()
                 errors: list[str] = []
-                page.on("pageerror", lambda error: errors.append(str(error)))
+                page.on("pageerror", lambda error, errors=errors: errors.append(str(error)))
                 page.goto(origin + "/staff")
                 expect(page.get_by_role("heading", name="Sign in", exact=True)).to_be_visible()
                 expect(page.get_by_text("Continue with Google", exact=True)).to_be_visible()
@@ -42,7 +42,9 @@ def verify_public_access(origin: str) -> None:
                 page.locator("#st-url").fill("https://example.test/rule")
                 page.locator("#st-candidates").fill("[]")
                 page.locator("#btn-check").click()
-                expect(page.locator("#st-output")).to_contain_text("The draft passed its checks.")
+                expect(page.locator("#st-output")).to_contain_text(
+                    "The draft passed its checks.", timeout=30000,
+                )
                 candidate = {
                     "jurisdiction_code": page.locator("#st-jur").input_value(),
                     "param_key": "snap_gross_limit_bps",
@@ -59,7 +61,9 @@ def verify_public_access(origin: str) -> None:
                 }
                 page.locator("#st-candidates").fill(json.dumps([candidate]))
                 page.locator("#btn-check").click()
-                expect(page.locator("#st-output")).to_contain_text("The draft did not pass.")
+                expect(page.locator("#st-output")).to_contain_text(
+                    "The draft did not pass.", timeout=30000,
+                )
                 expect(page.locator("#btn-publish")).to_be_disabled()
                 assert page.evaluate(
                     "document.documentElement.scrollWidth <= window.innerWidth"

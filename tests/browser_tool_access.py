@@ -20,7 +20,7 @@ def verify_tool_access(origin: str) -> None:
                 context = browser.new_context(viewport={"width": width, "height": 900})
                 page = context.new_page()
                 errors: list[str] = []
-                page.on("pageerror", lambda error: errors.append(str(error)))
+                page.on("pageerror", lambda error, errors=errors: errors.append(str(error)))
                 page.goto(origin + "/")
                 page.get_by_role("link", name="Browse all tools and workspaces").click()
                 expect(page.get_by_role("heading", name="All tools and workspaces")).to_be_visible()
@@ -71,6 +71,58 @@ def verify_tool_access(origin: str) -> None:
                 expect(page.locator("#apply-pay")).to_be_disabled()
                 page.locator("#public-scan-clear").click()
                 expect(page.locator("#public-scan-result")).to_have_text("")
+                page.locator("#jurisdiction").select_option("phl")
+                page.locator("#as-of-date").fill("2026-12-01")
+                page.locator("#rent").fill("900")
+                page.locator("#utilities").select_option("true")
+                page.locator("#tax-liability").fill("0")
+                page.locator("#countable-resources").fill("0")
+                for person in (3, 4):
+                    page.get_by_role("button", name=f"Remove Person {person}", exact=True).click()
+                for suffix, value in {
+                    "age": "34", "unearned": "0", "investment": "0",
+                    "profit": "0", "expenses": "0",
+                }.items():
+                    page.locator("#member-1-" + suffix).fill(value)
+                for suffix in ("student", "elderly", "business", "rental"):
+                    page.locator("#member-1-" + suffix).select_option("false")
+                page.locator("#member-1-food").select_option("true")
+                page.locator("#external-wages").fill("1290")
+                page.locator("#run-quality").click()
+                expect(page.locator("#analysis-result")).to_contain_text(
+                    "Pre-issuance quality checks", timeout=30000,
+                )
+                page.locator("#homeowner").select_option("true")
+                page.locator("#years-owned").fill("15")
+                page.locator("#property-value").fill("400000")
+                page.locator("#tax-current").select_option("true")
+                page.locator("#prior-assessed-value").fill("200000")
+                page.locator("#run-property-relief").click()
+                expect(page.locator("#analysis-result")).to_contain_text(
+                    "Philadelphia property-relief projection", timeout=30000,
+                )
+                page.locator("#program").select_option("SNAP")
+                page.locator("#notice-language").select_option("bilingual")
+                page.locator("#run-notice").click()
+                expect(page.locator("#analysis-result section[lang=en]")).to_be_visible(
+                    timeout=30000,
+                )
+                expect(page.locator("#analysis-result section[lang=es]")).to_be_visible()
+                page.locator("#proration-method").select_option("standard_30_day")
+                page.locator("#application-date").fill("2026-12-15")
+                page.locator("#run-proration").click()
+                expect(page.locator("#analysis-result")).to_contain_text(
+                    "Initial-month SNAP calculation", timeout=30000,
+                )
+                page.locator("#run-denial").click()
+                expect(page.locator("#analysis-result")).to_contain_text(
+                    "SNAP denial proof", timeout=30000,
+                )
+                page.locator("#cliff-member").select_option("member-1")
+                page.locator("#max-wages").fill("500")
+                page.locator("#wage-step").fill("250")
+                page.locator("#run-cliffs").click()
+                expect(page.locator("#analysis-result table")).to_be_visible(timeout=60000)
                 if width == 390:
                     page.locator("#menu-button").click()
                     expect(page.locator("#menu-button")).to_have_attribute("aria-expanded", "true")
@@ -92,12 +144,14 @@ def verify_tool_access(origin: str) -> None:
                 )
                 expect(page.locator("#monitor-sources")).to_be_disabled()
                 page.goto(origin + "/partners")
-                expect(page.get_by_text("Continue with Google", exact=True)).to_be_visible(timeout=30000)
+                expect(page.get_by_text("Continue with Google", exact=True)).to_be_visible(
+                    timeout=30000,
+                )
                 expect(page.locator("#workspace")).to_be_hidden()
                 assert page.evaluate("document.documentElement.scrollWidth <= innerWidth")
                 assert not errors, errors
                 context.close()
-                print(f"PASS: directory, pay, scan, policy checks and signed-out partner entry at {width}px")
+                print(f"PASS: public tool workflows and signed-out partner entry at {width}px")
         finally:
             browser.close()
 
