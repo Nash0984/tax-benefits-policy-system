@@ -194,7 +194,7 @@
       "key": "financial-compliance-preprint",
       "title": "Neuro-Symbolic Compliance: Integrating LLMs and SMT Solvers for Automated Financial Legal Analysis",
       "url": "https://arxiv.org/html/2601.06181",
-      "published": null,
+      "published": "2026-01-07",
       "tier": 2,
       "claim": "Preprint on LLM plus SMT for financial legal compliance; not deployment evidence.",
       "evidence_path": "research/sources/additional-evidence.json"
@@ -402,7 +402,7 @@
       "title": "Center for Civic Futures Awards $11 Million to Tackle the Toughest Barriers in Safety Net Delivery with AI",
       "url": "https://www.centerforcivicfutures.org/resources/center-for-civic-futures-awards-11-million-to-tackle-the-toughest-barriers-in-safety-net-delivery-with-ai",
       "published": "2026-10-22",
-      "tier": 1,
+      "tier": 2,
       "claim": "Official announcement of 11 public-benefit AI projects in development/test; page body dates the announcement October 22, 2026.",
       "evidence_path": "research/sources/news-and-primary-checks.json",
       "date_note": "Parallel metadata reports 2025-04-17, conflicting with the page body’s October 22, 2026 date; use the page-body date and disclose the metadata discrepancy."

@@ -14,3 +14,17 @@ mtime_ms = 1796139477732
 storage_uri = "gcs://replit-rams-assets-sisko/rams/assets/repl:34ff58e1-1295-43b1-960b-221d3f7b75e6/39405ec6-865c-4304-b118-3dc2d873711c/a382e907-1972-4473-9373-840fb0b58ade"
 storage_version_token = "1796139479849078"
 content_type = "text/markdown"
+
+[[outputs]]
+id = "5ftv3XNlwPYB3aOrWjKr5"
+uri = "file://research/neuro-symbolic-ai.md"
+type = "text"
+title = "Neuro-symbolic AI for a Living Policy Manual"
+description = "Concise cited brief on definitions, current code, public-benefit analogs, and the next safe implementation step."
+logical_id = "ab319f40-ce73-4089-adb3-841fefbf212e"
+content_hash = "sha256:73980217e3e4888937cd004ada2ac04e0682beb0b39d2ff9c9c9051b4b1bb0f7"
+size = 20065
+mtime_ms = 1796150190281
+storage_uri = "gcs://replit-rams-assets-sisko/rams/assets/repl:34ff58e1-1295-43b1-960b-221d3f7b75e6/ab319f40-ce73-4089-adb3-841fefbf212e/b723f829-0f5e-4105-8a06-678c68c144b7"
+storage_version_token = "1796150192679549"
+content_type = "text/markdown"

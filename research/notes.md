@@ -1,6 +1,6 @@
 # Research Notes: Neuro-Symbolic AI for the Living Policy Manual
 
-**Status:** complete (concise finding; no long report)
+**Status:** complete
 **Depth:** Quick
 
 ## Plan
@@ -8,7 +8,7 @@
 - **Question:** Which neuro-symbolic definitions and market analogs justify a design for this living benefits policy manual, and does the current code meet those definitions?
 - **Scope:** Academic definitions; relevant benefits, tax, legal, policy-rule, and decision-support analogs; current public product claims; and the current project code. Exclude Drive materials. Separate verified implementations from vendor claims. No code changes until the evidence identifies a concrete gap.
 - **Audience:** Product owner and public-benefit policy expert.
-- **Deliverable:** A concise, source-backed product rationale saved in project memory; research notes and sources retained without expanding into a long report.
+- **Deliverable:** A concise, rendered-citation brief plus the saved product rationale in project memory.
 
 ## Focus Areas
 
