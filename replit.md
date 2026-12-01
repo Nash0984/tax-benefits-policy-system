@@ -11,9 +11,10 @@ The `Start application` workflow runs:
 env -u DATABASE_URL policy-system serve --seed-sql-dev --host 0.0.0.0 --port 5000
 ```
 
-This explicitly selects the repository's SQL-seed development mode, even when the shell already
-provides a `DATABASE_URL`. It does not connect to, migrate, or modify a database. The application
-features and API remain unchanged.
+The workflow explicitly allows SQL-seed development mode and unsets the Replit-managed
+`DATABASE_URL`. If `POLICY_SYSTEM_DATABASE_URL` is set as a Secret, the application connects to
+that PostgreSQL database instead; otherwise it uses the packaged development seed. The workflow
+does not migrate or modify a database.
 
 ## Run outside Replit
 
@@ -25,5 +26,5 @@ python -m pip install -e .
 env -u DATABASE_URL policy-system serve --seed-sql-dev --host 0.0.0.0 --port 8000
 ```
 
-For PostgreSQL-backed use, set `DATABASE_URL` and run the packaged schema and seed migrations as
-described in `README.md`. LLM provider credentials are optional.
+For PostgreSQL-backed use, set `POLICY_SYSTEM_DATABASE_URL` or `DATABASE_URL` and run the packaged
+schema and seed migrations as described in `README.md`. LLM provider credentials are optional.

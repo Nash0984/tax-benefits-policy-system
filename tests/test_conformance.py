@@ -8,6 +8,7 @@ import unittest
 from datetime import UTC, date, datetime
 from pathlib import Path
 from typing import Any
+from unittest.mock import patch
 
 from fastapi.encoders import jsonable_encoder
 from fastapi.testclient import TestClient
@@ -32,6 +33,7 @@ from policy_system.qc import (
 from policy_system.repository import (
     ChapterRevisionDraft,
     ParameterRecord,
+    PolicyRepository,
     compute_sha256_hex,
     quote_attests_value,
     verify_parameter_against_quote,
@@ -71,7 +73,7 @@ class TestPrimarySourcePolicySystem(unittest.TestCase):
         prev_db = os.environ.pop("DATABASE_URL", None)
         prev_dev = os.environ.pop("POLICY_SYSTEM_ALLOW_SEED_SQL_DEV", None)
         try:
-            with self.assertRaisesRegex(RuntimeError, "DATABASE_URL is not set"):
+            with self.assertRaisesRegex(RuntimeError, "POLICY_SYSTEM_DATABASE_URL and DATABASE_URL are not set"):
                 cli_main(["info"])
             self.assertEqual(cli_main(["info", "--seed-sql-dev"]), 0)
         finally:
@@ -83,6 +85,64 @@ class TestPrimarySourcePolicySystem(unittest.TestCase):
                 os.environ["POLICY_SYSTEM_ALLOW_SEED_SQL_DEV"] = prev_dev
             else:
                 os.environ.pop("POLICY_SYSTEM_ALLOW_SEED_SQL_DEV", None)
+
+    def test_audit_logging_is_off_by_default_and_is_explicitly_opt_in(self) -> None:
+        class RecordingCursor:
+            def __init__(self) -> None:
+                self.sql = ""
+                self.params: tuple[Any, ...] = ()
+                self.execute_count = 0
+
+            def __enter__(self) -> RecordingCursor:
+                return self
+
+            def __exit__(self, *_: Any) -> None:
+                return None
+
+            def execute(self, sql: str, params: tuple[Any, ...]) -> None:
+                self.sql = sql
+                self.params = params
+                self.execute_count += 1
+
+            def fetchone(self) -> dict[str, str]:
+                return {"event_id": "audit-id"}
+
+        class RecordingConnection:
+            def __init__(self) -> None:
+                self.cursor_instance = RecordingCursor()
+
+            def cursor(self, **_: Any) -> RecordingCursor:
+                return self.cursor_instance
+
+        values = {
+            "workflow_role": "caseworker",
+            "jurisdiction": "phl",
+            "as_of_date": date(2026, 1, 1),
+            "as_of_recorded": datetime(2026, 1, 1, tzinfo=UTC),
+            "input_payload": {"ssn": "must-not-be-stored"},
+            "decision_output": {"status": "VERIFIED", "household": "must-not-be-stored"},
+            "citations_used": ["42 U.S.C. 401"],
+        }
+        conn = RecordingConnection()
+        postgres_repo = PolicyRepository(conn)  # type: ignore[arg-type]
+        with patch.dict(os.environ, {}, clear=False):
+            os.environ.pop("POLICY_SYSTEM_AUDIT_LOGGING", None)
+            self.assertIsNone(postgres_repo.record_audit_event(**values))
+            self.assertEqual(conn.cursor_instance.execute_count, 0)
+            self.assertIsNone(self.repo.record_audit_event(**values))
+            self.assertEqual(self.repo.audit_log, [])
+
+        with patch.dict(os.environ, {"POLICY_SYSTEM_AUDIT_LOGGING": "1"}):
+            self.assertEqual(postgres_repo.record_audit_event(**values), "audit-id")
+            self.assertIn("input_payload", conn.cursor_instance.sql)
+            self.assertIn("decision_output", conn.cursor_instance.sql)
+            self.assertIn("must-not-be-stored", repr(conn.cursor_instance.params))
+
+            memory_repo = SeedSqlMemoryRepository(SEED_SQL_PATH)
+            memory_id = memory_repo.record_audit_event(**values)
+            self.assertEqual(memory_id, "audit-1")
+            self.assertEqual(memory_repo.audit_log[0]["input_payload"], values["input_payload"])
+            self.assertEqual(memory_repo.audit_log[0]["decision_output"], values["decision_output"])
 
     def test_all_seed_parameters_have_verified_quotes_hashes_and_unified_keys(self) -> None:
         self.assertGreaterEqual(len(self.repo.parameters), 300)

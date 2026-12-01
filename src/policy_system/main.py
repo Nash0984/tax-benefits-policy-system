@@ -14,16 +14,19 @@ from policy_system.settings import ALLOW_EDITS_ENV_VAR, load_settings
 
 def build_repository(allow_seed_sql_dev: bool = False) -> tuple[PolicyRepositoryProtocol, str]:
     """
-    Connects strictly to PostgreSQL via DATABASE_URL.
+    Connects strictly to PostgreSQL via POLICY_SYSTEM_DATABASE_URL or DATABASE_URL.
     Refuses to fall back silently to in-memory seed data unless `--seed-sql-dev`
     (or `POLICY_SYSTEM_ALLOW_SEED_SQL_DEV=1`) is explicitly passed by the operator.
     """
-    db_url = os.environ.get("DATABASE_URL", "").strip()
+    custom_db_url = os.environ.get("POLICY_SYSTEM_DATABASE_URL", "").strip()
+    standard_db_url = os.environ.get("DATABASE_URL", "").strip()
+    db_url = custom_db_url or standard_db_url
     if db_url:
         import psycopg
 
         conn = psycopg.connect(db_url, autocommit=True)
-        return PolicyRepository(conn), "PostgreSQL (DATABASE_URL)"
+        source = "POLICY_SYSTEM_DATABASE_URL" if custom_db_url else "DATABASE_URL"
+        return PolicyRepository(conn), f"PostgreSQL ({source})"
 
     explicit_dev = allow_seed_sql_dev or os.environ.get("POLICY_SYSTEM_ALLOW_SEED_SQL_DEV") == "1"
     if explicit_dev:
@@ -33,8 +36,9 @@ def build_repository(allow_seed_sql_dev: bool = False) -> tuple[PolicyRepository
         )
 
     raise RuntimeError(
-        "DATABASE_URL is not set. Silent static/in-memory fallbacks are disabled. "
-        "Provide DATABASE_URL for PostgreSQL or pass --seed-sql-dev explicitly for local testing."
+        "POLICY_SYSTEM_DATABASE_URL and DATABASE_URL are not set. "
+        "Silent static/in-memory fallbacks are disabled. Provide either connection variable "
+        "or pass --seed-sql-dev explicitly."
     )
 
 
@@ -123,6 +127,7 @@ def main(argv: list[str] | None = None) -> int:
         print(f"Repository Mode      : {mode}")
         print(f"Default Claude Model : {settings.default_claude_model}")
         print(f"Rule changes         : {'on' if settings.allow_edits else 'off (read-only)'}")
+        print(f"Audit logging        : {'on' if settings.audit_logging_enabled else 'off'}")
         print(f"Philadelphia Chain   : {' -> '.join(phl_chain)}")
         print(f"Conformance Vectors  : {len(vectors)} verified statutory vectors ready")
         return 0
@@ -130,10 +135,12 @@ def main(argv: list[str] | None = None) -> int:
     import uvicorn
 
     _, mode = build_repository(allow_seed_sql_dev=use_seed_dev)
-    edits = "rule changes on" if load_settings().allow_edits else "read-only"
+    settings = load_settings()
+    edits = "rule changes on" if settings.allow_edits else "read-only"
+    audit = "audit logging on" if settings.audit_logging_enabled else "audit logging off"
     print(
         f"Starting Living Policy Manual UI & API at http://{args.host}:{args.port} "
-        f"[{mode}; {edits}]"
+        f"[{mode}; {edits}; {audit}]"
     )
     uvicorn.run(
         "policy_system.main:app",

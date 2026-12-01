@@ -14,6 +14,7 @@ from policy_system.repository import (
     WorkflowRole,
     compute_sha256_hex,
 )
+from policy_system.settings import audit_logging_enabled_from_env
 
 
 def _split_sql_statements(sql_text: str) -> list[str]:
@@ -489,7 +490,10 @@ class SeedSqlMemoryRepository:
         input_payload: dict[str, Any],
         decision_output: dict[str, Any],
         citations_used: list[str],
-    ) -> str:
+    ) -> str | None:
+        if not audit_logging_enabled_from_env():
+            return None
+
         event_id = f"audit-{len(self.audit_log) + 1}"
         self.audit_log.append(
             {

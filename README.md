@@ -38,7 +38,7 @@ tax-benefits-policy-system/
 │   ├── conformance.py                   # Float-rejecting YAML vector loader & auditor
 │   ├── migrations/                      # Shipped inside the package so a standard install can seed
 │   │   ├── 001_schema.sql               # Bi-temporal PostgreSQL schema + SHA-256 quote check + GiST
-│   │   └── 002_seed_programs.sql        # 11 jurisdictions, 73 chapters, 310 quote-attested parameters
+│   │   └── 002_seed_programs.sql        # 11 jurisdictions, 73 chapters, 478 quote-attested parameters
 │   └── ui/                              # Multi-page HTML templates + /static/{styles.css,common.js}
 ├── tests/
 │   └── test_conformance.py              # Hand-worked primary-source test suite (pytest & unittest)
@@ -67,13 +67,15 @@ tax-benefits-policy-system/
      ```bash
      policy-system serve --seed-sql-dev
      ```
-   * **PostgreSQL production mode (fails closed if `DATABASE_URL` is unset without `--seed-sql-dev`):**
+   * **PostgreSQL-backed mode (fails closed if neither connection variable is set):**
      ```bash
-     psql "$DATABASE_URL" -f src/policy_system/migrations/001_schema.sql
-     psql "$DATABASE_URL" -f src/policy_system/migrations/002_seed_programs.sql
-     export DATABASE_URL="postgresql://localhost/policy_system"
+     psql "$POLICY_SYSTEM_DATABASE_URL" -f src/policy_system/migrations/001_schema.sql
+     psql "$POLICY_SYSTEM_DATABASE_URL" -f src/policy_system/migrations/002_seed_programs.sql
      policy-system serve
      ```
+     Set `POLICY_SYSTEM_DATABASE_URL` for a custom provider such as Neon, or use the standard
+     `DATABASE_URL` variable on other hosts. In Replit, store the custom connection string as a
+     Secret named `POLICY_SYSTEM_DATABASE_URL`; the app has no Replit-specific runtime dependency.
    * **Optional Live LLM Tool-Calling Synthesis for `/api/v1/chat`:**
      Set `ANTHROPIC_API_KEY` (defaults to `claude-sonnet-5-5`, overridable via `POLICY_SYSTEM_CLAUDE_MODEL`), `GEMINI_API_KEY`, or `OPENAI_API_KEY`.
 
@@ -86,3 +88,5 @@ tax-benefits-policy-system/
 The server reads the PORT and HOST environment variables that hosts such as Render set. Build with `pip install .` and start with `policy-system serve --seed-sql-dev --host 0.0.0.0`.
 
 A hosted copy is read-only by default: `POST /api/v1/studio/chapters` returns 403 and Propose a rule change shows a notice. To let people save rule changes on your own copy, set `POLICY_SYSTEM_ALLOW_EDITS=1` (or `true`), or start with `policy-system serve --allow-edits`. `GET /api/v1/studio/status` reports the setting, and `POST /api/v1/studio/check` runs the check without saving.
+
+Audit logging is off by default. Setting `POLICY_SYSTEM_AUDIT_LOGGING=1` explicitly enables the existing audit records, which include request and response contents; do not enable it for household or chat data without a separate data-handling decision.

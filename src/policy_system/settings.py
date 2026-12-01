@@ -8,6 +8,7 @@ DEFAULT_CLAUDE_MODEL = "claude-sonnet-5-5"
 DEFAULT_GEMINI_MODEL = "gemini-2.5-flash"
 DEFAULT_OPENAI_MODEL = "gpt-4.1"
 ALLOW_EDITS_ENV_VAR = "POLICY_SYSTEM_ALLOW_EDITS"
+AUDIT_LOGGING_ENV_VAR = "POLICY_SYSTEM_AUDIT_LOGGING"
 _TRUE_VALUES = frozenset({"1", "true", "yes", "on"})
 
 
@@ -24,11 +25,23 @@ class PolicySystemSettings(BaseModel):
             "POLICY_SYSTEM_ALLOW_EDITS=1 (or true), so a public copy stays read-only."
         ),
     )
+    audit_logging_enabled: bool = Field(
+        default=False,
+        description=(
+            "Audit logging is off unless POLICY_SYSTEM_AUDIT_LOGGING=1 (or true). "
+            "Enabling it stores request and response contents."
+        ),
+    )
 
 
 def edits_allowed_from_env() -> bool:
     """Returns True only when POLICY_SYSTEM_ALLOW_EDITS is 1, true, yes or on."""
     return os.environ.get(ALLOW_EDITS_ENV_VAR, "").strip().lower() in _TRUE_VALUES
+
+
+def audit_logging_enabled_from_env() -> bool:
+    """Returns True only when POLICY_SYSTEM_AUDIT_LOGGING is explicitly enabled."""
+    return os.environ.get(AUDIT_LOGGING_ENV_VAR, "").strip().lower() in _TRUE_VALUES
 
 
 def load_settings() -> PolicySystemSettings:
@@ -53,4 +66,5 @@ def load_settings() -> PolicySystemSettings:
         default_gemini_model=gemini_model,
         default_openai_model=openai_model,
         allow_edits=edits_allowed_from_env(),
+        audit_logging_enabled=audit_logging_enabled_from_env(),
     )

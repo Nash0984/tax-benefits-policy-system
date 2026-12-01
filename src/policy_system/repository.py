@@ -9,6 +9,8 @@ from typing import TYPE_CHECKING, Any, Literal, Protocol
 
 from pydantic import BaseModel
 
+from policy_system.settings import audit_logging_enabled_from_env
+
 if TYPE_CHECKING:
     import psycopg
 
@@ -260,7 +262,7 @@ class PolicyRepositoryProtocol(Protocol):
         input_payload: dict[str, Any],
         decision_output: dict[str, Any],
         citations_used: list[str],
-    ) -> str: ...
+    ) -> str | None: ...
 
 
 class PolicyRepository:
@@ -619,7 +621,10 @@ class PolicyRepository:
         input_payload: dict[str, Any],
         decision_output: dict[str, Any],
         citations_used: list[str],
-    ) -> str:
+    ) -> str | None:
+        if not audit_logging_enabled_from_env():
+            return None
+
         from psycopg.rows import dict_row
 
         sql = """
