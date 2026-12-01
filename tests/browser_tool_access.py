@@ -88,7 +88,7 @@ def verify_tool_access(origin: str) -> None:
                 )
                 page.locator("#monitor-coverage").click()
                 expect(page.locator("#monitor-result")).to_contain_text(
-                    "OFFLINE_SKIPPED", timeout=30000,
+                    "NOT_REQUESTED", timeout=30000,
                 )
                 expect(page.locator("#monitor-sources")).to_be_disabled()
                 page.goto(origin + "/partners")

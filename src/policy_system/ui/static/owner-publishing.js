@@ -65,7 +65,7 @@
         clerk.mountSignIn(signIn);
         signInMounted = true;
       }
-      status.textContent = "Public drafting and checks are available without signing in.";
+      status.textContent = "Public consistency checks are available without signing in. Model drafting requires Owner access.";
       window.dispatchEvent(new Event("owner-access-changed"));
       return;
     }
