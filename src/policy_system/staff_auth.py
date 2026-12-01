@@ -11,7 +11,7 @@ from fastapi import HTTPException, Request
 from jwt import PyJWKClient
 
 StaffRole = str
-STAFF_ROLES = frozenset({"caseworker", "reviewer", "supervisor", "owner"})
+STAFF_ROLES = frozenset({"caseworker", "reviewer", "supervisor", "owner", "partner"})
 
 
 @dataclass(frozen=True)

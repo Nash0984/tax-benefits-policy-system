@@ -98,6 +98,108 @@ tax-benefits-policy-system/
 - Use `POST /api/v1/evaluate/ephemeral` for calculations that must not write to the audit ledger. Existing `/api/v1/evaluate` and MCP household evaluation follow `POLICY_SYSTEM_AUDIT_LOGGING`, which is off by default; keep it off for household or chat data unless separately authorized.
 - `003_audit_hash_chain.sql` is not applied at startup. Review it with the existing schema and seed, then apply it explicitly in a controlled environment before persistent-store chain verification. No production database was changed for this task.
 
+## Policy dates and federal source monitoring
+
+The policy-editor page at `/studio` can inspect all stored parameter windows without
+changing rules or sending household data anywhere. Expiry warnings use a configurable
+60-day horizon. End dates are exclusive. Historical versions covered by a later active
+version are reported separately, not treated as missing current rules. `UNVERIFIED`
+means the stored quote/hash/value check failed; passing that check does not establish
+legal correctness or current authority.
+
+```bash
+policy-system check-windows --seed-sql-dev --as-of 2026-12-01 --warn-days 60
+policy-system check-sources --seed-sql-dev
+policy-system check-sources --seed-sql-dev --offline
+```
+
+Omit `--seed-sql-dev` for the configured PostgreSQL database. These commands are
+read-only and do not run migrations, write audit events, or publish updates.
+`check-windows` exits 1 for an expired/unverified parameter and 0 otherwise.
+`check-sources` exits 1 when review is required, 2 when the live check is incomplete
+or not requested, and 0 when every recognized source check completed without a
+newer reported change. Exit 0 is not a legal currency certification.
+
+`GET /api/v1/staleness/windows` returns the offline report.
+`GET /api/v1/staleness/sources` describes recognized references without network access.
+Both accept `as_of_date` and `warn_days`. An explicit Owner-authorized
+`POST /api/v1/staleness/sources` performs live checks; the page offers the same action
+after sign-in. MCP exposes `audit_parameter_windows` and `check_regulatory_sources`
+(live access requires the explicit `live=true` argument).
+
+The monitor queries the eCFR title metadata API and recognized Federal Register
+document URLs found in stored parameters and their owning chapters. Owning chapter
+references use the linked parameter's stored verification date. It reports unmonitored
+parameter IDs, unavailable or incomplete API coverage, and broad title-level review
+signals explicitly. It does not yet monitor chapters without parameters, every federal
+publication, or state/local websites. No background polling or scan-history storage
+was added. A changed CFR title does not automatically disable calculations or prove
+the cited section changed; a policy owner must review the actual source.
+
+## Partner certifications and retention
+
+`/partners` is the real organization-scoped SNAP activity-certification workspace.
+It uses the same configured PostgreSQL database and external Clerk issuer as the
+policy service, not a new database or Replit account service. Apply
+`src/policy_system/migrations/004_partner_certifications.sql` explicitly after
+schema/seed setup. No live database is migrated automatically. Seed mode does not
+store partner records; protected data requests return a clear storage-configuration error.
+
+The signed Clerk organization and role determine access. A `supervisor` registers
+a partner's external organization ID, records a verification basis, approves or
+suspends the link, and independently reviews certifications. A `partner` submits
+attested activity facts and an internal evidence reference, checks status, and
+corrects returned records. Account membership remains in the external identity
+provider; this app does not mint API keys or build a parallel invitation system.
+Policy `owner` access does not grant partner case-record access. Approval records
+are not fed into eligibility calculations.
+
+Each relationship requires a confirmed retention period and basis before any
+submission can be accepted. For this SNAP-specific workflow the configured period
+cannot be shorter than 36 months. The [2026 annual CFR, 7 CFR 272.1(f)](
+https://www.govinfo.gov/content/pkg/CFR-2026-title7-vol4/xml/CFR-2026-title7-vol4-sec272-1.xml)
+requires state agencies to retain program records at least three years from the
+month of origin, with different rules for some records. This is not a universal
+retention rule for every partner, record or program. The responsible agency must
+confirm applicable state, contract, fiscal, investigation and other longer requirements.
+No claim of a current legal determination is made from the annual edition alone.
+
+The workflow keeps certification facts, status and decision history, not raw
+documents. Case/evidence references remain sensitive. The deletion date starts
+at submission plus the configured months and is extended, never shortened, after
+review or correction. Supervisors can hold records; held records are excluded
+from deletion.
+
+```bash
+policy-system purge-partner-records           # preview due, unheld record count
+policy-system purge-partner-records --execute # permanently delete those records
+```
+
+Run preview first. Schedule the execute command using the host's existing scheduler
+only after approving the retention configuration. Cleanup is operator-run, not
+automatic at page load or startup. The command requires the configured database,
+does not delete organization approvals or policy data, and never selects held
+records. No cleanup was run against a user database for this change. General audit
+logging stays off; the limited workflow's decision history is separate.
+
+Partner endpoints are documented in the generated API schema under
+`/api/v1/partners/organizations` and `/api/v1/partners/certifications`, including
+organization status, record correction, review and retention holds. Submissions
+require a client UUID `request_id`; retries with the same identity and unchanged
+facts reuse the existing record. Corrections/reviews require the displayed
+`revision` to prevent overwriting someone else's change.
+
+## English, Spanish and bilingual review drafts
+
+`POST /api/v1/notices/draft` accepts `language` set to `en`, `es`, or `bilingual`
+(default `en`). `/analysis` offers the same choice. It evaluates once and renders
+the same result, worksheet, missing-fact identifiers and citations. Draft prose
+uses an explicit translation catalog; source labels/identifiers/citations remain
+verbatim and relevant term help is bilingual. Unknown explanations fail explicitly
+for Spanish rather than silently using untranslated prose. These are not
+agency-approved translations, official notices, denial letters, appeal deadlines
+or hearing-right determinations. Missing authority is never converted into denial.
+
 ## Hosted mode
 
 The server reads the PORT and HOST environment variables that hosts such as Render set. Build with `pip install .` and start with `policy-system serve --seed-sql-dev --host 0.0.0.0`.

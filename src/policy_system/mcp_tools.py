@@ -127,6 +127,28 @@ def create_policy_mcp_server(service_provider: Callable[[], Any]) -> MCPServerPr
         return cast(dict[str, Any], jsonable_encoder(result))
 
     @mcp.tool()
+    def audit_parameter_windows(
+        as_of_date: str | None = None, warn_days: int = 60
+    ) -> dict[str, Any]:
+        """Read all stored parameter windows, including expired and upcoming versions."""
+        svc = service_provider()
+        return cast(dict[str, Any], jsonable_encoder(svc.parameter_windows(
+            date.fromisoformat(as_of_date) if as_of_date else date.today(), warn_days
+        )))
+
+    @mcp.tool()
+    def check_regulatory_sources(
+        as_of_date: str | None = None, warn_days: int = 60, live: bool = False
+    ) -> dict[str, Any]:
+        """Read currency signals; live=True explicitly contacts official federal APIs."""
+        svc = service_provider()
+        return cast(dict[str, Any], jsonable_encoder(svc.regulatory_sources(
+            date.fromisoformat(as_of_date) if as_of_date else date.today(),
+            warn_days,
+            live=live,
+        )))
+
+    @mcp.tool()
     def verify_audit_hash_chain() -> dict[str, Any]:
         """Verifies the append-only audit hash chain; persistent stores require migration 003."""
         svc = service_provider()

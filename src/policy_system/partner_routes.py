@@ -1,0 +1,123 @@
+"""HTTP and page entrypoints for partner certification and agency review."""
+
+from __future__ import annotations
+
+from pathlib import Path
+from typing import Annotated, Any, Literal
+from uuid import UUID
+
+import psycopg
+from fastapi import APIRouter, Depends, HTTPException, Request
+from fastapi.responses import HTMLResponse
+from pydantic import BaseModel, ConfigDict, Field
+
+from policy_system.partners import (
+    CertificationCorrection,
+    CertificationReview,
+    CertificationSubmission,
+    PartnerOrganizationRequest,
+    PartnerRecordConflict,
+    PostgresPartnerStore,
+)
+from policy_system.staff_auth import StaffPrincipal, require_staff_principal
+
+router = APIRouter()
+Principal = Annotated[StaffPrincipal, Depends(require_staff_principal)]
+
+
+def _store(request: Request) -> PostgresPartnerStore:
+    service = request.app.state.service_provider()
+    store = service.partner_store
+    if not isinstance(store, PostgresPartnerStore):
+        raise HTTPException(
+            status_code=503,
+            detail="Partner records require configured PostgreSQL storage and migration 004.",
+        )
+    return store
+
+
+Store = Annotated[PostgresPartnerStore, Depends(_store)]
+
+
+class PartnerStatusRequest(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    status: Literal["active", "suspended"]
+    basis: str = Field(min_length=1, max_length=2000)
+
+
+class PartnerHoldRequest(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    held: bool
+
+
+def _call(action: Any, *args: Any) -> Any:
+    try:
+        return action(*args)
+    except PermissionError as exc:
+        raise HTTPException(status_code=403, detail=str(exc)) from exc
+    except PartnerRecordConflict as exc:
+        raise HTTPException(status_code=409, detail=str(exc)) from exc
+    except LookupError as exc:
+        raise HTTPException(status_code=404, detail=str(exc)) from exc
+    except psycopg.Error as exc:
+        raise HTTPException(
+            status_code=503,
+            detail="Partner storage is unavailable. Check database connectivity and migration 004.",
+        ) from exc
+
+
+@router.get("/partners", response_class=HTMLResponse)
+def partner_page() -> HTMLResponse:
+    return HTMLResponse(
+        (Path(__file__).parent / "ui" / "partners.html").read_text(encoding="utf-8")
+    )
+
+
+@router.get("/api/v1/partners/organizations")
+def organizations(principal: Principal, store: Store) -> Any:
+    return _call(store.organizations, principal)
+
+
+@router.post("/api/v1/partners/organizations", status_code=201)
+def register_organization(
+    principal: Principal, store: Store, payload: PartnerOrganizationRequest
+) -> Any:
+    return _call(store.register, principal, payload)
+
+
+@router.post("/api/v1/partners/organizations/{partner_org_id}/status")
+def organization_status(
+    partner_org_id: str, principal: Principal, store: Store, payload: PartnerStatusRequest
+) -> Any:
+    return _call(store.set_status, principal, partner_org_id, payload.status, payload.basis)
+
+
+@router.get("/api/v1/partners/certifications")
+def certifications(principal: Principal, store: Store) -> Any:
+    return _call(store.certifications, principal)
+
+
+@router.post("/api/v1/partners/certifications", status_code=201)
+def submit(principal: Principal, store: Store, payload: CertificationSubmission) -> Any:
+    return _call(store.submit, principal, payload)
+
+
+@router.put("/api/v1/partners/certifications/{certification_id}")
+def correct(
+    certification_id: UUID, principal: Principal, store: Store, payload: CertificationCorrection
+) -> Any:
+    return _call(store.correct, principal, certification_id, payload)
+
+
+@router.post("/api/v1/partners/certifications/{certification_id}/review")
+def review(
+    certification_id: UUID, principal: Principal, store: Store, payload: CertificationReview
+) -> Any:
+    return _call(store.review, principal, certification_id, payload)
+
+
+@router.post("/api/v1/partners/certifications/{certification_id}/hold")
+def hold(
+    certification_id: UUID, principal: Principal, store: Store, payload: PartnerHoldRequest
+) -> Any:
+    return _call(store.set_hold, principal, certification_id, payload.held)

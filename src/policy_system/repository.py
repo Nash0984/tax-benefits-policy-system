@@ -13,6 +13,7 @@ from policy_system.settings import audit_logging_enabled_from_env
 
 if TYPE_CHECKING:
     import psycopg
+    from policy_system.partners import PostgresPartnerStore
 
 WorkflowRole = Literal[
     "caseworker",
@@ -227,6 +228,10 @@ class PolicyRepositoryProtocol(Protocol):
 
     def list_jurisdictions(self) -> list[JurisdictionRecord]: ...
 
+    def list_parameter_versions(self) -> list[ParameterRecord]: ...
+
+    def list_chapter_versions(self) -> list[PolicyChapterRecord]: ...
+
     def jurisdiction_chain(self, code: str) -> list[str]: ...
 
     def list_chapters(
@@ -295,6 +300,48 @@ class PolicyRepository:
 
     def __init__(self, conn: psycopg.Connection[Any]) -> None:
         self._conn = conn
+
+    def partner_store(self) -> PostgresPartnerStore:
+        from policy_system.partners import PostgresPartnerStore
+
+        return PostgresPartnerStore(self._conn)
+
+    def list_chapter_versions(self) -> list[PolicyChapterRecord]:
+        from psycopg.rows import dict_row
+
+        sql = """
+        SELECT chapter_id::text AS chapter_id, slug, program, jurisdiction_code,
+               citation, title, lower(effective_period) AS effective_from,
+               upper(effective_period) AS effective_to, public_summary,
+               practitioner_guide, verbatim_authority, source_url
+        FROM policy_chapters
+        WHERE recorded_period @> %s::timestamptz
+        ORDER BY jurisdiction_code, slug, lower(effective_period)
+        """
+        with self._conn.cursor(row_factory=dict_row) as cur:
+            cur.execute(sql, (datetime.now(UTC),))
+            return [PolicyChapterRecord(**row) for row in cur.fetchall()]
+
+    def list_parameter_versions(self) -> list[ParameterRecord]:
+        """Read all valid-time windows at the current recorded-time snapshot."""
+        from psycopg.rows import dict_row
+
+        sql = """
+        SELECT p.param_id::text AS param_id, p.chapter_id::text AS chapter_id,
+               p.jurisdiction_code, p.param_key, p.dimension, p.value_int, p.unit,
+               lower(p.effective_period) AS effective_from,
+               upper(p.effective_period) AS effective_to,
+               p.citation, p.source_quote, p.source_url, p.checked_date, p.quote_sha256
+        FROM parameters p
+        JOIN policy_chapters c ON c.chapter_id = p.chapter_id
+        WHERE p.recorded_period @> %s::timestamptz
+          AND c.recorded_period @> %s::timestamptz
+        ORDER BY p.jurisdiction_code, p.param_key, p.dimension, lower(p.effective_period)
+        """
+        now = datetime.now(UTC)
+        with self._conn.cursor(row_factory=dict_row) as cur:
+            cur.execute(sql, (now, now))
+            return [ParameterRecord(**row) for row in cur.fetchall()]
 
     def list_jurisdictions(self) -> list[JurisdictionRecord]:
         from psycopg.rows import dict_row

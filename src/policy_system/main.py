@@ -3,6 +3,7 @@ from __future__ import annotations
 import argparse
 import os
 import sys
+from datetime import date
 from pathlib import Path
 
 from policy_system.api_and_mcp import PolicyService, create_app_and_mcp
@@ -10,6 +11,7 @@ from policy_system.conformance import load_conformance_vectors
 from policy_system.repository import PolicyRepository, PolicyRepositoryProtocol
 from policy_system.seed_repository import SeedSqlMemoryRepository
 from policy_system.settings import ALLOW_EDITS_ENV_VAR, load_settings
+from policy_system.staleness import audit_parameter_windows, check_regulatory_sources
 
 
 def build_repository(allow_seed_sql_dev: bool = False) -> tuple[PolicyRepositoryProtocol, str]:
@@ -44,7 +46,11 @@ def build_repository(allow_seed_sql_dev: bool = False) -> tuple[PolicyRepository
 
 def create_default_service() -> PolicyService:
     repo, _ = build_repository()
-    return PolicyService(repo, settings=load_settings())
+    return PolicyService(
+        repo,
+        settings=load_settings(),
+        partner_store=repo.partner_store() if isinstance(repo, PolicyRepository) else None,
+    )
 
 
 app, mcp_server = create_app_and_mcp(create_default_service)
@@ -105,6 +111,28 @@ def main(argv: list[str] | None = None) -> int:
         help="Explicitly allow SQL seed dev repository",
     )
 
+    for name, description in (
+        ("check-windows", "Inspect every stored parameter's effective-date window"),
+        ("check-sources", "Check official federal APIs for advisory source-change signals"),
+    ):
+        monitor_cmd = sub.add_parser(name, help=description)
+        monitor_cmd.add_argument("--seed-sql-dev", action="store_true")
+        monitor_cmd.add_argument("--as-of", type=date.fromisoformat, default=date.today())
+        monitor_cmd.add_argument("--warn-days", type=int, default=60, choices=range(0, 3661),
+                                 metavar="0..3660")
+        if name == "check-sources":
+            monitor_cmd.add_argument(
+                "--offline", action="store_true", help="Do not contact official APIs"
+            )
+
+    purge_cmd = sub.add_parser(
+        "purge-partner-records",
+        help="Preview expired, unheld partner records eligible for deletion",
+    )
+    purge_cmd.add_argument(
+        "--execute", action="store_true", help="Permanently delete the due, unheld records"
+    )
+
     args = parser.parse_args(argv)
     command = args.command or "serve"
     use_seed_dev = bool(getattr(args, "seed_sql_dev", False))
@@ -112,6 +140,31 @@ def main(argv: list[str] | None = None) -> int:
         os.environ["POLICY_SYSTEM_ALLOW_SEED_SQL_DEV"] = "1"
     if getattr(args, "allow_edits", False):
         os.environ[ALLOW_EDITS_ENV_VAR] = "1"
+
+    if command == "purge-partner-records":
+        repo, _ = build_repository()
+        if not isinstance(repo, PolicyRepository):
+            raise RuntimeError("Partner records require the configured PostgreSQL database.")
+        count = repo.partner_store().purge_due(execute=args.execute)
+        action = "Deleted" if args.execute else "Eligible for deletion"
+        print(f"{action}: {count} partner records")
+        return 0
+
+    if command in {"check-windows", "check-sources"}:
+        repo, _ = build_repository(allow_seed_sql_dev=use_seed_dev)
+        if command == "check-windows":
+            report = audit_parameter_windows(repo, args.as_of, args.warn_days)
+            print(report.model_dump_json(indent=2))
+            return 1 if any(
+                report.counts.get(status, 0) for status in ("EXPIRED_NO_SUCCESSOR", "UNVERIFIED")
+            ) else 0
+        sources = check_regulatory_sources(
+            repo, args.as_of, args.warn_days, live=not args.offline
+        )
+        print(sources.model_dump_json(indent=2))
+        if sources.live_api_status != "COMPLETE":
+            return 2
+        return 1 if any(f.status == "REVIEW_REQUIRED" for f in sources.findings) else 0
 
     if command == "mcp":
         build_repository(allow_seed_sql_dev=use_seed_dev)

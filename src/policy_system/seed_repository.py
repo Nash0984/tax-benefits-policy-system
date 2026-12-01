@@ -252,6 +252,31 @@ class SeedSqlMemoryRepository:
         rank = {"municipal": 1, "state": 2, "territory": 3, "federal": 4}
         return sorted(self.jurisdiction_records, key=lambda j: (rank.get(j.level, 5), j.name))
 
+    def list_parameter_versions(self) -> list[ParameterRecord]:
+        now = datetime.now(UTC)
+        current_chapters = {
+            chapter.chapter_id
+            for chapter, start, end in self.chapters
+            if self._in_recorded(now, start, end)
+        }
+        return sorted(
+            (
+                parameter.model_copy()
+                for parameter, _, _, start, end in self.parameters
+                if self._in_recorded(now, start, end)
+                and parameter.chapter_id in current_chapters
+            ),
+            key=lambda p: (p.jurisdiction_code, p.param_key, p.dimension, p.effective_from),
+        )
+
+    def list_chapter_versions(self) -> list[PolicyChapterRecord]:
+        now = datetime.now(UTC)
+        return [
+            chapter.model_copy()
+            for chapter, start, end in self.chapters
+            if self._in_recorded(now, start, end)
+        ]
+
     def jurisdiction_chain(self, code: str) -> list[str]:
         if code not in self.jurisdictions:
             return []

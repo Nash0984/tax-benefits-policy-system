@@ -42,6 +42,27 @@
 
       <!-- EDITS_OFF_NOTICE -->
 
+      <section class="section" aria-labelledby="policy-currency-heading">
+        <h2 id="policy-currency-heading">Check policy dates and sources</h2>
+        <p>Inspect stored rule dates without changing them. A federal source change is a reason to review the cited rule, not proof that it changed.</p>
+        <div class="field-row">
+          <div class="field">
+            <label for="currency-date">Date to check</label>
+            <input type="date" id="currency-date" required />
+          </div>
+          <div class="field">
+            <label for="currency-days">Warn this many days before a rule expires</label>
+            <input type="number" id="currency-days" min="0" max="3660" value="60" required />
+          </div>
+        </div>
+        <div class="button-group">
+          <button type="button" class="button-secondary" id="check-rule-windows">Check stored dates</button>
+          <button type="button" class="button-secondary" id="check-live-sources" disabled>Check official federal sources</button>
+        </div>
+        <p class="field-hint">Live checks require Owner sign-in and contact eCFR and the Federal Register. No household information is sent. State and local sources still need separate review.</p>
+        <div id="currency-output" role="status" aria-live="polite" tabindex="-1"></div>
+      </section>
+
       <!-- EDITS_ON_NOTICE --><div class="alert alert-warning" id="edits-on-notice">
         <p class="alert-heading"><strong>Saved versions are visible to everyone using this site.</strong> Use real rule text only, and do not enter personal details.</p>
       </div><!-- /EDITS_ON_NOTICE -->
@@ -429,6 +450,7 @@
                 ? "Signed in as owner. Review, check and publish are separate steps."
                 : "Signed in as owner. Publishing remains disabled on this read-only copy.";
               document.getElementById("btn-draft").disabled = false;
+              document.getElementById("check-live-sources").disabled = false;
             }
             updatePublishButton();
           } catch (err) {
@@ -569,6 +591,86 @@
     document.getElementById("studio-form").addEventListener("input", invalidateReview);
     document.getElementById("studio-form").addEventListener("change", invalidateReview);
 
+    function currencyQuery() {
+      var day = document.getElementById("currency-date");
+      var days = document.getElementById("currency-days");
+      if (!day.reportValidity() || !days.reportValidity()) throw new Error("Check the date and warning horizon.");
+      return "?as_of_date=" + encodeURIComponent(day.value) + "&warn_days=" + encodeURIComponent(days.value);
+    }
+
+    function renderCurrency(report) {
+      var root = document.getElementById("currency-output");
+      root.replaceChildren();
+      var windows = report.parameter_windows || report;
+      var heading = document.createElement("h3");
+      heading.textContent = "Stored parameter windows: " + windows.as_of_date;
+      root.appendChild(heading);
+      var counts = document.createElement("ul");
+      Object.keys(windows.counts).sort().forEach(function (name) {
+        var row = document.createElement("li");
+        row.textContent = name.replace(/_/g, " ") + ": " + windows.counts[name];
+        counts.appendChild(row);
+      });
+      root.appendChild(counts);
+      var scope = document.createElement("p");
+      scope.textContent = windows.verification_scope;
+      root.appendChild(scope);
+      if (report.live_api_status) {
+        var live = document.createElement("p");
+        live.textContent = "Live API check: " + report.live_api_status.replace(/_/g, " ") + ". " + report.scope;
+        root.appendChild(live);
+        var unmonitored = document.createElement("p");
+        unmonitored.textContent = "Parameters without a recognized federal API reference: " +
+          report.unmonitored_parameter_ids.length + ". These still need separate source review.";
+        root.appendChild(unmonitored);
+        var findings = document.createElement("ul");
+        report.findings.forEach(function (finding) {
+          var item = document.createElement("li");
+          item.textContent = finding.citation + " — " + finding.status.replace(/_/g, " ") + ". " + finding.detail;
+          findings.appendChild(item);
+        });
+        root.appendChild(findings);
+      }
+      var details = document.createElement("details");
+      var summary = document.createElement("summary");
+      summary.textContent = "Inspect individual parameter windows";
+      details.appendChild(summary);
+      var list = document.createElement("ul");
+      windows.parameters.forEach(function (p) {
+        var row = document.createElement("li");
+        row.textContent = p.jurisdiction + " / " + p.key + " / " + p.dimension + ": " +
+          p.status.replace(/_/g, " ") + " (" + p.effective_from + " to " +
+          (p.effective_to || "no stored end date") + "; end date excluded)";
+        list.appendChild(row);
+      });
+      details.appendChild(list);
+      root.appendChild(details);
+    }
+
+    async function runCurrency(live) {
+      var root = document.getElementById("currency-output");
+      var button = document.getElementById(live ? "check-live-sources" : "check-rule-windows");
+      button.disabled = true;
+      root.textContent = live ? "Checking official sources. This may take a moment." : "Checking stored dates.";
+      try {
+        var query = currencyQuery();
+        var data = live
+          ? await authorizedPost("/api/v1/staleness/sources" + query, {})
+          : await PolicyUI.apiGet("/api/v1/staleness/windows" + query);
+        renderCurrency(data);
+      } catch (err) {
+        root.textContent = "Check could not be completed: " + err.message;
+      } finally {
+        button.disabled = live && (!principal || principal.role !== "owner");
+      }
+    }
+
+    var currencyToday = new Date();
+    document.getElementById("currency-date").value = currencyToday.getFullYear() + "-" +
+      String(currencyToday.getMonth() + 1).padStart(2, "0") + "-" +
+      String(currencyToday.getDate()).padStart(2, "0");
+    document.getElementById("check-rule-windows").addEventListener("click", function () { runCurrency(false); });
+    document.getElementById("check-live-sources").addEventListener("click", function () { runCurrency(true); });
     PolicyUI.initGlobalHeader("/studio", function () {});
     Promise.all([loadJurisdictions(), loadStudioSettings()])
       .then(authenticateOwner)

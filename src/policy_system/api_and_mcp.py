@@ -45,6 +45,7 @@ from policy_system.evaluator import (
 )
 from policy_system.mcp_server import MCPServerProtocol
 from policy_system.model_providers import ChatProviderStatus, LLMClientProtocol
+from policy_system.partners import PostgresPartnerStore
 from policy_system.policy_authoring import (
     EDITS_TURNED_OFF_MESSAGE,
     PolicyAuthoringService,
@@ -88,6 +89,12 @@ from policy_system.staff_auth import (
     clerk_browser_config,
     require_roles,
     require_staff_principal,
+)
+from policy_system.staleness import (
+    SourceReport,
+    WindowReport,
+    audit_parameter_windows,
+    check_regulatory_sources,
 )
 from policy_system.units import PersonFact
 from policy_system.verification import (
@@ -421,8 +428,10 @@ class PolicyService:
         repo: PolicyRepositoryProtocol,
         llm_client: LLMClientProtocol | None = None,
         settings: PolicySystemSettings | None = None,
+        partner_store: PostgresPartnerStore | None = None,
     ) -> None:
         self._repo = repo
+        self.partner_store = partner_store
         resolved_settings = settings or load_settings()
         self._evaluator = MultiProgramEvaluator(repo)
         self._chat = GroundedPolicyChatOrchestrator(
@@ -657,6 +666,14 @@ class PolicyService:
     def draft_notice(self, req: NoticeDraftRequest) -> NoticeDraft:
         return generate_notice_draft(self._repo, req)
 
+    def parameter_windows(self, as_of: date, warn_days: int = 60) -> WindowReport:
+        return audit_parameter_windows(self._repo, as_of, warn_days)
+
+    def regulatory_sources(
+        self, as_of: date, warn_days: int = 60, *, live: bool = False
+    ) -> SourceReport:
+        return check_regulatory_sources(self._repo, as_of, warn_days, live=live)
+
     def verify_audit_chain(self) -> AuditChainVerificationReport:
         return self._repo.verify_audit_chain()
 
@@ -884,6 +901,9 @@ def create_app_and_mcp(
         lifespan=lifespan,
     )
     app.state.service_provider = service_provider
+    from policy_system.partner_routes import router as partner_router
+
+    app.include_router(partner_router)
     from policy_system.mcp_tools import create_policy_mcp_server
 
     mcp = create_policy_mcp_server(service_provider)
@@ -891,7 +911,10 @@ def create_app_and_mcp(
     async def protect_transient_staff_responses(request: Request, call_next):
         response = await call_next(request)
         response.headers["X-Content-Type-Options"] = "nosniff"
-        if request.url.path.startswith(("/staff", "/documents", "/review-queue", "/api/v1/staff")):
+        if request.url.path.startswith(
+            ("/staff", "/documents", "/review-queue", "/api/v1/staff",
+             "/partners", "/api/v1/partners")
+        ):
             response.headers["Cache-Control"] = "no-store, private"
             response.headers["Pragma"] = "no-cache"
         return response
@@ -1052,6 +1075,8 @@ def create_app_and_mcp(
                 "prorate_initial_snap",
                 "prove_snap_denial",
                 "verify_audit_hash_chain",
+                "audit_parameter_windows",
+                "check_regulatory_sources",
             ],
             "mcp_resources": ["policy://manual/{jurisdiction}/{slug}"],
         }
@@ -1076,7 +1101,7 @@ def create_app_and_mcp(
         if principal.role not in {"caseworker", "reviewer", "supervisor"}:
             raise HTTPException(
                 status_code=403,
-                detail="The owner role is reserved for policy publication, not case records.",
+                detail="This role does not grant access to staff case records.",
             )
         try:
             session = staff_sessions.start(
@@ -1600,6 +1625,34 @@ def create_app_and_mcp(
         svc: PolicyServiceDep,
     ) -> HumanCenteredEvaluationResponse:
         return svc.evaluate_household_ephemeral(req)
+
+    @app.get("/api/v1/staleness/windows", response_model=WindowReport)
+    def api_parameter_windows(
+        *,
+        svc: PolicyServiceDep,
+        as_of_date: Annotated[date | None, Query()] = None,
+        warn_days: Annotated[int, Query(ge=0, le=3660)] = 60,
+    ) -> WindowReport:
+        return svc.parameter_windows(as_of_date or date.today(), warn_days)
+
+    @app.get("/api/v1/staleness/sources", response_model=SourceReport)
+    def api_regulatory_source_scope(
+        *,
+        svc: PolicyServiceDep,
+        as_of_date: Annotated[date | None, Query()] = None,
+        warn_days: Annotated[int, Query(ge=0, le=3660)] = 60,
+    ) -> SourceReport:
+        return svc.regulatory_sources(as_of_date or date.today(), warn_days)
+
+    @app.post("/api/v1/staleness/sources", response_model=SourceReport)
+    def api_check_regulatory_sources(
+        *,
+        svc: PolicyServiceDep,
+        principal: Annotated[StaffPrincipal, Depends(require_roles("owner"))],
+        as_of_date: Annotated[date | None, Query()] = None,
+        warn_days: Annotated[int, Query(ge=0, le=3660)] = 60,
+    ) -> SourceReport:
+        return svc.regulatory_sources(as_of_date or date.today(), warn_days, live=True)
 
     @app.get("/api/v1/studio/status", response_model=StudioStatusResponse)
     def api_studio_status(

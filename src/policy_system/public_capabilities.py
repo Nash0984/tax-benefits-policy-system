@@ -53,6 +53,7 @@ class NoticeDraftRequest(BaseModel):
     program: str = Field(min_length=1, max_length=120)
     members: list[PersonFact] = Field(min_length=1)
     case: DwellingAndCaseFacts
+    language: Literal["en", "es", "bilingual"] = "en"
 
 
 class NoticeDraft(BaseModel):
@@ -73,6 +74,14 @@ class NoticeDraft(BaseModel):
     missing_facts: list[str] = Field(default_factory=list)
     citations: list[str] = Field(default_factory=list)
     notice_status: str = "DRAFT_ONLY_NOT_AN_AGENCY_NOTICE"
+    language: Literal["en", "es", "bilingual"] = "en"
+    versions: list[dict[str, str]] = Field(default_factory=list)
+    translation_scope: str = (
+        "Draft text is translated using an explicit in-code catalog. Program identifiers, "
+        "worksheet source labels, missing-fact identifiers and citations remain verbatim. "
+        "Not an agency-approved translation."
+    )
+    glossary: dict[str, dict[str, str]] = Field(default_factory=dict)
 
 
 def _evaluate_at_wage(
@@ -252,13 +261,32 @@ def generate_notice_draft(
         )
     else:
         explanation += " This tool will not fill in missing or unverified facts."
+    from policy_system.notice_language import DISCLAIMER_ES, GLOSSARY, TITLES, translate_reason
+
+    versions = []
+    if request.language in {"en", "bilingual"}:
+        versions.append({"language": "en", "title": f"{label}: {request.program}",
+                         "explanation": explanation})
+    if request.language in {"es", "bilingual"}:
+        versions.append({
+            "language": "es",
+            "title": f"{TITLES[status][1]}: {request.program}",
+            "explanation": translate_reason(determination.reason) + " " + DISCLAIMER_ES,
+        })
+    primary = versions[0]
     return NoticeDraft(
         program=request.program,
         jurisdiction=request.case.jurisdiction,
         as_of_date=request.case.as_of_date,
         result=status,
-        title=f"{label}: {request.program}",
-        explanation=explanation,
+        title=primary["title"],
+        explanation=primary["explanation"],
+        language=request.language,
+        versions=versions,
+        glossary={
+            term: definitions for term, definitions in GLOSSARY.items()
+            if term in request.program + " " + determination.reason
+        },
         worksheet=[
             {"step": line.step, "label": line.label, "amount_cents": line.amount_cents}
             for line in determination.worksheet

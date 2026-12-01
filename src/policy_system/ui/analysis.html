@@ -127,6 +127,16 @@
               <option value="">Choose a jurisdiction first</option>
             </select>
           </div>
+          <div class="field">
+            <label for="notice-language">Draft language</label>
+            <select id="notice-language">
+              <option value="en">English</option>
+              <option value="es">Español</option>
+              <option value="bilingual">English and Español</option>
+            </select>
+            <p>Draft prose is translated. Source labels, fact identifiers and citations
+              stay verbatim so they can be checked against the engine.</p>
+          </div>
           <div id="cliffs">
             <h3>Wage-change analysis</h3>
             <p>Choose the person and the wage range to test.</p>
@@ -404,9 +414,15 @@
 
       function renderNotice(data) {
         var section = element("div");
-        section.appendChild(element("h2", data.title));
         section.appendChild(resultStatus(data.notice_status.replace(/_/g, " "), "alert-warning"));
-        section.appendChild(element("p", data.explanation));
+        data.versions.forEach(function (version) {
+          var block = element("section");
+          block.lang = version.language;
+          block.appendChild(element("h2", version.title));
+          block.appendChild(element("p", version.explanation));
+          section.appendChild(block);
+        });
+        section.appendChild(element("p", data.translation_scope));
         if (data.missing_facts.length) {
           section.appendChild(element("h3", "Facts still needed"));
           var missing = element("ul");
@@ -422,6 +438,21 @@
           section.appendChild(rows);
         }
         appendCitations(section, data.citations);
+        if (Object.keys(data.glossary).length) {
+          var glossary = element("section");
+          glossary.appendChild(element("h3", "Term help / Ayuda con términos"));
+          Object.keys(data.glossary).forEach(function (term) {
+            var entry = data.glossary[term];
+            glossary.appendChild(element("h4", term));
+            ["en", "es"].forEach(function (language) {
+              if (data.language !== "bilingual" && data.language !== language) return;
+              var definition = element("p", entry[language]);
+              definition.lang = language;
+              glossary.appendChild(definition);
+            });
+          });
+          section.appendChild(glossary);
+        }
         return section;
       }
 
@@ -529,7 +560,8 @@
           var program = document.getElementById("program").value;
           if (!program) throw new Error("Choose a program before preparing a draft.");
           return renderNotice(await postJson("/api/v1/notices/draft", {
-            program: program, members: payload.members, case: payload.case
+            program: program, members: payload.members, case: payload.case,
+            language: document.getElementById("notice-language").value
           }));
         });
       });
