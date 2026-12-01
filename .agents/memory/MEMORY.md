@@ -7,3 +7,4 @@
 - [Internal project name](internal-project-name.md) — Do not include the owner's internal working name in user-facing or public material.
 - [Staff access and case data](staff-access-and-case-data.md) — Use approved external roles and keep household records session-only.
 - [Neuro-symbolic document review](neuro-symbolic-document-review.md) — OCR/extraction informs the existing deterministic rule engine; it does not replace it.
+- [Project reference materials](project-reference-materials.md) — Keep the user's provided project materials in view across planning and implementation.
