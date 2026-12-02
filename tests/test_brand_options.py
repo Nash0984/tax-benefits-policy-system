@@ -193,8 +193,15 @@ def test_actual_primary_and_dedicated_routes_receive_area_identity(connection):
             assert "Agency &amp; Policy" in page.text
             assert 'data-brand-typography="editorial"' in page.text
     assert client.get("/api/v1/capabilities").json() == TOOL_CARDS
-    assert "No case export or issuance" in client.get("/tasks").text
+    assert "This public check never authorizes issuance." in client.get("/tasks").text
     assert client.post("/api/v1/staff/session").status_code == 401
+    assert client.get("/static/qc-export.js").status_code == 200
+    assert client.get("/api/v1/staff/qc-exports/schema?case_type=Active").status_code == 401
+    assert client.post("/api/v1/staff/qc-exports/download", json={}).status_code == 401
+    export_openapi = client.get("/openapi.json").json()["paths"][
+        "/api/v1/staff/qc-exports/download"
+    ]["post"]
+    assert "text/plain" in export_openapi["responses"]["200"]["content"]
     assert client.get("/api/v1/partners/certifications").status_code == 401
     assert client.get("/api/v1/branding").headers["cache-control"] == "no-store, private"
     page = render_ui_page("index.html", branding=config).body.decode()

@@ -71,6 +71,7 @@ class TestPrimarySourcePolicySystem(unittest.TestCase):
 
     def test_cli_fails_closed_without_db_and_accepts_explicit_dev_flag(self) -> None:
         prev_db = os.environ.pop("DATABASE_URL", None)
+        prev_policy_db = os.environ.pop("POLICY_SYSTEM_DATABASE_URL", None)
         prev_dev = os.environ.pop("POLICY_SYSTEM_ALLOW_SEED_SQL_DEV", None)
         try:
             with self.assertRaisesRegex(RuntimeError, "POLICY_SYSTEM_DATABASE_URL and DATABASE_URL are not set"):
@@ -81,6 +82,10 @@ class TestPrimarySourcePolicySystem(unittest.TestCase):
                 os.environ["DATABASE_URL"] = prev_db
             else:
                 os.environ.pop("DATABASE_URL", None)
+            if prev_policy_db is not None:
+                os.environ["POLICY_SYSTEM_DATABASE_URL"] = prev_policy_db
+            else:
+                os.environ.pop("POLICY_SYSTEM_DATABASE_URL", None)
             if prev_dev is not None:
                 os.environ["POLICY_SYSTEM_ALLOW_SEED_SQL_DEV"] = prev_dev
             else:
@@ -856,7 +861,10 @@ class TestPrimarySourcePolicySystem(unittest.TestCase):
             ),
         )
         qc_fy26 = run_pre_issuance_qc_check(
-            self.repo, ev_fy26, external_wage_match_cents=265850
+            self.repo,
+            ev_fy26,
+            external_wage_match_cents=265850,
+            internet_fee_included_in_shelter_cents=0,
         )
         self.assertEqual(qc_fy26.tolerance_threshold_cents, 5800)
         self.assertEqual(qc_fy26.disposition, "HOLD_FOR_SUPERVISOR_REVIEW")
@@ -871,10 +879,21 @@ class TestPrimarySourcePolicySystem(unittest.TestCase):
             ),
         )
         qc_fy27 = run_pre_issuance_qc_check(
-            self.repo, ev_fy27, external_wage_match_cents=265850
+            self.repo,
+            ev_fy27,
+            external_wage_match_cents=265850,
+            internet_fee_included_in_shelter_cents=0,
         )
         self.assertEqual(qc_fy27.tolerance_threshold_cents, 5900)
-        self.assertEqual(qc_fy27.disposition, "CLEARED_FOR_ISSUANCE")
+        self.assertEqual(qc_fy27.disposition, "NO_FLAGS_FOR_COMPLETED_CHECKS")
+
+        incomplete_qc = run_pre_issuance_qc_check(
+            self.repo,
+            ev_fy27,
+            external_wage_match_cents=265850,
+        )
+        self.assertEqual(incomplete_qc.disposition, "INCOMPLETE")
+        self.assertTrue(incomplete_qc.incomplete_reasons)
 
         # Formal QF_LIA UNSAT core and exact 1-cent cliff proofs
         tx_case = DwellingAndCaseFacts(

@@ -145,10 +145,10 @@ def exercise(fixture: dict, env: dict[str, str], log, conn) -> None:
                 expect(owner.locator(".site-name")).to_contain_text(name)
                 expect(owner.locator("html")).to_have_attribute("data-brand-palette", palette)
             owner.goto(ORIGIN + "/capabilities")
-            expect(owner.locator("#capability-directory .task-card")).to_have_count(21)
+            expect(owner.locator("#capability-directory .task-card")).to_have_count(23)
             expect(owner.locator("#capability-directory")).to_contain_text("JAWN")
             expect(owner.locator("#capability-directory")).to_contain_text(
-                "No case export or issuance action is performed."
+                "This public check never authorizes issuance."
             )
             owner.goto(ORIGIN + "/tasks")
             expect(owner.locator("#task-options .brand-directory-identity")).to_have_count(21)

@@ -79,13 +79,13 @@ def create_policy_mcp_server(service_provider: Callable[[], Any]) -> CataloguedM
 
     @mcp.tool()
     def evaluate_household_programs(payload: EvaluationRequest) -> dict[str, Any]:
-        """Applies program rules to supplied facts; results are not a benefits decision."""
+        """Applies program rules and app-level result checks; no output is a benefits decision."""
         svc = service_provider()
         return cast(dict[str, Any], jsonable_encoder(svc.evaluate_household(payload)))
 
     @mcp.tool()
     def audit_pre_issuance_qc(payload: QCPreIssuanceRequest) -> dict[str, Any]:
-        """Runs the existing SNAP pre-issuance quality-control checks."""
+        """Reports SNAP check flags or missing checks; it never authorizes benefit issuance."""
         svc = service_provider()
         return cast(dict[str, Any], jsonable_encoder(svc.audit_pre_issuance(payload)))
 

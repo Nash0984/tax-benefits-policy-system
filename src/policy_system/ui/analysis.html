@@ -245,14 +245,16 @@
         <fieldset id="pre-issuance" data-analysis-views="pre-issuance">
           <legend>Pre-issuance quality checks</legend>
           <div class="field">
-            <label for="external-wages">External wage match, monthly dollars (if available)</label>
+              <label for="external-wages">Verified external wage match, monthly dollars</label>
             <input id="external-wages" type="number" min="0" step="0.01" />
+              <span class="field-hint">Leave blank only when no verified match is available; the result will be incomplete.</span>
           </div>
           <div class="field">
             <label for="internet-fee">Internet fees included in shelter costs, monthly dollars</label>
-            <input id="internet-fee" type="number" min="0" step="0.01" value="0" />
+              <input id="internet-fee" type="number" min="0" step="0.01" />
+              <span class="field-hint">Enter a verified amount. Enter 0 if none were included; blank means not checked.</span>
           </div>
-          <p>This is a calculation check, not permission to issue benefits. Case exports remain unavailable.</p>
+          <p>This public calculation check never authorizes issuance. Staff may prepare a separate protected USDA export in the staff workspace.</p>
           <button type="button" class="button-secondary" id="run-quality">Run quality checks</button>
         </fieldset>
         <fieldset id="property-relief" data-analysis-views="property-relief">
@@ -743,8 +745,9 @@
           var fees = dollarsToCents(document.getElementById("internet-fee").value, true);
           var matchInput = document.getElementById("external-wages");
           var match = dollarsToCents(matchInput.value, false);
-          if (fees == null || (matchInput.value !== "" && match == null)) {
-            throw new Error("Enter nonnegative dollar amounts for shelter fees and any wage match.");
+          if ((document.getElementById("internet-fee").value !== "" && fees == null) ||
+              (matchInput.value !== "" && match == null)) {
+            throw new Error("Enter nonnegative dollar amounts for the verified shelter fee and wage match.");
           }
           var data = await postJson("/api/v1/qc/pre-issuance", {
             members: payload.members, case: payload.case,
@@ -752,16 +755,33 @@
           });
           var section = element("div");
           section.appendChild(element("h2", "Pre-issuance quality checks"));
-          section.appendChild(element("p", "Calculation disposition: " + data.disposition));
+          var dispositionCopy = {
+            INCOMPLETE: "Incomplete: one or more required facts or checks are missing.",
+            HOLD_FOR_SUPERVISOR_REVIEW: "Hold for supervisor review.",
+            NO_FLAGS_FOR_COMPLETED_CHECKS: "No flags found for completed checks; this is not issuance clearance."
+          };
+          section.appendChild(element("p", dispositionCopy[data.disposition] || "The result needs review."));
           section.appendChild(element("p", "Tolerance: " + dollars(data.tolerance_threshold_cents) +
             ". " + data.tolerance_citation + ". This does not authorize issuance."));
+          if (data.checks_completed.length) {
+            section.appendChild(element("p", "Checks completed: " + data.checks_completed.join(", ") + "."));
+          }
           var findings = element("ul");
           data.findings.forEach(function (finding) {
             findings.appendChild(element("li", finding.element_name + " · " + finding.severity +
               " · " + finding.description + " " + finding.remediation + " Source: " + finding.citation));
           });
           section.appendChild(findings);
-          if (!data.findings.length) section.appendChild(element("p", "No findings were returned for these supplied facts."));
+          if (!data.findings.length && data.disposition !== "INCOMPLETE") {
+            section.appendChild(element("p", "No flags were found in the checks that ran."));
+          }
+          if (data.incomplete_reasons.length) {
+            var incomplete = element("ul");
+            data.incomplete_reasons.forEach(function (reason) {
+              incomplete.appendChild(element("li", reason));
+            });
+            section.appendChild(incomplete);
+          }
           return section;
         });
       });

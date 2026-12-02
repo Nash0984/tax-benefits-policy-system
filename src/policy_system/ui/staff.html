@@ -134,6 +134,81 @@
           </div>
           <div id="review-queue-items" class="section" aria-live="polite"></div>
         </section>
+
+        <section id="quality-control-work" class="section" aria-labelledby="qc-export-heading" hidden>
+          <h3 id="qc-export-heading">Prepare USDA SNAP-QCS export</h3>
+          <p>Create a variable-length file for the authorized agency process. FNS-380 and its
+            FNS-380-1 schedule use the Active file type; FNS-245 uses the Negative file type.
+            This app does not submit the file to USDA or decide the case finding.</p>
+          <div class="alert alert-warning">
+            <p><strong>Use only information required for your review.</strong> These fields may
+              contain household identifiers. Export input is processed in memory, is not saved
+              to the database or server files, and is not sent to a model. Downloaded files are
+              saved by your browser to your device.</p>
+          </div>
+          <form id="qc-export-form">
+            <fieldset>
+              <legend>File details</legend>
+              <div class="field">
+                <label for="qc-case-type">USDA SNAP-QCS case type</label>
+                <select id="qc-case-type" required>
+                  <option value="Active">Active — FNS-380 and FNS-380-1</option>
+                  <option value="Negative">Negative — FNS-245</option>
+                </select>
+              </div>
+              <div class="field-row">
+                <div class="field">
+                  <label for="qc-fiscal-year">Fiscal year</label>
+                  <input id="qc-fiscal-year" type="text" inputmode="numeric"
+                    autocomplete="off" pattern="[0-9]{4}" maxlength="4" required />
+                </div>
+                <div class="field">
+                  <label for="qc-state-fips">State FIPS code</label>
+                  <input id="qc-state-fips" type="text" inputmode="numeric"
+                    autocomplete="off" pattern="[0-9]{2}" maxlength="2" required />
+                </div>
+              </div>
+              <div class="field">
+                <label for="qc-state-name">State name</label>
+                <input id="qc-state-name" type="text" maxlength="64" autocomplete="off" required />
+                <span class="field-hint">Use the state name or abbreviation authorized for this SNAP-QCS account.</span>
+              </div>
+            </fieldset>
+            <div id="qc-review-list" aria-live="polite"></div>
+            <div class="button-group">
+              <button type="button" class="button-secondary" id="qc-add-review">Add review</button>
+              <button type="submit" id="qc-export-download">Validate and download</button>
+              <button type="button" class="button-secondary" id="qc-export-clear">Clear export fields</button>
+            </div>
+          </form>
+          <div id="qc-export-status" class="section" role="status" aria-live="polite" tabindex="-1"></div>
+          <datalist id="qc-field-catalog"></datalist>
+          <details>
+            <summary>What the export validator checks</summary>
+            <div class="details-body">
+              <p>The field catalog is USDA SNAP-QCS database version 10.18, generated December 2,
+                2026. This app checks field IDs, allowed form type, list-row numbering, lengths,
+              required identifiers, FNS-245 code choices and conditional requirements, notice and
+              timing consistency, variance pairs, and prior-approval acknowledgments. It does not verify that
+                case facts are true, reproduce the full agency QC review, or guarantee USDA
+                acceptance.</p>
+              <p>The USDA guide lists two different lengths for each of the FNS-380 ExpType fields.
+                This app uses the owner-selected 100-character limit. The guide's trailer example
+                omits a row count while its field list defines one; this app includes the
+                owner-selected row count.</p>
+              <p><a href="https://snapqcs.fns.usda.gov/Get380Schema.aspx" target="_blank"
+                rel="noopener noreferrer">Open the current USDA SNAP-QCS upload guide</a>.</p>
+              <ul>
+                <li><a href="https://snapqcs.fns.usda.gov/Welcome/Doc/FNS380WithInstructions.pdf"
+                  target="_blank" rel="noopener noreferrer">FNS-380 instructions</a></li>
+                <li><a href="https://snapqcs.fns.usda.gov/Welcome/Doc/FNS380-1WithInstructions.pdf"
+                  target="_blank" rel="noopener noreferrer">FNS-380-1 Active Review Schedule</a></li>
+                <li><a href="https://snapqcs.fns.usda.gov/Welcome/Doc/FNS-245WithInstructions.pdf"
+                  target="_blank" rel="noopener noreferrer">FNS-245 Negative Review Schedule</a></li>
+              </ul>
+            </div>
+          </details>
+        </section>
       </section>
     </div>
   </main>
@@ -147,6 +222,7 @@
     </div>
   </footer>
   <script src="/static/common.js"></script>
+  <script src="/static/qc-export.js"></script>
   <script>
     (function () {
       "use strict";
@@ -183,8 +259,10 @@
         activeSession = false;
         principal = null;
         evaluationGeneration += 1;
+        if (window.PolicyQCExport) window.PolicyQCExport.clear();
         selectedDocumentId = null;
         workspace.hidden = true;
+        document.getElementById("quality-control-work").hidden = true;
         documentList.replaceChildren();
         reviewQueue.replaceChildren();
         document.getElementById("evaluation-result").replaceChildren();
@@ -508,6 +586,37 @@
           view.appendChild(next);
         }
         appendTextList(view, "Missing facts to review", response.missing_fields_summary);
+        if (response.application_qc) {
+          var quality = el("section", null, "section application-quality-review");
+          quality.appendChild(el("h6", "Application-level result checks"));
+          quality.appendChild(el("p", response.application_qc.scope_note));
+          quality.appendChild(el(
+            "p",
+            "Overall check: " + response.application_qc.overall_status +
+            " · Checked: " + response.application_qc.checked_count +
+            " · Incomplete: " + response.application_qc.incomplete_count +
+            " · Needs review: " + response.application_qc.review_count
+          ));
+          var details = document.createElement("details");
+          details.appendChild(el("summary", "Results by program"));
+          var resultList = document.createElement("ul");
+          (response.application_qc.results || []).forEach(function (result) {
+            var item = el("li");
+            item.appendChild(el(
+              "strong",
+              result.program + " — " + result.status + " (" + result.determination_status + ")"
+            ));
+            var checks = document.createElement("ul");
+            (result.checks || []).forEach(function (check) {
+              checks.appendChild(el("li", check.status + ": " + check.message));
+            });
+            item.appendChild(checks);
+            resultList.appendChild(item);
+          });
+          details.appendChild(resultList);
+          quality.appendChild(details);
+          view.appendChild(quality);
+        }
         if (response.household_units) {
           var units = el("section", null, "section");
           units.appendChild(el("h6", "How the rules counted this household"));
@@ -655,8 +764,17 @@
         workspace.hidden = false;
         document.getElementById("document-work").hidden = !["owner", "caseworker", "supervisor"].includes(principal.role);
         document.getElementById("review-work").hidden = !["owner", "reviewer", "supervisor"].includes(principal.role);
+        var canExportQC = ["owner", "caseworker", "reviewer", "supervisor"].includes(principal.role);
+        document.getElementById("quality-control-work").hidden = !canExportQC;
         document.getElementById("supervisor-controls").hidden = !["owner", "supervisor"].includes(principal.role);
         document.getElementById("end-session").hidden = !["owner", "supervisor"].includes(principal.role);
+        if (canExportQC && window.PolicyQCExport) {
+          await window.PolicyQCExport.load({
+            api: api,
+            token: token,
+            getGeneration: function () { return authGeneration; }
+          });
+        }
         if (["owner", "caseworker", "supervisor"].includes(principal.role)) await loadDocuments();
         if (["owner", "reviewer", "supervisor"].includes(principal.role)) await loadQueue();
         if (!session.document_count) showMessage("Secure session started. No files or review records have been added.", "alert-info");
@@ -1044,6 +1162,13 @@
         }
       });
       document.getElementById("sign-out").addEventListener("click", function () { endWorkspace(true, false); });
+      if (window.PolicyQCExport) {
+        window.PolicyQCExport.init({
+          api: api,
+          token: token,
+          getGeneration: function () { return authGeneration; }
+        });
+      }
       document.getElementById("add-household-member").addEventListener("click", function () {
         addHouseholdMember(true);
       });

@@ -36,7 +36,7 @@ def verify_tool_access(origin: str) -> None:
                 expect(page.get_by_role("link", name="Platform owner", exact=True)).to_be_visible()
                 page.get_by_role("link", name="Browse all tools and workspaces").click()
                 expect(page.get_by_role("heading", name="All tools and workspaces")).to_be_visible()
-                expect(page.locator("#task-options .task-list > li")).to_have_count(22)
+                expect(page.locator("#task-options .task-list > li")).to_have_count(23)
                 expect(page.locator("#referral-jurisdiction")).to_have_value("pa")
                 page.locator("#task-search").fill("no task should have this name")
                 expect(page.locator("#task-options .task-list > li")).to_have_count(0)
@@ -50,7 +50,7 @@ def verify_tool_access(origin: str) -> None:
                 expect(page.locator("#referral-form")).to_have_count(0)
                 expect(
                     page.locator("#capability-directory .capability-list > li")
-                ).to_have_count(22)
+                ).to_have_count(23)
                 page.goto(origin + "/tasks")
                 page.get_by_role("link", name="Convert pay to monthly income", exact=True).click()
                 expect(page.locator("#analysis-title")).to_have_text(

@@ -50,8 +50,7 @@ CAPABILITY_CARDS = [
          group="Analysis and checks", audience="Program professionals", access="No sign-in",
          access_type="public",
          description="Check household calculations against an external wage match "
-                     "and shelter fees. "
-                     "No case export or issuance action is performed."),
+                      "and shelter fees. This public check never authorizes issuance."),
     dict(title="Compare Philadelphia property relief", href="/property-relief",
          group="Analysis and checks", audience="Philadelphia residents and professionals",
          access="No sign-in; Philadelphia facts required", access_type="public",
@@ -75,6 +74,13 @@ CAPABILITY_CARDS = [
          group="Protected workspaces", audience="Reviewers and supervisors",
          access="Organization sign-in and assigned role required", access_type="protected",
          description="Use independent review, corrective actions and supervisor session reports."),
+    dict(title="Prepare USDA SNAP quality-control exports",
+         href="/staff#quality-control-work", group="Protected workspaces",
+         audience="Caseworkers, reviewers, supervisors and owners",
+         access="Organization sign-in and assigned staff role required",
+         access_type="protected",
+         description="Validate and download FNS-380/380-1 Active or FNS-245 Negative files. "
+                     "Export inputs are transient; nothing is submitted to USDA."),
     dict(title="Submit partner certifications", href="/partners#submission-section",
          group="Protected workspaces", audience="Approved community partners",
          access="Partner sign-in, approved organization and configured record storage required",
@@ -89,7 +95,10 @@ CAPABILITY_CARDS = [
          group="Platform administration", audience="Platform Owner",
          access="Owner sign-in in the configured platform-owner organization",
          access_type="protected",
-         description="Select saved identity options for the application without changing policy rules or staff access."),
+         description=(
+             "Select saved identity options for the application without changing policy rules "
+             "or staff access."
+         )),
     dict(title="Use the API, MCP and operational interfaces", href="/developer",
          group="Developer access", audience="API and MCP users",
          access="Public and protected routes are documented separately",

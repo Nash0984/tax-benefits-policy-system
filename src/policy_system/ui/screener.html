@@ -134,11 +134,16 @@
         <details>
           <summary>SNAP quality control check (optional)</summary>
           <div class="details-body">
-            <p>Before SNAP benefits are issued, compare reported wages with wages from an outside data match. The check flags differences larger than the federal error tolerance.</p>
+            <p>This optional public check is not a decision or permission to issue benefits. Enter a verified external wage match and the internet fees included in shelter costs; enter 0 when none were included. Leaving either blank makes the check incomplete.</p>
             <div class="field" id="field-sc-ext-wages">
-              <label for="sc-ext-wages">Wages found in the data match, per month <span class="fact-origin" data-origin-for="sc-ext-wages">Example</span></label>
-              <span class="field-hint" id="sc-ext-wages-hint">In dollars. Leave blank to skip this check.</span>
-              <input type="number" id="sc-ext-wages" inputmode="decimal" value="2030" min="0" step="any" aria-describedby="sc-ext-wages-hint" />
+              <label for="sc-ext-wages">Verified wages found in the external match, per month</label>
+              <span class="field-hint" id="sc-ext-wages-hint">In dollars. Leave blank if no verified match is available.</span>
+              <input type="number" id="sc-ext-wages" inputmode="decimal" min="0" step="any" aria-describedby="sc-ext-wages-hint" />
+            </div>
+            <div class="field" id="field-sc-internet-fee">
+              <label for="sc-internet-fee">Internet fees included in shelter costs, per month</label>
+              <span class="field-hint" id="sc-internet-fee-hint">In dollars. Enter 0 if none were included.</span>
+              <input type="number" id="sc-internet-fee" inputmode="decimal" min="0" step="any" aria-describedby="sc-internet-fee-hint" />
             </div>
           </div>
         </details>
@@ -407,6 +412,34 @@
             "</li>";
         }).join("") + "</ul>";
 
+      if (ev.application_qc) {
+        var appQC = ev.application_qc;
+        var appTitle = appQC.overall_status === "CHECKED"
+          ? "Application checks completed"
+          : appQC.overall_status === "NEEDS_REVIEW"
+            ? "Application result needs review"
+            : "Application checks are incomplete";
+        var appKind = appQC.overall_status === "CHECKED" ? "success" : "warning";
+        html += "<h2>Application result checks</h2>" +
+          PolicyUI.alertHtml(
+            appKind,
+            appTitle,
+            "Programs checked: " + appQC.program_count +
+            " · Complete: " + appQC.checked_count +
+            " · Incomplete: " + appQC.incomplete_count +
+            " · Needs review: " + appQC.review_count
+          ) +
+          "<p>" + PolicyUI.escapeHtml(appQC.scope_note) + "</p>" +
+          '<details><summary>See checks for each program</summary><ul>' +
+          (appQC.results || []).map(function (program) {
+            return "<li><strong>" + PolicyUI.escapeHtml(program.program) + " — " +
+              PolicyUI.escapeHtml(program.status) + ":</strong> " +
+              (program.checks || []).map(function (check) {
+                return PolicyUI.escapeHtml(check.status + ": " + check.message);
+              }).join(" · ") + "</li>";
+          }).join("") + "</ul></details>";
+      }
+
       var units = ev.household_units || {};
       html += "<h2>How the household is counted for each program</h2><dl>" +
         "<dt><strong>SNAP household</strong></dt><dd>" + PolicyUI.escapeHtml(units.snap_unit_summary) + "</dd>" +
@@ -415,19 +448,31 @@
 
       html += "<h2>SNAP quality control check</h2>";
       if (qc === "skipped") {
-        html += "<p>Skipped. Enter wages from a data match to run this check.</p>";
+        html += "<p>Not run. Enter at least one verified QC fact to run this check; any missing required fact will be reported as incomplete.</p>";
       } else if (qc && qc.error) {
         html += PolicyUI.alertHtml("warning", "The quality control check did not run.", qc.error);
       } else if (qc) {
-        var cleared = qc.disposition === "CLEARED_FOR_ISSUANCE";
-        html += PolicyUI.alertHtml(cleared ? "success" : "warning",
-          cleared ? "Cleared to issue" : "Hold for supervisor review",
+        var qcTitle = qc.disposition === "HOLD_FOR_SUPERVISOR_REVIEW"
+          ? "Hold for supervisor review"
+          : qc.disposition === "INCOMPLETE"
+            ? "Quality checks are incomplete"
+            : "No flags found for completed checks";
+        var qcKind = qc.disposition === "NO_FLAGS_FOR_COMPLETED_CHECKS" ? "info" : "warning";
+        html += PolicyUI.alertHtml(qcKind, qcTitle,
           "The error tolerance is " + PolicyUI.formatDollars(qc.tolerance_threshold_cents) + " (" + qc.tolerance_citation + ").") +
           (qc.findings.length
             ? "<ul>" + qc.findings.map(function (f) {
                 return "<li><strong>" + PolicyUI.escapeHtml(f.element_name) + ":</strong> " + PolicyUI.escapeHtml(f.description) + "</li>";
               }).join("") + "</ul>"
-            : "<p>Reported wages are within the tolerance, and no internet costs were counted as shelter costs.</p>");
+            : "<p>No flags were found in the checks completed. This is not clearance to issue benefits.</p>") +
+          (qc.checks_completed && qc.checks_completed.length
+            ? "<p>Checks completed: " + qc.checks_completed.map(PolicyUI.escapeHtml).join(", ") + ".</p>"
+            : "") +
+          (qc.incomplete_reasons && qc.incomplete_reasons.length
+            ? "<ul>" + qc.incomplete_reasons.map(function (reason) {
+                return "<li>" + PolicyUI.escapeHtml(reason) + "</li>";
+              }).join("") + "</ul>"
+            : "");
       }
 
       html += "<h2>Case summary to copy</h2><p>Paste this into case notes. Check it before you use it.</p>" +
@@ -470,11 +515,13 @@
         months_since_tax_refund_receipt: 4,
       };
       var extRaw = document.getElementById("sc-ext-wages").value.trim();
-      var qcCall = extRaw === ""
+      var feeRaw = document.getElementById("sc-internet-fee").value.trim();
+      var qcCall = extRaw === "" && feeRaw === ""
         ? Promise.resolve("skipped")
         : PolicyUI.apiPost("/api/v1/qc/pre-issuance", {
             members: members, case: caseFacts,
-            external_wage_match_cents: cents("sc-ext-wages"), internet_fee_included_in_shelter_cents: 0,
+            external_wage_match_cents: extRaw === "" ? null : cents("sc-ext-wages"),
+            internet_fee_included_in_shelter_cents: feeRaw === "" ? null : cents("sc-internet-fee"),
           }).catch(function (err) { return { error: err.message }; });
       try {
         var out = await Promise.all([

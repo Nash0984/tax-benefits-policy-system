@@ -12,7 +12,7 @@ from fastapi import Depends, FastAPI, HTTPException, Query, Request, Response
 from fastapi.concurrency import run_in_threadpool
 from fastapi.encoders import jsonable_encoder
 from fastapi.responses import HTMLResponse, RedirectResponse, StreamingResponse
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, Field, ValidationError
 
 from policy_system.chat import (
     ChatRequest,
@@ -75,6 +75,7 @@ from policy_system.public_capabilities import (
 )
 from policy_system.public_documents import router as public_document_router
 from policy_system.qc import (
+    ApplicationQCReport,
     InitialProrationTrace,
     PayConversionTrace,
     PayFrequency,
@@ -82,7 +83,15 @@ from policy_system.qc import (
     ProrationMethod,
     convert_pay_to_monthly_cents,
     prorate_initial_snap_allotment,
+    run_application_qc_checks,
     run_pre_issuance_qc_check,
+)
+from policy_system.qc_exports import (
+    MAX_EXPORT_REQUEST_BYTES,
+    QCExportRequest,
+    QCExportValidationError,
+    build_snap_qcs_export,
+    snap_qcs_schema,
 )
 from policy_system.repository import (
     AuditChainVerificationReport,
@@ -278,6 +287,7 @@ class HumanCenteredEvaluationResponse(BaseModel):
     snap_z3_proof: Z3DenialProof | None = None
     snap_cliff_proof: BenefitCliffProof | None = None
     program_cards: list[ProgramViewCard]
+    application_qc: ApplicationQCReport
     household_units: HouseholdUnitExplainer
     copy_ready_case_narrative: str | None = None
     audit_event_id: str | None = None
@@ -294,8 +304,8 @@ class EvaluationRequest(BaseModel):
 class QCPreIssuanceRequest(BaseModel):
     members: PersonRoster
     case: DwellingAndCaseFacts
-    external_wage_match_cents: int | None = None
-    internet_fee_included_in_shelter_cents: int = 0
+    external_wage_match_cents: int | None = Field(default=None, ge=0)
+    internet_fee_included_in_shelter_cents: int | None = Field(default=None, ge=0)
 
 class PayConversionRequest(BaseModel):
     raw_pay_cents: int = Field(ge=0)
@@ -824,6 +834,7 @@ class PolicyService:
             next_best_action=next_action,
             missing_fields_summary=dedup_missing,
             program_cards=cards,
+            application_qc=run_application_qc_checks(ev, chapters_by_program),
             household_units=units_explainer,
             copy_ready_case_narrative=narrative,
         )
@@ -894,6 +905,7 @@ def create_app_and_mcp(
             response.headers["Cache-Control"] = "no-store, private"
         if request.url.path.startswith(
             ("/staff", "/documents", "/review-queue", "/api/v1/staff",
+             "/api/v1/staff/qc-exports",
              "/partners", "/api/v1/partners", "/api/v1/documents",
              "/analysis", "/document-scan", "/pay-conversion", "/cliffs", "/notices",
              "/proration", "/denial-proof", "/pre-issuance", "/property-relief", "/api/v1/qc",
@@ -1122,6 +1134,94 @@ def create_app_and_mcp(
             "role": principal.role,
             "can_publish_policy": can_publish_policy(principal),
         }
+
+    @app.get("/api/v1/staff/qc-exports/schema")
+    def api_snap_qcs_export_schema(
+        case_type: Annotated[Literal["Active", "Negative"], Query()],
+        principal: Annotated[
+            StaffPrincipal,
+            Depends(require_roles("caseworker", "reviewer", "supervisor", "owner")),
+        ],
+    ) -> dict[str, Any]:
+        return snap_qcs_schema(case_type)
+
+    @app.post(
+        "/api/v1/staff/qc-exports/download",
+        response_class=Response,
+        responses={
+            200: {
+                "description": "Validated SNAP-QCS text file; the response is not stored.",
+                "content": {
+                    "text/plain": {
+                        "schema": {"type": "string", "format": "binary"},
+                    },
+                },
+            },
+            413: {"description": "Export input exceeds the request size limit."},
+            415: {"description": "Request must use application/json."},
+            422: {"description": "Export fields or official QC rules are not satisfied."},
+        },
+        openapi_extra={
+            "requestBody": {
+                "required": True,
+                "content": {
+                    "application/json": {
+                        "schema": QCExportRequest.model_json_schema(),
+                    },
+                },
+            },
+        },
+    )
+    async def api_download_snap_qcs_export(
+        request: Request,
+        principal: Annotated[
+            StaffPrincipal,
+            Depends(require_roles("caseworker", "reviewer", "supervisor", "owner")),
+        ],
+    ) -> Response:
+        content_type = request.headers.get("content-type", "")
+        if content_type.split(";", maxsplit=1)[0].strip() != "application/json":
+            raise HTTPException(status_code=415, detail="Submit the export as JSON.")
+
+        body = bytearray()
+        async for chunk in request.stream():
+            if len(body) + len(chunk) > MAX_EXPORT_REQUEST_BYTES:
+                raise HTTPException(
+                    status_code=413,
+                    detail="The export input exceeds the 1 MiB request limit.",
+                )
+            body.extend(chunk)
+
+        try:
+            export_request = QCExportRequest.model_validate_json(bytes(body))
+        except ValidationError as exc:
+            errors = [
+                {
+                    "loc": list(error["loc"]),
+                    "msg": error["msg"],
+                    "type": error["type"],
+                }
+                for error in exc.errors(include_input=False)
+            ]
+            raise HTTPException(status_code=422, detail=errors) from None
+
+        try:
+            file_text = build_snap_qcs_export(export_request)
+        except QCExportValidationError as exc:
+            raise HTTPException(status_code=422, detail={"issues": exc.issues}) from None
+
+        filename = (
+            f"snap-qcs-{export_request.case_type.lower()}-"
+            f"{export_request.fiscal_year}-{export_request.state_fips}.txt"
+        )
+        return Response(
+            content=file_text,
+            media_type="text/plain",
+            headers={
+                "Content-Disposition": f'attachment; filename="{filename}"',
+                "Cache-Control": "no-store, private",
+            },
+        )
 
     @app.post("/api/v1/staff/session")
     def api_start_staff_session(
