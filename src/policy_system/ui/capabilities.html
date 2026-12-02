@@ -17,19 +17,7 @@
       <button type="button" class="menu-button" id="menu-button" aria-expanded="false" aria-controls="site-nav">Menu</button>
     </div>
   </header>
-  <nav class="site-nav" id="site-nav" aria-label="Primary navigation">
-    <div class="container">
-      <ul>
-        <li><a href="/capabilities" aria-current="page">Capabilities</a></li>
-        <li><a href="/screener">Check program rules</a></li>
-        <li><a href="/chat">Ask a policy question</a></li>
-        <li><a href="/navigator">Look up a rule</a></li>
-        <li><a href="/staff">Staff workspace</a></li>
-        <li><a href="/partners">Partner certifications</a></li>
-        <li><a href="/developer">API and MCP</a></li>
-      </ul>
-    </div>
-  </nav>
+  <!-- PRIMARY_NAV -->
   <main id="main-content" tabindex="-1">
     <div class="container">
       <div class="page-intro">
@@ -74,9 +62,9 @@
       <section class="section" aria-labelledby="related-heading">
         <h2 id="related-heading">Related workspaces</h2>
         <ul>
-          <li><a href="/analysis#cliffs">Explore how program results change as wages change</a></li>
-          <li><a href="/analysis#notices">Prepare a rule-based notice draft for review</a></li>
-          <li><a href="/analysis#public-documents">Scan your document without a staff account</a></li>
+          <li><a href="/cliffs">Explore how program results change as wages change</a></li>
+          <li><a href="/notices">Prepare a rule-based notice draft for review</a></li>
+          <li><a href="/document-scan">Scan your document without a staff account</a></li>
           <li><a href="/staff#document-work">Review a document in the protected staff workspace</a></li>
           <li><a href="/developer">Connect through REST or MCP</a></li>
         </ul>
@@ -96,17 +84,25 @@
   <script>
     (function () {
       "use strict";
-      PolicyUI.initGlobalHeader();
       var capabilityRoot = document.getElementById("capability-directory");
       var jurisdictionSelect = document.getElementById("referral-jurisdiction");
       var programSelect = document.getElementById("referral-program");
       var resultRoot = document.getElementById("referral-result");
+      var taskContext = PolicyUI.getStoredContext();
+      var referralGeneration = 0;
 
       function node(tag, text, className) {
         var item = document.createElement(tag);
         if (text) item.textContent = text;
         if (className) item.className = className;
         return item;
+      }
+
+      function addRetry(root, label, retry) {
+        var button = node("button", label, "button-secondary");
+        button.type = "button";
+        button.addEventListener("click", retry);
+        root.appendChild(button);
       }
 
       async function getJson(url) {
@@ -129,27 +125,45 @@
           }
           var row = node("li");
           var link = node("a", capability.title);
-          link.href = capability.href;
+          var target = new URL(capability.href, window.location.origin);
+          if (target.origin !== window.location.origin || !target.pathname.startsWith("/")) {
+            throw new Error("A capability link points outside this site.");
+          }
+          link.href = target.pathname + target.search + target.hash;
           row.appendChild(link);
           row.appendChild(node("p", capability.description));
           row.appendChild(node("p", capability.audience, "who"));
-          row.appendChild(node("p", "Access: " + capability.access, "field-hint"));
+          var accessLabels = {
+            public: "No sign-in",
+            protected: "Sign-in and assigned access",
+            mixed: "Access varies by action"
+          };
+          row.appendChild(node("p", accessLabels[capability.access_type] ||
+            "Access details unavailable",
+          "access-label access-" + (accessLabels[capability.access_type] ?
+            capability.access_type : "unknown")));
+          if (capability.access !== accessLabels[capability.access_type]) {
+            row.appendChild(node("p", "Access: " + capability.access, "field-hint"));
+          }
           groups.get(capability.group).appendChild(row);
         });
         capabilityRoot.replaceChildren(directory);
       }
 
       async function loadPrograms() {
+        var generation = ++referralGeneration;
         var jurisdiction = jurisdictionSelect.value;
         var selected = programSelect.value;
         programSelect.replaceChildren(new Option("General benefits information", "*"));
+        resultRoot.replaceChildren();
         if (!jurisdiction) return;
         try {
-          var date = new Date().toISOString().slice(0, 10);
+          var date = taskContext.as_of_date;
           var chapters = await getJson(
             "/api/v1/manual/chapters?jurisdiction=" + encodeURIComponent(jurisdiction) +
             "&as_of=" + encodeURIComponent(date)
           );
+          if (generation !== referralGeneration) return;
           var programs = Array.from(new Set(chapters.map(function (chapter) { return chapter.program; })))
             .sort(function (a, b) { return a.localeCompare(b); });
           programs.forEach(function (program) {
@@ -158,13 +172,15 @@
           if (Array.from(programSelect.options).some(function (option) { return option.value === selected; })) {
             programSelect.value = selected;
           }
-        } catch (_error) {
+        } catch (error) {
+          if (generation !== referralGeneration) return;
           resultRoot.replaceChildren(node("p", "Program names could not be loaded. You can still request general official information.", "alert alert-warning"));
+          addRetry(resultRoot, "Retry loading program names", loadPrograms);
         }
       }
 
-      document.getElementById("referral-form").addEventListener("submit", async function (event) {
-        event.preventDefault();
+      async function findOfficialLinks() {
+        var generation = ++referralGeneration;
         resultRoot.replaceChildren(node("p", "Finding verified official links.", "loading"));
         if (!jurisdictionSelect.value) {
           resultRoot.replaceChildren(node("p", "Choose a jurisdiction first.", "alert alert-warning"));
@@ -177,6 +193,7 @@
             program: programSelect.value
           });
           var data = await getJson("/api/v1/next-steps?" + query.toString());
+          if (generation !== referralGeneration) return;
           var section = node("div");
           section.appendChild(node("p", data.message, data.referrals.some(function (referral) { return referral.scope === "program"; }) ? "alert alert-success" : "alert alert-info"));
           data.referrals.forEach(function (referral) {
@@ -193,23 +210,55 @@
           });
           resultRoot.replaceChildren(section);
         } catch (error) {
+          if (generation !== referralGeneration) return;
           resultRoot.replaceChildren(node("p", "Official links could not be loaded. " + error.message, "alert alert-error"));
+          addRetry(resultRoot, "Retry official links", findOfficialLinks);
         }
+      }
+
+      document.getElementById("referral-form").addEventListener("submit", function (event) {
+        event.preventDefault();
+        findOfficialLinks();
       });
 
-      Promise.all([
-        getJson("/api/v1/capabilities"),
-        getJson("/api/v1/jurisdictions")
-      ]).then(function (results) {
-        renderCapabilities(results[0]);
-        results[1].forEach(function (jurisdiction) {
-          jurisdictionSelect.add(new Option(jurisdiction.name + " (" + jurisdiction.code.toUpperCase() + ")", jurisdiction.code));
-        });
-        loadPrograms();
-      }).catch(function (error) {
-        capabilityRoot.replaceChildren(node("p", "Capabilities could not be loaded. " + error.message, "alert alert-error"));
-      });
+      async function loadCapabilities() {
+        try {
+          renderCapabilities(await getJson("/api/v1/capabilities"));
+        } catch (error) {
+          capabilityRoot.replaceChildren(
+            node("p", "Capabilities could not be loaded. " + error.message, "alert alert-error")
+          );
+          addRetry(capabilityRoot, "Retry loading capabilities", loadCapabilities);
+        }
+      }
+
+      async function loadJurisdictions() {
+        try {
+          var jurisdictions = await getJson("/api/v1/jurisdictions");
+          jurisdictionSelect.replaceChildren(new Option("Choose a jurisdiction", ""));
+          jurisdictions.forEach(function (jurisdiction) {
+            jurisdictionSelect.add(new Option(jurisdiction.name + " (" + jurisdiction.code.toUpperCase() + ")", jurisdiction.code));
+          });
+          loadPrograms();
+        } catch (error) {
+          resultRoot.replaceChildren(node("p", "Jurisdictions could not be loaded. " + error.message, "alert alert-error"));
+          addRetry(resultRoot, "Retry loading jurisdictions", loadJurisdictions);
+        }
+      }
+
+      loadCapabilities();
+      loadJurisdictions();
       jurisdictionSelect.addEventListener("change", loadPrograms);
+      programSelect.addEventListener("change", function () {
+        referralGeneration += 1;
+        if (resultRoot.childElementCount) {
+          resultRoot.replaceChildren(node("p", "The program changed. Show official next steps again for this selection.", "alert alert-info"));
+        }
+      });
+      PolicyUI.initGlobalHeader("/capabilities", function (ctx) {
+        taskContext = ctx;
+        loadPrograms();
+      });
     })();
   </script>
 </body>

@@ -50,6 +50,17 @@
     statusRegion.replaceChildren(alert);
   }
 
+  function showSignInSetupFailure(message, kind) {
+    showStatus(
+      message + " Reload to retry sign-in setup; unsaved page entries will be lost.",
+      kind || "alert-error"
+    );
+    var retry = el("button", "Reload to retry", "button-secondary");
+    retry.type = "button";
+    retry.addEventListener("click", function () { window.location.reload(); });
+    statusRegion.appendChild(retry);
+  }
+
   function safeDate(value) {
     if (!value) return "Not provided";
     var date = new Date(value);
@@ -664,7 +675,10 @@
       if (!response.ok) throw new Error("Partner sign-in configuration could not be checked (HTTP " + response.status + ").");
       var config = await response.json();
       if (!config.configured) {
-        showStatus("External Clerk sign-in is not configured for this deployment.", "alert-warning");
+        showSignInSetupFailure(
+          "External Clerk sign-in is not configured for this deployment.",
+          "alert-warning"
+        );
         return;
       }
       await loadClerkScript(config.clerk_ui_url);
@@ -705,7 +719,7 @@
       clearWorkspace();
       updateOrganizationControl();
       signInPanel.hidden = !clerk || Boolean(clerk.user);
-      showStatus(error.message, "alert-error");
+      showSignInSetupFailure(error.message, "alert-error");
     }
   }
 

@@ -14,7 +14,7 @@ from policy_system.api_and_mcp import PolicyService, create_app_and_mcp
 from policy_system.public_documents import _scan_slot
 from policy_system.seed_repository import SeedSqlMemoryRepository
 from policy_system.settings import PolicySystemSettings
-from policy_system.tool_directory import CAPABILITY_CARDS
+from policy_system.tool_directory import CAPABILITY_CARDS, TOOL_CARDS
 
 ROOT = Path(__file__).resolve().parents[1]
 
@@ -62,18 +62,42 @@ def test_every_capability_reaches_a_real_page_section_and_local_scripts():
             assert card["access"] and card["audience"] and card["group"]
 
 
-def test_task_named_directory_routes_are_not_kept_as_aliases():
+def test_every_directory_entry_reaches_a_real_page_section_and_local_scripts():
     with client() as http:
-        assert http.get("/tasks").status_code == 404
-        assert http.get("/api/v1/tasks").status_code == 404
+        catalog = http.get("/api/v1/tasks")
+        assert catalog.status_code == 200
+        assert catalog.json() == TOOL_CARDS
+        assert len({card["href"] for card in TOOL_CARDS}) == len(TOOL_CARDS)
+        for card in catalog.json():
+            target = urlsplit(card["href"])
+            page = http.get(target.path)
+            assert page.status_code == 200, card["href"]
+            assert page.text.count('aria-current="page"') == 1, card["href"]
+            elements = PageElements(page.text)
+            assert len(elements.ids) == len(set(elements.ids)), card["href"]
+            if target.fragment:
+                assert target.fragment in elements.ids, card["href"]
+            for script in elements.scripts:
+                assert http.get(script).status_code == 200, script
+            assert card["access"] and card["audience"] and card["group"]
+            assert card["access_type"] in {"public", "protected", "mixed"}
 
 
-def test_aliases_land_at_the_actual_workspace_sections():
+def test_focused_analysis_urls_render_real_no_store_tool_views():
+    with client() as http:
+        for path in (
+            "/document-scan", "/pay-conversion", "/cliffs", "/notices",
+            "/proration", "/denial-proof", "/pre-issuance", "/property-relief",
+        ):
+            response = http.get(path)
+            assert response.status_code == 200
+            assert 'id="analysis-overview"' in response.text
+            assert response.headers["Cache-Control"] == "no-store, private"
+
+
+def test_protected_workspace_aliases_still_land_at_their_sections():
     with client() as http:
         for alias, destination in {
-            "/cliffs": "/analysis#cliffs",
-            "/notices": "/analysis#notices",
-            "/proration": "/analysis#proration",
             "/documents": "/staff#document-work",
             "/review-queue": "/staff#review-work",
         }.items():

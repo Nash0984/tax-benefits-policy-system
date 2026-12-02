@@ -17,21 +17,7 @@
       <button type="button" class="menu-button" id="menu-button" aria-expanded="false" aria-controls="site-nav">Menu</button>
     </div>
   </header>
-  <nav class="site-nav" id="site-nav" aria-label="Primary navigation">
-    <div class="container">
-      <ul>
-          <li><a href="/capabilities">Capabilities</a></li>
-          <li><a href="/screener">Check a household</a></li>
-          <li><a href="/chat">Ask a policy question</a></li>
-          <li><a href="/navigator">Look up a rule</a></li>
-          <li><a href="/rule-map" aria-current="page">Compare years</a></li>
-          <li><a href="/studio">Propose a rule change</a></li>
-          <li><a href="/#about">About and sources</a></li>
-          <li><a href="/staff">Staff workspace</a></li>
-          <li><a href="/developer">API and MCP</a></li>
-      </ul>
-    </div>
-  </nav>
+  <!-- PRIMARY_NAV -->
   <section class="settings" aria-labelledby="settings-heading">
     <div class="container">
       <form id="settings-form" action="#" onsubmit="return false;">
@@ -117,8 +103,8 @@
         </div>
       </form>
 
-      <div id="figures-result" class="section" tabindex="-1"></div>
-      <div id="worked-result" class="section"></div>
+      <div id="figures-result" class="section" tabindex="-1" aria-live="polite"></div>
+      <div id="worked-result" class="section" aria-live="polite"></div>
     </div>
   </main>
 
@@ -137,6 +123,8 @@
   <script src="/static/common.js"></script>
   <script>
     var hasRun = false;
+    var compareGeneration = 0;
+    var lastGlobalContext = PolicyUI.getStoredContext();
 
     function fieldError(id, message) {
       var wrap = document.getElementById("field-" + id);
@@ -297,8 +285,37 @@
       return html;
     }
 
+    function clearComparison() {
+      compareGeneration += 1;
+      hasRun = false;
+      var button = document.getElementById("btn-compare");
+      button.disabled = false;
+      button.textContent = "Compare dates";
+      var figEl = document.getElementById("figures-result");
+      var workEl = document.getElementById("worked-result");
+      if (!figEl.childElementCount && !workEl.childElementCount) return;
+      figEl.replaceChildren();
+      workEl.replaceChildren();
+      var message = document.createElement("p");
+      message.className = "alert alert-info";
+      message.textContent = "The comparison inputs or rule context changed. The previous results were cleared; compare again.";
+      figEl.appendChild(message);
+      PolicyUI.announce(message.textContent);
+    }
+
+    function showComparisonError(root, heading, error) {
+      PolicyUI.showError(root, heading, error);
+      var retry = document.createElement("button");
+      retry.type = "button";
+      retry.className = "button-secondary";
+      retry.textContent = "Retry comparison";
+      retry.addEventListener("click", runCompare);
+      root.appendChild(retry);
+    }
+
     async function runCompare() {
       if (!validate()) return;
+      var generation = ++compareGeneration;
       var ctx = PolicyUI.getStoredContext();
       var program = document.getElementById("rm-program").value;
       var d1 = document.getElementById("rm-first").value;
@@ -306,6 +323,14 @@
       var figEl = document.getElementById("figures-result");
       var workEl = document.getElementById("worked-result");
       var button = document.getElementById("btn-compare");
+      var jurisdictionSelect = document.getElementById("ctx-jurisdiction");
+      var jurisdictionName = jurisdictionSelect && jurisdictionSelect.selectedOptions.length
+        ? jurisdictionSelect.selectedOptions[0].textContent
+        : ctx.jurisdiction.toUpperCase();
+      var contextText = "Context: " + jurisdictionName + " · " + PolicyUI.programName(program) +
+        " · rules in effect from " + PolicyUI.formatDate(d1) + " through " +
+        PolicyUI.formatDate(d2) + ". The worked amount uses the example household shown above.";
+      var contextHtml = '<p class="result-context">' + PolicyUI.escapeHtml(contextText) + "</p>";
       button.disabled = true;
       button.textContent = "Comparing dates";
       PolicyUI.showLoading(figEl, "Loading the figures for both dates.");
@@ -330,8 +355,9 @@
       };
       try {
         var both = await Promise.all([paramsFor(ctx.jurisdiction, d1, program), paramsFor(ctx.jurisdiction, d2, program)]);
+        if (generation !== compareGeneration) return;
         var draw = function (onlyChanged) {
-          figEl.innerHTML = renderFigures(both[0], both[1], d1, d2, program, onlyChanged);
+          figEl.innerHTML = contextHtml + renderFigures(both[0], both[1], d1, d2, program, onlyChanged);
           var box = document.getElementById("only-changed");
           if (box) box.addEventListener("change", function () { draw(box.checked); document.getElementById("only-changed").focus(); });
         };
@@ -342,19 +368,27 @@
         draw(anyChange);
         PolicyUI.focusHeading(document.getElementById("figures-heading"));
       } catch (err) {
-        PolicyUI.showError(figEl, "The figures could not be loaded.", err);
+        if (generation === compareGeneration) {
+          showComparisonError(figEl, "The figures could not be loaded.", err);
+        }
       }
+      if (generation !== compareGeneration) return;
       PolicyUI.showLoading(workEl, "Working out the example amount for both dates.");
       try {
         var res = await PolicyUI.apiPost("/api/v1/manual/rule-map", payload);
+        if (generation !== compareGeneration) return;
         PolicyUI.doneLoading(workEl);
-        workEl.innerHTML = renderWorked(res, d1, d2);
+        workEl.innerHTML = contextHtml + renderWorked(res, d1, d2);
       } catch (err) {
-        PolicyUI.showError(workEl, "The example amount could not be worked out.", err);
+        if (generation === compareGeneration) {
+          showComparisonError(workEl, "The example amount could not be worked out.", err);
+        }
       }
-      hasRun = true;
-      button.disabled = false;
-      button.textContent = "Compare dates";
+      if (generation === compareGeneration) {
+        hasRun = true;
+        button.disabled = false;
+        button.textContent = "Compare dates";
+      }
     }
 
     (function init() {
@@ -374,9 +408,19 @@
         e.preventDefault();
         runCompare();
       });
+      document.getElementById("compare-form").addEventListener("input", clearComparison);
+      document.getElementById("compare-form").addEventListener("change", clearComparison);
     })();
 
-    PolicyUI.initGlobalHeader("/rule-map", function () { if (hasRun) runCompare(); });
+    PolicyUI.initGlobalHeader("/rule-map", function (ctx) {
+      var changed = ctx.jurisdiction !== lastGlobalContext.jurisdiction ||
+        ctx.as_of_date !== lastGlobalContext.as_of_date;
+      lastGlobalContext = ctx;
+      if (!changed) return;
+      document.getElementById("rm-second").value = ctx.as_of_date;
+      if (hasRun) runCompare();
+      else if (compareGeneration) clearComparison();
+    });
   </script>
 </body>
 </html>

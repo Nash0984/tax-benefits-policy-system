@@ -6,7 +6,6 @@ import re
 from collections.abc import Callable, Iterator
 from contextlib import asynccontextmanager
 from datetime import UTC, date, datetime
-from pathlib import Path
 from typing import Annotated, Any, Literal, cast
 
 from fastapi import Depends, FastAPI, HTTPException, Query, Request, Response
@@ -50,6 +49,13 @@ from policy_system.glossary import (
 )
 from policy_system.mcp_server import MCPServerProtocol
 from policy_system.model_providers import ChatProviderStatus, LLMClientProtocol
+from policy_system.navigator_services import (
+    NAVIGATOR_SERVICES,
+    AudienceLens,
+    NavigatorGuidance,
+    NavigatorServiceArea,
+    navigator_guidance,
+)
 from policy_system.partners import PostgresPartnerStore
 from policy_system.policy_authoring import (
     PolicyAuthoringService,
@@ -102,8 +108,9 @@ from policy_system.staleness import (
     audit_parameter_windows,
     check_regulatory_sources,
 )
+from policy_system.tool_directory import CAPABILITY_CARDS, TOOL_CARDS
+from policy_system.ui_pages import UI_DIR, render_ui_page
 from policy_system.units import PersonFact
-from policy_system.tool_directory import CAPABILITY_CARDS
 from policy_system.verification import (
     BenefitCliffProof,
     ParameterConsistencyReport,
@@ -114,15 +121,6 @@ from policy_system.verification import (
     solve_snap_gross_income_cliff,
 )
 
-from policy_system.navigator_services import (
-    AudienceLens,
-    NAVIGATOR_SERVICES,
-    NavigatorGuidance,
-    NavigatorServiceArea,
-    navigator_guidance,
-)
-
-_UI_DIR = Path(__file__).resolve().parent / "ui"
 _STATIC_MIME_TYPES: dict[str, str] = {
     ".css": "text/css; charset=utf-8",
     ".js": "application/javascript; charset=utf-8",
@@ -831,16 +829,6 @@ class PolicyService:
         )
 
 
-def _render_ui_page(filename: str) -> HTMLResponse:
-    page_path = (_UI_DIR / filename).resolve()
-    if not page_path.is_relative_to(_UI_DIR.resolve()) or not page_path.exists():
-        raise HTTPException(
-            status_code=500,
-            detail=f"UI page '{filename}' is missing; refusing static fallback.",
-        )
-    return HTMLResponse(page_path.read_text(encoding="utf-8"))
-
-
 def get_policy_service(request: Request) -> PolicyService:
     """Returns the PolicyService for this request from the provider stored on the app."""
     provider = cast(Callable[[], PolicyService], request.app.state.service_provider)
@@ -893,7 +881,8 @@ def create_app_and_mcp(
         if request.url.path.startswith(
             ("/staff", "/documents", "/review-queue", "/api/v1/staff",
              "/partners", "/api/v1/partners", "/api/v1/documents",
-             "/analysis", "/cliffs", "/notices", "/proration", "/api/v1/qc",
+             "/analysis", "/document-scan", "/pay-conversion", "/cliffs", "/notices",
+             "/proration", "/denial-proof", "/pre-issuance", "/property-relief", "/api/v1/qc",
              "/api/v1/cliffs", "/api/v1/notices", "/api/v1/proofs",
              "/api/v1/verify/phl-relief")
         ):
@@ -903,39 +892,42 @@ def create_app_and_mcp(
 
     @app.get("/", response_class=HTMLResponse)
     def ui_overview() -> HTMLResponse:
-        return _render_ui_page("index.html")
+        return render_ui_page("index.html")
 
     @app.get("/capabilities", response_class=HTMLResponse)
     def ui_capabilities() -> HTMLResponse:
-        return _render_ui_page("capabilities.html")
+        return render_ui_page("capabilities.html")
+
+    @app.get("/tasks", response_class=HTMLResponse)
+    def ui_tasks() -> HTMLResponse:
+        return render_ui_page("tasks.html")
 
     @app.get("/glossary", response_class=HTMLResponse)
     def ui_glossary() -> HTMLResponse:
-        return _render_ui_page("glossary.html")
+        return render_ui_page("glossary.html")
 
     @app.get("/analysis", response_class=HTMLResponse)
     def ui_analysis() -> HTMLResponse:
-        return _render_ui_page("analysis.html")
+        return render_ui_page("analysis.html", "/analysis")
 
+    @app.get("/document-scan", response_class=HTMLResponse)
+    @app.get("/pay-conversion", response_class=HTMLResponse)
     @app.get("/cliffs", response_class=HTMLResponse)
-    def ui_cliffs() -> RedirectResponse:
-        return RedirectResponse("/analysis#cliffs")
-
     @app.get("/notices", response_class=HTMLResponse)
-    def ui_notices() -> RedirectResponse:
-        return RedirectResponse("/analysis#notices")
-
     @app.get("/proration", response_class=HTMLResponse)
-    def ui_proration() -> RedirectResponse:
-        return RedirectResponse("/analysis#proration")
+    @app.get("/denial-proof", response_class=HTMLResponse)
+    @app.get("/pre-issuance", response_class=HTMLResponse)
+    @app.get("/property-relief", response_class=HTMLResponse)
+    def ui_analysis_tool() -> HTMLResponse:
+        return render_ui_page("analysis.html", "/analysis")
 
     @app.get("/developer", response_class=HTMLResponse)
     def ui_developer() -> HTMLResponse:
-        return _render_ui_page("developer.html")
+        return render_ui_page("developer.html")
 
     @app.get("/staff", response_class=HTMLResponse)
     def ui_staff_workspace() -> HTMLResponse:
-        return _render_ui_page("staff.html")
+        return render_ui_page("staff.html")
 
     @app.get("/documents")
     def ui_documents() -> RedirectResponse:
@@ -947,27 +939,27 @@ def create_app_and_mcp(
 
     @app.get("/chat", response_class=HTMLResponse)
     def ui_chat() -> HTMLResponse:
-        return _render_ui_page("chat.html")
+        return render_ui_page("chat.html")
 
     @app.get("/navigator", response_class=HTMLResponse)
     def ui_navigator() -> HTMLResponse:
-        return _render_ui_page("navigator.html")
+        return render_ui_page("navigator.html")
 
     @app.get("/rule-map", response_class=HTMLResponse)
     def ui_rule_map() -> HTMLResponse:
-        return _render_ui_page("rule_map.html")
+        return render_ui_page("rule_map.html")
 
     @app.get("/screener", response_class=HTMLResponse)
     def ui_screener() -> HTMLResponse:
-        return _render_ui_page("screener.html")
+        return render_ui_page("screener.html")
 
     @app.get("/studio", response_class=HTMLResponse)
     def ui_studio() -> HTMLResponse:
-        return _render_ui_page("studio.html")
+        return render_ui_page("studio.html")
 
     @app.get("/static/{asset_name}")
     def ui_static_asset(asset_name: str) -> Response:
-        static_root = (_UI_DIR / "static").resolve()
+        static_root = (UI_DIR / "static").resolve()
         asset_path = (static_root / asset_name).resolve()
         if not asset_path.is_relative_to(static_root) or not asset_path.is_file():
             raise HTTPException(status_code=404, detail=f"Asset not found: {asset_name}")
@@ -1000,6 +992,10 @@ def create_app_and_mcp(
             raise HTTPException(
                 status_code=404, detail="Glossary terms are not available for this jurisdiction."
             ) from exc
+
+    @app.get("/api/v1/tasks")
+    def api_task_cards() -> list[dict[str, str]]:
+        return TOOL_CARDS
 
     @app.get("/api/v1/next-steps", response_model=ReferralResponse)
     def api_next_steps(

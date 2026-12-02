@@ -10,6 +10,15 @@ from PIL import Image, ImageDraw, ImageFont
 from playwright.sync_api import expect, sync_playwright
 
 
+def open_analysis_tool(page, path: str, title: str) -> None:
+    picker = page.locator("#analysis-overview")
+    if not picker.evaluate("(element) => element.open"):
+        picker.locator("summary").click()
+    picker.locator(f'a[href="{path}"]').click()
+    expect(page.locator("#analysis-title")).to_have_text(title)
+    expect(page.locator("#analysis-overview")).not_to_have_attribute("open", "")
+
+
 def verify_tool_access(origin: str) -> None:
     with sync_playwright() as playwright:
         browser = playwright.chromium.launch(
@@ -22,10 +31,26 @@ def verify_tool_access(origin: str) -> None:
                 errors: list[str] = []
                 page.on("pageerror", lambda error, errors=errors: errors.append(str(error)))
                 page.goto(origin + "/")
-                page.get_by_role("link", name="Browse all capabilities").click()
+                page.get_by_role("link", name="Browse all tools and workspaces").click()
+                expect(page.get_by_role("heading", name="All tools and workspaces")).to_be_visible()
+                expect(page.locator("#task-options .task-list > li")).to_have_count(20)
+                page.locator("#task-search").fill("no task should have this name")
+                expect(page.locator("#task-options .task-list > li")).to_have_count(0)
+                expect(page.locator("#task-no-results")).to_be_visible()
+                page.locator("#clear-task-filters").click()
+                page.locator("#task-access").select_option("public")
+                expect(page.locator("#task-options a[href='/pay-conversion']")).to_be_visible()
+                page.locator("#clear-task-filters").click()
+                page.goto(origin + "/capabilities")
                 expect(page.get_by_role("heading", name="Application capabilities")).to_be_visible()
-                expect(page.locator("#capability-directory .capability-list > li")).to_have_count(20)
+                expect(
+                    page.locator("#capability-directory .capability-list > li")
+                ).to_have_count(20)
+                page.goto(origin + "/tasks")
                 page.get_by_role("link", name="Convert pay to monthly income", exact=True).click()
+                expect(page.locator("#analysis-title")).to_have_text(
+                    "Convert pay to monthly income"
+                )
                 expect(page.locator("#member-1-wages")).to_be_attached()
                 page.locator("#confirmed-pay").fill("250")
                 page.locator("#confirmed-frequency").select_option("weekly")
@@ -48,6 +73,7 @@ def verify_tool_access(origin: str) -> None:
                     "return ids.length === new Set(ids).size})()"
                 ), "Member changes introduced duplicate element IDs"
                 expect(page.locator("#member-1-wages")).to_have_value("1290.00")
+                open_analysis_tool(page, "/document-scan", "Scan a document and confirm pay")
                 page.locator("#public-scan-clear").click()
                 expect(page.locator("#confirmed-pay")).to_have_value("")
                 expect(page.locator("#member-1-wages")).to_have_value("1290.00")
@@ -71,6 +97,7 @@ def verify_tool_access(origin: str) -> None:
                 expect(page.locator("#apply-pay")).to_be_disabled()
                 page.locator("#public-scan-clear").click()
                 expect(page.locator("#public-scan-result")).to_have_text("")
+                open_analysis_tool(page, "/pre-issuance", "Run pre-issuance quality checks")
                 page.locator("#jurisdiction").select_option("phl")
                 page.locator("#as-of-date").fill("2026-12-01")
                 page.locator("#rent").fill("900")
@@ -92,6 +119,14 @@ def verify_tool_access(origin: str) -> None:
                 expect(page.locator("#analysis-result")).to_contain_text(
                     "Pre-issuance quality checks", timeout=30000,
                 )
+                expect(page.locator("#analysis-result .result-context")).to_contain_text(
+                    "Dec 1, 2026"
+                )
+                page.locator("#rent").fill("901")
+                expect(page.locator("#analysis-result")).to_contain_text(
+                    "previous result was cleared"
+                )
+                open_analysis_tool(page, "/property-relief", "Compare Philadelphia property relief")
                 page.locator("#homeowner").select_option("true")
                 page.locator("#years-owned").fill("15")
                 page.locator("#property-value").fill("400000")
@@ -101,6 +136,7 @@ def verify_tool_access(origin: str) -> None:
                 expect(page.locator("#analysis-result")).to_contain_text(
                     "Philadelphia property-relief projection", timeout=30000,
                 )
+                open_analysis_tool(page, "/notices", "Prepare English or Spanish notice drafts")
                 page.locator("#program").select_option("SNAP")
                 page.locator("#notice-language").select_option("bilingual")
                 page.locator("#run-notice").click()
@@ -108,26 +144,47 @@ def verify_tool_access(origin: str) -> None:
                     timeout=30000,
                 )
                 expect(page.locator("#analysis-result section[lang=es]")).to_be_visible()
+                open_analysis_tool(page, "/proration", "Prorate initial SNAP benefits")
                 page.locator("#proration-method").select_option("standard_30_day")
                 page.locator("#application-date").fill("2026-12-15")
                 page.locator("#run-proration").click()
                 expect(page.locator("#analysis-result")).to_contain_text(
                     "Initial-month SNAP calculation", timeout=30000,
                 )
+                open_analysis_tool(page, "/denial-proof", "Check a SNAP denial proof")
                 page.locator("#run-denial").click()
                 expect(page.locator("#analysis-result")).to_contain_text(
                     "SNAP denial proof", timeout=30000,
                 )
+                open_analysis_tool(page, "/cliffs", "Analyze an income change")
                 page.locator("#cliff-member").select_option("member-1")
                 page.locator("#max-wages").fill("500")
                 page.locator("#wage-step").fill("250")
                 page.locator("#run-cliffs").click()
                 expect(page.locator("#analysis-result table")).to_be_visible(timeout=60000)
+                page.goto(origin + "/rule-map")
+                page.locator("#btn-compare").click()
+                expect(page.locator("#figures-result .result-context")).to_contain_text(
+                    "in effect from", timeout=60000,
+                )
+                expect(page.locator("#worked-result")).to_contain_text(
+                    "How the amount is worked out", timeout=60000,
+                )
+                if page.locator("#worked-result details").count():
+                    page.locator("#worked-result details").first.locator("summary").click()
+                    expect(page.locator("#worked-result details").first).to_contain_text(
+                        "Read the source"
+                    )
+                page.locator("#rm-rent").fill("901")
+                expect(page.locator("#figures-result")).to_contain_text(
+                    "previous results were cleared"
+                )
+                expect(page.locator("#worked-result")).to_be_empty()
                 if width == 390:
                     page.locator("#menu-button").click()
                     expect(page.locator("#menu-button")).to_have_attribute("aria-expanded", "true")
                     page.get_by_role("navigation", name="Primary navigation").get_by_role(
-                        "link", name="Capabilities", exact=True,
+                        "link", name="Task directory", exact=True,
                     ).focus()
                     page.keyboard.press("Escape")
                     expect(page.locator("#menu-button")).to_be_focused()
@@ -152,6 +209,20 @@ def verify_tool_access(origin: str) -> None:
                 assert not errors, errors
                 context.close()
                 print(f"PASS: public tool workflows and signed-out partner entry at {width}px")
+            no_script_context = browser.new_context(
+                viewport={"width": 390, "height": 900},
+                java_script_enabled=False,
+            )
+            no_script_page = no_script_context.new_page()
+            no_script_page.goto(origin + "/tasks")
+            expect(no_script_page.locator("#static-task-directory .task-card")).to_have_count(20)
+            expect(
+                no_script_page.locator("#static-task-directory a[href='/document-scan']")
+            ).to_be_visible()
+            expect(no_script_page.locator("#site-nav a[aria-current='page']")).to_have_attribute(
+                "href", "/tasks",
+            )
+            no_script_context.close()
         finally:
             browser.close()
 

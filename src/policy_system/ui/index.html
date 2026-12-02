@@ -17,22 +17,7 @@
       <button type="button" class="menu-button" id="menu-button" aria-expanded="false" aria-controls="site-nav">Menu</button>
     </div>
   </header>
-  <nav class="site-nav" id="site-nav" aria-label="Primary navigation">
-    <div class="container">
-      <ul>
-        <li><a href="/capabilities">Capabilities</a></li>
-          <li><a href="/screener">Check a household</a></li>
-          <li><a href="/chat">Ask a policy question</a></li>
-          <li><a href="/navigator">Look up a rule</a></li>
-          <li><a href="/rule-map">Compare years</a></li>
-          <li><a href="/studio">Propose a rule change</a></li>
-          <li><a href="/#about">About and sources</a></li>
-        <li><a href="/staff">Staff workspace</a></li>
-        <li><a href="/partners">Partner certifications</a></li>
-        <li><a href="/developer">API and MCP</a></li>
-      </ul>
-    </div>
-  </nav>
+  <!-- PRIMARY_NAV -->
   <section class="settings" aria-labelledby="settings-heading">
     <div class="container">
       <form id="settings-form" action="#" onsubmit="return false;">
@@ -65,34 +50,35 @@
       <div class="page-intro">
         <h1>Check tax and benefit rules, with the source for every figure</h1>
         <p class="lead">Each amount links to the law, regulation or agency notice it comes from.</p>
-        <p><a class="button" href="/capabilities">Browse all capabilities</a></p>
+        <p><a class="button" href="/tasks">Browse all tools and workspaces</a></p>
+        <p><a href="/capabilities">Browse capabilities and official next steps</a></p>
       </div>
 
       <h2 id="tasks-heading">What do you need to do?</h2>
       <ul class="task-list" aria-labelledby="tasks-heading">
         <li>
-          <a href="/screener">Check a household</a>
+          <a href="/screener">Check household program rules</a>
           <p>See which of up to 14 programs a household may qualify for, with amounts and sources.</p>
           <p class="who">For caseworkers, benefit navigators and tax preparers</p>
         </li>
         <li>
-          <a href="/chat">Ask a policy question</a>
+          <a href="/chat">Ask a grounded policy question</a>
           <p>Get an answer that quotes the stored rule, or says that no rule covers it.</p>
           <p class="who">For anyone</p>
         </li>
         <li>
-          <a href="/navigator">Look up a rule</a>
+          <a href="/navigator">Look up rules and terminology</a>
           <p>Read a rule's figures and text, each with its source quote and check date.</p>
           <p class="who">For policy staff, advocates and tax preparers</p>
         </li>
         <li>
-          <a href="/rule-map">Compare years</a>
+          <a href="/rule-map">Compare rule versions</a>
           <p>See which figures changed between two dates and how a sample benefit changes.</p>
           <p class="who">For policy staff and trainers</p>
         </li>
         <li>
-          <a href="/studio">Propose a rule change</a>
-          <p>Draft a new rule version. The tool checks the figure and keeps every earlier version.</p>
+          <a href="/studio">Draft, check and publish policy revisions</a>
+          <p>Public checks and source-linked drafts are available; publishing requires authorized Owner access.</p>
           <p class="who">For agency policy staff</p>
         </li>
       </ul>
@@ -151,6 +137,7 @@
       <p>The household check uses fixed formulas for each program. A math solver [Z3, linear integer arithmetic, QF_LIA] checks that limits fit together and finds the income where SNAP stops. It also checks proposed rule changes before they are saved.</p>
       <h3>Policy questions</h3>
       <p id="chat-mode" class="loading">Loading how answers are written.</p>
+      <button type="button" class="button-secondary" id="retry-chat-mode" hidden>Retry model availability</button>
       <h3>Other systems can use the same rules</h3>
       <ul>
         <li>Web API [REST, JSON]: every page uses the endpoints under <code>/api/v1</code>. See the <a href="/docs">API documentation</a>.</li>
@@ -173,16 +160,22 @@
 
   <script src="/static/common.js"></script>
   <script>
+    var overviewGeneration = 0;
+
     async function refreshOverview(ctx) {
+      var generation = ++overviewGeneration;
       var coverage = document.getElementById("coverage");
       var quoteStatus = document.getElementById("quote-status");
-      var chatMode = document.getElementById("chat-mode");
       PolicyUI.showLoading(coverage, "Loading what the tool covers.");
+      quoteStatus.className = "loading";
+      quoteStatus.textContent = "Checking stored figures for " +
+        PolicyUI.formatDate(ctx.as_of_date) + ".";
       try {
         var results = await Promise.all([
           PolicyUI.apiGet("/api/v1/manual/provenance?as_of=" + encodeURIComponent(ctx.as_of_date)),
           PolicyUI.getJurisdictions(),
         ]);
+        if (generation !== overviewGeneration) return;
         var prov = results[0];
         var jurs = results[1];
         var byCode = {};
@@ -223,11 +216,27 @@
           : "Result now: " + (prov.active_parameter_count - prov.quote_verified_parameter_count) +
             " figures fail a check. Do not rely on them until they are fixed.";
       } catch (err) {
+        if (generation !== overviewGeneration) return;
         PolicyUI.showError(coverage, "Could not load what the tool covers.", err);
+        var retry = document.createElement("button");
+        retry.type = "button";
+        retry.className = "button-secondary";
+        retry.textContent = "Retry coverage check";
+        retry.addEventListener("click", function () {
+          refreshOverview(PolicyUI.getStoredContext());
+        });
+        coverage.appendChild(retry);
         quoteStatus.classList.remove("loading");
-        quoteStatus.textContent = "The quote check result could not be loaded. Reload the page to try again.";
+        quoteStatus.textContent = "The quote check result could not be loaded for this date.";
       }
+    }
 
+    async function loadChatMode() {
+      var chatMode = document.getElementById("chat-mode");
+      var retry = document.getElementById("retry-chat-mode");
+      retry.hidden = true;
+      chatMode.className = "loading";
+      chatMode.textContent = "Loading how answers are written.";
       try {
         var status = await PolicyUI.apiGet("/api/v1/chat/status");
         chatMode.classList.remove("loading");
@@ -237,11 +246,16 @@
           : "No model is available right now. Answers use stored rules only. When a model is enabled, it will require explicit provider selection and its unsupported claims will be withheld.";
       } catch (err) {
         chatMode.classList.remove("loading");
-        chatMode.textContent = "How answers are written could not be loaded. Reload the page to try again.";
+        chatMode.textContent = "How answers are written could not be loaded. You can retry.";
+        retry.hidden = false;
       }
     }
 
-    PolicyUI.initGlobalHeader("/", refreshOverview).then(refreshOverview);
+    document.getElementById("retry-chat-mode").addEventListener("click", loadChatMode);
+    PolicyUI.initGlobalHeader("/", refreshOverview).then(function (ctx) {
+      refreshOverview(ctx);
+      loadChatMode();
+    });
   </script>
 </body>
 </html>

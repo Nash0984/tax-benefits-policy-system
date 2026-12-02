@@ -44,8 +44,8 @@ from policy_system.settings import (
     PolicySystemSettings,
     load_settings,
 )
-from policy_system.units import PersonFact, partition_household_units
 from policy_system.staff_auth import StaffPrincipal, require_staff_principal
+from policy_system.units import PersonFact, partition_household_units
 from policy_system.verification import (
     clone_case_with_updates,
     prove_snap_denial_unsat_core,
@@ -1102,12 +1102,17 @@ class TestPrimarySourcePolicySystem(unittest.TestCase):
             "/studio": "Propose a rule change",
         }
         nav_labels = (
-            "Check a household",
-            "Ask a policy question",
-            "Look up a rule",
-            "Compare years",
-            "Propose a rule change",
-            "About and sources",
+            "Home",
+            "Task directory",
+            "Household screener",
+            "Policy questions",
+            "Policy manual",
+            "Compare versions",
+            "Analysis tools",
+            "Policy editor",
+            "Staff workspace",
+            "Partner workspace",
+            "Developer API",
         )
         for route, heading in page_headings.items():
             res = client.get(route)

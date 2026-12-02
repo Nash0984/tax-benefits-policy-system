@@ -240,7 +240,9 @@ class TestTask5Capabilities(unittest.TestCase):
     def test_capabilities_directory_and_referrals_are_registered(self) -> None:
         app, _ = create_app_and_mcp(lambda: self.service)
         with TestClient(app) as client:
-            for path in ("/capabilities", "/analysis", "/developer", "/staff", "/cliffs", "/notices"):
+            for path in (
+                "/capabilities", "/analysis", "/developer", "/staff", "/cliffs", "/notices",
+            ):
                 response = client.get(path)
                 self.assertEqual(response.status_code, 200, path)
                 self.assertIn('id="main-content"', response.text)
@@ -251,7 +253,7 @@ class TestTask5Capabilities(unittest.TestCase):
             capabilities = client.get("/api/v1/capabilities").json()
             self.assertTrue(any(item["href"] == "/staff#document-work" for item in capabilities))
             self.assertIn('id="document-work"', staff_page)
-            self.assertTrue(any(item["href"] == "/analysis#public-documents" for item in capabilities))
+            self.assertTrue(any(item["href"] == "/document-scan" for item in capabilities))
             response = client.get(
                 "/api/v1/next-steps",
                 params={"jurisdiction": "phl", "program": "SNAP"},
@@ -269,7 +271,56 @@ class TestTask5Capabilities(unittest.TestCase):
             self.assertEqual(generic.status_code, 200)
             self.assertEqual(generic.json()["referrals"][0]["scope"], "general")
             catalog = client.get("/api/v1/integration-catalog").json()
-            self.assertIn("POST", next(route["methods"] for route in catalog["rest"] if route["path"] == "/api/v1/cliffs"))
+            cliff_methods = next(
+                route["methods"] for route in catalog["rest"]
+                if route["path"] == "/api/v1/cliffs"
+            )
+            self.assertIn("POST", cliff_methods)
+            self.assertIn("analyze_joint_benefit_cliffs", catalog["mcp_tools"])
+
+    def test_new_pages_and_task_referrals_are_registered(self) -> None:
+        app, _ = create_app_and_mcp(lambda: self.service)
+        with TestClient(app) as client:
+            for path in (
+                "/tasks", "/capabilities", "/analysis", "/developer", "/staff", "/document-scan",
+                "/cliffs", "/notices", "/proration", "/denial-proof", "/pre-issuance",
+                "/property-relief",
+            ):
+                response = client.get(path)
+                self.assertEqual(response.status_code, 200, path)
+                self.assertIn('id="main-content"', response.text)
+            staff_page = client.get("/staff").text
+            self.assertIn('id="household-members"', staff_page)
+            self.assertIn('id="confirmed-pay-member"', staff_page)
+            self.assertIn("Authority and source links", staff_page)
+            tasks = client.get("/api/v1/tasks").json()
+            self.assertTrue(any(task["href"] == "/staff#document-work" for task in tasks))
+            self.assertIn('id="document-work"', staff_page)
+            self.assertTrue(any(task["href"] == "/document-scan" for task in tasks))
+            capabilities = client.get("/api/v1/capabilities").json()
+            self.assertEqual(capabilities, tasks)
+            response = client.get(
+                "/api/v1/next-steps",
+                params={"jurisdiction": "phl", "program": "SNAP"},
+            )
+            self.assertEqual(response.status_code, 200)
+            self.assertEqual(response.json()["referrals"][0]["scope"], "program")
+            self.assertEqual(
+                response.json()["referrals"][0]["url"],
+                "https://www.compass.dhs.pa.gov/",
+            )
+            generic = client.get(
+                "/api/v1/next-steps",
+                params={"jurisdiction": "tx", "program": "unlisted program"},
+            )
+            self.assertEqual(generic.status_code, 200)
+            self.assertEqual(generic.json()["referrals"][0]["scope"], "general")
+            catalog = client.get("/api/v1/integration-catalog").json()
+            cliff_methods = next(
+                route["methods"] for route in catalog["rest"]
+                if route["path"] == "/api/v1/cliffs"
+            )
+            self.assertIn("POST", cliff_methods)
             self.assertIn("analyze_joint_benefit_cliffs", catalog["mcp_tools"])
 
     def test_ephemeral_evaluation_and_notice_do_not_add_audit_rows(self) -> None:

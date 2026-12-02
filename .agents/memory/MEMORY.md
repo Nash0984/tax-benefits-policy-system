@@ -11,3 +11,4 @@
 - [Project reference materials](project-reference-materials.md) — Keep the user's provided project materials in view across planning and implementation.
 - [GitHub reference access](github-reference-access.md) — If the connector withholds credentials, check the authenticated GitHub CLI before declaring repository access blocked.
 - [Notice draft authority](notice-draft-authority.md) — Imported templates are not legal authority; preserve unresolved results and validate procedural deadlines separately.
+- [Actual browser zoom checks](actual-browser-zoom.md) — Verify page-level zoom using Chrome's real settings; automation controls may report success without changing rendered pages.

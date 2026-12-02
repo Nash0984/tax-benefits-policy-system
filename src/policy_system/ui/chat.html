@@ -17,21 +17,7 @@
       <button type="button" class="menu-button" id="menu-button" aria-expanded="false" aria-controls="site-nav">Menu</button>
     </div>
   </header>
-  <nav class="site-nav" id="site-nav" aria-label="Primary navigation">
-    <div class="container">
-      <ul>
-        <li><a href="/capabilities">Capabilities</a></li>
-          <li><a href="/screener">Check a household</a></li>
-          <li><a href="/chat" aria-current="page">Ask a policy question</a></li>
-          <li><a href="/navigator">Look up a rule</a></li>
-          <li><a href="/rule-map">Compare years</a></li>
-          <li><a href="/studio">Propose a rule change</a></li>
-          <li><a href="/#about">About and sources</a></li>
-          <li><a href="/staff">Staff workspace</a></li>
-          <li><a href="/developer">API and MCP</a></li>
-      </ul>
-    </div>
-  </nav>
+  <!-- PRIMARY_NAV -->
   <section class="settings" aria-labelledby="settings-heading">
     <div class="container">
       <form id="settings-form" action="#" onsubmit="return false;">
@@ -108,7 +94,7 @@
         <li><button type="button" class="button-link" data-prompt="Does selling cryptocurrency affect SNAP eligibility?">Does selling cryptocurrency affect SNAP? (shows what happens when no rule is on file)</button></li>
       </ul>
 
-      <div id="answer" class="section" tabindex="-1"></div>
+        <div id="answer" class="section" tabindex="-1"></div>
 
       <div id="chat-mode" class="page-note"><p class="loading">Loading how answers are written.</p></div>
     </div>
@@ -129,6 +115,7 @@
   <script src="/static/common.js"></script>
   <script>
     var providerStatus = null;
+    var answerGeneration = 0;
 
     async function loadMode() {
       var el = document.getElementById("chat-mode");
@@ -266,6 +253,7 @@
     }
 
     async function runChat() {
+      var generation = ++answerGeneration;
       var ctx = PolicyUI.getStoredContext();
       var answer = document.getElementById("answer");
       var question = document.getElementById("chat-input").value.trim();
@@ -280,11 +268,27 @@
       PolicyUI.showLoading(answer, "Searching the stored rules and checking each figure.");
       try {
         var res = await PolicyUI.apiPost("/api/v1/chat", payload(ctx));
+        if (generation !== answerGeneration) return;
+        var jurisdictionName = await PolicyUI.jurisdictionName(ctx.jurisdiction);
+        if (generation !== answerGeneration) return;
+        var providerSelect = document.getElementById("chat-provider");
+        var providerLabel = providerSelect.selectedOptions.length
+          ? providerSelect.selectedOptions[0].textContent
+          : "Stored rules only";
+        if (providerSelect.value === "ollama") {
+          providerLabel += " · Model: " + document.getElementById("chat-model").value;
+        }
+        var sampleAttached = document.getElementById("attach-sample-case").checked;
         var st = STATUS_TEXT[res.status] || ["warning", res.status, ""];
         var used = res.sources && res.sources.length ? res.sources : [];
         var near = used.length ? [] : (res.nearest_background_sources || []);
         var html = '<h2 id="answer-heading">Answer</h2>' +
           '<p class="field-hint">Question: ' + PolicyUI.escapeHtml(question) + "</p>" +
+          '<p class="field-hint">Context: ' + PolicyUI.escapeHtml(jurisdictionName) +
+          " · Rules in effect on " + PolicyUI.escapeHtml(PolicyUI.formatDate(ctx.as_of_date)) +
+          " · Guidance for " + PolicyUI.escapeHtml(ctx.audience.replace(/_/g, " ")) +
+          " · Provider: " + PolicyUI.escapeHtml(providerLabel) +
+          " · Example household attached: " + (sampleAttached ? "yes" : "no") + ".</p>" +
           PolicyUI.alertHtml(st[0] === "error" ? "error" : st[0], st[1], st[2]) +
           (res.answer_paragraphs || []).map(function (p) { return "<p>" + citeLinks(p, used) + "</p>"; }).join("");
         if (res.unanswered_parts && res.unanswered_parts.length) {
@@ -311,18 +315,38 @@
         answer.innerHTML = html;
         PolicyUI.focusHeading(document.getElementById("answer-heading"));
       } catch (err) {
+        if (generation !== answerGeneration) return;
         PolicyUI.showError(answer, "The question could not be answered.", err);
         PolicyUI.focusHeading(answer);
       } finally {
-        button.disabled = false;
-        button.textContent = "Get answer";
+        if (generation === answerGeneration) {
+          button.disabled = false;
+          button.textContent = "Get answer";
+        }
       }
+    }
+
+    function clearStaleAnswer() {
+      var answer = document.getElementById("answer");
+      var button = document.getElementById("btn-ask");
+      if (!answer.childElementCount && !button.disabled) return;
+      answerGeneration += 1;
+      button.disabled = false;
+      button.textContent = "Get answer";
+      answer.innerHTML = PolicyUI.alertHtml(
+        "warning",
+        "Previous answer cleared",
+        "The question, provider, example facts, or settings changed. Ask again to get a result for the current choices."
+      );
+      PolicyUI.announce("The previous answer was cleared because the settings changed.");
     }
 
     document.getElementById("chat-form").addEventListener("submit", function (e) {
       e.preventDefault();
       runChat();
     });
+    document.getElementById("chat-form").addEventListener("input", clearStaleAnswer);
+    document.getElementById("chat-form").addEventListener("change", clearStaleAnswer);
     document.getElementById("chat-provider").addEventListener("change", updateProviderControls);
     document.querySelectorAll("[data-prompt]").forEach(function (btn) {
       btn.addEventListener("click", function () {
@@ -332,7 +356,7 @@
       });
     });
 
-    PolicyUI.initGlobalHeader("/chat", function () {}).then(loadMode);
+    PolicyUI.initGlobalHeader("/chat", clearStaleAnswer).then(loadMode);
   </script>
 </body>
 </html>

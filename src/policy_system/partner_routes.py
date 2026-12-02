@@ -2,7 +2,6 @@
 
 from __future__ import annotations
 
-from pathlib import Path
 from typing import Annotated, Any, Literal
 from uuid import UUID
 
@@ -20,6 +19,7 @@ from policy_system.partners import (
     PostgresPartnerStore,
 )
 from policy_system.staff_auth import StaffPrincipal, require_staff_principal
+from policy_system.ui_pages import render_ui_page
 
 router = APIRouter()
 Principal = Annotated[StaffPrincipal, Depends(require_staff_principal)]
@@ -68,9 +68,7 @@ def _call(action: Any, *args: Any) -> Any:
 
 @router.get("/partners", response_class=HTMLResponse)
 def partner_page() -> HTMLResponse:
-    return HTMLResponse(
-        (Path(__file__).parent / "ui" / "partners.html").read_text(encoding="utf-8")
-    )
+    return render_ui_page("partners.html")
 
 
 @router.get("/api/v1/partners/organizations")

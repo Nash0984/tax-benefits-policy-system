@@ -10,6 +10,18 @@
   var signInMounted = false;
   var accessGeneration = 0;
 
+  function showSignInSetupFailure(error) {
+    status.replaceChildren(document.createTextNode(
+      error.message + " Reload to retry setup; any unsaved policy draft on this page will be lost. "
+    ));
+    var retry = document.createElement("button");
+    retry.type = "button";
+    retry.className = "button-secondary";
+    retry.textContent = "Reload to retry";
+    retry.addEventListener("click", function () { window.location.reload(); });
+    status.appendChild(retry);
+  }
+
   function loadScript(url, attributes) {
     return new Promise(function (resolve, reject) {
       var script = document.createElement("script");
@@ -117,7 +129,7 @@
       clerk.addListener(updateAccess);
       await updateAccess();
     } catch (error) {
-      status.textContent = error.message;
+      showSignInSetupFailure(error);
     }
   })();
 })();

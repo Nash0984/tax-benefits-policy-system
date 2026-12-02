@@ -17,21 +17,7 @@
       <button type="button" class="menu-button" id="menu-button" aria-expanded="false" aria-controls="site-nav">Menu</button>
     </div>
   </header>
-  <nav class="site-nav" id="site-nav" aria-label="Primary navigation">
-    <div class="container">
-      <ul>
-          <li><a href="/capabilities">Capabilities</a></li>
-          <li><a href="/screener" aria-current="page">Check a household</a></li>
-          <li><a href="/chat">Ask a policy question</a></li>
-          <li><a href="/navigator">Look up a rule</a></li>
-          <li><a href="/rule-map">Compare years</a></li>
-          <li><a href="/studio">Propose a rule change</a></li>
-          <li><a href="/#about">About and sources</a></li>
-          <li><a href="/staff">Staff workspace</a></li>
-          <li><a href="/developer">API and MCP</a></li>
-      </ul>
-    </div>
-  </nav>
+  <!-- PRIMARY_NAV -->
   <section class="settings" aria-labelledby="settings-heading">
     <div class="container">
       <form id="settings-form" action="#" onsubmit="return false;">
@@ -63,7 +49,8 @@
     <div class="container">
       <div class="page-intro">
         <h1>Check what a household may qualify for</h1>
-        <p class="lead">Enter a few facts to see results for up to 14 programs, with the source for each amount. Example values are filled in. Results are estimates, not decisions.</p>
+        <p class="lead">Enter a few facts to see results for up to 14 programs, with the source for each amount. Values marked “Example” are sample facts, not information you entered. Results are estimates, not decisions.</p>
+        <p>Entries stay in this page only and are not saved. Replace any sample facts that do not fit before using a result.</p>
       </div>
 
       <div id="error-summary"></div>
@@ -77,7 +64,7 @@
         <fieldset data-step="Household">
           <legend>Who lives in the household</legend>
           <div class="field">
-            <label for="sc-filing">Household</label>
+            <label for="sc-filing">Household <span class="fact-origin" data-origin-for="sc-filing">Example</span></label>
             <span class="field-hint" id="sc-filing-hint">Children are ages 8 and 5. Adults are ages 34 and 33.</span>
             <select id="sc-filing" aria-describedby="sc-filing-hint">
               <option value="hoh_2kids">1 adult and 2 children (3 people)</option>
@@ -92,17 +79,17 @@
           <legend>Income</legend>
           <div class="field-row">
             <div class="field" id="field-sc-wages">
-              <label for="sc-wages">Wages before taxes, per month</label>
+              <label for="sc-wages">Wages before taxes, per month <span class="fact-origin" data-origin-for="sc-wages">Example</span></label>
               <span class="field-hint" id="sc-wages-hint">In dollars. Enter 0 if none.</span>
               <input type="number" id="sc-wages" inputmode="decimal" value="2000" min="0" step="any" aria-describedby="sc-wages-hint" />
             </div>
             <div class="field" id="field-sc-invest">
-              <label for="sc-invest">Investment income, per year</label>
+              <label for="sc-invest">Investment income, per year <span class="fact-origin" data-origin-for="sc-invest">Example</span></label>
               <span class="field-hint" id="sc-invest-hint">Interest, dividends and similar income. In dollars.</span>
               <input type="number" id="sc-invest" inputmode="decimal" value="0" min="0" step="any" aria-describedby="sc-invest-hint" />
             </div>
             <div class="field" id="field-sc-schedc">
-              <label for="sc-schedc">Business expenses, per year</label>
+              <label for="sc-schedc">Business expenses, per year <span class="fact-origin" data-origin-for="sc-schedc">Example</span></label>
               <span class="field-hint" id="sc-schedc-hint">From Schedule C. Free tax help (VITA) covers up to $50,000.</span>
               <input type="number" id="sc-schedc" inputmode="decimal" value="0" min="0" step="any" aria-describedby="sc-schedc-hint" />
             </div>
@@ -112,21 +99,21 @@
         <fieldset data-step="Housing">
           <legend>Housing and utilities</legend>
           <div class="field" id="field-sc-rent">
-            <label for="sc-rent">Rent or mortgage, per month</label>
+            <label for="sc-rent">Rent or mortgage, per month <span class="fact-origin" data-origin-for="sc-rent">Example</span></label>
             <span class="field-hint" id="sc-rent-hint">In dollars. Enter 0 if none.</span>
             <input type="number" id="sc-rent" inputmode="decimal" value="900" min="0" step="any" aria-describedby="sc-rent-hint" />
           </div>
           <div class="check">
             <input type="checkbox" id="sc-sua" checked />
-            <label for="sc-sua">The household pays for heating or cooling, or got more than $20 in energy help (LIHEAP) this year</label>
+            <label for="sc-sua">The household pays for heating or cooling, or got more than $20 in energy help (LIHEAP) this year <span class="fact-origin" data-origin-for="sc-sua">Example</span></label>
           </div>
           <div class="check">
             <input type="checkbox" id="sc-owner" checked />
-            <label for="sc-owner">Someone in the household owns the home and has lived in it for 12 years</label>
+            <label for="sc-owner">Someone in the household owns the home and has lived in it for 12 years <span class="fact-origin" data-origin-for="sc-owner">Example</span></label>
           </div>
           <div class="check">
             <input type="checkbox" id="sc-tax-current" checked />
-            <label for="sc-tax-current">Property taxes are paid up, or on a payment agreement</label>
+            <label for="sc-tax-current">Property taxes are paid up, or on a payment agreement <span class="fact-origin" data-origin-for="sc-tax-current">Example</span></label>
           </div>
         </fieldset>
 
@@ -147,27 +134,34 @@
           <div class="details-body">
             <p>Before SNAP benefits are issued, compare reported wages with wages from an outside data match. The check flags differences larger than the federal error tolerance.</p>
             <div class="field" id="field-sc-ext-wages">
-              <label for="sc-ext-wages">Wages found in the data match, per month</label>
+              <label for="sc-ext-wages">Wages found in the data match, per month <span class="fact-origin" data-origin-for="sc-ext-wages">Example</span></label>
               <span class="field-hint" id="sc-ext-wages-hint">In dollars. Leave blank to skip this check.</span>
               <input type="number" id="sc-ext-wages" inputmode="decimal" value="2030" min="0" step="any" aria-describedby="sc-ext-wages-hint" />
             </div>
           </div>
         </details>
 
-        <details>
-          <summary>Other facts this check assumes</summary>
-          <div class="details-body">
+        </div>
+
+        <section data-step="Review answers and assumptions" aria-labelledby="review-heading">
+          <h2 id="review-heading" tabindex="-1">Review before checking programs</h2>
+          <p>Confirm the example values, your entries, and the fixed assumptions below. Use an Edit button to return to any step; your entries stay in this page.</p>
+          <div id="screener-review"></div>
+          <section class="assumption-panel" aria-labelledby="assumptions-heading">
+            <h3 id="assumptions-heading">Fixed assumptions used in this check</h3>
+            <p>These additional facts are applied as shown; they are not entered household facts.</p>
             <ul>
+              <li>Adult 1 is age 34 and is the primary applicant. A second adult, when selected, is age 33 and is Adult 1’s spouse.</li>
+              <li>Children, when selected, are ages 8 and 5 and are claimed by Adult 1.</li>
+              <li>The second adult and children have $0 wages. No household member has unearned income.</li>
               <li>The household buys and prepares food together.</li>
-              <li>No one has unearned income, such as Social Security.</li>
+              <li>If the home-ownership question is yes, the home is treated as owned and occupied for 12 years.</li>
               <li>The home is assessed at $250,000, and the assessment rose 60% in the last year.</li>
               <li>$450 in Philadelphia Wage Tax was withheld this year.</li>
               <li>A $4,000 federal tax refund arrived 4 months ago.</li>
             </ul>
-          </div>
-        </details>
-
-        </div>
+          </section>
+        </section>
 
         <div class="button-group" id="step-nav" hidden>
           <button type="button" class="button-secondary" id="btn-step-back">Back</button>
@@ -197,6 +191,8 @@
   <script src="/static/common.js"></script>
   <script>
     var lastRun = null;
+    var activeRun = false;
+    var runGeneration = 0;
 
     var MONEY_FIELDS = [
       { id: "sc-wages", name: "Wages before taxes, per month", required: true },
@@ -219,10 +215,13 @@
       });
     }
 
-    function validate() {
+    function validate(fieldIds) {
       clearErrors();
       var errors = [];
-      MONEY_FIELDS.forEach(function (f) {
+      var fields = fieldIds
+        ? MONEY_FIELDS.filter(function (field) { return fieldIds.indexOf(field.id) !== -1; })
+        : MONEY_FIELDS;
+      fields.forEach(function (f) {
         var input = document.getElementById(f.id);
         var raw = input.value.trim();
         var message = "";
@@ -348,7 +347,7 @@
       body.innerHTML = parts.join("") || "<p>No source is on file for this program.</p>";
     }
 
-    function render(ev, qc, ctx, jurName) {
+    function render(ev, qc, ctx, jurName, exampleFacts) {
       var cards = ev.program_cards || [];
       var count = function (s) { return cards.filter(function (c) { return c.status === s; }).length; };
       var monthly = ev.combined_monthly_support_cents || 0;
@@ -371,6 +370,13 @@
       if (ev.next_best_action) html += "<p><strong>Next step:</strong> " + PolicyUI.escapeHtml(ev.next_best_action) + "</p>";
       if (ev.missing_fields_summary && ev.missing_fields_summary.length) {
         html += "<p><strong>Information needed:</strong> " + PolicyUI.escapeHtml(ev.missing_fields_summary.join(", ")) + "</p>";
+      }
+      if (exampleFacts.length) {
+        html += '<p class="alert alert-warning"><strong>Unedited example values used:</strong> ' +
+          PolicyUI.escapeHtml(exampleFacts.join("; ")) +
+          ". Change any that do not fit and check programs again.</p>";
+      } else {
+        html += "<p>Every marked example value was edited before this check. These results are estimates, not decisions.</p>";
       }
       html += "</div>";
 
@@ -437,11 +443,14 @@
 
     async function runScreener(ctx) {
       if (!validate()) return;
+      var generation = ++runGeneration;
+      activeRun = true;
       var results = document.getElementById("results");
       var button = document.getElementById("btn-run-screener");
       button.disabled = true;
       button.textContent = "Checking programs";
       PolicyUI.showLoading(results, "Checking each program. This can take a few seconds.");
+      var exampleFacts = getUneditedExampleFacts();
       var members = buildRoster();
       var caseFacts = {
         jurisdiction: ctx.jurisdiction,
@@ -476,8 +485,9 @@
           qcCall,
           PolicyUI.jurisdictionName(ctx.jurisdiction),
         ]);
+        if (generation !== runGeneration) return;
         PolicyUI.doneLoading(results);
-        results.innerHTML = render(out[0], out[1], ctx, out[2]);
+        results.innerHTML = render(out[0], out[1], ctx, out[2], exampleFacts);
         lastRun = ctx;
         results.querySelectorAll("details.sources").forEach(function (d) {
           d.addEventListener("toggle", function () {
@@ -497,23 +507,110 @@
         });
         PolicyUI.focusHeading(document.getElementById("results-heading"));
       } catch (err) {
+        if (generation !== runGeneration) return;
         PolicyUI.showError(results, "The programs could not be checked.", err);
         PolicyUI.focusHeading(results);
       } finally {
-        button.disabled = false;
-        button.textContent = "Check programs";
+        if (generation === runGeneration) {
+          activeRun = false;
+          button.disabled = false;
+          button.textContent = "Check programs";
+        }
       }
     }
 
     // One step at a time, with a progress bar. Without JavaScript every step shows at once.
     var form = document.getElementById("screener-form");
     var steps = Array.prototype.slice.call(form.querySelectorAll("[data-step]"));
+    var reviewRoot = document.getElementById("screener-review");
+    var factGroups = [
+      { title: "Household", step: 0, fields: [["sc-filing", "Household"]] },
+      { title: "Income", step: 1, fields: [
+        ["sc-wages", "Wages before taxes, per month"],
+        ["sc-invest", "Investment income, per year"],
+        ["sc-schedc", "Business expenses, per year"]
+      ] },
+      { title: "Housing and utilities", step: 2, fields: [
+        ["sc-rent", "Rent or mortgage, per month"],
+        ["sc-sua", "Heating, cooling, or energy help"],
+        ["sc-owner", "Home owned and occupied for 12 years"],
+        ["sc-tax-current", "Property taxes paid or on agreement"]
+      ] },
+      { title: "Tax help and checks", step: 3, fields: [
+        ["sc-consent", "Signed tax-information consent confirmed"],
+        ["sc-ext-wages", "Data-match wages, per month"]
+      ] }
+    ];
     var stepIndex = 0;
+
+    function fieldSummaryValue(id) {
+      var input = document.getElementById(id);
+      if (input.type === "checkbox") return input.checked ? "Yes" : "No";
+      if (input.tagName === "SELECT") return input.options[input.selectedIndex].text;
+      if (!input.value.trim()) return "Not entered";
+      return PolicyUI.formatDollars(Math.round(Number(input.value) * 100));
+    }
+
+    function renderReview() {
+      reviewRoot.replaceChildren();
+      factGroups.forEach(function (group) {
+        var section = document.createElement("section");
+        section.className = "review-section";
+        var heading = document.createElement("div");
+        heading.className = "review-section-heading";
+        var title = document.createElement("h3");
+        title.textContent = group.title;
+        var edit = document.createElement("button");
+        edit.type = "button";
+        edit.className = "button-secondary";
+        edit.dataset.editStep = String(group.step);
+        edit.textContent = "Edit " + group.title.toLowerCase();
+        heading.append(title, edit);
+        section.appendChild(heading);
+        var facts = document.createElement("dl");
+        facts.className = "review-facts";
+        group.fields.forEach(function (field) {
+          var input = document.getElementById(field[0]);
+          var dt = document.createElement("dt");
+          dt.textContent = field[1];
+          var dd = document.createElement("dd");
+          var provenance = document.querySelector('[data-origin-for="' + field[0] + '"]');
+          var status = provenance
+            ? provenance.textContent + " value"
+            : input.checked ? "Confirmed" : "Not confirmed";
+          dd.textContent = fieldSummaryValue(field[0]) + " · " + status;
+          facts.append(dt, dd);
+        });
+        section.appendChild(facts);
+        reviewRoot.appendChild(section);
+      });
+    }
+
+    function updateFactOrigins(event) {
+      if (event && event.target && event.target.id) {
+        event.target.dataset.userEdited = "true";
+      }
+      document.querySelectorAll("[data-origin-for]").forEach(function (status) {
+        var input = document.getElementById(status.getAttribute("data-origin-for"));
+        status.textContent = input.dataset.userEdited === "true" ? "Your entry" : "Example";
+      });
+      if (stepIndex === steps.length - 1) renderReview();
+    }
+
+    function getUneditedExampleFacts() {
+      return Array.prototype.map.call(document.querySelectorAll("[data-origin-for]"), function (status) {
+        var input = document.getElementById(status.getAttribute("data-origin-for"));
+        if (input.dataset.userEdited === "true") return null;
+        var label = input.closest(".field, .check");
+        return label ? label.querySelector("label").childNodes[0].textContent.trim() : status.getAttribute("data-origin-for");
+      }).filter(Boolean);
+    }
 
     function showStep(i, moveFocus) {
       stepIndex = i;
       var last = steps.length - 1;
       steps.forEach(function (s, n) { s.hidden = n !== i; });
+      if (i === last) renderReview();
       document.getElementById("step-progress").hidden = false;
       document.getElementById("step-label").textContent =
         "Step " + (i + 1) + " of " + steps.length + ": " + steps[i].getAttribute("data-step");
@@ -525,34 +622,48 @@
       if (moveFocus) {
         var first = steps[i].querySelector("input, select, textarea");
         if (first) first.focus();
+        else PolicyUI.focusHeading(steps[i].querySelector("h2, h3"));
       }
     }
 
-    function showAllSteps() {
-      steps.forEach(function (s) { s.hidden = false; });
-      document.getElementById("step-progress").hidden = true;
-      document.getElementById("step-nav").hidden = true;
-      document.getElementById("submit-group").hidden = false;
-    }
-
     document.getElementById("btn-step-next").addEventListener("click", function () {
-      if (!validate()) { showAllSteps(); return; }
+      var currentFields = factGroups[stepIndex].fields.map(function (field) { return field[0]; });
+      if (!validate(currentFields)) return;
       showStep(stepIndex + 1, true);
     });
     document.getElementById("btn-step-back").addEventListener("click", function () {
       showStep(stepIndex - 1, true);
     });
+    reviewRoot.addEventListener("click", function (event) {
+      var editButton = event.target.closest("[data-edit-step]");
+      if (editButton) showStep(Number(editButton.dataset.editStep), true);
+    });
 
     form.addEventListener("submit", function (e) {
       e.preventDefault();
-      if (!validate()) { showAllSteps(); return; }
+      if (!validate()) {
+        var firstInvalid = form.querySelector('[aria-invalid="true"]');
+        var invalidStep = steps.findIndex(function (step) {
+          return firstInvalid && step.contains(firstInvalid);
+        });
+        if (invalidStep >= 0) showStep(invalidStep, false);
+        if (firstInvalid) {
+          var disclosure = firstInvalid.closest("details");
+          if (disclosure) disclosure.open = true;
+        }
+        if (firstInvalid) firstInvalid.focus();
+        return;
+      }
       runScreener(PolicyUI.getStoredContext());
     });
 
+    form.addEventListener("input", updateFactOrigins);
+    form.addEventListener("change", updateFactOrigins);
+    updateFactOrigins();
     showStep(0, false);
 
     PolicyUI.initGlobalHeader("/screener", function (ctx) {
-      if (lastRun) runScreener(ctx);
+      if (lastRun || activeRun) runScreener(ctx);
     });
   </script>
 </body>

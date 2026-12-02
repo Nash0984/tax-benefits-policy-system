@@ -17,19 +17,7 @@
       <button type="button" class="menu-button" id="menu-button" aria-expanded="false" aria-controls="site-nav">Menu</button>
     </div>
   </header>
-  <nav class="site-nav" id="site-nav" aria-label="Primary navigation">
-    <div class="container">
-      <ul>
-        <li><a href="/capabilities">Capabilities</a></li>
-        <li><a href="/screener">Check program rules</a></li>
-        <li><a href="/analysis">Rule analysis tools</a></li>
-        <li><a href="/navigator">Look up a rule</a></li>
-        <li><a href="/staff" aria-current="page">Staff workspace</a></li>
-        <li><a href="/partners">Partner certifications</a></li>
-        <li><a href="/developer">API and MCP</a></li>
-      </ul>
-    </div>
-  </nav>
+  <!-- PRIMARY_NAV -->
   <main id="main-content" tabindex="-1">
     <div class="container">
       <div class="page-intro">
@@ -176,12 +164,25 @@
       var nextHouseholdMemberNumber = 1;
       var identityKey = null;
       var authGeneration = 0;
+      var evaluationGeneration = 0;
       var organizationSwitcherMounted = false;
       var signInMounted = false;
+
+      function clearEvaluationResult(message) {
+        evaluationGeneration += 1;
+        var result = document.getElementById("evaluation-result");
+        if (!result.childElementCount) return;
+        result.replaceChildren(el(
+          "p",
+          message || "The household facts changed. The previous result was cleared; run the rules again.",
+          "alert alert-info"
+        ));
+      }
 
       function clearDisplayedCaseData() {
         activeSession = false;
         principal = null;
+        evaluationGeneration += 1;
         selectedDocumentId = null;
         workspace.hidden = true;
         documentList.replaceChildren();
@@ -620,6 +621,17 @@
         status.replaceChildren(el("p", message, "alert " + (kind || "alert-info")));
       }
 
+      function showSignInSetupFailure(message, kind) {
+        showMessage(
+          message + " Reload to retry sign-in setup; unsaved page entries will be lost.",
+          kind || "alert-error"
+        );
+        var retry = el("button", "Reload to retry", "button-secondary");
+        retry.type = "button";
+        retry.addEventListener("click", function () { window.location.reload(); });
+        status.appendChild(retry);
+      }
+
       function loadClerkScript(source, attributes) {
         return new Promise(function (resolve, reject) {
           var script = document.createElement("script");
@@ -658,7 +670,10 @@
             return response.json();
           });
           if (!data.configured) {
-            showMessage("External Clerk is not configured. Set CLERK_ISSUER, CLERK_PUBLISHABLE_KEY, and CLERK_AUTHORIZED_PARTIES in the deployment environment before staff sign-in can be used.", "alert-warning");
+            showSignInSetupFailure(
+              "External Clerk is not configured. Set CLERK_ISSUER, CLERK_PUBLISHABLE_KEY, and CLERK_AUTHORIZED_PARTIES in the deployment environment before staff sign-in can be used.",
+              "alert-warning"
+            );
             return;
           }
           await loadClerkScript(data.clerk_ui_url);
@@ -677,7 +692,7 @@
           clerk.addListener(synchronizeIdentity);
           await synchronizeIdentity();
         } catch (error) {
-          showMessage(error.message, "alert-error");
+          showSignInSetupFailure(error.message, "alert-error");
           signInPanel.hidden = !clerk || Boolean(clerk.user);
         }
       }
@@ -744,6 +759,7 @@
                 headers: { "Content-Type": "application/json" },
                 body: JSON.stringify(body)
               });
+              clearEvaluationResult("Confirmed document pay facts changed. Run the household rules again.");
               await loadDocuments();
             } catch (error) {
               showMessage(error.message, "alert-error");
@@ -758,6 +774,9 @@
           var evaluateButton = el("button", "Evaluate household with confirmed pay", "button-secondary");
           evaluateButton.type = "button";
           evaluateButton.addEventListener("click", function () {
+            if (selectedDocumentId !== record.document_id) {
+              clearEvaluationResult("A different document was selected. Run the household rules again.");
+            }
             selectedDocumentId = record.document_id;
             document.getElementById("household-evaluation").hidden = false;
             document.getElementById("household-evaluation").scrollIntoView({ block: "start" });
@@ -903,6 +922,7 @@
       document.getElementById("evaluation-form").addEventListener("submit", async function (event) {
         event.preventDefault();
         if (!selectedDocumentId || !this.reportValidity()) return;
+        var generation = ++evaluationGeneration;
         var button = document.getElementById("evaluate-button");
         button.disabled = true;
         var result = document.getElementById("evaluation-result");
@@ -932,13 +952,22 @@
               confirm_replace_monthly_wages: document.getElementById("confirm-replace-wages").checked
             })
           });
+          if (generation !== evaluationGeneration) return;
           result.replaceChildren(evaluationView(response));
           await loadDocuments();
         } catch (error) {
-          result.replaceChildren(el("p", error.message, "alert alert-error"));
+          if (generation === evaluationGeneration) {
+            result.replaceChildren(el("p", error.message, "alert alert-error"));
+          }
         } finally {
           button.disabled = false;
         }
+      });
+      document.getElementById("evaluation-form").addEventListener("input", function () {
+        clearEvaluationResult();
+      });
+      document.getElementById("evaluation-form").addEventListener("change", function () {
+        clearEvaluationResult();
       });
 
       document.getElementById("sample-form").addEventListener("submit", async function (event) {
@@ -1001,7 +1030,19 @@
         }
       }
 
-      document.getElementById("end-session").addEventListener("click", function () { endWorkspace(false, true); });
+      document.getElementById("end-session").addEventListener("click", async function () {
+        var confirmed = window.confirm(
+          "Clear this organization’s shared workspace? This removes its in-memory documents, confirmations, review cases and corrective actions for everyone in the organization. The action cannot be undone. Your sign-in stays active and a new empty workspace starts."
+        );
+        if (!confirmed) return;
+        var button = this;
+        button.disabled = true;
+        try {
+          await endWorkspace(false, true);
+        } finally {
+          button.disabled = false;
+        }
+      });
       document.getElementById("sign-out").addEventListener("click", function () { endWorkspace(true, false); });
       document.getElementById("add-household-member").addEventListener("click", function () {
         addHouseholdMember(true);

@@ -17,21 +17,7 @@
       <button type="button" class="menu-button" id="menu-button" aria-expanded="false" aria-controls="site-nav">Menu</button>
     </div>
   </header>
-  <nav class="site-nav" id="site-nav" aria-label="Primary navigation">
-    <div class="container">
-      <ul>
-          <li><a href="/capabilities">Capabilities</a></li>
-          <li><a href="/screener">Check a household</a></li>
-          <li><a href="/chat">Ask a policy question</a></li>
-          <li><a href="/navigator" aria-current="page">Look up a rule</a></li>
-          <li><a href="/rule-map">Compare years</a></li>
-          <li><a href="/studio">Propose a rule change</a></li>
-          <li><a href="/#about">About and sources</a></li>
-          <li><a href="/staff">Staff workspace</a></li>
-          <li><a href="/developer">API and MCP</a></li>
-      </ul>
-    </div>
-  </nav>
+  <!-- PRIMARY_NAV -->
   <section class="settings" aria-labelledby="settings-heading">
     <div class="container">
       <form id="settings-form" action="#" onsubmit="return false;">
@@ -100,6 +86,17 @@
   <script>
     var currentChapters = [];
     var selectedId = null;
+    var chapterGeneration = 0;
+    var detailGeneration = 0;
+
+    function addRetry(root, label, callback) {
+      var button = document.createElement("button");
+      button.type = "button";
+      button.className = "button-secondary";
+      button.textContent = label;
+      button.addEventListener("click", callback);
+      root.appendChild(button);
+    }
 
     function readUrlParams() {
       var params = new URLSearchParams(window.location.search);
@@ -113,6 +110,7 @@
 
     async function selectChapter(ch, moveFocus) {
       var ctx = PolicyUI.getStoredContext();
+      var generation = ++detailGeneration;
       selectedId = ch.chapter_id;
       document.querySelectorAll("#chapter-list button").forEach(function (b) {
         b.setAttribute("aria-current", b.getAttribute("data-id") === ch.chapter_id ? "true" : "false");
@@ -128,12 +126,14 @@
           PolicyUI.getParameters(ch.chapter_id, ctx.as_of_date),
           PolicyUI.jurisdictionName(ch.jurisdiction_code),
         ]);
+        if (generation !== detailGeneration) return;
         var params = results[0];
         PolicyUI.doneLoading(det);
         det.innerHTML =
           '<h2 id="rule-heading">' + PolicyUI.escapeHtml(ch.title) + "</h2>" +
           '<p class="field-hint">' + PolicyUI.escapeHtml(PolicyUI.programName(ch.program)) + " · " +
-          PolicyUI.escapeHtml(results[1]) + " · In effect " +
+          PolicyUI.escapeHtml(results[1]) + " · Checked for " +
+          PolicyUI.escapeHtml(PolicyUI.formatDate(ctx.as_of_date)) + " · In effect " +
           PolicyUI.escapeHtml(PolicyUI.formatPeriod(ch.effective_from, ch.effective_to)) + "</p>" +
           "<h3>Figures (" + params.length + ")</h3>" +
           PolicyUI.figuresTableHtml(params) +
@@ -148,7 +148,11 @@
           '<p><a href="/rule-map?program=' + encodeURIComponent(ch.program) + '">Compare this program between two dates</a></p>';
         if (moveFocus) PolicyUI.focusHeading(document.getElementById("rule-heading"));
       } catch (err) {
+        if (generation !== detailGeneration) return;
         PolicyUI.showError(det, "This rule could not be loaded.", err);
+        addRetry(det, "Try loading this rule again", function () {
+          selectChapter(ch, true);
+        });
       }
     }
 
@@ -168,10 +172,16 @@
         listEl.innerHTML = "<p>No rules are on file for this jurisdiction on " +
           PolicyUI.escapeHtml(PolicyUI.formatDate(ctx.as_of_date)) +
           ". Try another date in the settings above, such as Nov 29, 2026.</p>";
-        document.getElementById("chapter-detail").innerHTML = "";
+        detailGeneration += 1;
+        document.getElementById("chapter-detail").replaceChildren();
         return;
       }
       if (!filtered.length) {
+        selectedId = null;
+        detailGeneration += 1;
+        document.getElementById("chapter-detail").replaceChildren(
+          document.createTextNode("No rules match this search. Clear the search or try a broader term.")
+        );
         listEl.innerHTML = "<p>No rules match “" + PolicyUI.escapeHtml(filter) +
           "”. Try a program name such as SNAP or EITC.</p>" +
           '<button type="button" class="button-secondary" id="btn-clear">Clear search</button>';
@@ -201,10 +211,21 @@
     }
 
     async function loadChapters(ctx, wantedSlug) {
+      var generation = ++chapterGeneration;
+      detailGeneration += 1;
+      selectedId = null;
+      currentChapters = [];
       var listEl = document.getElementById("chapter-list");
+      document.getElementById("chapter-detail").replaceChildren(
+        document.createTextNode(
+          "Loading rules for " + ctx.jurisdiction + " on " + PolicyUI.formatDate(ctx.as_of_date) + "."
+        )
+      );
       PolicyUI.showLoading(listEl, "Loading rules.");
       try {
-        currentChapters = await PolicyUI.getChapters(ctx.jurisdiction, ctx.as_of_date);
+        var chapters = await PolicyUI.getChapters(ctx.jurisdiction, ctx.as_of_date);
+        if (generation !== chapterGeneration) return;
+        currentChapters = chapters;
         PolicyUI.doneLoading(listEl);
         if (wantedSlug) {
           var hit = currentChapters.find(function (c) { return c.slug === wantedSlug; });
@@ -212,7 +233,11 @@
         }
         renderChapterList();
       } catch (err) {
+        if (generation !== chapterGeneration) return;
         PolicyUI.showError(listEl, "The rules could not be loaded.", err);
+        addRetry(listEl, "Try loading rules again", function () {
+          loadChapters(PolicyUI.getStoredContext(), null);
+        });
       }
     }
 

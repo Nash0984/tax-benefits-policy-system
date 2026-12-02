@@ -17,21 +17,7 @@
       <button type="button" class="menu-button" id="menu-button" aria-expanded="false" aria-controls="site-nav">Menu</button>
     </div>
   </header>
-  <nav class="site-nav" id="site-nav" aria-label="Primary navigation">
-    <div class="container">
-      <ul>
-          <li><a href="/capabilities">Capabilities</a></li>
-          <li><a href="/screener">Check a household</a></li>
-          <li><a href="/chat">Ask a policy question</a></li>
-          <li><a href="/navigator">Look up a rule</a></li>
-          <li><a href="/rule-map">Compare years</a></li>
-          <li><a href="/studio" aria-current="page">Propose a rule change</a></li>
-          <li><a href="/#about">About and sources</a></li>
-          <li><a href="/staff">Staff workspace</a></li>
-          <li><a href="/developer">API and MCP</a></li>
-      </ul>
-    </div>
-  </nav>
+  <!-- PRIMARY_NAV -->
 
   <main id="main-content" tabindex="-1">
     <div class="container">
@@ -494,6 +480,9 @@
       var output = document.getElementById("st-output");
       if (!OwnerPublishing.authorized) return;
       if (!lastCheckPassed || reviewedSnapshot !== snapshot()) return;
+      if (!window.confirm(
+        "Publish this reviewed policy revision? It will be visible to everyone using this site. Earlier versions remain available."
+      )) return;
       var button = document.getElementById("btn-publish");
       button.disabled = true;
       PolicyUI.showLoading(output, "Publishing the exact reviewed version.");
@@ -544,7 +533,11 @@
       }
     });
 
-    PolicyUI.initGlobalHeader("/studio", function () {});
+    PolicyUI.initGlobalHeader("/studio", function (ctx) {
+      var monitorDate = document.getElementById("monitor-date");
+      monitorDate.value = ctx.as_of_date;
+      monitorDate.dispatchEvent(new Event("input", { bubbles: true }));
+    });
     Promise.all([loadJurisdictions(), loadStudioSettings()])
       .then(updatePublishButton)
       .catch(function (err) {

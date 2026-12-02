@@ -17,37 +17,38 @@
       <button type="button" class="menu-button" id="menu-button" aria-expanded="false" aria-controls="site-nav">Menu</button>
     </div>
   </header>
-  <nav class="site-nav" id="site-nav" aria-label="Primary navigation">
-    <div class="container">
-      <ul>
-        <li><a href="/capabilities">Capabilities</a></li>
-        <li><a href="/screener">Check program rules</a></li>
-        <li><a href="/analysis" aria-current="page">Rule analysis tools</a></li>
-        <li><a href="/navigator">Look up a rule</a></li>
-        <li><a href="/staff">Staff workspace</a></li>
-        <li><a href="/developer">API and MCP</a></li>
-      </ul>
-    </div>
-  </nav>
+  <!-- PRIMARY_NAV -->
   <main id="main-content" tabindex="-1">
     <div class="container">
       <div class="page-intro">
-        <h1>Rule analysis tools</h1>
-        <p class="lead">Enter household facts once. Each tool runs the existing deterministic rules and returns its calculations and citations without saving the information.</p>
+        <h1 id="analysis-title">Analysis and scanning</h1>
+        <p class="lead" id="analysis-lead">Choose one task. Household facts stay in this page while you move between tools and are not saved.</p>
       </div>
       <div class="alert alert-warning">
         <p class="alert-heading"><strong>Before you start</strong></p>
         <p>Do not enter names, Social Security numbers, account numbers, or other direct identifiers. This page is not an official agency decision or notice. Results are not saved by these tools.</p>
       </div>
 
-      <nav class="section" aria-label="Analysis tools">
-        <p><a href="#public-documents">Document scanning</a> ·
-          <a href="#pay-conversion">Pay conversion</a> · <a href="#cliffs">Wage changes</a> ·
-          <a href="#notices">Notice drafts</a> · <a href="#proration">Initial SNAP month</a> ·
-          <a href="#denial-proof">Denial proof</a> · <a href="#pre-issuance">Quality checks</a> ·
-          <a href="#property-relief">Property relief</a></p>
-      </nav>
-      <section id="public-documents" class="section" aria-labelledby="public-documents-heading">
+      <details id="analysis-overview" class="section" open>
+        <summary id="analysis-overview-heading">Choose an analysis task</summary>
+        <div class="details-body">
+          <p>Each task opens a focused view. Moving between tasks in this page keeps your unsaved household facts available until you close or reload it.</p>
+          <ul class="analysis-task-list">
+            <li><a href="/document-scan" data-analysis-route>Scan a document and confirm pay</a></li>
+            <li><a href="/pay-conversion" data-analysis-route>Convert pay to monthly income</a></li>
+            <li><a href="/cliffs" data-analysis-route>Analyze an income change</a></li>
+            <li><a href="/notices" data-analysis-route>Prepare English or Spanish notice drafts</a></li>
+            <li><a href="/proration" data-analysis-route>Prorate initial SNAP benefits</a></li>
+            <li><a href="/denial-proof" data-analysis-route>Check a SNAP denial proof</a></li>
+            <li><a href="/pre-issuance" data-analysis-route>Run pre-issuance quality checks</a></li>
+            <li><a href="/property-relief" data-analysis-route>Compare Philadelphia property relief</a></li>
+          </ul>
+        </div>
+      </details>
+      <noscript>
+        <p class="alert alert-info">JavaScript is needed to run the tools. Navigation and direct task links remain available.</p>
+      </noscript>
+      <section id="public-documents" class="section" data-analysis-views="document-scan" aria-labelledby="public-documents-heading">
         <h2 id="public-documents-heading">Scan your document</h2>
         <p>Public self-service; no staff account is needed. Only upload your own document or one
           you are authorized to process. Processing uses this server's local extraction and OCR,
@@ -70,7 +71,7 @@
         <div id="public-scan-result" aria-live="polite" tabindex="-1"></div>
       </section>
 
-      <section id="pay-conversion" class="section" aria-labelledby="pay-conversion-heading">
+      <section id="pay-conversion" class="section" data-analysis-views="document-scan pay-conversion" aria-labelledby="pay-conversion-heading">
         <h2 id="pay-conversion-heading">Confirm and convert pay</h2>
         <p>Enter pay directly or correct the scanner's suggested values. Use gross pay for one
           pay period. Conversion alone does not verify income or eligibility.</p>
@@ -179,66 +180,69 @@
 
         <fieldset id="tool-settings">
           <legend>Tool-specific choices</legend>
-          <div id="notices">
-            <h3>Notice draft</h3>
+          <section id="notice-tool" data-analysis-views="notices" aria-labelledby="notices">
+            <h3 id="notices">Notice draft</h3>
             <p>Choose a program to create a review-only draft from the current rules.</p>
-          </div>
-          <div class="field" id="field-program">
-            <label for="program">Program for the notice draft</label>
-            <select id="program">
-              <option value="">Choose a jurisdiction first</option>
-            </select>
-          </div>
-          <div class="field">
-            <label for="notice-language">Draft language</label>
-            <select id="notice-language">
-              <option value="en">English</option>
-              <option value="es">Español</option>
-              <option value="bilingual">English and Español</option>
-            </select>
-            <p>Draft prose is translated. Source labels, fact identifiers and citations
-              stay verbatim so they can be checked against the engine.</p>
-          </div>
-          <div id="cliffs">
-            <h3>Wage-change analysis</h3>
+            <div class="field" id="field-program">
+              <label for="program">Program for the notice draft</label>
+              <select id="program">
+                <option value="">Choose a jurisdiction first</option>
+              </select>
+            </div>
+            <div class="field">
+              <label for="notice-language">Draft language</label>
+              <select id="notice-language">
+                <option value="en">English</option>
+                <option value="es">Español</option>
+                <option value="bilingual">English and Español</option>
+              </select>
+              <p>Draft prose is translated. Source labels, fact identifiers and citations
+                stay verbatim so they can be checked against the engine.</p>
+            </div>
+            <button type="button" class="button-secondary" id="run-notice">Prepare notice draft</button>
+          </section>
+          <section id="cliff-tool" data-analysis-views="cliffs" aria-labelledby="cliffs">
+            <h3 id="cliffs">Wage-change analysis</h3>
             <p>Choose the person and the wage range to test.</p>
-          </div>
-          <div class="field">
-            <label for="cliff-member">Person whose wages will change</label>
-            <select id="cliff-member">
-              <option value="">Add a person first</option>
-            </select>
-          </div>
-          <div class="field">
-            <label for="max-wages">Highest monthly wages to analyze, in dollars</label>
-            <input id="max-wages" type="number" min="0" max="25000" step="0.01" inputmode="decimal" />
-          </div>
-          <div class="field">
-            <label for="wage-step">Wage step for the overview, in dollars</label>
-            <input id="wage-step" type="number" min="10" max="1000" step="0.01" inputmode="decimal" />
-            <span class="field-hint">The engine refines each detected eligibility boundary to the cent.</span>
-          </div>
-          <div id="proration">
-            <h3>Initial SNAP month</h3>
+            <div class="field">
+              <label for="cliff-member">Person whose wages will change</label>
+              <select id="cliff-member">
+                <option value="">Add a person first</option>
+              </select>
+            </div>
+            <div class="field">
+              <label for="max-wages">Highest monthly wages to analyze, in dollars</label>
+              <input id="max-wages" type="number" min="0" max="25000" step="0.01" inputmode="decimal" />
+            </div>
+            <div class="field">
+              <label for="wage-step">Wage step for the overview, in dollars</label>
+              <input id="wage-step" type="number" min="10" max="1000" step="0.01" inputmode="decimal" />
+              <span class="field-hint">The engine refines each detected eligibility boundary to the cent.</span>
+            </div>
+            <button type="button" id="run-cliffs">Analyze wage changes</button>
+          </section>
+          <section id="proration-tool" data-analysis-views="proration" aria-labelledby="proration">
+            <h3 id="proration">Initial SNAP month</h3>
             <p>Select the calculation method used by the agency.</p>
-          </div>
-          <div class="field">
-            <label for="proration-method">SNAP initial-month method selected by the agency</label>
-            <select id="proration-method">
-              <option value="">Choose the method used by the agency</option>
-              <option value="standard_30_day">Standard 30-day method</option>
-              <option value="exact_calendar_month">Exact calendar-month method</option>
-            </select>
-            <span class="field-hint">Federal rules allow either method. This tool does not choose one for a state.</span>
-          </div>
-          <div class="field">
-            <label for="application-date">Date of SNAP application</label>
-            <input id="application-date" type="date" />
-            <span class="field-hint">This is separate from the date used to select policy rules.</span>
-          </div>
+            <div class="field">
+              <label for="proration-method">SNAP initial-month method selected by the agency</label>
+              <select id="proration-method">
+                <option value="">Choose the method used by the agency</option>
+                <option value="standard_30_day">Standard 30-day method</option>
+                <option value="exact_calendar_month">Exact calendar-month method</option>
+              </select>
+              <span class="field-hint">Federal rules allow either method. This tool does not choose one for a state.</span>
+            </div>
+            <div class="field">
+              <label for="application-date">Date of SNAP application</label>
+              <input id="application-date" type="date" />
+              <span class="field-hint">This is separate from the date used to select policy rules.</span>
+            </div>
+            <button type="button" class="button-secondary" id="run-proration">Calculate initial SNAP amount</button>
+          </section>
         </fieldset>
 
-        <fieldset id="pre-issuance">
+        <fieldset id="pre-issuance" data-analysis-views="pre-issuance">
           <legend>Pre-issuance quality checks</legend>
           <div class="field">
             <label for="external-wages">External wage match, monthly dollars (if available)</label>
@@ -251,7 +255,7 @@
           <p>This is a calculation check, not permission to issue benefits. Case exports remain unavailable.</p>
           <button type="button" class="button-secondary" id="run-quality">Run quality checks</button>
         </fieldset>
-        <fieldset id="property-relief">
+        <fieldset id="property-relief" data-analysis-views="property-relief">
           <legend>Philadelphia property-relief comparison</legend>
           <p>Select Philadelphia and complete the property facts above. Results use the existing
             ten-year projection assumptions, not a promise of future savings.</p>
@@ -261,18 +265,13 @@
           </div>
           <button type="button" class="button-secondary" id="run-property-relief">Compare property relief</button>
         </fieldset>
-        <section id="denial-proof" aria-labelledby="denial-proof-heading">
+        <section id="denial-proof" data-analysis-views="denial-proof" aria-labelledby="denial-proof-heading">
           <h2 id="denial-proof-heading">SNAP denial proof</h2>
           <p>Inspect the rules behind the proof result. A failed or incomplete proof is not a denial.</p>
           <button type="button" class="button-secondary" id="run-denial">Run SNAP denial proof</button>
         </section>
-        <div class="button-group">
-          <button type="button" id="run-cliffs">Analyze wage changes</button>
-          <button type="button" class="button-secondary" id="run-notice">Prepare notice draft</button>
-          <button type="button" class="button-secondary" id="run-proration">Calculate initial SNAP amount</button>
-        </div>
       </form>
-      <section id="analysis-result" class="section" aria-live="polite" aria-atomic="true" tabindex="-1"></section>
+      <section id="analysis-result" class="section" aria-live="polite" aria-atomic="true" tabindex="-1" hidden></section>
     </div>
   </main>
   <footer class="site-footer">
@@ -289,11 +288,150 @@
   <script>
     (function () {
       "use strict";
-      PolicyUI.initGlobalHeader();
       var memberRoot = document.getElementById("members");
       var resultRoot = document.getElementById("analysis-result");
+      var analysisForm = document.getElementById("analysis-form");
+      var globalContext = PolicyUI.getStoredContext();
       var people = [];
       var nextMemberIndex = 2;
+      var activeView = "overview";
+
+      var views = {
+        "document-scan": {
+          path: "/document-scan",
+          title: "Scan a document and confirm pay",
+          lead: "Extract text locally, inspect suggested pay, confirm both pay fields, and choose whose in-page wages it replaces."
+        },
+        "pay-conversion": {
+          path: "/pay-conversion",
+          title: "Convert pay to monthly income",
+          lead: "Confirm the gross amount and pay frequency, inspect the conversion, then explicitly replace one person's wages in this page."
+        },
+        cliffs: {
+          path: "/cliffs",
+          title: "Analyze an income change",
+          lead: "Compare the existing program results as one person's monthly wages change."
+        },
+        notices: {
+          path: "/notices",
+          title: "Prepare English or Spanish notice drafts",
+          lead: "Create a review-only draft from current rules. This is not an agency notice."
+        },
+        proration: {
+          path: "/proration",
+          title: "Prorate initial SNAP benefits",
+          lead: "Use the method selected by the agency to calculate an initial-month amount."
+        },
+        "denial-proof": {
+          path: "/denial-proof",
+          title: "Check a SNAP denial proof",
+          lead: "Inspect whether the entered facts support a formal proof result. An incomplete or failed proof is not a denial."
+        },
+        "pre-issuance": {
+          path: "/pre-issuance",
+          title: "Run pre-issuance quality checks",
+          lead: "Check calculation differences against the stated tolerance. This does not authorize issuance or export a case."
+        },
+        "property-relief": {
+          path: "/property-relief",
+          title: "Compare Philadelphia property relief",
+          lead: "Compare the existing Homestead and LOOP projections using the household and property facts entered here."
+        }
+      };
+      var pathViews = {
+        "/document-scan": "document-scan",
+        "/pay-conversion": "pay-conversion",
+        "/cliffs": "cliffs",
+        "/notices": "notices",
+        "/proration": "proration",
+        "/denial-proof": "denial-proof",
+        "/pre-issuance": "pre-issuance",
+        "/property-relief": "property-relief"
+      };
+      var hashViews = {
+        "#public-documents": "document-scan",
+        "#pay-conversion": "pay-conversion",
+        "#cliffs": "cliffs",
+        "#notices": "notices",
+        "#proration": "proration",
+        "#denial-proof": "denial-proof",
+        "#pre-issuance": "pre-issuance",
+        "#property-relief": "property-relief"
+      };
+
+      function viewFromLocation() {
+        if (window.location.pathname === "/analysis") {
+          return hashViews[window.location.hash] || "overview";
+        }
+        return pathViews[window.location.pathname] || "overview";
+      }
+
+      function setAnalysisView(view, moveFocus) {
+        var nextView = views[view] ? view : "overview";
+        var changed = nextView !== activeView;
+        activeView = nextView;
+        var focused = nextView !== "overview";
+        var taskPicker = document.getElementById("analysis-overview");
+        taskPicker.hidden = false;
+        taskPicker.open = !focused;
+        document.getElementById("analysis-overview-heading").textContent =
+          focused ? "Switch analysis task" : "Choose an analysis task";
+        document.getElementById("analysis-title").textContent =
+          focused ? views[nextView].title : "Analysis and scanning";
+        document.getElementById("analysis-lead").textContent =
+          focused ? views[nextView].lead :
+            "Choose one task. Household facts stay in this page while you move between tools and are not saved.";
+        document.title = (focused ? views[nextView].title : "Analysis and scanning") +
+          " | Living Policy Manual";
+        document.getElementById("public-documents").hidden = nextView !== "document-scan";
+        document.getElementById("pay-conversion").hidden =
+          nextView !== "document-scan" && nextView !== "pay-conversion";
+        analysisForm.hidden = !focused;
+        document.getElementById("tool-settings").hidden =
+          nextView === "document-scan" || nextView === "pay-conversion";
+        document.querySelectorAll("[data-analysis-views]").forEach(function (section) {
+          var allowed = section.getAttribute("data-analysis-views").split(/\s+/);
+          section.hidden = !allowed.includes(nextView);
+        });
+        if (changed) {
+          resultRoot.replaceChildren();
+          resultRoot.hidden = true;
+        }
+        document.querySelectorAll("[data-analysis-route]").forEach(function (link) {
+          var linkPath = new URL(link.href, window.location.origin).pathname;
+          if (pathViews[linkPath] === nextView) link.setAttribute("aria-current", "page");
+          else link.removeAttribute("aria-current");
+        });
+        if (moveFocus) PolicyUI.focusHeading(document.getElementById("analysis-title"));
+      }
+
+      document.addEventListener("click", function (event) {
+        var link = event.target.closest("a[data-analysis-route]");
+        if (!link || event.defaultPrevented || event.button !== 0 ||
+            event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
+        var target = new URL(link.href, window.location.origin);
+        if (target.origin !== window.location.origin || !pathViews[target.pathname]) return;
+        event.preventDefault();
+        window.history.pushState({}, "", target.pathname);
+        setAnalysisView(pathViews[target.pathname], true);
+      });
+      window.addEventListener("popstate", function () {
+        setAnalysisView(viewFromLocation(), true);
+      });
+      window.addEventListener("hashchange", function () {
+        if (hashViews[window.location.hash]) setAnalysisView(hashViews[window.location.hash], true);
+      });
+
+      function invalidateResult() {
+        if (!resultRoot.childElementCount) return;
+        resultRoot.replaceChildren(element(
+          "p",
+          "The facts or rule context changed. The previous result was cleared; run this task again.",
+          "alert alert-info"
+        ));
+        resultRoot.hidden = false;
+        PolicyUI.announce("The previous result was cleared because the facts or rule context changed.");
+      }
 
       function element(tag, text, className) {
         var item = document.createElement(tag);
@@ -354,6 +492,7 @@
         });
         updateCliffMembers();
         document.getElementById("add-member").disabled = people.length >= 6;
+        invalidateResult();
       }
 
       function makeMemberView(person) {
@@ -503,6 +642,7 @@
       }
 
       function showError(message) {
+        resultRoot.hidden = false;
         resultRoot.replaceChildren(resultStatus(message, "alert-error"));
         resultRoot.focus();
       }
@@ -570,11 +710,19 @@
       async function runButton(buttonId, action) {
         var button = document.getElementById(buttonId);
         button.disabled = true;
+        resultRoot.hidden = false;
         resultRoot.replaceChildren(element("p", "Running the verified rule calculations.", "loading"));
         try {
           var payload = getPrimaryWagePayload();
           var result = await action(payload);
-          resultRoot.replaceChildren(result);
+          var context = element(
+            "p",
+            "Context: " + document.getElementById("jurisdiction").selectedOptions[0].textContent +
+              " · rules in effect on " + PolicyUI.formatDate(payload.case.as_of_date) +
+              ". Household facts are only in this page and are not saved.",
+            "result-context"
+          );
+          resultRoot.replaceChildren(context, result);
           resultRoot.focus();
         } catch (error) {
           showError(error.message);
@@ -783,6 +931,47 @@
       document.getElementById("as-of-date").addEventListener("change", function () {
         document.getElementById("jurisdiction").dispatchEvent(new Event("change"));
       });
+      document.getElementById("jurisdiction").addEventListener("change", function () {
+        persistPageContext();
+        invalidateResult();
+      });
+      document.getElementById("as-of-date").addEventListener("change", function () {
+        persistPageContext();
+        invalidateResult();
+      });
+      analysisForm.addEventListener("input", invalidateResult);
+      analysisForm.addEventListener("change", invalidateResult);
+
+      function persistPageContext() {
+        var jurisdiction = document.getElementById("jurisdiction").value;
+        var asOfDate = document.getElementById("as-of-date").value;
+        if (!jurisdiction || !/^\d{4}-\d{2}-\d{2}$/.test(asOfDate)) return;
+        globalContext = PolicyUI.saveStoredContext({
+          jurisdiction: jurisdiction,
+          as_of_date: asOfDate
+        });
+        var headerJurisdiction = document.getElementById("ctx-jurisdiction");
+        var headerDate = document.getElementById("ctx-as-of");
+        if (headerJurisdiction) headerJurisdiction.value = jurisdiction;
+        if (headerDate) headerDate.value = asOfDate;
+      }
+
+      function syncPageContext(ctx) {
+        globalContext = ctx;
+        var jurisdiction = document.getElementById("jurisdiction");
+        var date = document.getElementById("as-of-date");
+        var hasJurisdiction = Array.prototype.some.call(jurisdiction.options, function (option) {
+          return option.value === ctx.jurisdiction;
+        });
+        var changed = date.value !== ctx.as_of_date ||
+          (hasJurisdiction && jurisdiction.value !== ctx.jurisdiction);
+        date.value = ctx.as_of_date;
+        if (hasJurisdiction) {
+          jurisdiction.value = ctx.jurisdiction;
+          if (changed) jurisdiction.dispatchEvent(new Event("change"));
+        }
+        if (changed) invalidateResult();
+      }
 
       fetch("/api/v1/jurisdictions", { headers: { Accept: "application/json" } })
         .then(function (response) {
@@ -795,6 +984,7 @@
               new Option(item.name + " (" + item.code.toUpperCase() + ")", item.code)
             );
           });
+          syncPageContext(PolicyUI.getStoredContext());
           people.push({ id: "member-1", index: 1 });
           renderMembers();
         })
@@ -802,12 +992,8 @@
           showError("Jurisdictions could not be loaded. Try again later.");
         });
 
-      window.addEventListener("load", function () {
-        if (window.location.hash) {
-          var target = document.querySelector(window.location.hash);
-          if (target) target.scrollIntoView({ block: "start" });
-        }
-      });
+      setAnalysisView(viewFromLocation(), false);
+      PolicyUI.initGlobalHeader("/analysis", syncPageContext);
     })();
   </script>
 </body>
