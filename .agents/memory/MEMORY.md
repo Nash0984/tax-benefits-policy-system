@@ -5,6 +5,7 @@
 - [Portable runtime](portable-runtime.md) — Do not introduce Replit-specific runtime dependencies; keep this app runnable outside Replit.
 - [Document intelligence scope](document-intelligence-scope.md) — Preserve distinct document-intelligence paths; do not silently collapse or remove them.
 - [Internal project name](internal-project-name.md) — Do not include the owner's internal working name in user-facing or public material.
+- [Production-only service resources](production-only-service-resources.md) — Create production resources only; temporary preview addresses and leftover setup are confusing.
 - [Staff access and case data](staff-access-and-case-data.md) — Use approved external roles; household records remain session-only outside the limited partner-record exception.
 - [Neuro-symbolic document review](neuro-symbolic-document-review.md) — OCR/extraction informs the existing deterministic rule engine; it does not replace it.
 - [Project reference materials](project-reference-materials.md) — Keep the user's provided project materials in view across planning and implementation.
