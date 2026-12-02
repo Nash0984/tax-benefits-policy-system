@@ -46,6 +46,14 @@ Select analogs by matching workflow shape and controls, not only by matching pro
 
 **How to apply:** Compare each candidate by its authority, inputs, transformations, checks, user roles, outputs, and review path. Label evidence maturity and state which parts are adaptable; do not infer features from a product name or category.
 
+## Capability-level acceptance
+
+For the current policy-system, the relevant approved analogs set a capability floor: build the real product workflows to at least comparable capability, and exceed them where the product needs to. A source overlay is a transfer format, not a product capability or proof of parity.
+
+**Why:** The owner clarified that the product itself must reach the same capability level as relevant analogs, if not more.
+
+**How to apply:** Compare user outcomes and end-to-end UI, API, and MCP paths against the relevant analogs. Verify the working app before claiming parity; do not count a packaged archive as implementation.
+
 Conformal prediction is distinct from symbolic policy reasoning. It calibrates uncertainty around an existing predictive model and, under exchangeability assumptions, can provide marginal coverage for a defined outcome. That does not verify legal authority, rule completeness, eligibility, or subgroup performance. Do not add conformal methods to the deterministic eligibility path; consider them only for a separate predictive feature with labeled calibration data, group-level evaluation, drift checks, and a safe abstention path.
 
 **Why:** Angelopoulos and Bates, “A Gentle Introduction to Conformal Prediction and Distribution-Free Uncertainty Quantification,” arXiv:2107.07511v6 (2022-12-08), explains marginal coverage, group-balanced variants, and limitations under distribution shift: https://arxiv.org/abs/2107.07511. The current policy-system source has no prediction-calibration implementation.
