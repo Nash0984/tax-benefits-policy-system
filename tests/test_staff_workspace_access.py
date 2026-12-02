@@ -4,7 +4,7 @@ from __future__ import annotations
 import io
 import os
 import unittest
-from datetime import UTC, datetime, timedelta
+from datetime import UTC, date, datetime, timedelta
 from pathlib import Path
 from types import SimpleNamespace
 from unittest.mock import patch
@@ -19,6 +19,14 @@ from policy_system.repository import ChapterRevisionDraft
 from policy_system.seed_repository import SeedSqlMemoryRepository
 
 SEED = Path(__file__).resolve().parents[1] / "src/policy_system/migrations/002_seed_programs.sql"
+
+
+class StaticSourceRetriever:
+    def __init__(self, sources: dict[str, str]) -> None:
+        self.sources = sources
+
+    def retrieve_text(self, url: str) -> str:
+        return self.sources[url]
 
 
 class StaffWorkspaceAccessTests(unittest.TestCase):
@@ -51,7 +59,18 @@ class StaffWorkspaceAccessTests(unittest.TestCase):
         )
         self.addCleanup(jwks.stop)
         self.repo = SeedSqlMemoryRepository(SEED)
-        self.app, _ = create_app_and_mcp(lambda: PolicyService(self.repo))
+        chapter = self.repo.get_chapter_by_slug(
+            "pa-snap-bbce-200",
+            date(2026, 11, 29),
+            "pa",
+        )
+        assert chapter is not None
+        source_retriever = StaticSourceRetriever(
+            {chapter.source_url: chapter.verbatim_authority}
+        )
+        self.app, _ = create_app_and_mcp(
+            lambda: PolicyService(self.repo, source_retriever=source_retriever)
+        )
         self.clients: list[TestClient] = []
         self.addCleanup(lambda: [client.close() for client in self.clients])
 

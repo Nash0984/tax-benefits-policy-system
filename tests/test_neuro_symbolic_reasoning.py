@@ -28,6 +28,7 @@ from policy_system.repository import (
 )
 from policy_system.seed_repository import SeedSqlMemoryRepository
 from policy_system.settings import PolicySystemSettings
+from policy_system.source_evidence import SourceEvidenceError
 from policy_system.staff_auth import StaffPrincipal, require_staff_principal
 
 ROOT_DIR = Path(__file__).resolve().parents[1]
@@ -87,6 +88,19 @@ class FakeLLM:
         return self.response
 
 
+class FakeSourceRetriever:
+    def __init__(self, text: str) -> None:
+        self.text = text
+        self.error: SourceEvidenceError | None = None
+        self.calls: list[str] = []
+
+    def retrieve_text(self, url: str) -> str:
+        self.calls.append(url)
+        if self.error is not None:
+            raise self.error
+        return self.text
+
+
 class TestNeuroSymbolicReasoning(unittest.TestCase):
     def test_every_model_sentence_must_match_full_evidence_or_calculation(self) -> None:
         slug = "snap-income-rule"
@@ -135,7 +149,11 @@ class TestNeuroSymbolicReasoning(unittest.TestCase):
 
     def test_candidate_scope_quote_unit_and_duplicate_checks(self) -> None:
         repo, draft, _, candidate = rule_fixture()
-        service = PolicyService(repo, settings=PolicySystemSettings())
+        service = PolicyService(
+            repo,
+            settings=PolicySystemSettings(),
+            source_retriever=FakeSourceRetriever(draft.verbatim_authority),
+        )
         baseline = service.check_revision(draft, [candidate])
         self.assertTrue(baseline.is_consistent, baseline.violations)
 
@@ -184,7 +202,11 @@ class TestNeuroSymbolicReasoning(unittest.TestCase):
         repo, draft, _, candidate = rule_fixture()
         before = repo.get_chapter_by_slug(RULE_SLUG, AS_OF, "pa")
         assert before is not None
-        service = PolicyService(repo, settings=PolicySystemSettings())
+        service = PolicyService(
+            repo,
+            settings=PolicySystemSettings(),
+            source_retriever=FakeSourceRetriever(draft.verbatim_authority),
+        )
         app, _ = create_app_and_mcp(lambda: service)
         app.dependency_overrides[require_staff_principal] = lambda: StaffPrincipal(
             subject="policy-owner", role="owner", organization_id="org-test"
@@ -240,7 +262,12 @@ class TestNeuroSymbolicReasoning(unittest.TestCase):
         owner_org = patch.dict(os.environ, {"CLERK_OWNER_ORGANIZATION_ID": "org-test"})
         owner_org.start()
         self.addCleanup(owner_org.stop)
-        service = PolicyService(repo, settings=PolicySystemSettings())
+        source_retriever = FakeSourceRetriever(changed_source)
+        service = PolicyService(
+            repo,
+            settings=PolicySystemSettings(),
+            source_retriever=source_retriever,
+        )
         app, _ = create_app_and_mcp(lambda: service)
         app.dependency_overrides[require_staff_principal] = lambda: StaffPrincipal(
             subject="caseworker", role="caseworker", organization_id="org-test"
@@ -252,6 +279,7 @@ class TestNeuroSymbolicReasoning(unittest.TestCase):
         }
         denied = client.post("/api/v1/studio/chapters", json=payload)
         self.assertEqual(denied.status_code, 403)
+        self.assertEqual(source_retriever.calls, [])
 
         app.dependency_overrides[require_staff_principal] = lambda: StaffPrincipal(
             subject="policy-owner", role="owner", organization_id="org-test"
@@ -277,6 +305,50 @@ class TestNeuroSymbolicReasoning(unittest.TestCase):
         )
         self.assertEqual(new_parameter.value_int, 21_000)
         self.assertEqual(new_parameter.source_quote, changed_source)
+        self.assertEqual(source_retriever.calls, [changed_draft.source_url])
+
+    def test_check_does_not_publish_and_owner_publish_rechecks_source(self) -> None:
+        repo, draft, _, candidate = rule_fixture()
+        before = repo.get_chapter_by_slug(RULE_SLUG, AS_OF, "pa")
+        assert before is not None
+        source_retriever = FakeSourceRetriever(draft.verbatim_authority)
+        service = PolicyService(
+            repo,
+            settings=PolicySystemSettings(),
+            source_retriever=source_retriever,
+        )
+        app, _ = create_app_and_mcp(lambda: service)
+        app.dependency_overrides[require_staff_principal] = lambda: StaffPrincipal(
+            subject="policy-owner",
+            role="owner",
+            organization_id="org-test",
+        )
+        payload = {
+            "draft": jsonable_encoder(draft),
+            "parameter_candidates": [jsonable_encoder(candidate)],
+        }
+        client = TestClient(app)
+        with patch.dict(os.environ, {"CLERK_OWNER_ORGANIZATION_ID": "org-test"}):
+            checked = client.post("/api/v1/studio/check", json=payload)
+            self.assertEqual(checked.status_code, 200, checked.text)
+            self.assertTrue(checked.json()["is_consistent"], checked.json()["violations"])
+            after_check = repo.get_chapter_by_slug(RULE_SLUG, AS_OF, "pa")
+            assert after_check is not None
+            self.assertEqual(after_check.chapter_id, before.chapter_id)
+
+            source_retriever.error = SourceEvidenceError(
+                "SOURCE_TIMEOUT",
+                "The source server did not respond within the time limit.",
+            )
+            publish = client.post("/api/v1/studio/chapters", json=payload)
+
+        self.assertEqual(publish.status_code, 400)
+        self.assertIn("SOURCE_TIMEOUT", publish.text)
+        self.assertIn("did not respond within the time limit", publish.text)
+        self.assertEqual(source_retriever.calls, [draft.source_url, draft.source_url])
+        after_publish = repo.get_chapter_by_slug(RULE_SLUG, AS_OF, "pa")
+        assert after_publish is not None
+        self.assertEqual(after_publish.chapter_id, before.chapter_id)
 
     def test_provider_choice_does_not_fall_back_and_consent_precedes_external_call(self) -> None:
         repo, _, _, _ = rule_fixture()

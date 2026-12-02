@@ -17,11 +17,18 @@ from policy_system.repository import (
     verify_parameter_against_quote,
 )
 from policy_system.settings import PolicySystemSettings
+from policy_system.source_evidence import (
+    ApprovedSourceRetriever,
+    SourceEvidenceError,
+    SourceTextRetriever,
+    source_contains_exact_excerpt,
+)
 from policy_system.staff_auth import StaffPrincipal, can_publish_policy
 from policy_system.verification import (
     ParameterConsistencyReport,
     verify_chapter_parameter_consistency,
 )
+
 
 class StudioPublishRequest(BaseModel):
     draft: ChapterRevisionDraft
@@ -69,10 +76,12 @@ class PolicyAuthoringService:
         repo: PolicyRepositoryProtocol,
         chat: GroundedPolicyChatOrchestrator,
         settings: PolicySystemSettings,
+        source_retriever: SourceTextRetriever | None = None,
     ) -> None:
         self._repo = repo
         self._chat = chat
         self._settings = settings
+        self._source_retriever = source_retriever or ApprovedSourceRetriever()
 
     def status(self) -> StudioStatusResponse:
         return StudioStatusResponse(
@@ -131,6 +140,19 @@ class PolicyAuthoringService:
             violations.append(
                 "The source link must be HTTPS without credentials or fragments."
             )
+        verified_source_text: str | None = None
+        source_error_code: str | None = None
+        source_error_message: str | None = None
+        if any(candidate.source_url == draft.source_url for candidate in candidates):
+            try:
+                verified_source_text = self._source_retriever.retrieve_text(draft.source_url)
+            except SourceEvidenceError as exc:
+                source_error_code = exc.code
+                source_error_message = exc.public_message
+            except Exception:
+                source_error_code = "SOURCE_FETCH_FAILED"
+                source_error_message = "The approved source page could not be retrieved."
+
         known_jurisdictions = {item.code for item in self._repo.list_jurisdictions()}
         if draft.jurisdiction_code not in known_jurisdictions:
             violations.append(f"Unsupported jurisdiction code '{draft.jurisdiction_code}'.")
@@ -199,6 +221,20 @@ class PolicyAuthoringService:
                     f"Parameter {candidate.param_key} evidence must be an exact "
                     "excerpt from the rule source."
                 )
+            if candidate.source_url == draft.source_url:
+                if source_error_code is not None:
+                    violations.append(
+                        f"Parameter {candidate.param_key} source evidence could not be "
+                        f"verified ({source_error_code}): {source_error_message}"
+                    )
+                elif verified_source_text is None or not source_contains_exact_excerpt(
+                    verified_source_text,
+                    candidate.source_quote,
+                ):
+                    violations.append(
+                        f"Parameter {candidate.param_key} excerpt is not present in the "
+                        "retrieved source content."
+                    )
             expected_unit = supported.get(pair)
             if expected_unit is None:
                 violations.append(

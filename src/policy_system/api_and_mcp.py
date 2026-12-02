@@ -104,6 +104,7 @@ from policy_system.repository import (
     verify_parameter_against_quote,
 )
 from policy_system.settings import PolicySystemSettings, load_settings
+from policy_system.source_evidence import SourceTextRetriever
 from policy_system.staff_auth import (
     StaffPrincipal,
     can_publish_policy,
@@ -422,6 +423,7 @@ class PolicyService:
         llm_client: LLMClientProtocol | None = None,
         settings: PolicySystemSettings | None = None,
         partner_store: PostgresPartnerStore | None = None,
+        source_retriever: SourceTextRetriever | None = None,
     ) -> None:
         self._repo = repo
         self.partner_store = partner_store
@@ -432,7 +434,12 @@ class PolicyService:
             llm_client=llm_client,
             settings=resolved_settings,
         )
-        self._authoring = PolicyAuthoringService(repo, self._chat, resolved_settings)
+        self._authoring = PolicyAuthoringService(
+            repo,
+            self._chat,
+            resolved_settings,
+            source_retriever=source_retriever,
+        )
 
     def chat_status(self) -> ChatProviderStatus:
         return self._chat.provider_status()
