@@ -4,7 +4,7 @@
 - [Neuro-symbolic policy-service rationale](neuro-symbolic-policy-service.md) — Keep language AI separate from authoritative, versioned benefit rules; compare market claims by evidence maturity.
 - [Portable runtime](portable-runtime.md) — Do not introduce Replit-specific runtime dependencies; keep this app runnable outside Replit.
 - [Document intelligence scope](document-intelligence-scope.md) — Preserve distinct document-intelligence paths; do not silently collapse or remove them.
-- [JAWN public brand](jawn-public-brand.md) — Use JAWN as the current public brand, replacing the generic system name; keep other labels unless directed.
+- [Flexible product branding](jawn-public-brand.md) — Keep JAWN optional and mix branding by product area; do not assume one identity fits everyone.
 - [Production-only service resources](production-only-service-resources.md) — Create production resources only; temporary preview addresses and leftover setup are confusing.
 - [Staff access and case data](staff-access-and-case-data.md) — Use approved external roles; case records stay transient except partner records; pre-issuance QC remains public.
 - [Neuro-symbolic document review](neuro-symbolic-document-review.md) — OCR/extraction informs the existing deterministic rule engine; it does not replace it.

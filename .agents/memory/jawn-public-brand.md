@@ -3,8 +3,8 @@ name: JAWN public brand
 description: The owner's current branding decision for this policy-system product.
 ---
 
-Use JAWN (Joint Access Welfare Net) as the public brand for this product, replacing the generic “system” name. This is the current direction; do not assume other product labels should be removed without a clearer title decision.
+JAWN (Joint Access Welfare Net) is one current public-brand direction for this product, not the only identity. The owner said some people may not like JAWN branding, brand elements can be mixed and matched across product areas, and new elements may be created for composite identity options.
 
-**Why:** The owner designated JAWN as the team's branding for the product.
+**Why:** The owner wants alternatives to an all-JAWN presentation and explicitly approved combining existing brand elements by area, with new elements allowed when useful.
 
-**How to apply:** Use JAWN in public-facing product identity. Preserve “Living Policy Manual” as a descriptor unless the owner specifies a different exact title.
+**How to apply:** Keep multiple credible brand options visible and map them to the product areas they may serve. Do not assume a single identity or visual package fits every audience, and do not choose one as the winner. Confirm the chosen combination before applying it.
