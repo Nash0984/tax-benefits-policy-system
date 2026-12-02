@@ -21,7 +21,8 @@
   <section class="settings" aria-labelledby="settings-heading">
     <div class="container">
       <form id="settings-form" action="#" onsubmit="return false;">
-        <h2 id="settings-heading">Settings used on every page</h2>
+        <h2 id="settings-heading">Shared rule context</h2>
+        <p class="field-hint">Tools use these choices where relevant. The guidance choice tailors explanations and next steps; it does not change rules, sign you in, or grant access.</p>
         <div class="field">
           <label for="ctx-jurisdiction">Jurisdiction</label>
           <select id="ctx-jurisdiction" name="jurisdiction">
@@ -30,15 +31,16 @@
         </div>
         <div class="field">
           <label for="ctx-as-of">Rules in effect on</label>
-          <input type="date" id="ctx-as-of" name="as_of" value="2026-11-29" />
+          <input type="date" id="ctx-as-of" name="as_of" />
         </div>
         <div class="field">
-          <label for="ctx-audience">Your role</label>
+          <label for="ctx-audience">Tailor explanations for</label>
           <select id="ctx-audience" name="audience">
-            <option value="caseworker">Caseworker or navigator</option>
+            <option value="public">Public user, household or advocate</option>
+            <option value="caseworker">Caseworker</option>
+            <option value="navigator">Navigator</option>
             <option value="vita_preparer">Tax preparer (VITA)</option>
-            <option value="policy_editor">Agency policy staff</option>
-            <option value="public">Resident or advocate</option>
+            <option value="policy_editor">Policy editor</option>
           </select>
         </div>
       </form>
@@ -59,8 +61,9 @@
         <h2 id="wayfinding-heading">Find the right place to begin</h2>
         <ul class="task-list home-audience-list">
           <li>
-            <a href="/screener">Residents and advocates</a>
-            <p>Check program rules, explore a public calculation, and follow each figure back to its source.</p>
+            <a href="/screener">People seeking help</a>
+            <p>Check program rules, scan an authorized document, and find official next steps.</p>
+            <p><a href="/document-scan">Scan a document</a> · <a href="/tasks#referral-finder">Find official next steps</a></p>
             <p class="who">No sign-in for public tools. Results are estimates, not decisions.</p>
           </li>
           <li>
@@ -82,6 +85,11 @@
             <a href="/partners">Partner workspace</a>
             <p>Continue partner work in the protected workspace when your organization has access.</p>
             <p class="who">Sign-in does not grant access by itself.</p>
+          </li>
+          <li>
+            <a href="/admin/brand-options">Platform owner</a>
+            <p>Choose saved visual identity options for the application.</p>
+            <p class="who">Owner sign-in in the configured platform-owner organization is required.</p>
           </li>
           <li>
             <a href="/developer">Developers</a>
@@ -109,6 +117,11 @@
           <p class="who">For policy staff, advocates and tax preparers</p>
         </li>
         <li>
+          <a href="/document-scan">Scan a document and confirm pay</a>
+          <p>Extract text locally, review possible pay amounts, then choose whether to apply a confirmed amount.</p>
+          <p class="who">For people using their own or authorized documents</p>
+        </li>
+        <li>
           <a href="/rule-map">Compare rule versions</a>
           <p>See which figures changed between two dates and how a sample benefit changes.</p>
           <p class="who">For policy staff and trainers</p>
@@ -125,23 +138,16 @@
         <p class="loading">Loading what the tool covers.</p>
       </div>
 
-      <h2 id="about">About and sources</h2>
-      <p>The Living Policy Manual stores tax and benefit rules as text and figures. Each figure keeps four things:</p>
-      <ul>
-        <li>the exact words from its source</li>
-        <li>a link to that source</li>
-        <li>the dates the figure applies</li>
-        <li>the date the quote was last checked against the source</li>
-      </ul>
-      <p>Sources include the U.S. Code, the Code of Federal Regulations (CFR), Internal Revenue Service (IRS) publications, notices from the U.S. Department of Agriculture Food and Nutrition Service (FNS), and state and city agency rules and forms.</p>
-      <h3>What the results mean</h3>
-      <ul>
-        <li>Results are estimates for screening and research. They are not decisions.</li>
-        <li>The agency that runs each program decides who qualifies and how much they get.</li>
-        <li>If no stored rule covers a question, the tool says so. It does not guess.</li>
-        <li>This is an independent tool. It is not a government website and is not run by any agency.</li>
-      </ul>
+      <section class="home-assurance" aria-labelledby="about">
+        <h2 id="about">Independent guidance, with sources you can check</h2>
+        <p>Every reported figure links to its source wording, applies to stated dates, and shows when a person last checked that wording against the source. The service checks that the stored quote still matches and contains the figure; it does not check source websites live.</p>
+        <p>Use results as estimates for screening and research, not decisions. A person should review the facts and source before relying on a result. The agency that runs each program makes the final eligibility and benefit decision. If no stored rule covers a question, the tool says so rather than guessing.</p>
+        <p><strong>This is an independent service, not a government website and not run by any agency.</strong> Do not enter names, Social Security numbers, or other personal details.</p>
+        <p>Sources include federal and state law, regulations, tax publications, agency notices, and local program rules.</p>
+      </section>
 
+      <details class="deep-info" id="technical-details">
+        <summary>Technical details, policy-question method, and abbreviations</summary>
       <h3 id="abbreviations">Abbreviations used in this tool</h3>
       <dl class="abbreviations">
         <dt>ACTC</dt><dd>Additional Child Tax Credit, the refundable part of the Child Tax Credit</dd>
@@ -163,15 +169,10 @@
       </dl>
 
       <h2 id="how-it-works">How this works</h2>
-      <p>This section is for technical reviewers. Engineering terms are in brackets.</p>
-      <h3>Each figure is tied to its source quote</h3>
-      <p>Each stored quote has a fingerprint [SHA-256 hash]. A fingerprint is a short code made from the exact words. If the words change, the code changes. Each time the tool reports counts or answers a question, it checks two things: the quote still matches its fingerprint, and the figure appears in the quote.</p>
-      <p>The tool does not read the source website live. The check date on each figure shows when a person last compared the quote with the source.</p>
+      <p>This technical overview is for people who want more detail. A stored quote has a fingerprint [SHA-256 hash], checked against the exact source wording. Figures must appear in the quote. A person records when the quote was last checked; the tool does not read source websites live.</p>
       <p id="quote-status" class="loading">Loading the quote check result.</p>
-      <h3>Every past version is kept</h3>
-      <p>Each rule has a start date and an end date. An edit adds a new version. It never replaces the old one [bi-temporal records]. You can ask what a rule said on any date, and when the tool learned it.</p>
-      <h3>Amounts come from written formulas, not from AI</h3>
-      <p>The household check uses fixed formulas for each program. A math solver [Z3, linear integer arithmetic, QF_LIA] checks that limits fit together and finds the income where SNAP stops. It also checks proposed rule changes before they are saved.</p>
+      <h3>Rule history and calculations</h3>
+      <p>Each rule version has start and end dates. An edit adds a version rather than replacing the old one [bi-temporal records]. Household checks use written program formulas, not AI-generated amounts. A math solver [Z3, linear integer arithmetic, QF_LIA] checks limits and proposed changes.</p>
       <h3>Policy questions</h3>
       <p id="chat-mode" class="loading">Loading how answers are written.</p>
       <button type="button" class="button-secondary" id="retry-chat-mode" hidden>Retry model availability</button>
@@ -180,6 +181,7 @@
         <li>Web API [REST, JSON]: every page uses the endpoints under <code>/api/v1</code>. See the <a href="/docs">API documentation</a>.</li>
         <li>AI assistant connection [Model Context Protocol (MCP) server]: assistants can search rules, check a household, run the SNAP quality control check and ask policy questions. Start it with <code>policy-system mcp</code>.</li>
       </ul>
+      </details>
     </div>
   </main>
 
@@ -189,7 +191,7 @@
       <p>Do not enter names, Social Security numbers or other personal details. The tool does not need them.</p>
       <ul class="footer-links">
         <li><a href="/#about">About and sources</a></li>
-        <li><a href="/#how-it-works">How this works</a></li>
+        <li><a href="/#technical-details">Technical details</a></li>
         <li><a href="/docs">API documentation</a></li>
       </ul>
     </div>

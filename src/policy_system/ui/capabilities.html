@@ -21,11 +21,12 @@
   <main id="main-content" tabindex="-1">
     <div class="container">
       <div class="page-intro">
-        <h1>Application capabilities</h1>
-        <p class="lead">Browse tools for residents and professionals, protected workspaces,
-          and developer interfaces. Access requirements are listed with each capability.</p>
+          <h1>What this service can do</h1>
+        <p class="lead">Browse the available tools, protected workspaces and developer interfaces.
+          Each capability shows who it serves and what access it requires.</p>
         <p>Signing in does not grant every role. Protected tools explain missing sign-in,
           organization, permission or storage setup rather than accepting a role chosen here.</p>
+        <p><a class="button" href="/tasks">Find a task or official next step</a></p>
       </div>
 
       <section aria-labelledby="capability-directory-heading">
@@ -35,40 +36,6 @@
         </div>
       </section>
 
-      <section id="referral-finder" class="section" aria-labelledby="referral-heading">
-        <h2 id="referral-heading">Find an official next step</h2>
-        <p>Choose a jurisdiction and, if known, a program. The links below go to official government sources. A general link is clearly labeled when a program-specific link has not been verified.</p>
-        <form id="referral-form">
-          <div class="field">
-            <label for="referral-jurisdiction">Jurisdiction</label>
-            <select id="referral-jurisdiction" required>
-              <option value="">Choose a jurisdiction</option>
-            </select>
-          </div>
-          <div class="field">
-            <label for="referral-program">Program</label>
-            <select id="referral-program">
-              <option value="*">General benefits information</option>
-            </select>
-            <span class="field-hint">Program names come from the current policy manual for the selected jurisdiction.</span>
-          </div>
-          <div class="button-group">
-            <button type="submit">Show official next steps</button>
-          </div>
-        </form>
-        <div id="referral-result" class="section" aria-live="polite" aria-atomic="true"></div>
-      </section>
-
-      <section class="section" aria-labelledby="related-heading">
-        <h2 id="related-heading">Related workspaces</h2>
-        <ul>
-          <li><a href="/cliffs">Explore how program results change as wages change</a></li>
-          <li><a href="/notices">Prepare a rule-based notice draft for review</a></li>
-          <li><a href="/document-scan">Scan your document without a staff account</a></li>
-          <li><a href="/staff#document-work">Review a document in the protected staff workspace</a></li>
-          <li><a href="/developer">Connect through REST or MCP</a></li>
-        </ul>
-      </section>
     </div>
   </main>
   <footer class="site-footer">
@@ -81,133 +48,6 @@
     </div>
   </footer>
   <script src="/static/common.js"></script>
-  <script>
-    (function () {
-      "use strict";
-      var jurisdictionSelect = document.getElementById("referral-jurisdiction");
-      var programSelect = document.getElementById("referral-program");
-      var resultRoot = document.getElementById("referral-result");
-      var taskContext = PolicyUI.getStoredContext();
-      var referralGeneration = 0;
-
-      function node(tag, text, className) {
-        var item = document.createElement(tag);
-        if (text) item.textContent = text;
-        if (className) item.className = className;
-        return item;
-      }
-
-      function addRetry(root, label, retry) {
-        var button = node("button", label, "button-secondary");
-        button.type = "button";
-        button.addEventListener("click", retry);
-        root.appendChild(button);
-      }
-
-      async function getJson(url) {
-        var response = await fetch(url, { headers: { Accept: "application/json" } });
-        if (!response.ok) throw new Error("The service returned status " + response.status + ".");
-        return response.json();
-      }
-
-      async function loadPrograms() {
-        var generation = ++referralGeneration;
-        var jurisdiction = jurisdictionSelect.value;
-        var selected = programSelect.value;
-        programSelect.replaceChildren(new Option("General benefits information", "*"));
-        resultRoot.replaceChildren();
-        if (!jurisdiction) return;
-        try {
-          var date = taskContext.as_of_date;
-          var chapters = await getJson(
-            "/api/v1/manual/chapters?jurisdiction=" + encodeURIComponent(jurisdiction) +
-            "&as_of=" + encodeURIComponent(date)
-          );
-          if (generation !== referralGeneration) return;
-          var programs = Array.from(new Set(chapters.map(function (chapter) { return chapter.program; })))
-            .sort(function (a, b) { return a.localeCompare(b); });
-          programs.forEach(function (program) {
-            programSelect.add(new Option(program, program));
-          });
-          if (Array.from(programSelect.options).some(function (option) { return option.value === selected; })) {
-            programSelect.value = selected;
-          }
-        } catch (error) {
-          if (generation !== referralGeneration) return;
-          resultRoot.replaceChildren(node("p", "Program names could not be loaded. You can still request general official information.", "alert alert-warning"));
-          addRetry(resultRoot, "Retry loading program names", loadPrograms);
-        }
-      }
-
-      async function findOfficialLinks() {
-        var generation = ++referralGeneration;
-        resultRoot.replaceChildren(node("p", "Finding verified official links.", "loading"));
-        if (!jurisdictionSelect.value) {
-          resultRoot.replaceChildren(node("p", "Choose a jurisdiction first.", "alert alert-warning"));
-          jurisdictionSelect.focus();
-          return;
-        }
-        try {
-          var query = new URLSearchParams({
-            jurisdiction: jurisdictionSelect.value,
-            program: programSelect.value
-          });
-          var data = await getJson("/api/v1/next-steps?" + query.toString());
-          if (generation !== referralGeneration) return;
-          var section = node("div");
-          section.appendChild(node("p", data.message, data.referrals.some(function (referral) { return referral.scope === "program"; }) ? "alert alert-success" : "alert alert-info"));
-          data.referrals.forEach(function (referral) {
-            var card = node("article", null, "section");
-            card.appendChild(node("h3", referral.title));
-            card.appendChild(node("p", referral.description));
-            card.appendChild(node("p", referral.source_label + (referral.scope === "program" ? " · Program-specific" : " · General information")));
-            var link = node("a", "Open " + referral.source_label + " (opens in a new tab)");
-            link.href = referral.url;
-            link.target = "_blank";
-            link.rel = "noopener noreferrer";
-            card.appendChild(link);
-            section.appendChild(card);
-          });
-          resultRoot.replaceChildren(section);
-        } catch (error) {
-          if (generation !== referralGeneration) return;
-          resultRoot.replaceChildren(node("p", "Official links could not be loaded. " + error.message, "alert alert-error"));
-          addRetry(resultRoot, "Retry official links", findOfficialLinks);
-        }
-      }
-
-      document.getElementById("referral-form").addEventListener("submit", function (event) {
-        event.preventDefault();
-        findOfficialLinks();
-      });
-
-      async function loadJurisdictions() {
-        try {
-          var jurisdictions = await getJson("/api/v1/jurisdictions");
-          jurisdictionSelect.replaceChildren(new Option("Choose a jurisdiction", ""));
-          jurisdictions.forEach(function (jurisdiction) {
-            jurisdictionSelect.add(new Option(jurisdiction.name + " (" + jurisdiction.code.toUpperCase() + ")", jurisdiction.code));
-          });
-          loadPrograms();
-        } catch (error) {
-          resultRoot.replaceChildren(node("p", "Jurisdictions could not be loaded. " + error.message, "alert alert-error"));
-          addRetry(resultRoot, "Retry loading jurisdictions", loadJurisdictions);
-        }
-      }
-
-      loadJurisdictions();
-      jurisdictionSelect.addEventListener("change", loadPrograms);
-      programSelect.addEventListener("change", function () {
-        referralGeneration += 1;
-        if (resultRoot.childElementCount) {
-          resultRoot.replaceChildren(node("p", "The program changed. Show official next steps again for this selection.", "alert alert-info"));
-        }
-      });
-      PolicyUI.initGlobalHeader("/capabilities", function (ctx) {
-        taskContext = ctx;
-        loadPrograms();
-      });
-    })();
-  </script>
+  <script>PolicyUI.initGlobalHeader("/capabilities");</script>
 </body>
 </html>

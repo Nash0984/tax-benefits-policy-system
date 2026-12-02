@@ -21,7 +21,8 @@
   <section class="settings" aria-labelledby="settings-heading">
     <div class="container">
       <form id="settings-form" action="#" onsubmit="return false;">
-        <h2 id="settings-heading">Settings used on every page</h2>
+        <h2 id="settings-heading">Shared rule context</h2>
+        <p class="field-hint">The jurisdiction and date select rules; the guidance choice tailors explanations and next steps. None of these settings signs you in or grants access.</p>
         <div class="field">
           <label for="ctx-jurisdiction">Jurisdiction</label>
           <select id="ctx-jurisdiction" name="jurisdiction">
@@ -30,15 +31,16 @@
         </div>
         <div class="field">
           <label for="ctx-as-of">Rules in effect on</label>
-          <input type="date" id="ctx-as-of" name="as_of" value="2026-11-29" />
+          <input type="date" id="ctx-as-of" name="as_of" />
         </div>
         <div class="field">
-          <label for="ctx-audience">Your role</label>
+          <label for="ctx-audience">Tailor explanations for</label>
           <select id="ctx-audience" name="audience">
-            <option value="caseworker">Caseworker or navigator</option>
+            <option value="public">Public user, household or advocate</option>
+            <option value="caseworker">Caseworker</option>
+            <option value="navigator">Navigator</option>
             <option value="vita_preparer">Tax preparer (VITA)</option>
-            <option value="policy_editor">Agency policy staff</option>
-            <option value="public">Resident or advocate</option>
+            <option value="policy_editor">Policy editor</option>
           </select>
         </div>
       </form>
@@ -76,7 +78,7 @@
       <p>Do not enter names, Social Security numbers or other personal details. The tool does not need them.</p>
       <ul class="footer-links">
         <li><a href="/#about">About and sources</a></li>
-        <li><a href="/#how-it-works">How this works</a></li>
+        <li><a href="/#technical-details">Technical details</a></li>
         <li><a href="/docs">API documentation</a></li>
       </ul>
     </div>
@@ -171,7 +173,7 @@
         var ctx = PolicyUI.getStoredContext();
         listEl.innerHTML = "<p>No rules are on file for this jurisdiction on " +
           PolicyUI.escapeHtml(PolicyUI.formatDate(ctx.as_of_date)) +
-          ". Try another date in the settings above, such as Nov 29, 2026.</p>";
+          ". Try another date in the shared rule context, or choose a jurisdiction with rules on file.</p>";
         detailGeneration += 1;
         document.getElementById("chapter-detail").replaceChildren();
         return;

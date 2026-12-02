@@ -21,20 +21,12 @@
   <section class="settings" aria-labelledby="settings-heading">
     <div class="container">
       <form id="settings-form" action="#" onsubmit="return false;">
-        <h2 id="settings-heading">Settings used on every page</h2>
+        <h2 id="settings-heading">Shared rule context</h2>
+        <p class="field-hint">This page uses the selected jurisdiction. Choose both comparison dates below.</p>
         <div class="field">
           <label for="ctx-jurisdiction">Jurisdiction</label>
           <select id="ctx-jurisdiction" name="jurisdiction">
             <option value="pa">Pennsylvania</option>
-          </select>
-        </div>
-        <div class="field">
-          <label for="ctx-audience">Your role</label>
-          <select id="ctx-audience" name="audience">
-            <option value="caseworker">Caseworker or navigator</option>
-            <option value="vita_preparer">Tax preparer (VITA)</option>
-            <option value="policy_editor">Agency policy staff</option>
-            <option value="public">Resident or advocate</option>
           </select>
         </div>
       </form>
@@ -73,7 +65,7 @@
             <div class="field" id="field-rm-second">
               <label for="rm-second">Second date</label>
               <span class="field-hint" id="rm-second-hint">The later date</span>
-              <input type="date" id="rm-second" value="2026-11-29" aria-describedby="rm-second-hint" />
+              <input type="date" id="rm-second" aria-describedby="rm-second-hint" />
             </div>
           </div>
           <p>Or pick a common change:</p>
@@ -114,7 +106,7 @@
       <p>Do not enter names, Social Security numbers or other personal details. The tool does not need them.</p>
       <ul class="footer-links">
         <li><a href="/#about">About and sources</a></li>
-        <li><a href="/#how-it-works">How this works</a></li>
+        <li><a href="/#technical-details">Technical details</a></li>
         <li><a href="/docs">API documentation</a></li>
       </ul>
     </div>

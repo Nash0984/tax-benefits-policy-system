@@ -11,9 +11,11 @@ from fastapi.testclient import TestClient
 from PIL import Image, ImageDraw, ImageFont
 
 from policy_system.api_and_mcp import (
+    ChatRequest,
     DwellingAndCaseFacts,
     EvaluationRequest,
     PolicyService,
+    RuleMapRequest,
     create_app_and_mcp,
 )
 from policy_system.document_intelligence import (
@@ -252,6 +254,7 @@ class TestTask5Capabilities(unittest.TestCase):
             self.assertIn("Authority and source links", staff_page)
             capabilities = client.get("/api/v1/capabilities").json()
             self.assertTrue(any(item["href"] == "/staff#document-work" for item in capabilities))
+            self.assertTrue(any(item["href"] == "/admin/brand-options" for item in capabilities))
             self.assertIn('id="document-work"', staff_page)
             self.assertTrue(any(item["href"] == "/document-scan" for item in capabilities))
             response = client.get(
@@ -295,6 +298,7 @@ class TestTask5Capabilities(unittest.TestCase):
             self.assertIn("Authority and source links", staff_page)
             tasks = client.get("/api/v1/tasks").json()
             self.assertTrue(any(task["href"] == "/staff#document-work" for task in tasks))
+            self.assertTrue(any(task["href"] == "/admin/brand-options" for task in tasks))
             self.assertIn('id="document-work"', staff_page)
             self.assertTrue(any(task["href"] == "/document-scan" for task in tasks))
             capabilities = client.get("/api/v1/capabilities").json()
@@ -322,6 +326,54 @@ class TestTask5Capabilities(unittest.TestCase):
             )
             self.assertIn("POST", cliff_methods)
             self.assertIn("analyze_joint_benefit_cliffs", catalog["mcp_tools"])
+
+    def test_integration_catalog_matches_live_routes_and_mcp_registrations(self) -> None:
+        app, mcp = create_app_and_mcp(lambda: self.service)
+        with TestClient(app) as client:
+            catalog = client.get("/api/v1/integration-catalog").json()
+
+        expected_paths = {
+            path for path in app.openapi()["paths"] if path.startswith("/api/v1/")
+        }
+        self.assertEqual({route["path"] for route in catalog["rest"]}, expected_paths)
+        self.assertEqual(catalog["mcp_tools"], mcp.registered_tool_names)
+        self.assertEqual(catalog["mcp_resources"], mcp.registered_resources)
+
+        routes = {route["path"]: route for route in catalog["rest"]}
+        self.assertIn("/api/v1/documents/analyze", routes)
+        self.assertIn("/api/v1/admin/branding", routes)
+        self.assertIn("/api/v1/partners/certifications", routes)
+        self.assertEqual(
+            routes["/api/v1/staff/config"]["operations"],
+            [{"method": "GET", "access": "Public setup information"}],
+        )
+        source_access = {
+            item["method"]: item["access"]
+            for item in routes["/api/v1/staleness/sources"]["operations"]
+        }
+        self.assertEqual(source_access["GET"], "Public")
+        self.assertIn("Owner", source_access["POST"])
+        self.assertTrue(
+            any(
+                "Owner" in operation["access"]
+                for operation in routes["/api/v1/admin/branding"]["operations"]
+            )
+        )
+
+    def test_public_defaults_use_current_rules_and_do_not_assume_a_comparison(self) -> None:
+        app, _ = create_app_and_mcp(lambda: self.service)
+        with TestClient(app) as client:
+            provenance = client.get("/api/v1/manual/provenance")
+            search = client.get("/api/v1/manual/search", params={"q": "SNAP"})
+
+        self.assertEqual(provenance.status_code, 200, provenance.text)
+        self.assertEqual(provenance.json()["as_of_date"], date.today().isoformat())
+        self.assertEqual(search.status_code, 200, search.text)
+        self.assertEqual(search.json()["audience"], "public")
+        self.assertEqual(ChatRequest(message="What is SNAP?").audience, "public")
+        self.assertEqual(ChatRequest(message="What is SNAP?").as_of_date, date.today())
+        self.assertEqual(self.household().audience, "public")
+        self.assertIsNone(RuleMapRequest.model_fields["compare_as_of_date"].default)
 
     def test_ephemeral_evaluation_and_notice_do_not_add_audit_rows(self) -> None:
         app, _ = create_app_and_mcp(lambda: self.service)

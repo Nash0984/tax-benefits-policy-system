@@ -623,7 +623,6 @@ class PolicyRepository:
                     "Parameter candidates must match the rule revision jurisdiction and dates."
                 )
 
-        now_utc = datetime.now(UTC)
         new_id = str(uuid.uuid4())
         close_sql = """
         UPDATE policy_chapters
@@ -751,6 +750,10 @@ class PolicyRepository:
                 "SELECT pg_advisory_xact_lock(hashtextextended(%s, 0))",
                 (f"{draft.jurisdiction_code}:{draft.slug}",),
             )
+            # Sample the transaction time only after serialization. A concurrent
+            # publisher may have committed while this transaction waited on the lock.
+            cur.execute("SELECT clock_timestamp() AS recorded_at")
+            now_utc = cur.fetchone()["recorded_at"]
             cur.execute(
                 close_sql,
                 (

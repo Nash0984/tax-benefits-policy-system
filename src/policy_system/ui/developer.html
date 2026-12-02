@@ -75,7 +75,8 @@
 
       <section class="section" aria-labelledby="registered-heading">
         <h2 id="registered-heading">Interfaces registered on this server</h2>
-        <p>This list is generated from the live REST routes and the MCP tool registration, not from a separate static catalog.</p>
+        <p>This list is generated from the live OpenAPI routes and the MCP tool registration.
+          Each REST method shows whether it is public or requires a signed-in role.</p>
         <div id="catalog-status" aria-live="polite"><p class="loading">Loading registered interfaces.</p></div>
         <div id="catalog-output"></div>
       </section>
@@ -117,25 +118,41 @@
         block.appendChild(list);
         return block;
       }
-      fetch("/api/v1/integration-catalog", { headers: { Accept: "application/json" } })
-        .then(function (response) {
-          if (!response.ok) throw new Error("The catalog returned status " + response.status + ".");
-          return response.json();
-        })
-        .then(function (catalog) {
-          status.textContent = "Loaded the registered interfaces.";
-          output.appendChild(section("REST routes", catalog.rest.map(function (route) {
-            return route.methods.join(", ") + " " + route.path;
-          })));
+      function loadCatalog() {
+        status.textContent = "Loading registered interfaces.";
+        output.replaceChildren();
+        fetch("/api/v1/integration-catalog", { headers: { Accept: "application/json" } })
+          .then(function (response) {
+            if (!response.ok) throw new Error("The catalog returned status " + response.status + ".");
+            return response.json();
+          })
+          .then(function (catalog) {
+            status.textContent = "Loaded the registered interfaces.";
+            output.appendChild(section("REST routes and access", catalog.rest.map(function (route) {
+              var operations = route.operations.map(function (operation) {
+                return operation.method + " (" + operation.access + ")";
+              });
+              return route.path + " — " + operations.join(", ");
+            })));
           output.appendChild(section("MCP tools", catalog.mcp_tools));
           output.appendChild(section("MCP resources", catalog.mcp_resources));
           var transport = document.createElement("p");
           transport.textContent = "MCP transport: " + catalog.mcp_transport + " · Command: " + catalog.mcp_command;
           output.appendChild(transport);
-        })
-        .catch(function (error) {
-          status.textContent = "Registered interfaces could not be loaded. " + error.message;
-        });
+          })
+          .catch(function (error) {
+            status.replaceChildren(document.createTextNode(
+              "Registered interfaces could not be loaded. " + error.message + " "
+            ));
+            var retry = document.createElement("button");
+            retry.type = "button";
+            retry.className = "button-secondary";
+            retry.textContent = "Retry loading interfaces";
+            retry.addEventListener("click", loadCatalog);
+            status.appendChild(retry);
+          });
+      }
+      loadCatalog();
     })();
   </script>
 </body>

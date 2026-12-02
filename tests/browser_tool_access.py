@@ -31,9 +31,13 @@ def verify_tool_access(origin: str) -> None:
                 errors: list[str] = []
                 page.on("pageerror", lambda error, errors=errors: errors.append(str(error)))
                 page.goto(origin + "/")
+                expect(page.get_by_role("link", name="Scan a document", exact=True)).to_be_visible()
+                expect(page.get_by_role("link", name="Find official next steps", exact=True)).to_be_visible()
+                expect(page.get_by_role("link", name="Platform owner", exact=True)).to_be_visible()
                 page.get_by_role("link", name="Browse all tools and workspaces").click()
                 expect(page.get_by_role("heading", name="All tools and workspaces")).to_be_visible()
-                expect(page.locator("#task-options .task-list > li")).to_have_count(21)
+                expect(page.locator("#task-options .task-list > li")).to_have_count(22)
+                expect(page.locator("#referral-jurisdiction")).to_have_value("pa")
                 page.locator("#task-search").fill("no task should have this name")
                 expect(page.locator("#task-options .task-list > li")).to_have_count(0)
                 expect(page.locator("#task-no-results")).to_be_visible()
@@ -42,10 +46,11 @@ def verify_tool_access(origin: str) -> None:
                 expect(page.locator("#task-options a[href='/pay-conversion']")).to_be_visible()
                 page.locator("#clear-task-filters").click()
                 page.goto(origin + "/capabilities")
-                expect(page.get_by_role("heading", name="Application capabilities")).to_be_visible()
+                expect(page.get_by_role("heading", name="What this service can do")).to_be_visible()
+                expect(page.locator("#referral-form")).to_have_count(0)
                 expect(
                     page.locator("#capability-directory .capability-list > li")
-                ).to_have_count(21)
+                ).to_have_count(22)
                 page.goto(origin + "/tasks")
                 page.get_by_role("link", name="Convert pay to monthly income", exact=True).click()
                 expect(page.locator("#analysis-title")).to_have_text(
@@ -186,6 +191,18 @@ def verify_tool_access(origin: str) -> None:
                     page.get_by_role("navigation", name="Primary navigation").get_by_role(
                         "link", name="Task directory", exact=True,
                     ).focus()
+                    workspace_summary = page.locator(
+                        "#site-nav .workspace-nav summary"
+                    )
+                    expect(workspace_summary).to_be_visible()
+                    page.keyboard.press("Escape")
+                    expect(
+                        page.locator("#site-nav .workspace-nav details")
+                    ).not_to_have_attribute("open")
+                    expect(workspace_summary).to_be_focused()
+                    expect(page.locator("#menu-button")).to_have_attribute(
+                        "aria-expanded", "true",
+                    )
                     page.keyboard.press("Escape")
                     expect(page.locator("#menu-button")).to_be_focused()
                     expect(page.locator("#menu-button")).to_have_attribute("aria-expanded", "false")
@@ -215,7 +232,7 @@ def verify_tool_access(origin: str) -> None:
             )
             no_script_page = no_script_context.new_page()
             no_script_page.goto(origin + "/tasks")
-            expect(no_script_page.locator("#static-task-directory .task-card")).to_have_count(21)
+            expect(no_script_page.locator("#static-task-directory .task-card")).to_have_count(22)
             expect(
                 no_script_page.locator("#static-task-directory a[href='/document-scan']")
             ).to_be_visible()

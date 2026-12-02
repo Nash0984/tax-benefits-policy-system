@@ -17,19 +17,23 @@ from policy_system.api_and_mcp import (
     Z3DenialProof,
     prove_snap_denial_unsat_core,
 )
-from policy_system.mcp_server import MCPServerProtocol, create_mcp_server
+from policy_system.mcp_server import CataloguedMCPServer, create_mcp_server
+from policy_system.navigator_services import AudienceLens
 
 
-def create_policy_mcp_server(service_provider: Callable[[], Any]) -> MCPServerProtocol:
+def create_policy_mcp_server(service_provider: Callable[[], Any]) -> CataloguedMCPServer:
     """Register MCP-only transports over the shared policy service."""
-    mcp = create_mcp_server(
-        name="Public Service Policy MCP",
-        instructions=(
-            "Use the application's deterministic, citation-backed policy service. "
-            "Never infer unverified rules. Household evaluation calls use the existing "
-            "audited evaluator; transient document review is only available through the "
-            "authenticated REST staff workspace."
-        ),
+    mcp = CataloguedMCPServer(
+        create_mcp_server(
+            name="Public Service Policy MCP",
+            instructions=(
+                "Use the application's deterministic, citation-backed policy service. "
+                "Never infer unverified rules. Household evaluation calls use the configured "
+                "evaluator; audit rows are written only when an operator explicitly enables "
+                "audit logging. Transient document review is only available through the "
+                "authenticated REST staff workspace."
+            ),
+        )
     )
 
     @mcp.resource("policy://manual/{jurisdiction}/{slug}")
@@ -59,7 +63,7 @@ def create_policy_mcp_server(service_provider: Callable[[], Any]) -> MCPServerPr
         query: str,
         jurisdiction: str = "pa",
         as_of_date: str | None = None,
-        audience: str = "caseworker",
+        audience: AudienceLens = "public",
         program: str | None = None,
     ) -> dict[str, Any]:
         """Searches verified bi-temporal policy manual chapters; fails closed when unverified."""
@@ -75,7 +79,7 @@ def create_policy_mcp_server(service_provider: Callable[[], Any]) -> MCPServerPr
 
     @mcp.tool()
     def evaluate_household_programs(payload: EvaluationRequest) -> dict[str, Any]:
-        """Runs the existing audited multi-program evaluation for a submitted household."""
+        """Applies program rules to supplied facts; results are not a benefits decision."""
         svc = service_provider()
         return cast(dict[str, Any], jsonable_encoder(svc.evaluate_household(payload)))
 

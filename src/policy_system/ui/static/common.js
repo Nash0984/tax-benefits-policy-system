@@ -8,12 +8,18 @@
   "use strict";
 
   var STORAGE_KEY = "policy_system_ctx_v2";
-  var DEFAULT_CONTEXT = { jurisdiction: "pa", as_of_date: "2026-11-29", audience: "caseworker" };
+  var DEFAULT_CONTEXT = { jurisdiction: "pa", audience: "public" };
+
+  function currentLocalDate() {
+    var now = new Date();
+    var localTime = new Date(now.getTime() - now.getTimezoneOffset() * 60000);
+    return localTime.toISOString().slice(0, 10);
+  }
 
   /* ---------- Settings kept in this browser ---------- */
 
   function getStoredContext() {
-    var ctx = Object.assign({}, DEFAULT_CONTEXT);
+    var ctx = Object.assign({}, DEFAULT_CONTEXT, { as_of_date: currentLocalDate() });
     try {
       var raw = localStorage.getItem(STORAGE_KEY);
       if (raw) {
@@ -23,7 +29,10 @@
       // Private windows can block storage. The defaults still work.
     }
     if (!/^\d{4}-\d{2}-\d{2}$/.test(ctx.as_of_date || "")) {
-      ctx.as_of_date = DEFAULT_CONTEXT.as_of_date;
+      ctx.as_of_date = currentLocalDate();
+    }
+    if (!["public", "caseworker", "navigator", "vita_preparer", "policy_editor"].includes(ctx.audience)) {
+      ctx.audience = DEFAULT_CONTEXT.audience;
     }
     return ctx;
   }
@@ -500,6 +509,13 @@
     });
     nav.addEventListener("keydown", function (event) {
       if (event.key !== "Escape") return;
+      var openDetails = nav.querySelector("details[open]");
+      if (openDetails) {
+        openDetails.open = false;
+        openDetails.querySelector("summary").focus();
+        return;
+      }
+      if (!btn.getClientRects().length) return;
       btn.setAttribute("aria-expanded", "false");
       nav.setAttribute("data-open", "false");
       btn.focus();
@@ -512,36 +528,12 @@
     var jurSel = document.getElementById("ctx-jurisdiction");
     var dateInput = document.getElementById("ctx-as-of");
     var audSel = document.getElementById("ctx-audience");
+    var navigatorGuidancePages = ["/", "/navigator", "/chat", "/screener"];
 
     function changed(next, message) {
       var updated = saveStoredContext(next);
       announce(message);
       if (onContextChange) onContextChange(updated);
-    }
-
-    if (jurSel) {
-      try {
-        var jurs = await getJurisdictions();
-        var order = { state: 0, municipal: 1, territory: 2, federal: 3 };
-        jurs = jurs.slice().sort(function (a, b) {
-          var oa = order[a.level] == null ? 9 : order[a.level];
-          var ob = order[b.level] == null ? 9 : order[b.level];
-          return oa - ob || a.name.localeCompare(b.name);
-        });
-        jurSel.innerHTML = jurs
-          .map(function (j) {
-            var label = j.level === "federal" ? "Federal rules only" : j.name;
-            return '<option value="' + escapeHtml(j.code) + '">' + escapeHtml(label) + "</option>";
-          })
-          .join("");
-      } catch (_e) {
-        jurSel.innerHTML = '<option value="pa">Pennsylvania</option>';
-      }
-      jurSel.value = ctx.jurisdiction;
-      if (!jurSel.value) jurSel.value = DEFAULT_CONTEXT.jurisdiction;
-      jurSel.addEventListener("change", function () {
-        changed({ jurisdiction: jurSel.value }, "Jurisdiction changed.");
-      });
     }
 
     if (dateInput) {
@@ -553,14 +545,69 @@
     }
 
     if (audSel) {
-      var caseworker = audSel.querySelector('option[value="caseworker"]');
-      if (caseworker) caseworker.textContent = "Caseworker";
-      audSel.add(new Option("Navigator", "navigator"));
       audSel.value = ctx.audience;
       audSel.addEventListener("change", function () {
-        changed({ audience: audSel.value }, "Role changed.");
+        changed({ audience: audSel.value }, "Explanation style changed.");
       });
+    }
 
+    if (jurSel) {
+      var jurisdictionField = jurSel.closest(".field") || jurSel.parentElement;
+      var jurisdictionStatus = document.createElement("p");
+      jurisdictionStatus.className = "field-hint";
+      jurisdictionStatus.id = "ctx-jurisdiction-status";
+      jurisdictionStatus.setAttribute("role", "status");
+      jurisdictionField.appendChild(jurisdictionStatus);
+      jurSel.setAttribute("aria-describedby", jurisdictionStatus.id);
+
+      async function loadJurisdictions() {
+        jurSel.disabled = true;
+        jurisdictionStatus.textContent = "Loading supported jurisdictions.";
+        try {
+          var jurs = await getJurisdictions();
+          var order = { state: 0, municipal: 1, territory: 2, federal: 3 };
+          jurs = jurs.slice().sort(function (a, b) {
+            var oa = order[a.level] == null ? 9 : order[a.level];
+            var ob = order[b.level] == null ? 9 : order[b.level];
+            return oa - ob || a.name.localeCompare(b.name);
+          });
+          var options = jurs.map(function (j) {
+            var label = j.level === "federal" ? "Federal rules only" : j.name;
+            return new Option(label, j.code);
+          });
+          if (!jurs.some(function (j) { return j.code === ctx.jurisdiction; })) {
+            options.unshift(new Option("Saved selection not in current list", ctx.jurisdiction));
+            jurisdictionStatus.textContent =
+              "Your saved jurisdiction is not in the current list. Choose a supported jurisdiction before continuing.";
+          } else {
+            jurisdictionStatus.textContent = "";
+          }
+          jurSel.replaceChildren.apply(jurSel, options);
+          jurSel.value = ctx.jurisdiction;
+          jurSel.disabled = false;
+        } catch (error) {
+          jurSel.replaceChildren(new Option("Saved selection: " + String(ctx.jurisdiction).toUpperCase(), ctx.jurisdiction));
+          jurSel.value = ctx.jurisdiction;
+          jurisdictionStatus.textContent =
+            "Supported jurisdictions could not be loaded. Your saved selection has not changed. " +
+            (error && error.message ? error.message + " " : "");
+          var retryJurisdictions = document.createElement("button");
+          retryJurisdictions.type = "button";
+          retryJurisdictions.className = "button-secondary";
+          retryJurisdictions.textContent = "Try loading jurisdictions again";
+          retryJurisdictions.addEventListener("click", loadJurisdictions);
+          jurisdictionStatus.appendChild(document.createTextNode(" "));
+          jurisdictionStatus.appendChild(retryJurisdictions);
+          jurSel.disabled = false;
+        }
+      }
+      await loadJurisdictions();
+      jurSel.addEventListener("change", function () {
+        changed({ jurisdiction: jurSel.value }, "Jurisdiction changed.");
+      });
+    }
+
+    if (audSel && navigatorGuidancePages.includes(window.location.pathname)) {
       var field = document.createElement("div");
       field.className = "field";
       var label = document.createElement("label");
@@ -570,7 +617,12 @@
       serviceSelect.id = "ctx-navigator-service";
       var noService = new Option("Choose a service", "");
       serviceSelect.add(noService);
-      field.append(label, serviceSelect);
+      var serviceHint = document.createElement("p");
+      serviceHint.className = "field-hint";
+      serviceHint.id = "ctx-navigator-service-hint";
+      serviceHint.textContent = "Select a service for source-linked guidance; this does not determine eligibility or grant a professional role.";
+      serviceSelect.setAttribute("aria-describedby", serviceHint.id);
+      field.append(label, serviceSelect, serviceHint);
       audSel.parentElement.after(field);
       var guidance = document.createElement("section");
       guidance.className = "section";
@@ -579,13 +631,22 @@
       var bar = audSel.closest(".context-bar") || audSel.parentElement.parentElement;
       bar.after(guidance);
       var services = [];
+      var servicesLoaded = false;
       function renderService() {
         var current = getStoredContext();
         field.hidden = current.audience !== "navigator";
-        guidance.hidden = field.hidden || !current.service_area;
+        guidance.hidden = field.hidden;
         guidance.replaceChildren();
+        if (guidance.hidden) return;
         var service = services.find(function (item) { return item.service_area === current.service_area; });
-        if (!service || guidance.hidden) return;
+        if (!current.service_area) {
+          guidance.textContent = "Choose a service to see its source-linked assistance steps.";
+          return;
+        }
+        if (!service) {
+          guidance.textContent = "Guidance for this service is not available yet.";
+          return;
+        }
         var heading = document.createElement("h2");
         heading.textContent = service.title + ": assistance steps";
         var list = document.createElement("ol");
@@ -599,24 +660,48 @@
         link.textContent = service.source_title;
         guidance.append(heading, list, link);
       }
-      audSel.addEventListener("change", renderService);
+      audSel.addEventListener("change", function () {
+        renderService();
+        if (audSel.value === "navigator" && !servicesLoaded) loadNavigatorServices();
+      });
       serviceSelect.addEventListener("change", function () {
         changed({ service_area: serviceSelect.value || null }, "Navigator service changed.");
         renderService();
       });
       renderService();
-      try {
-        services = await apiGet("/api/v1/navigator/services");
-        services.forEach(function (service) {
-          serviceSelect.add(new Option(service.title, service.service_area));
-        });
-        serviceSelect.value = ctx.service_area || "";
-        renderService();
-      } catch (error) {
+      async function loadNavigatorServices() {
         serviceSelect.disabled = true;
-        guidance.hidden = false;
-        guidance.textContent = "Navigator service guidance could not be loaded. " + error.message;
+        try {
+          services = await apiGet("/api/v1/navigator/services");
+          servicesLoaded = true;
+          serviceSelect.replaceChildren(new Option("Choose a service", ""));
+          services.forEach(function (service) {
+            serviceSelect.add(new Option(service.title, service.service_area));
+          });
+          serviceSelect.value = ctx.service_area || "";
+          serviceSelect.disabled = false;
+          renderService();
+        } catch (error) {
+          serviceSelect.replaceChildren(new Option("Services could not be loaded", ""));
+          guidance.replaceChildren();
+          guidance.hidden = getStoredContext().audience !== "navigator";
+          if (!guidance.hidden) {
+            guidance.appendChild(document.createTextNode(
+              "Navigator guidance could not be loaded. " +
+              (error && error.message ? error.message : "Check your connection and retry.")
+            ));
+            var retryServices = document.createElement("button");
+            retryServices.type = "button";
+            retryServices.className = "button-secondary";
+            retryServices.textContent = "Try loading guidance again";
+            retryServices.addEventListener("click", loadNavigatorServices);
+            guidance.appendChild(document.createTextNode(" "));
+            guidance.appendChild(retryServices);
+          }
+          serviceSelect.disabled = true;
+        }
       }
+      await loadNavigatorServices();
     }
 
     return getStoredContext();

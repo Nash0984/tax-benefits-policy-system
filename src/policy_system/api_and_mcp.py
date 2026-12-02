@@ -47,7 +47,7 @@ from policy_system.glossary import (
     UnknownGlossaryJurisdiction,
     list_glossary_terms,
 )
-from policy_system.mcp_server import MCPServerProtocol
+from policy_system.mcp_server import CataloguedMCPServerProtocol
 from policy_system.model_providers import ChatProviderStatus, LLMClientProtocol
 from policy_system.navigator_services import (
     NAVIGATOR_SERVICES,
@@ -285,7 +285,7 @@ class HumanCenteredEvaluationResponse(BaseModel):
 
 
 class EvaluationRequest(BaseModel):
-    audience: AudienceLens = "caseworker"
+    audience: AudienceLens = "public"
     service_area: NavigatorServiceArea | None = None
     members: PersonRoster
     case: DwellingAndCaseFacts
@@ -840,7 +840,7 @@ PolicyServiceDep = Annotated[PolicyService, Depends(get_policy_service)]
 
 def create_app_and_mcp(
     service_provider: Callable[[], PolicyService],
-) -> tuple[FastAPI, MCPServerProtocol]:
+) -> tuple[FastAPI, CataloguedMCPServerProtocol]:
     """
     Creates the multi-page FastAPI application and MCP server over one PolicyService.
     """
@@ -1059,32 +1059,54 @@ def create_app_and_mcp(
 
     @app.get("/api/v1/integration-catalog")
     def api_integration_catalog() -> dict[str, Any]:
-        rest: list[dict[str, Any]] = []
-        for route in app.routes:
-            path = getattr(route, "path", "")
-            methods = getattr(route, "methods", set())
-            if path.startswith("/api/v1/"):
-                rest.append({"path": path, "methods": sorted(methods or [])})
+        operations = {"GET", "POST", "PUT", "PATCH", "DELETE"}
+
+        def access_for(path: str, method: str) -> str:
+            if path == "/api/v1/staff/config":
+                return "Public setup information"
+            if path.startswith("/api/v1/staff/"):
+                return "Clerk sign-in and an assigned staff role"
+            if path.startswith("/api/v1/partners/"):
+                return "Clerk sign-in and partner or agency access"
+            if path in {
+                "/api/v1/admin/branding",
+                "/api/v1/studio/draft",
+                "/api/v1/studio/chapters",
+            } or (path == "/api/v1/staleness/sources" and method == "POST"):
+                return "Clerk sign-in as Owner in the platform-owner organization"
+            return "Public"
+
+        rest = [
+            {
+                "path": path,
+                "methods": sorted(method.upper() for method in path_item if method.upper() in operations),
+                "operations": [
+                    {"method": method.upper(), "access": access_for(path, method.upper())}
+                    for method in sorted(path_item)
+                    if method.upper() in operations
+                ],
+                "access": "; ".join(
+                    sorted(
+                        {
+                            access_for(path, method.upper())
+                            for method in path_item
+                            if method.upper() in operations
+                        }
+                    )
+                ),
+            }
+            for path, path_item in app.openapi()["paths"].items()
+            if path.startswith("/api/v1/")
+            and any(method.upper() in operations for method in path_item)
+        ]
         rest.sort(key=lambda item: (item["path"], item["methods"]))
         return {
             "rest": rest,
             "rest_docs": "/docs",
             "mcp_transport": "stdio",
             "mcp_command": "policy-system mcp",
-            "mcp_tools": [
-                "search_living_policy_manual",
-                "evaluate_household_programs",
-                "audit_pre_issuance_qc",
-                "ask_grounded_policy_navigator",
-                "analyze_joint_benefit_cliffs",
-                "generate_notice_draft",
-                "prorate_initial_snap",
-                "prove_snap_denial",
-                "verify_audit_hash_chain",
-                "audit_parameter_windows",
-                "check_regulatory_sources",
-            ],
-            "mcp_resources": ["policy://manual/{jurisdiction}/{slug}"],
+            "mcp_tools": list(mcp.registered_tool_names),
+            "mcp_resources": list(mcp.registered_resources),
         }
 
     @app.get("/api/v1/staff/config")
@@ -1511,7 +1533,7 @@ def create_app_and_mcp(
     @app.get("/api/v1/manual/provenance", response_model=ProvenanceSummaryResponse)
     def api_provenance_summary(
         *,
-        as_of: Annotated[date, Query()] = date(2026, 11, 29),
+        as_of: Annotated[date, Query(default_factory=date.today)],
         svc: PolicyServiceDep,
     ) -> ProvenanceSummaryResponse:
         return svc.provenance_summary(as_of=as_of)
@@ -1544,7 +1566,7 @@ def create_app_and_mcp(
         q: Annotated[str, Query(min_length=1)],
         jurisdiction: Annotated[str, Query()] = "pa",
         as_of: Annotated[date, Query(default_factory=date.today)],
-        audience: Annotated[AudienceLens, Query()] = "caseworker",
+        audience: Annotated[AudienceLens, Query()] = "public",
         program: Annotated[str | None, Query()] = None,
         svc: PolicyServiceDep,
     ) -> ManualSearchResponse:
@@ -1561,7 +1583,7 @@ def create_app_and_mcp(
         *,
         q: Annotated[str, Query()] = "",
         jurisdiction: Annotated[str, Query()] = "pa",
-        as_of: Annotated[date, Query()] = date(2026, 11, 29),
+        as_of: Annotated[date, Query(default_factory=date.today)],
         svc: PolicyServiceDep,
     ) -> list[RuleSuggestionItem]:
         return svc.suggest_rules(query=q, jurisdiction=jurisdiction, as_of=as_of)
@@ -1570,7 +1592,7 @@ def create_app_and_mcp(
     def api_list_terms(
         *,
         jurisdiction: Annotated[str, Query()] = "pa",
-        as_of: Annotated[date, Query()] = date(2026, 11, 29),
+        as_of: Annotated[date, Query(default_factory=date.today)],
         svc: PolicyServiceDep,
     ) -> list[TermHelpItem]:
         return svc.list_terms(jurisdiction=jurisdiction, as_of=as_of)

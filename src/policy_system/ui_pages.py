@@ -14,17 +14,29 @@ UI_DIR = Path(__file__).resolve().parent / "ui"
 _UI_NAV_ITEMS = (
     ("/", "Home"),
     ("/tasks", "Task directory"),
-    ("/capabilities", "Capabilities"),
     ("/screener", "Household screener"),
     ("/chat", "Policy questions"),
     ("/navigator", "Policy manual"),
+)
+
+_UI_WORKSPACE_NAV_ITEMS = (
+    ("/capabilities", "Capabilities"),
     ("/glossary", "Glossary"),
     ("/rule-map", "Compare versions"),
     ("/analysis", "Analysis tools"),
+    ("/document-scan", "Document evidence check"),
+    ("/pay-conversion", "Pay conversion"),
+    ("/cliffs", "Income change comparison"),
+    ("/notices", "Draft notices"),
+    ("/proration", "Initial SNAP proration"),
+    ("/denial-proof", "Denial proof check"),
+    ("/pre-issuance", "Pre-issuance quality check"),
+    ("/property-relief", "Property relief programs"),
     ("/studio", "Policy editor"),
     ("/staff", "Staff workspace"),
     ("/partners", "Partner workspace"),
     ("/developer", "Developer API"),
+    ("/admin/brand-options", "Brand options"),
 )
 
 
@@ -146,18 +158,30 @@ def render_ui_page(
         '<span>' + escape(identity.service_name) + "</span> / " + escape(AREAS[area]) + "</div>"
     )
     content = content.replace(placeholder, placeholder + context)
-    nav_items = _UI_NAV_ITEMS + (("/admin/brand-options", "Brand options"),)
-    links = "".join(
-        '<li><a href="' + href + '"' +
-        (' aria-current="page"' if href == active_path else "") +
-        ' data-brand-direction="' + getattr(
-            branding.composition, area_for_path(href),
-        ).direction + '">' + label + "</a></li>"
-        for href, label in nav_items
+
+    def render_link(href: str, label: str) -> str:
+        return (
+            '<li><a href="' + escape(href, quote=True) + '"' +
+            (' aria-current="page"' if href == active_path else "") +
+            ' data-brand-direction="' + escape(getattr(
+                branding.composition, area_for_path(href),
+            ).direction, quote=True) + '">' + escape(label) + "</a></li>"
+        )
+
+    links = "".join(render_link(href, label) for href, label in _UI_NAV_ITEMS)
+    workspace_links = "".join(
+        render_link(href, label) for href, label in _UI_WORKSPACE_NAV_ITEMS
     )
+    workspace_open = " open" if active_path in {
+        href for href, _ in _UI_WORKSPACE_NAV_ITEMS
+    } else ""
     navigation = (
         '<nav class="site-nav" id="site-nav" aria-label="Primary navigation">'
-        '<div class="container"><ul>' + links + "</ul></div></nav>"
+        '<div class="container"><ul class="primary-links">' + links +
+        '<li class="workspace-nav"><details' + workspace_open + '>'
+        '<summary>More tools and workspaces</summary>'
+        '<ul class="workspace-links">' + workspace_links + "</ul>"
+        "</details></li></ul></div></nav>"
     )
     content = content.replace(placeholder, navigation)
     if filename == "tasks.html":

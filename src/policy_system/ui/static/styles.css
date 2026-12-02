@@ -1335,6 +1335,116 @@ details > summary { background: var(--surface-muted); color: var(--primary-dark)
   .task-list li:hover { transform: none; }
 }
 
+/* Keep the everyday routes on one desktop rail; group the deeper destinations. */
+.site-nav { position: relative; z-index: 5; }
+.site-nav .primary-links {
+  flex-wrap: nowrap;
+  align-items: stretch;
+  gap: .1rem;
+}
+.site-nav .primary-links > li { position: relative; }
+.site-nav .primary-links > li > a,
+.site-nav .workspace-nav > details > summary {
+  min-height: 3.25rem;
+  padding: .5rem clamp(.5rem, 1vw, .9rem);
+  white-space: nowrap;
+  font-size: .91rem;
+}
+.site-nav .workspace-nav > details {
+  position: relative;
+  max-width: none;
+  margin: 0;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+}
+.site-nav .workspace-nav > details > summary {
+  display: flex;
+  align-items: center;
+  cursor: pointer;
+  color: var(--primary-darker);
+  font-weight: 700;
+  list-style-position: inside;
+}
+.site-nav .workspace-nav > details[open] > summary {
+  color: var(--primary-dark);
+  background: var(--surface);
+  border-bottom: 3px solid var(--primary);
+}
+.site-nav .workspace-links {
+  position: absolute;
+  top: 100%;
+  right: 0;
+  z-index: 10;
+  display: grid;
+  grid-template-columns: repeat(2, minmax(12rem, 1fr));
+  min-width: min(31rem, calc(100vw - 2rem));
+  max-height: min(70vh, 38rem);
+  overflow-y: auto;
+  padding: .45rem;
+  border: 1px solid var(--border);
+  background: var(--surface);
+  box-shadow: 0 .5rem 1.2rem rgba(24, 62, 67, .16);
+}
+.site-nav .workspace-links a,
+.site-nav .workspace-links a:visited {
+  min-height: 2.75rem;
+  padding: .55rem .7rem;
+  border: 0;
+  white-space: normal;
+}
+.site-nav .workspace-links a[aria-current="page"] {
+  border-left: .25rem solid var(--primary);
+}
+.deep-info { margin-top: var(--space-4); }
+.deep-info > :not(summary) { margin-right: var(--space-4); margin-left: var(--space-4); }
+.deep-info > h2:first-of-type { margin-top: var(--space-4); }
+.home-assurance {
+  max-width: 60rem;
+  margin: var(--space-6) 0;
+  padding: var(--space-4) var(--space-5);
+  border-left: .35rem solid var(--primary);
+  background: var(--bg-alt);
+}
+.home-assurance h2 { margin-top: 0; }
+.home-assurance > :last-child { margin-bottom: 0; }
+
+@media (max-width: 47.99em) {
+  .site-nav .primary-links { display: flex; flex-direction: column; }
+  .site-nav .workspace-nav > details { margin: 0; }
+  .site-nav .workspace-nav > details > summary {
+    min-height: 3rem;
+    padding-left: var(--space-3);
+    border-bottom: 0;
+    border-left: .25rem solid transparent;
+  }
+  .site-nav .workspace-nav > details[open] > summary {
+    border-bottom: 0;
+    border-left-color: var(--primary);
+  }
+  .site-nav .workspace-links {
+    position: static;
+    display: block;
+    min-width: 0;
+    max-height: none;
+    padding: 0 0 0 var(--space-3);
+    border: 0;
+    box-shadow: none;
+  }
+  .site-nav .workspace-links li { margin: 0; }
+  .site-nav .workspace-links a { padding-left: var(--space-4); }
+  .home-assurance { padding: var(--space-3); }
+}
+
+@media (min-width: 48em) and (max-width: 64em) {
+  .site-nav .primary-links > li > a,
+  .site-nav .workspace-nav > details > summary {
+    padding-right: .42rem;
+    padding-left: .42rem;
+    font-size: .82rem;
+  }
+}
+
 /* Lists of example questions, sources and abbreviations */
 .button-list {
   list-style: none;

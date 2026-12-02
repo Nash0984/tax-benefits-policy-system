@@ -27,6 +27,48 @@ class MCPServerProtocol(Protocol):
     def run(self) -> None: ...
 
 
+class CataloguedMCPServerProtocol(MCPServerProtocol, Protocol):
+    """MCP server plus the names registered through the application's decorators."""
+
+    registered_tool_names: list[str]
+    registered_resources: list[str]
+
+
+class CataloguedMCPServer:
+    """Collect the actual registered MCP names while delegating to the selected server."""
+
+    def __init__(self, server: MCPServerProtocol) -> None:
+        self._server = server
+        self.registered_tool_names: list[str] = []
+        self.registered_resources: list[str] = []
+
+    def tool(self) -> Callable[[_ToolFn], _ToolFn]:
+        register = self._server.tool()
+
+        def decorate(fn: _ToolFn) -> _ToolFn:
+            decorated = register(fn)
+            self.registered_tool_names.append(fn.__name__)
+            return decorated
+
+        return decorate
+
+    def resource(self, uri_template: str) -> Callable[[_ResourceFn], _ResourceFn]:
+        register = self._server.resource(uri_template)
+
+        def decorate(fn: _ResourceFn) -> _ResourceFn:
+            decorated = register(fn)
+            self.registered_resources.append(uri_template)
+            return decorated
+
+        return decorate
+
+    def run(self) -> None:
+        self._server.run()
+
+    def __getattr__(self, name: str) -> Any:
+        return getattr(self._server, name)
+
+
 class RegisteredTool:
     def __init__(
         self,

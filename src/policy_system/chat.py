@@ -375,9 +375,9 @@ class ChatRequest(BaseModel):
     message: str = Field(..., min_length=1)
     history: list[ChatMessage] = Field(default_factory=list)
     jurisdiction: str = "pa"
-    as_of_date: date = Field(default_factory=lambda: date(2026, 11, 29))
+    as_of_date: date = Field(default_factory=date.today)
     compare_as_of_date: date | None = None
-    audience: AudienceLens = "caseworker"
+    audience: AudienceLens = "public"
     service_area: NavigatorServiceArea | None = None
     program: str | None = None
     members: PersonRoster | None = None
@@ -473,8 +473,8 @@ class TermHelpItem(BaseModel):
 class RuleMapRequest(BaseModel):
     program: str = "SNAP"
     jurisdiction: str = "pa"
-    as_of_date: date = Field(default_factory=lambda: date(2026, 11, 29))
-    compare_as_of_date: date | None = date(2025, 11, 15)
+    as_of_date: date = Field(default_factory=date.today)
+    compare_as_of_date: date | None = None
     members: PersonRoster
     case: DwellingAndCaseFacts
 
@@ -836,9 +836,7 @@ class GroundedPolicyChatOrchestrator:
 
         llm = self.resolve_selected_llm(req)
 
-        compare_dt = req.compare_as_of_date or (
-            date(2025, 11, 15) if req.as_of_date >= date(2026, 10, 1) else date(2026, 11, 29)
-        )
+        compare_dt = req.compare_as_of_date
         tool_traces: list[ChatToolTrace] = []
         retrieved_chapters: dict[str, PolicyChapterRecord] = {}
         collected_params: list[ParameterRecord] = []
@@ -1568,7 +1566,7 @@ class GroundedPolicyChatOrchestrator:
             as_of=req.as_of_date, jurisdiction=req.jurisdiction
         )
         chapters_latest = self._repo.list_chapters(
-            as_of=date(2026, 11, 29), jurisdiction=req.jurisdiction
+            as_of=date.today(), jurisdiction=req.jurisdiction
         )
         latest_eff = max(
             (c.effective_from for c in chapters_latest if c.program == req.program),

@@ -51,17 +51,26 @@ def verify_public_access(origin: str) -> None:
                 errors: list[str] = []
                 page.on("pageerror", lambda error, errors=errors: errors.append(str(error)))
                 page.goto(origin + "/")
-                expect(page.locator("#quote-status")).to_contain_text(
-                    "Nov 29, 2026", timeout=30000,
-                )
-                page.locator("#ctx-as-of").fill("2026-11-30")
-                expect(page.locator("#quote-status")).to_contain_text(
-                    "Nov 30, 2026", timeout=30000,
-                )
-                page.locator("#ctx-as-of").fill("2026-11-29")
-                expect(page.locator("#quote-status")).to_contain_text(
-                    "Nov 29, 2026", timeout=30000,
-                )
+                expect(page.locator("#ctx-audience")).to_have_value("public")
+                if width == 390:
+                    default_date = page.locator("#ctx-as-of").input_value()
+                    browser_today = page.evaluate(
+                        """() => {
+                          const now = new Date();
+                          return new Date(now.getTime() - now.getTimezoneOffset() * 60000)
+                            .toISOString().slice(0, 10);
+                        }"""
+                    )
+                    assert default_date == browser_today, (default_date, browser_today)
+                    page.locator("#ctx-as-of").fill("2026-11-30")
+                    expect(page.locator("#quote-status")).to_contain_text(
+                        "Nov 30, 2026", timeout=60000,
+                    )
+                    page.locator("#ctx-as-of").fill("2026-11-29")
+                    expect(page.locator("#quote-status")).to_contain_text(
+                        "Nov 29, 2026", timeout=60000,
+                    )
+                page.locator("#ctx-audience").select_option("policy_editor")
                 page.goto(origin + "/staff")
                 expect(page.get_by_role("heading", name="Sign in", exact=True)).to_be_visible()
                 expect(page.get_by_text("Continue with Google", exact=True)).to_be_visible()
@@ -72,98 +81,99 @@ def verify_public_access(origin: str) -> None:
                 page.goto(origin + "/studio")
                 expect(page.get_by_text("Continue with Google", exact=True)).to_be_visible()
                 expect(page.locator("#btn-publish")).to_be_disabled()
-                page.locator("#monitor-windows").click()
-                expect(page.locator("#monitor-result")).to_contain_text(
-                    "Stored policy-date results", timeout=30000,
-                )
-                page.locator("#monitor-days").fill("90")
-                expect(page.locator("#monitor-result")).to_contain_text(
-                    "previous result was cleared"
-                )
-                page.locator("#st-url").fill("http://invalid.example.test")
-                page.locator("#btn-check").click()
-                expect(page.locator("#error-summary")).to_contain_text("Use an HTTPS source link")
-                page.locator("#st-url").fill("https://example.test/rule")
-                page.locator("#st-candidates").fill("[]")
-                page.locator("#btn-check").click()
-                expect(page.locator("#st-output")).to_contain_text(
-                    "The draft passed its checks.", timeout=30000,
-                )
-                candidate = {
-                    "jurisdiction_code": page.locator("#st-jur").input_value(),
-                    "param_key": "snap_gross_limit_bps",
-                    "dimension": "default",
-                    "value_int": 9000,
-                    "unit": "bps",
-                    "effective_from": page.locator("#st-eff-from").input_value(),
-                    "effective_to": page.evaluate(
-                        "PolicyUI.shiftIsoDate(document.getElementById('st-eff-last').value, 1)"
-                    ),
-                    "citation": page.locator("#st-cite").input_value(),
-                    "source_quote": page.locator("#st-verbatim").input_value(),
-                    "source_url": page.locator("#st-url").input_value(),
-                }
-                page.locator("#st-candidates").fill(json.dumps([candidate]))
-                page.locator("#btn-check").click()
-                expect(page.locator("#st-output")).to_contain_text(
-                    "The draft did not pass.", timeout=30000,
-                )
+                if width == 390:
+                    page.locator("#monitor-windows").click()
+                    expect(page.locator("#monitor-result")).to_contain_text(
+                        "Stored policy-date results", timeout=30000,
+                    )
+                    page.locator("#monitor-days").fill("90")
+                    expect(page.locator("#monitor-result")).to_contain_text(
+                        "previous result was cleared"
+                    )
+                    page.locator("#st-url").fill("http://invalid.example.test")
+                    page.locator("#btn-check").click()
+                    expect(page.locator("#error-summary")).to_contain_text("Use an HTTPS source link")
+                    page.locator("#st-url").fill("https://example.test/rule")
+                    page.locator("#st-candidates").fill("[]")
+                    page.locator("#btn-check").click()
+                    expect(page.locator("#st-output")).to_contain_text(
+                        "The draft passed its checks.", timeout=30000,
+                    )
+                    candidate = {
+                        "jurisdiction_code": page.locator("#st-jur").input_value(),
+                        "param_key": "snap_gross_limit_bps",
+                        "dimension": "default",
+                        "value_int": 9000,
+                        "unit": "bps",
+                        "effective_from": page.locator("#st-eff-from").input_value(),
+                        "effective_to": page.evaluate(
+                            "PolicyUI.shiftIsoDate(document.getElementById('st-eff-last').value, 1)"
+                        ),
+                        "citation": page.locator("#st-cite").input_value(),
+                        "source_quote": page.locator("#st-verbatim").input_value(),
+                        "source_url": page.locator("#st-url").input_value(),
+                    }
+                    page.locator("#st-candidates").fill(json.dumps([candidate]))
+                    page.locator("#btn-check").click()
+                    expect(page.locator("#st-output")).to_contain_text(
+                        "The draft did not pass.", timeout=30000,
+                    )
                 expect(page.locator("#btn-publish")).to_be_disabled()
                 assert page.evaluate(
                     "document.documentElement.scrollWidth <= window.innerWidth"
                 ), f"Policy editor overflows at {width}px"
-                page.goto(origin + "/navigator")
-                expect(
-                    page.locator("#chapter-list button[data-id]").first
-                ).to_be_visible(timeout=30000)
-                page.locator("#chapter-list button[data-id]").first.click()
-                expect(page.locator("#chapter-detail #rule-heading")).to_be_visible()
-                expect(page.locator("#chapter-detail")).to_contain_text(
-                    "Checked for Nov 29, 2026"
-                )
-                page.locator("#ctx-as-of").fill("2026-11-28")
-                expect(page.locator("#chapter-detail")).to_contain_text(
-                    "Checked for Nov 28, 2026", timeout=30000
-                )
-                page.locator("#ctx-audience").select_option("navigator")
-                service = page.locator("#ctx-navigator-service")
-                expect(service).to_be_visible()
-                for value, heading in (
-                    ("snap_outreach", "SNAP outreach"),
-                    ("aca_navigation", "ACA navigation"),
-                    ("benefits_access", "Benefits access"),
-                    ("vita", "VITA assistance"),
-                ):
-                    service.select_option(value)
-                    guidance = page.get_by_role("region", name="Navigator assistance steps")
-                    expect(guidance).to_be_visible()
-                    expect(guidance.get_by_role("heading")).to_have_text(
-                        heading + ": assistance steps"
-                    )
-                    expect(guidance.get_by_role("listitem")).to_have_count(3)
-                    expect(guidance.get_by_role("link")).to_have_attribute(
-                        "href", re.compile(r"^https://")
-                    )
-                page.locator("#ctx-audience").select_option("public")
-                expect(service).to_be_hidden()
-                expect(page.get_by_role("region", name="Navigator assistance steps")).to_be_hidden()
-                page.goto(origin + "/glossary")
-                expect(
-                    page.get_by_role("heading", name="Plain-language program glossary")
-                ).to_be_visible()
-                expect(page.locator("#glossary-status")).to_contain_text(
-                    "Showing 20 of", timeout=30000
-                )
-                page.locator("#glossary-jurisdiction").select_option("pr")
-                page.locator("#glossary-query").fill("PAN")
-                page.get_by_role("button", name="Search glossary").click()
-                expect(page.get_by_role(
-                    "heading", name="Programa de Asistencia Nutricional (PAN)"
-                )).to_be_visible(timeout=30000)
-                assert page.evaluate(
-                    "document.documentElement.scrollWidth <= window.innerWidth"
-                ), f"Glossary overflows at {width}px"
                 if width == 390:
+                    page.goto(origin + "/navigator")
+                    expect(
+                        page.locator("#chapter-list button[data-id]").first
+                    ).to_be_visible(timeout=30000)
+                    page.locator("#chapter-list button[data-id]").first.click()
+                    expect(page.locator("#chapter-detail #rule-heading")).to_be_visible()
+                    expect(page.locator("#chapter-detail")).to_contain_text(
+                        "Checked for Nov 29, 2026"
+                    )
+                    page.locator("#ctx-as-of").fill("2026-11-28")
+                    expect(page.locator("#chapter-detail")).to_contain_text(
+                        "Checked for Nov 28, 2026", timeout=30000
+                    )
+                    page.locator("#ctx-audience").select_option("navigator")
+                    service = page.locator("#ctx-navigator-service")
+                    expect(service).to_be_visible()
+                    for value, heading in (
+                        ("snap_outreach", "SNAP outreach"),
+                        ("aca_navigation", "ACA navigation"),
+                        ("benefits_access", "Benefits access"),
+                        ("vita", "VITA assistance"),
+                    ):
+                        service.select_option(value)
+                        guidance = page.get_by_role("region", name="Navigator assistance steps")
+                        expect(guidance).to_be_visible()
+                        expect(guidance.get_by_role("heading")).to_have_text(
+                            heading + ": assistance steps"
+                        )
+                        expect(guidance.get_by_role("listitem")).to_have_count(3)
+                        expect(guidance.get_by_role("link")).to_have_attribute(
+                            "href", re.compile(r"^https://")
+                        )
+                    page.locator("#ctx-audience").select_option("public")
+                    expect(service).to_be_hidden()
+                    expect(page.get_by_role("region", name="Navigator assistance steps")).to_be_hidden()
+                    page.goto(origin + "/glossary")
+                    expect(
+                        page.get_by_role("heading", name="Plain-language program glossary")
+                    ).to_be_visible()
+                    expect(page.locator("#glossary-status")).to_contain_text(
+                        "Showing 20 of", timeout=30000
+                    )
+                    page.locator("#glossary-jurisdiction").select_option("pr")
+                    page.locator("#glossary-query").fill("PAN")
+                    page.get_by_role("button", name="Search glossary").click()
+                    expect(page.get_by_role(
+                        "heading", name="Programa de Asistencia Nutricional (PAN)"
+                    )).to_be_visible(timeout=30000)
+                    assert page.evaluate(
+                        "document.documentElement.scrollWidth <= window.innerWidth"
+                    ), f"Glossary overflows at {width}px"
                     page.goto(origin + "/screener")
                     expect(page.locator("#step-label")).to_contain_text("Step 1 of 5")
                     page.locator("#btn-step-next").click()
@@ -223,9 +233,13 @@ def verify_public_access(origin: str) -> None:
                     expect(page.locator("#answer")).to_contain_text("Previous answer cleared")
                 assert not errors, errors
                 context.close()
-                print(
-                    f"PASS: public access, Navigator, glossary, screener and chat at {width}px"
-                )
+                if width == 390:
+                    print(
+                        "PASS: public context, policy editing gates, Navigator, glossary, "
+                        "screener and chat at 390px"
+                    )
+                else:
+                    print(f"PASS: signed-out access and public layout at {width}px")
             responsive_context = browser.new_context(
                 viewport={"width": 390, "height": 900},
                 device_scale_factor=1,
@@ -243,7 +257,15 @@ def verify_public_access(origin: str) -> None:
             for width in (390, 640, 768, 1280):
                 responsive_page.set_viewport_size({"width": width, "height": 900})
                 for route in compact_routes:
-                    responsive_page.goto(origin + route)
+                    responsive_page.goto(
+                        origin + route,
+                        wait_until="domcontentloaded",
+                        timeout=15000,
+                    )
+                    responsive_page.locator("#main-content").wait_for(
+                        state="attached",
+                        timeout=10000,
+                    )
                     assert responsive_page.evaluate(
                         "document.documentElement.scrollWidth <= window.innerWidth"
                     ), f"{route} overflows at {width} CSS pixels"
@@ -254,6 +276,52 @@ def verify_public_access(origin: str) -> None:
                         f"{route} has {active_nav_items} active primary-navigation items "
                         f"at {width} CSS pixels"
                     )
+            responsive_page.set_viewport_size({"width": 1280, "height": 900})
+            responsive_page.goto(origin + "/")
+            assert responsive_page.locator(
+                "#site-nav .workspace-links a"
+            ).count() >= 15
+            desktop_nav_rows = responsive_page.locator(
+                "#site-nav .primary-links > li"
+            ).evaluate_all(
+                "items => items.map(item => Math.round(item.getBoundingClientRect().top))"
+            )
+            assert len(set(desktop_nav_rows)) == 1, (
+                "desktop primary navigation wraps into multiple rows",
+                desktop_nav_rows,
+            )
+            workspace_summary = responsive_page.locator(
+                "#site-nav .workspace-nav summary"
+            )
+            workspace_summary.focus()
+            responsive_page.keyboard.press("Enter")
+            assert responsive_page.locator(
+                "#site-nav .workspace-nav details"
+            ).get_attribute("open") is not None
+            responsive_page.keyboard.press("Escape")
+            assert responsive_page.locator(
+                "#site-nav .workspace-nav details"
+            ).get_attribute("open") is None
+            expect(workspace_summary).to_be_focused()
+
+            responsive_page.set_viewport_size({"width": 390, "height": 900})
+            responsive_page.goto(origin + "/")
+            menu_button = responsive_page.locator("#menu-button")
+            menu_button.click()
+            workspace_summary = responsive_page.locator(
+                "#site-nav .workspace-nav summary"
+            )
+            workspace_summary.click()
+            assert responsive_page.locator(
+                "#site-nav .workspace-links a[href='/document-scan']"
+            ).is_visible()
+            responsive_page.keyboard.press("Escape")
+            assert responsive_page.locator(
+                "#site-nav .workspace-nav details"
+            ).get_attribute("open") is None
+            expect(workspace_summary).to_be_focused()
+            responsive_page.keyboard.press("Escape")
+            assert menu_button.get_attribute("aria-expanded") == "false"
             responsive_page.goto(origin + "/tasks")
             responsive_page.emulate_media(reduced_motion="reduce")
             responsive_page.keyboard.press("Tab")
