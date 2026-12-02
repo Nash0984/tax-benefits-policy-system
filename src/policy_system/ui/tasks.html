@@ -59,6 +59,7 @@
         <div id="task-options">
           <p class="loading">Loading the searchable task list.</p>
         </div>
+        <div id="task-brand-metadata" hidden><!-- TASK_BRAND_METADATA --></div>
         <noscript>
           <p class="field-hint">Search and filtering need JavaScript. These direct links still open every listed task.</p>
           <div id="static-task-directory"><!-- STATIC_TASK_DIRECTORY --></div>
@@ -192,6 +193,9 @@
           if (task.access !== accessLabels[task.access_type]) {
             row.appendChild(node("p", "Access: " + task.access, "field-hint"));
           }
+          var brandLabel = Array.from(document.querySelectorAll("[data-task-href]"))
+            .find(function (item) { return item.dataset.taskHref === task.href; });
+          if (brandLabel) row.appendChild(node("p", brandLabel.textContent, "brand-directory-identity"));
           groups.get(task.group).appendChild(row);
         });
         taskRoot.replaceChildren(directory);

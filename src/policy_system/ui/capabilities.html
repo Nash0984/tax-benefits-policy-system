@@ -30,8 +30,8 @@
 
       <section aria-labelledby="capability-directory-heading">
         <h2 id="capability-directory-heading">Browse capabilities</h2>
-        <div id="capability-directory" aria-live="polite">
-          <p class="loading">Loading capabilities.</p>
+        <div id="capability-directory">
+          <!-- STATIC_CAPABILITY_DIRECTORY -->
         </div>
       </section>
 
@@ -84,7 +84,6 @@
   <script>
     (function () {
       "use strict";
-      var capabilityRoot = document.getElementById("capability-directory");
       var jurisdictionSelect = document.getElementById("referral-jurisdiction");
       var programSelect = document.getElementById("referral-program");
       var resultRoot = document.getElementById("referral-result");
@@ -109,45 +108,6 @@
         var response = await fetch(url, { headers: { Accept: "application/json" } });
         if (!response.ok) throw new Error("The service returned status " + response.status + ".");
         return response.json();
-      }
-
-      function renderCapabilities(capabilities) {
-        var directory = node("div");
-        var groups = new Map();
-        capabilities.forEach(function (capability) {
-          if (!groups.has(capability.group)) {
-            var section = node("section", null, "section");
-            section.appendChild(node("h3", capability.group));
-            var groupList = node("ul", null, "capability-list");
-            section.appendChild(groupList);
-            directory.appendChild(section);
-            groups.set(capability.group, groupList);
-          }
-          var row = node("li");
-          var link = node("a", capability.title);
-          var target = new URL(capability.href, window.location.origin);
-          if (target.origin !== window.location.origin || !target.pathname.startsWith("/")) {
-            throw new Error("A capability link points outside this site.");
-          }
-          link.href = target.pathname + target.search + target.hash;
-          row.appendChild(link);
-          row.appendChild(node("p", capability.description));
-          row.appendChild(node("p", capability.audience, "who"));
-          var accessLabels = {
-            public: "No sign-in",
-            protected: "Sign-in and assigned access",
-            mixed: "Access varies by action"
-          };
-          row.appendChild(node("p", accessLabels[capability.access_type] ||
-            "Access details unavailable",
-          "access-label access-" + (accessLabels[capability.access_type] ?
-            capability.access_type : "unknown")));
-          if (capability.access !== accessLabels[capability.access_type]) {
-            row.appendChild(node("p", "Access: " + capability.access, "field-hint"));
-          }
-          groups.get(capability.group).appendChild(row);
-        });
-        capabilityRoot.replaceChildren(directory);
       }
 
       async function loadPrograms() {
@@ -221,17 +181,6 @@
         findOfficialLinks();
       });
 
-      async function loadCapabilities() {
-        try {
-          renderCapabilities(await getJson("/api/v1/capabilities"));
-        } catch (error) {
-          capabilityRoot.replaceChildren(
-            node("p", "Capabilities could not be loaded. " + error.message, "alert alert-error")
-          );
-          addRetry(capabilityRoot, "Retry loading capabilities", loadCapabilities);
-        }
-      }
-
       async function loadJurisdictions() {
         try {
           var jurisdictions = await getJson("/api/v1/jurisdictions");
@@ -246,7 +195,6 @@
         }
       }
 
-      loadCapabilities();
       loadJurisdictions();
       jurisdictionSelect.addEventListener("change", loadPrograms);
       programSelect.addEventListener("change", function () {

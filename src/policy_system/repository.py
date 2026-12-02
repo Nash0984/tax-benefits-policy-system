@@ -13,6 +13,8 @@ from policy_system.settings import audit_logging_enabled_from_env
 
 if TYPE_CHECKING:
     import psycopg
+
+    from policy_system.branding import PostgresBrandStore
     from policy_system.partners import PostgresPartnerStore
 
 WorkflowRole = Literal[
@@ -227,6 +229,8 @@ def verify_parameter_against_quote(param: ParameterRecord) -> tuple[bool, str]:
 class PolicyRepositoryProtocol(Protocol):
     """Dependency-inverted bi-temporal repository contract."""
 
+    def brand_store(self) -> PostgresBrandStore | None: ...
+
     def list_jurisdictions(self) -> list[JurisdictionRecord]: ...
 
     def list_parameter_versions(self) -> list[ParameterRecord]: ...
@@ -301,6 +305,11 @@ class PolicyRepository:
 
     def __init__(self, conn: psycopg.Connection[Any]) -> None:
         self._conn = conn
+
+    def brand_store(self) -> PostgresBrandStore:
+        from policy_system.branding import PostgresBrandStore
+
+        return PostgresBrandStore(self._conn)
 
     def partner_store(self) -> PostgresPartnerStore:
         from policy_system.partners import PostgresPartnerStore

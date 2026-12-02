@@ -5,7 +5,7 @@ import json
 import re
 from datetime import UTC, date, datetime
 from pathlib import Path
-from typing import Any, cast
+from typing import TYPE_CHECKING, Any, cast
 
 from policy_system.repository import (
     AuditChainVerificationReport,
@@ -19,6 +19,9 @@ from policy_system.repository import (
     compute_sha256_hex,
 )
 from policy_system.settings import audit_logging_enabled_from_env
+
+if TYPE_CHECKING:
+    from policy_system.branding import PostgresBrandStore
 
 
 def _split_sql_statements(sql_text: str) -> list[str]:
@@ -150,6 +153,9 @@ class SeedSqlMemoryRepository:
     Explicit SQL-seed repository for automated test suites and explicit `--seed-sql-dev` runs.
     Validates SHA-256 quote integrity on load and never acts as an implicit DATABASE_URL fallback.
     """
+
+    def brand_store(self) -> PostgresBrandStore | None:
+        return None
 
     def __init__(self, sql_path: Path | None = None) -> None:
         default_sql = Path(__file__).resolve().parent / "migrations" / "002_seed_programs.sql"

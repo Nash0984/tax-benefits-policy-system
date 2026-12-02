@@ -238,6 +238,7 @@ def verify_public_access(origin: str) -> None:
                 "/analysis", "/glossary", "/staff", "/studio", "/partners", "/developer",
                 "/document-scan", "/pay-conversion", "/cliffs", "/notices",
                 "/proration", "/denial-proof", "/pre-issuance", "/property-relief",
+                "/admin/brand-options",
             )
             for width in (390, 640, 768, 1280):
                 responsive_page.set_viewport_size({"width": width, "height": 900})

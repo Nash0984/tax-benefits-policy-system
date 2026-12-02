@@ -6,6 +6,7 @@ from pathlib import Path
 from fastapi import HTTPException
 from fastapi.responses import HTMLResponse
 
+from policy_system.branding import AREAS, BrandConfiguration, area_for_path
 from policy_system.tool_directory import TOOL_CARDS
 
 UI_DIR = Path(__file__).resolve().parent / "ui"
@@ -27,7 +28,7 @@ _UI_NAV_ITEMS = (
 )
 
 
-def _render_task_directory_fallback() -> str:
+def _render_task_directory_fallback(branding: BrandConfiguration | None = None) -> str:
     groups: dict[str, list[dict[str, str]]] = {}
     for card in TOOL_CARDS:
         groups.setdefault(card["group"], []).append(card)
@@ -35,9 +36,15 @@ def _render_task_directory_fallback() -> str:
     for group, cards in groups.items():
         rendered.append(
             '<section class="task-group"><h3>' + escape(group) + "</h3>"
-            '<ul class="task-list">'
+            '<ul class="task-list capability-list">'
         )
         for card in cards:
+            area = area_for_path(card["href"].split("#")[0])
+            identity = (
+                '<p class="brand-directory-identity">' +
+                escape(branding.for_area(area).service_name) + " · " + escape(AREAS[area]) + "</p>"
+                if branding else ""
+            )
             access_type = card["access_type"]
             access_label = {
                 "public": "No sign-in",
@@ -53,15 +60,19 @@ def _render_task_directory_fallback() -> str:
                 '<h4><a href="' + escape(card["href"], quote=True) + '">'
                 + escape(card["title"]) + "</a></h4>"
                 "<p>" + escape(card["description"]) + "</p>"
+                '<p class="who">' + escape(card["audience"]) + "</p>"
                 '<p class="task-meta"><span class="access-label access-' +
                 escape(access_type, quote=True) + '">' + escape(access_label) +
-                "</span></p>" + access_detail + "</article></li>"
+                "</span></p>" + access_detail + identity + "</article></li>"
             )
         rendered.append("</ul></section>")
     return "".join(rendered)
 
 
-def render_ui_page(filename: str, active_path: str | None = None) -> HTMLResponse:
+def render_ui_page(
+    filename: str, active_path: str | None = None,
+    *, branding: BrandConfiguration | None = None,
+) -> HTMLResponse:
     page_path = (UI_DIR / filename).resolve()
     if not page_path.is_relative_to(UI_DIR.resolve()) or not page_path.exists():
         raise HTTPException(
@@ -97,11 +108,52 @@ def render_ui_page(filename: str, active_path: str | None = None) -> HTMLRespons
             detail=f"No navigation route is configured for '{filename}'.",
         )
 
+    branding = branding or BrandConfiguration()
+    area = area_for_path(active_path)
+    identity = branding.for_area(area)
+    content = content.replace(
+        '<html lang="en">',
+        '<html lang="en" data-brand-palette="' + identity.palette +
+        '" data-product-area="' + area +
+        '" data-brand-typography="' + identity.typography +
+        '" data-brand-treatment="' + identity.treatment + '">',
+    )
+    old_name = (
+        'Living Policy Manual<span class="site-tagline">'
+        'Tax and benefit rules, with the source for every figure</span>'
+    )
+    agency = (
+        '<span class="brand-agency">' + escape(identity.agency_name) + "</span>"
+        if getattr(branding.composition, area).direction == "agency" and identity.agency_name
+        else ""
+    )
+    content = content.replace(
+        old_name, agency + escape(identity.service_name) +
+        '<span class="site-tagline">' + escape(identity.tagline) + "</span>",
+    )
+    # Titles remain task-first. The identity supplements, rather than replaces, task headings.
+    title_start = content.index("<title>") + len("<title>")
+    title_end = content.index("</title>", title_start)
+    title = content[title_start:title_end].split(" | ")[0]
+    content = content[:title_start] + title + " | " + escape(identity.service_name) + \
+        content[title_end:]
+    content = content.replace(
+        "</head>", '<link rel="stylesheet" href="/static/brand-tokens.css" />'
+        '<link rel="stylesheet" href="/static/branding.css" /></head>',
+    )
+    context = (
+        '<div class="brand-context container" aria-label="Product area">'
+        '<span>' + escape(identity.service_name) + "</span> / " + escape(AREAS[area]) + "</div>"
+    )
+    content = content.replace(placeholder, placeholder + context)
+    nav_items = _UI_NAV_ITEMS + (("/admin/brand-options", "Brand options"),)
     links = "".join(
         '<li><a href="' + href + '"' +
         (' aria-current="page"' if href == active_path else "") +
-        ">" + label + "</a></li>"
-        for href, label in _UI_NAV_ITEMS
+        ' data-brand-direction="' + getattr(
+            branding.composition, area_for_path(href),
+        ).direction + '">' + label + "</a></li>"
+        for href, label in nav_items
     )
     navigation = (
         '<nav class="site-nav" id="site-nav" aria-label="Primary navigation">'
@@ -115,5 +167,17 @@ def render_ui_page(filename: str, active_path: str | None = None) -> HTMLRespons
                 status_code=500,
                 detail="The task directory must contain one static fallback placeholder.",
             )
-        content = content.replace(task_placeholder, _render_task_directory_fallback())
+        content = content.replace(task_placeholder, _render_task_directory_fallback(branding))
+        for card in TOOL_CARDS:
+            area_name = area_for_path(card["href"].split("#")[0])
+            label = branding.for_area(area_name).service_name + " · " + AREAS[area_name]
+            content = content.replace(
+                "<!-- TASK_BRAND_METADATA -->",
+                '<span hidden data-task-href="' + escape(card["href"], quote=True) +
+                '">' + escape(label) + "</span><!-- TASK_BRAND_METADATA -->",
+            )
+    if filename == "capabilities.html":
+        content = content.replace(
+            "<!-- STATIC_CAPABILITY_DIRECTORY -->", _render_task_directory_fallback(branding),
+        )
     return HTMLResponse(content)

@@ -67,8 +67,13 @@ def _call(action: Any, *args: Any) -> Any:
 
 
 @router.get("/partners", response_class=HTMLResponse)
-def partner_page() -> HTMLResponse:
-    return render_ui_page("partners.html")
+def partner_page(request: Request) -> HTMLResponse:
+    from policy_system.branding import read_brand_configuration
+
+    return render_ui_page(
+        "partners.html",
+        branding=read_brand_configuration(request.app.state.service_provider()._repo),
+    )
 
 
 @router.get("/api/v1/partners/organizations")

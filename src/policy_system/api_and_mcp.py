@@ -867,17 +867,31 @@ def create_app_and_mcp(
         lifespan=lifespan,
     )
     app.state.service_provider = service_provider
+    from policy_system.brand_routes import router as brand_router
     from policy_system.partner_routes import router as partner_router
 
+    app.include_router(brand_router)
     app.include_router(partner_router)
     app.include_router(public_document_router)
     from policy_system.mcp_tools import create_policy_mcp_server
 
     mcp = create_policy_mcp_server(service_provider)
+
+    def render_page(filename: str, active_path: str | None = None) -> HTMLResponse:
+        from policy_system.branding import read_brand_configuration
+
+        return render_ui_page(
+            filename, active_path,
+            branding=read_brand_configuration(service_provider()._repo),
+        )
+
     @app.middleware("http")
     async def protect_transient_staff_responses(request: Request, call_next):
         response = await call_next(request)
         response.headers["X-Content-Type-Options"] = "nosniff"
+        if request.url.path.startswith(("/admin/brand-options", "/api/v1/admin/branding",
+                                        "/api/v1/branding")):
+            response.headers["Cache-Control"] = "no-store, private"
         if request.url.path.startswith(
             ("/staff", "/documents", "/review-queue", "/api/v1/staff",
              "/partners", "/api/v1/partners", "/api/v1/documents",
@@ -892,23 +906,23 @@ def create_app_and_mcp(
 
     @app.get("/", response_class=HTMLResponse)
     def ui_overview() -> HTMLResponse:
-        return render_ui_page("index.html")
+        return render_page("index.html")
 
     @app.get("/capabilities", response_class=HTMLResponse)
     def ui_capabilities() -> HTMLResponse:
-        return render_ui_page("capabilities.html")
+        return render_page("capabilities.html")
 
     @app.get("/tasks", response_class=HTMLResponse)
     def ui_tasks() -> HTMLResponse:
-        return render_ui_page("tasks.html")
+        return render_page("tasks.html")
 
     @app.get("/glossary", response_class=HTMLResponse)
     def ui_glossary() -> HTMLResponse:
-        return render_ui_page("glossary.html")
+        return render_page("glossary.html")
 
     @app.get("/analysis", response_class=HTMLResponse)
     def ui_analysis() -> HTMLResponse:
-        return render_ui_page("analysis.html", "/analysis")
+        return render_page("analysis.html", "/analysis")
 
     @app.get("/document-scan", response_class=HTMLResponse)
     @app.get("/pay-conversion", response_class=HTMLResponse)
@@ -919,15 +933,15 @@ def create_app_and_mcp(
     @app.get("/pre-issuance", response_class=HTMLResponse)
     @app.get("/property-relief", response_class=HTMLResponse)
     def ui_analysis_tool() -> HTMLResponse:
-        return render_ui_page("analysis.html", "/analysis")
+        return render_page("analysis.html", "/analysis")
 
     @app.get("/developer", response_class=HTMLResponse)
     def ui_developer() -> HTMLResponse:
-        return render_ui_page("developer.html")
+        return render_page("developer.html")
 
     @app.get("/staff", response_class=HTMLResponse)
     def ui_staff_workspace() -> HTMLResponse:
-        return render_ui_page("staff.html")
+        return render_page("staff.html")
 
     @app.get("/documents")
     def ui_documents() -> RedirectResponse:
@@ -939,23 +953,23 @@ def create_app_and_mcp(
 
     @app.get("/chat", response_class=HTMLResponse)
     def ui_chat() -> HTMLResponse:
-        return render_ui_page("chat.html")
+        return render_page("chat.html")
 
     @app.get("/navigator", response_class=HTMLResponse)
     def ui_navigator() -> HTMLResponse:
-        return render_ui_page("navigator.html")
+        return render_page("navigator.html")
 
     @app.get("/rule-map", response_class=HTMLResponse)
     def ui_rule_map() -> HTMLResponse:
-        return render_ui_page("rule_map.html")
+        return render_page("rule_map.html")
 
     @app.get("/screener", response_class=HTMLResponse)
     def ui_screener() -> HTMLResponse:
-        return render_ui_page("screener.html")
+        return render_page("screener.html")
 
     @app.get("/studio", response_class=HTMLResponse)
     def ui_studio() -> HTMLResponse:
-        return render_ui_page("studio.html")
+        return render_page("studio.html")
 
     @app.get("/static/{asset_name}")
     def ui_static_asset(asset_name: str) -> Response:

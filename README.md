@@ -76,6 +76,7 @@ tax-benefits-policy-system/
      ```bash
      psql "$POLICY_SYSTEM_DATABASE_URL" -f src/policy_system/migrations/001_schema.sql
      psql "$POLICY_SYSTEM_DATABASE_URL" -f src/policy_system/migrations/002_seed_programs.sql
+     psql "$POLICY_SYSTEM_DATABASE_URL" -f src/policy_system/migrations/005_product_brand_settings.sql
      policy-system serve
      ```
      Set `POLICY_SYSTEM_DATABASE_URL` for a custom provider such as Neon, or use the standard
@@ -135,6 +136,23 @@ signals explicitly. It does not yet monitor chapters without parameters, every f
 publication, or state/local websites. No background polling or scan-history storage
 was added. A changed CFR title does not automatically disable calculations or prove
 the cited section changed; a policy owner must review the actual source.
+
+## Shared product brand options
+
+Open `/admin/brand-options` to maintain the neutral public-service, JAWN-led and
+agency co-brand directions and combine them across six shared product areas.
+Only an Owner in `CLERK_OWNER_ORGANIZATION_ID` can load the editor or save settings;
+other organization owners do not receive platform-wide branding access.
+
+For an existing PostgreSQL installation, apply only
+`src/policy_system/migrations/005_product_brand_settings.sql` before running this
+version. It adds one non-personal configuration table without touching policy rules,
+partner records or audit history. No startup migration or seed overwrite occurs.
+SQL-seed development can display defaults but explicitly cannot save brand settings.
+No second application database or runtime dependency is introduced.
+
+See [brand options, source evidence and accessibility checks](docs/brand-options.md)
+for configuration boundaries and verification results.
 
 ## Partner certifications and retention
 

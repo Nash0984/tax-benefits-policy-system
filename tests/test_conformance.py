@@ -1094,7 +1094,7 @@ class TestPrimarySourcePolicySystem(unittest.TestCase):
 
         # Verify all 6 multi-page UI routes, their shared shell and task-named navigation
         page_headings = {
-            "/": "Check tax and benefit rules, with the source for every figure",
+            "/": "Check a rule. See where it came from.",
             "/screener": "Check what a household may qualify for",
             "/chat": "Ask a policy question",
             "/navigator": "Look up a rule",
@@ -1119,7 +1119,7 @@ class TestPrimarySourcePolicySystem(unittest.TestCase):
             self.assertEqual(res.status_code, 200, f"Route {route} failed")
             html = res.text
             self.assertIn("Living Policy Manual", html)
-            self.assertIn('<html lang="en">', html)
+            self.assertRegex(html, r'<html lang="en"(?:\s[^>]*)?>')
             self.assertIn('href="#main-content">Skip to main content</a>', html)
             self.assertIn('<main id="main-content"', html)
             self.assertEqual(html.count("<h1>"), 1, f"{route} must have one h1")
@@ -1127,7 +1127,9 @@ class TestPrimarySourcePolicySystem(unittest.TestCase):
             for label in nav_labels:
                 self.assertIn(f">{label}</a>", html)
             if route != "/":
-                self.assertIn(f'<a href="{route}" aria-current="page">', html)
+                self.assertRegex(
+                    html, rf'<a href="{route}" aria-current="page"(?:\s[^>]*)?>',
+                )
             self.assertIn("not a government website", html)
             # Standalone: no scripts or styles from other sites.
             self.assertNotRegex(html, r'<(script|link)[^>]+(src|href)="https?://')
