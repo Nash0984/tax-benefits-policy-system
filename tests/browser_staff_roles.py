@@ -128,6 +128,8 @@ def verify_staff_roles(origin: str, fixture_path: Path) -> None:
                 "Has self-employment inventory or employees", "Has rental or K-1 income",
             ):
                 worker.get_by_label(label, exact=True).select_option("false")
+            worker.locator("#staff-primary-applicant").select_option(label="Member 1")
+            worker.locator("#confirmed-pay-member").select_option(label="Member 1")
             worker.locator("#confirm-replace-wages").check()
             worker.locator("#evaluate-button").click()
             expect(worker.locator("#evaluation-result")).to_contain_text(
@@ -151,7 +153,9 @@ def verify_staff_roles(origin: str, fixture_path: Path) -> None:
                 "Review decision: accepted",
             )
             supervisor.locator("#load-report").click()
-            expect(supervisor.locator("#report-result")).to_contain_text("accepted")
+            report = json.loads(supervisor.locator("#report-result").inner_text())
+            assert report["reviewed"] == 1, report
+            supervisor.once("dialog", lambda dialog: dialog.accept())
             supervisor.locator("#end-session").click()
             expect(supervisor.locator("#staff-status")).to_contain_text("new empty workspace")
             assert request(supervisor, "/api/v1/staff/documents") == {"status": 200, "body": []}

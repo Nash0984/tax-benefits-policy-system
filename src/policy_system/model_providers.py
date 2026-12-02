@@ -2,6 +2,7 @@ from __future__ import annotations
 
 import json
 import os
+import urllib.error
 import urllib.request
 from typing import Any, Literal, Protocol, cast
 from urllib.parse import urlsplit
@@ -74,9 +75,16 @@ class _HttpLLMClientBase:
             headers={"Content-Type": "application/json", **headers},
             method="POST",
         )
-        with urllib.request.urlopen(request, timeout=30) as response:
-            parsed: dict[str, Any] = json.loads(response.read().decode("utf-8"))
-            return parsed
+        try:
+            with urllib.request.urlopen(request, timeout=30) as response:
+                parsed: dict[str, Any] = json.loads(response.read().decode("utf-8"))
+                return parsed
+        except urllib.error.HTTPError as exc:
+            exc.close()
+            raise RuntimeError(
+                "LLM_PROVIDER_REQUEST_FAILED: The selected model provider rejected "
+                f"the request (HTTP {exc.code})."
+            ) from None
 
     @staticmethod
     def _get_json(url: str, timeout: float = 2.0) -> dict[str, Any]:
@@ -129,7 +137,6 @@ class AnthropicToolClient(_HttpLLMClientBase):
                 payload={
                     "model": self.model_name,
                     "max_tokens": 1024,
-                    "temperature": 0.0,
                     "system": system_prompt,
                     "tools": tools,
                     "messages": conversation,
