@@ -15,8 +15,26 @@ from policy_system.public_documents import _scan_slot
 from policy_system.seed_repository import SeedSqlMemoryRepository
 from policy_system.settings import PolicySystemSettings
 from policy_system.tool_directory import CAPABILITY_CARDS, TOOL_CARDS
+from policy_system.ui_pages import UI_DIR
 
 ROOT = Path(__file__).resolve().parents[1]
+
+UI_PAGE_ROUTES = {
+    "index.html": "/",
+    "tasks.html": "/tasks",
+    "capabilities.html": "/capabilities",
+    "screener.html": "/screener",
+    "chat.html": "/chat",
+    "navigator.html": "/navigator",
+    "glossary.html": "/glossary",
+    "rule_map.html": "/rule-map",
+    "analysis.html": "/analysis",
+    "staff.html": "/staff",
+    "studio.html": "/studio",
+    "partners.html": "/partners",
+    "developer.html": "/developer",
+    "brand_options.html": "/admin/brand-options",
+}
 
 
 class PageElements(HTMLParser):
@@ -41,6 +59,18 @@ def client():
     service = PolicyService(repository, settings=PolicySystemSettings())
     app, _ = create_app_and_mcp(lambda: service)
     return TestClient(app)
+
+
+def test_every_ui_template_has_a_live_route_and_primary_navigation_entry():
+    templates = {path.name for path in UI_DIR.glob("*.html")}
+    assert templates == set(UI_PAGE_ROUTES)
+
+    with client() as http:
+        for filename, route in UI_PAGE_ROUTES.items():
+            response = http.get(route)
+            assert response.status_code == 200, (filename, route, response.text[:200])
+            assert response.text.count("<h1>") == 1, (filename, route)
+            assert response.text.count('aria-current="page"') == 1, (filename, route)
 
 
 def test_every_capability_reaches_a_real_page_section_and_local_scripts():
