@@ -18,3 +18,9 @@ Match authentication tests to Clerk's current documented session-token format, n
 **Why:** The provider assigned the approved role correctly, but the app rejected the real account because the verifier and its tests shared an incorrect claim shape.
 
 **How to apply:** Recheck the provider's primary token documentation when changing authentication. Never treat a passing test with locally issued claims as proof of live sign-in.
+
+Pre-issuance SNAP QC checks remain available without sign-in. Keep the submitted facts transient and do not extend that public access to protected documents, review work, or administrative publishing.
+
+**Why:** The owner explicitly chose to keep pre-issuance QC public.
+
+**How to apply:** Do not add sign-in to the pre-issuance QC endpoint solely because its audience includes program professionals. Preserve the existing no-storage and no-audit-log boundaries.
