@@ -94,9 +94,10 @@ class ApplicationQCReport(BaseModel):
     review_count: int
     results: list[ProgramApplicationQC]
     scope_note: str = (
-        "Checks result completeness, nonnegative amounts, and source traceability in this "
-        "application. They do not independently verify policy interpretation or replace an "
-        "agency's program-specific case review."
+        "These are application-output checks, not a complete official program QC review. "
+        "They check result completeness, nonnegative amounts, and source traceability; they do "
+        "not independently verify policy interpretation or replace an agency's "
+        "program-specific case review."
     )
 
 
@@ -438,7 +439,10 @@ def run_pre_issuance_qc_check(
         )
     else:
         checks_completed.append("shelter_internet_fee")
-    if internet_fee_included_in_shelter_cents is not None and internet_fee_included_in_shelter_cents > 0:
+    if (
+        internet_fee_included_in_shelter_cents is not None
+        and internet_fee_included_in_shelter_cents > 0
+    ):
         net_desc = (
             "Reported shelter expenses include "
             f"${internet_fee_included_in_shelter_cents / 100:,.2f}/mo "

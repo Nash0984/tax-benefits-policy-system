@@ -227,7 +227,8 @@ def _validate_fns245_review(
             values.get("245.14c") == "00" or values.get("245.14d") == "99"
         ):
             issues.append(
-                f"{prefix} notice reason and accuracy cannot use no-notice codes when a notice was sent."
+                f"{prefix} notice reason and accuracy cannot use no-notice codes "
+                "when a notice was sent."
             )
         if values.get("245.14a") == "2" or values.get("245.14b") == "2":
             if finding != "2":
