@@ -110,7 +110,7 @@ from policy_system.staleness import (
 )
 from policy_system.tool_directory import CAPABILITY_CARDS, TOOL_CARDS
 from policy_system.ui_pages import UI_DIR, render_ui_page
-from policy_system.units import PersonFact
+from policy_system.units import PersonRoster
 from policy_system.verification import (
     BenefitCliffProof,
     ParameterConsistencyReport,
@@ -287,12 +287,12 @@ class HumanCenteredEvaluationResponse(BaseModel):
 class EvaluationRequest(BaseModel):
     audience: AudienceLens = "caseworker"
     service_area: NavigatorServiceArea | None = None
-    members: list[PersonFact]
+    members: PersonRoster
     case: DwellingAndCaseFacts
 
 
 class QCPreIssuanceRequest(BaseModel):
-    members: list[PersonFact]
+    members: PersonRoster
     case: DwellingAndCaseFacts
     external_wage_match_cents: int | None = None
     internet_fee_included_in_shelter_cents: int = 0
@@ -303,7 +303,7 @@ class PayConversionRequest(BaseModel):
 
 
 class InitialProrationRequest(BaseModel):
-    members: list[PersonFact] = Field(min_length=1)
+    members: PersonRoster = Field(min_length=1)
     case: DwellingAndCaseFacts
     method: ProrationMethod
     application_date: date
@@ -311,7 +311,7 @@ class InitialProrationRequest(BaseModel):
 
 class DenialProofRequest(BaseModel):
     program: str = Field(default="SNAP", min_length=1, max_length=120)
-    members: list[PersonFact] = Field(min_length=1)
+    members: PersonRoster = Field(min_length=1)
     case: DwellingAndCaseFacts
 
 
@@ -322,7 +322,7 @@ class ConfirmDocumentRequest(BaseModel):
 
 
 class DocumentEvaluationRequest(BaseModel):
-    members: list[PersonFact] = Field(min_length=1)
+    members: PersonRoster = Field(min_length=1)
     case: DwellingAndCaseFacts
     member_id: str = Field(min_length=1, max_length=100)
     confirm_replace_monthly_wages: bool = False
@@ -367,7 +367,7 @@ class ReferralResponse(BaseModel):
 class PhlReliefCompareRequest(BaseModel):
     case: DwellingAndCaseFacts
     prior_assessed_value_cents: int
-    members: list[PersonFact] | None = None
+    members: PersonRoster | None = None
 
 
 

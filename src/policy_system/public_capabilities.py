@@ -7,7 +7,7 @@ from pydantic import BaseModel, Field
 
 from policy_system.evaluator import DwellingAndCaseFacts, MultiProgramEvaluator
 from policy_system.repository import PolicyRepositoryProtocol
-from policy_system.units import PersonFact
+from policy_system.units import PersonFact, PersonRoster
 
 _ANNUAL_CREDIT_PROGRAMS = frozenset(
     {"EITC", "Child Tax Credit", "Additional Child Tax Credit", "State Earned Income Tax Credit"}
@@ -15,7 +15,7 @@ _ANNUAL_CREDIT_PROGRAMS = frozenset(
 
 
 class JointCliffRequest(BaseModel):
-    members: list[PersonFact] = Field(min_length=1)
+    members: PersonRoster = Field(min_length=1)
     case: DwellingAndCaseFacts
     member_id: str = Field(min_length=1, max_length=100)
     max_monthly_wages_cents: int = Field(default=600_000, ge=0, le=2_500_000)
@@ -51,7 +51,7 @@ class JointCliffSchedule(BaseModel):
 
 class NoticeDraftRequest(BaseModel):
     program: str = Field(min_length=1, max_length=120)
-    members: list[PersonFact] = Field(min_length=1)
+    members: PersonRoster = Field(min_length=1)
     case: DwellingAndCaseFacts
     language: Literal["en", "es", "bilingual"] = "en"
 

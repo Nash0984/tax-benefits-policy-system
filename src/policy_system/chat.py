@@ -18,6 +18,7 @@ from policy_system.model_providers import (
     configured_provider_options,
     discover_env_llm_client,
 )
+from policy_system.navigator_services import AudienceLens, NavigatorServiceArea, navigator_guidance
 from policy_system.qc import PayFrequency, convert_pay_to_monthly_cents
 from policy_system.repository import (
     ChapterRevisionDraft,
@@ -29,8 +30,7 @@ from policy_system.repository import (
     verify_parameter_against_quote,
 )
 from policy_system.settings import PolicySystemSettings, load_settings
-from policy_system.navigator_services import AudienceLens, NavigatorServiceArea, navigator_guidance
-from policy_system.units import PersonFact
+from policy_system.units import PersonFact, PersonRoster
 from policy_system.verification import (
     clone_case_with_updates,
     clone_person_with_updates,
@@ -380,7 +380,7 @@ class ChatRequest(BaseModel):
     audience: AudienceLens = "caseworker"
     service_area: NavigatorServiceArea | None = None
     program: str | None = None
-    members: list[PersonFact] | None = None
+    members: PersonRoster | None = None
     case: DwellingAndCaseFacts | None = None
     require_llm: bool = False
     provider: Literal["none", "ollama", "anthropic", "gemini", "openai"] = "none"
@@ -475,7 +475,7 @@ class RuleMapRequest(BaseModel):
     jurisdiction: str = "pa"
     as_of_date: date = Field(default_factory=lambda: date(2026, 11, 29))
     compare_as_of_date: date | None = date(2025, 11, 15)
-    members: list[PersonFact]
+    members: PersonRoster
     case: DwellingAndCaseFacts
 
 

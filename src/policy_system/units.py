@@ -1,9 +1,9 @@
 from __future__ import annotations
 
 from collections import deque
-from typing import Literal
+from typing import Annotated, Literal
 
-from pydantic import BaseModel, Field
+from pydantic import AfterValidator, BaseModel, Field, field_validator
 
 FilingStatus = Literal["single", "head_of_household", "married_filing_jointly"]
 
@@ -11,7 +11,7 @@ FilingStatus = Literal["single", "head_of_household", "married_filing_jointly"]
 class PersonFact(BaseModel):
     """Household roster member with tri-state facts (None != 0)."""
 
-    person_id: str
+    person_id: str = Field(min_length=1, max_length=100)
     unresolved_facts: set[
         Literal[
             "spouse_id",
@@ -23,7 +23,7 @@ class PersonFact(BaseModel):
             "has_rental_or_k1_income",
         ]
     ] = Field(default_factory=set, exclude=True)
-    age: int | None = None
+    age: int | None = Field(default=None, strict=True, ge=0)
     is_primary_applicant: bool = False
     spouse_id: str | None = None
     parent_ids: list[str] = Field(default_factory=list)
@@ -31,13 +31,30 @@ class PersonFact(BaseModel):
     purchases_and_prepares_together: bool | None = True
     is_student: bool = False
     is_elderly_or_disabled: bool = False
-    monthly_wages_cents: int | None = None
+    monthly_wages_cents: int | None = Field(default=None, strict=True, ge=0)
     monthly_unearned_income_cents: int | None = None
     annual_investment_income_cents: int | None = None
     schedule_c_net_profit_cents: int | None = None
     schedule_c_expenses_cents: int | None = None
     has_schedule_c_inventory_or_employees: bool = False
     has_rental_or_k1_income: bool = False
+
+    @field_validator("person_id")
+    @classmethod
+    def person_id_must_be_trimmed_and_nonblank(cls, value: str) -> str:
+        if not value.strip() or value != value.strip():
+            raise ValueError("Person IDs must be nonblank and cannot start or end with spaces.")
+        return value
+
+
+def validate_household_roster(members: list[PersonFact]) -> list[PersonFact]:
+    person_ids = [member.person_id for member in members]
+    if len(person_ids) != len(set(person_ids)):
+        raise ValueError("Each household member must have a unique person ID.")
+    return members
+
+
+PersonRoster = Annotated[list[PersonFact], AfterValidator(validate_household_roster)]
 
 
 class LegalUnitPartition(BaseModel):
@@ -61,6 +78,7 @@ def partition_household_units(members: list[PersonFact]) -> LegalUnitPartition:
       2. IRS Tax Unit (26 U.S.C. §§ 2(b), 152: filing status, spouse, & qualifying dependents)
       3. Medicaid / CHIP MAGI Household (42 CFR § 435.603: tax-filer + tax-dependent household)
     """
+    validate_household_roster(members)
     if not members:
         return LegalUnitPartition(
             snap_member_ids=[],

@@ -30,7 +30,7 @@ from policy_system.repository import AuditChainVerificationReport
 from policy_system.seed_repository import SeedSqlMemoryRepository
 from policy_system.settings import PolicySystemSettings
 from policy_system.staff_auth import StaffPrincipal, require_staff_principal
-from policy_system.units import PersonFact
+from policy_system.units import PersonFact, partition_household_units
 
 ROOT = Path(__file__).resolve().parents[1]
 SEEDS = ROOT / "src" / "policy_system" / "migrations" / "002_seed_programs.sql"
@@ -345,6 +345,35 @@ class TestTask5Capabilities(unittest.TestCase):
             self.assertEqual(notice.json()["notice_status"], "DRAFT_ONLY_NOT_AN_AGENCY_NOTICE")
             self.assertTrue(notice.json()["citations"])
         self.assertEqual(len(self.repo.audit_log), before)
+
+    def test_ephemeral_evaluation_rejects_duplicate_ids_and_impossible_facts(self) -> None:
+        app, _ = create_app_and_mcp(lambda: self.service)
+        payload = self.household().model_dump(mode="json")
+        payload["members"][0]["monthly_wages_cents"] = 100_000
+        duplicate = self.household().model_dump(mode="json")
+        duplicate["members"][1]["person_id"] = duplicate["members"][0]["person_id"]
+        negative_age = self.household().model_dump(mode="json")
+        negative_age["members"][0]["age"] = -5
+        negative_wages = self.household().model_dump(mode="json")
+        negative_wages["members"][0]["monthly_wages_cents"] = -100_000
+        with TestClient(app) as client:
+            accepted = client.post("/api/v1/evaluate/ephemeral", json=payload)
+            self.assertEqual(accepted.status_code, 200, accepted.text)
+            self.assertEqual(
+                next(card for card in accepted.json()["program_cards"]
+                     if card["program"] == "SNAP")["monthly_display"],
+                "$562.00",
+            )
+            for invalid in (duplicate, negative_age, negative_wages):
+                response = client.post("/api/v1/evaluate/ephemeral", json=invalid)
+                self.assertEqual(response.status_code, 422, response.text)
+
+        duplicate_members = [
+            PersonFact(person_id="same"),
+            PersonFact(person_id="different").model_copy(update={"person_id": "same"}),
+        ]
+        with self.assertRaisesRegex(ValueError, "unique person ID"):
+            partition_household_units(duplicate_members)
 
     def test_initial_proration_requires_agency_method_and_rounds_down(self) -> None:
         standard = prorate_initial_snap_allotment(

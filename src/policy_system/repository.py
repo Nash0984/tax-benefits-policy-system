@@ -5,7 +5,7 @@ import json
 import re
 import uuid
 from datetime import UTC, date, datetime
-from typing import TYPE_CHECKING, Any, Literal, Protocol
+from typing import TYPE_CHECKING, Any, Literal, Protocol, cast
 
 from pydantic import BaseModel, ConfigDict, Field
 
@@ -605,20 +605,49 @@ class PolicyRepository:
     ) -> PolicyChapterRecord:
         from psycopg.rows import dict_row
 
+        if draft.effective_to is not None and draft.effective_to <= draft.effective_from:
+            raise ValueError("The rule end date must be after its start date.")
+        candidates = parameter_drafts or []
+        candidate_pairs: set[tuple[str, str]] = set()
+        for candidate in candidates:
+            pair = (candidate.param_key, candidate.dimension)
+            if pair in candidate_pairs:
+                raise ValueError(f"Duplicate parameter candidate: {pair[0]} ({pair[1]}).")
+            candidate_pairs.add(pair)
+            if (
+                candidate.jurisdiction_code != draft.jurisdiction_code
+                or candidate.effective_from != draft.effective_from
+                or candidate.effective_to != draft.effective_to
+            ):
+                raise ValueError(
+                    "Parameter candidates must match the rule revision jurisdiction and dates."
+                )
+
         now_utc = datetime.now(UTC)
         new_id = str(uuid.uuid4())
-        eff_upper = draft.effective_to.isoformat() if draft.effective_to else ""
-        eff_range = f"[{draft.effective_from.isoformat()},{eff_upper})"
-
         close_sql = """
         UPDATE policy_chapters
         SET recorded_period = tstzrange(lower(recorded_period), %s::timestamptz, '[)')
         WHERE slug = %s
           AND jurisdiction_code = %s
-          AND lower(effective_period) < COALESCE(%s::date, 'infinity'::date)
-          AND COALESCE(upper(effective_period), 'infinity'::date) > %s::date
+          AND effective_period && %s::daterange
           AND upper_inf(recorded_period)
-        RETURNING chapter_id::text AS old_chapter_id;
+        RETURNING
+            chapter_id::text AS old_chapter_id, slug, program, jurisdiction_code,
+            citation, title, lower(effective_period) AS effective_from,
+            upper(effective_period) AS effective_to, public_summary, practitioner_guide,
+            verbatim_authority, source_url;
+        """
+        close_params_sql = """
+        UPDATE parameters
+        SET recorded_period = tstzrange(lower(recorded_period), %s::timestamptz, '[)')
+        WHERE chapter_id = %s::uuid
+          AND upper_inf(recorded_period)
+        RETURNING
+            jurisdiction_code, param_key, dimension, value_int, unit,
+            citation, source_quote, source_url, checked_date, quote_sha256,
+            lower(effective_period) AS effective_from,
+            upper(effective_period) AS effective_to;
         """
         insert_sql = """
         INSERT INTO policy_chapters (
@@ -636,36 +665,6 @@ class PolicyRepository:
             upper(effective_period) AS effective_to,
             public_summary, practitioner_guide, verbatim_authority, source_url;
         """
-        clone_params_sql = """
-        WITH closed_params AS (
-            UPDATE parameters
-            SET recorded_period = tstzrange(lower(recorded_period), %s::timestamptz, '[)')
-            WHERE chapter_id = %s::uuid
-              AND upper_inf(recorded_period)
-            RETURNING
-                jurisdiction_code, param_key, dimension, value_int, unit,
-                citation, source_quote, source_url, checked_date, quote_sha256
-        )
-        INSERT INTO parameters (
-            chapter_id, jurisdiction_code, param_key, dimension, value_int, unit,
-            citation, source_quote, source_url, checked_date, quote_sha256,
-            effective_period, recorded_period
-        )
-        SELECT
-            %s::uuid, jurisdiction_code, param_key, dimension, value_int, unit,
-            citation, source_quote, source_url, checked_date, quote_sha256,
-            %s::daterange, tstzrange(%s::timestamptz, NULL, '[)')
-        FROM closed_params
-        WHERE NOT EXISTS (
-            SELECT 1
-            FROM jsonb_to_recordset(%s::jsonb) AS candidate(
-                param_key TEXT,
-                dimension TEXT
-            )
-            WHERE candidate.param_key = closed_params.param_key
-              AND candidate.dimension = closed_params.dimension
-        );
-        """
         insert_param_sql = """
         INSERT INTO parameters (
             chapter_id, jurisdiction_code, param_key, dimension, value_int, unit,
@@ -676,82 +675,186 @@ class PolicyRepository:
             %s::daterange, tstzrange(%s::timestamptz, NULL, '[)')
         );
         """
+
+        def intersect(
+            left_start: date,
+            left_end: date | None,
+            right_start: date,
+            right_end: date | None,
+        ) -> tuple[date, date | None] | None:
+            start = max(left_start, right_start)
+            ends = [end for end in (left_end, right_end) if end is not None]
+            end = min(ends) if ends else None
+            return (start, end) if end is None or start < end else None
+
+        def range_literal(start: date, end: date | None) -> str:
+            return f"[{start.isoformat()},{end.isoformat() if end else ''})"
+
+        def insert_chapter(
+            cur: Any,
+            chapter_id: str,
+            source: dict[str, Any],
+            start: date,
+            end: date | None,
+        ) -> dict[str, Any]:
+            cur.execute(
+                insert_sql,
+                (
+                    chapter_id,
+                    source["slug"],
+                    source["program"],
+                    source["jurisdiction_code"],
+                    source["citation"],
+                    source["title"],
+                    range_literal(start, end),
+                    now_utc,
+                    source["public_summary"],
+                    source["practitioner_guide"],
+                    source["verbatim_authority"],
+                    source["source_url"],
+                ),
+            )
+            row = cur.fetchone()
+            assert row is not None
+            return cast(dict[str, Any], row)
+
+        def insert_parameter(
+            cur: Any,
+            chapter_id: str,
+            parameter: dict[str, Any],
+            start: date,
+            end: date | None,
+        ) -> None:
+            cur.execute(
+                insert_param_sql,
+                (
+                    chapter_id,
+                    parameter["jurisdiction_code"],
+                    parameter["param_key"],
+                    parameter["dimension"],
+                    parameter["value_int"],
+                    parameter["unit"],
+                    parameter["citation"],
+                    parameter["source_quote"],
+                    parameter["source_url"],
+                    parameter["checked_date"],
+                    parameter["quote_sha256"],
+                    range_literal(start, end),
+                    now_utc,
+                ),
+            )
+
         with self._conn.transaction(), self._conn.cursor(row_factory=dict_row) as cur:
+            # Serialize revisions of the same rule. The exclusion constraints remain
+            # the final guard against overlaps between distinct rules.
+            cur.execute(
+                "SELECT pg_advisory_xact_lock(hashtextextended(%s, 0))",
+                (f"{draft.jurisdiction_code}:{draft.slug}",),
+            )
             cur.execute(
                 close_sql,
                 (
                     now_utc,
                     draft.slug,
                     draft.jurisdiction_code,
-                    draft.effective_to,
-                    draft.effective_from,
+                    range_literal(draft.effective_from, draft.effective_to),
                 ),
             )
             closed = cur.fetchall()
-            cur.execute(
-                insert_sql,
-                (
-                    new_id,
-                    draft.slug,
-                    draft.program,
-                    draft.jurisdiction_code,
-                    draft.citation,
-                    draft.title,
-                    eff_range,
-                    now_utc,
-                    draft.public_summary,
-                    draft.practitioner_guide,
-                    draft.verbatim_authority,
-                    draft.source_url,
-                ),
-            )
-            created_row = cur.fetchone()
             for row in closed:
                 cur.execute(
-                    clone_params_sql,
-                    (
-                        now_utc,
-                        row["old_chapter_id"],
-                        new_id,
-                        eff_range,
-                        now_utc,
-                        json.dumps(
-                            [
-                                {
-                                    "param_key": item.param_key,
-                                    "dimension": item.dimension,
-                                }
-                                for item in parameter_drafts or []
-                            ]
+                    close_params_sql, (now_utc, row["old_chapter_id"]),
+                )
+                row["closed_parameters"] = cur.fetchall()
+
+            for old in closed:
+                effective_from = old["effective_from"]
+                effective_to = old["effective_to"]
+                changed = intersect(
+                    effective_from, effective_to, draft.effective_from, draft.effective_to
+                )
+                if changed is None:
+                    continue
+                fragments = [
+                    (effective_from, changed[0]),
+                    (changed[1], effective_to),
+                ]
+                for fragment_start, fragment_end in fragments:
+                    if fragment_start is None or (
+                        fragment_end is not None and fragment_start >= fragment_end
+                    ):
+                        continue
+                    fragment_id = str(uuid.uuid4())
+                    insert_chapter(cur, fragment_id, old, fragment_start, fragment_end)
+                    for parameter in old["closed_parameters"]:
+                        parameter_range = intersect(
+                            parameter["effective_from"],
+                            parameter["effective_to"],
+                            fragment_start,
+                            fragment_end,
+                        )
+                        if parameter_range is not None:
+                            insert_parameter(
+                                cur,
+                                fragment_id,
+                                parameter,
+                                parameter_range[0],
+                                parameter_range[1],
+                            )
+
+            new_source = {
+                "slug": draft.slug,
+                "program": draft.program,
+                "jurisdiction_code": draft.jurisdiction_code,
+                "citation": draft.citation,
+                "title": draft.title,
+                "public_summary": draft.public_summary,
+                "practitioner_guide": draft.practitioner_guide,
+                "verbatim_authority": draft.verbatim_authority,
+                "source_url": draft.source_url,
+            }
+            created_row = insert_chapter(
+                cur, new_id, new_source, draft.effective_from, draft.effective_to,
+            )
+            for old in closed:
+                for parameter in old["closed_parameters"]:
+                    if (
+                        parameter["param_key"],
+                        parameter["dimension"],
+                    ) in candidate_pairs:
+                        continue
+                    overlap = intersect(
+                        parameter["effective_from"],
+                        parameter["effective_to"],
+                        max(old["effective_from"], draft.effective_from),
+                        min(
+                            [end for end in (old["effective_to"], draft.effective_to)
+                             if end is not None],
+                            default=None,
                         ),
-                    ),
+                    )
+                    if overlap is not None:
+                        insert_parameter(cur, new_id, parameter, overlap[0], overlap[1])
+
+            for parameter in candidates:
+                insert_parameter(
+                    cur,
+                    new_id,
+                    {
+                        "jurisdiction_code": parameter.jurisdiction_code,
+                        "param_key": parameter.param_key,
+                        "dimension": parameter.dimension,
+                        "value_int": parameter.value_int,
+                        "unit": parameter.unit,
+                        "citation": parameter.citation,
+                        "source_quote": parameter.source_quote,
+                        "source_url": parameter.source_url,
+                        "checked_date": date.today(),
+                        "quote_sha256": compute_sha256_hex(parameter.source_quote),
+                    },
+                    parameter.effective_from,
+                    parameter.effective_to,
                 )
-            for parameter in parameter_drafts or []:
-                parameter_upper = (
-                    parameter.effective_to.isoformat() if parameter.effective_to else ""
-                )
-                parameter_range = (
-                    f"[{parameter.effective_from.isoformat()},{parameter_upper})"
-                )
-                cur.execute(
-                    insert_param_sql,
-                    (
-                        new_id,
-                        parameter.jurisdiction_code,
-                        parameter.param_key,
-                        parameter.dimension,
-                        parameter.value_int,
-                        parameter.unit,
-                        parameter.citation,
-                        parameter.source_quote,
-                        parameter.source_url,
-                        date.today(),
-                        compute_sha256_hex(parameter.source_quote),
-                        parameter_range,
-                        now_utc,
-                    ),
-                )
-            assert created_row is not None
             return PolicyChapterRecord(**created_row)
 
     def record_audit_event(

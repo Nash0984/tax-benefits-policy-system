@@ -141,8 +141,12 @@ class StaffWorkspaceAccessTests(unittest.TestCase):
         self.assertEqual(len(self.repo.audit_log), 0)
 
     def test_navigator_admin_and_public_cannot_open_staff_records(self) -> None:
-        for role in ("navigator", "admin", "member"):
-            client = self.browser(role, role)
+        for role in (
+            "navigator", "admin", "member", "org:owner", "org:caseworker",
+            "org:reviewer", "org:supervisor", "org:partner", "org:navigator",
+            "org:admin", "org:member",
+        ):
+            client = self.browser(role, role.replace(":", "-"))
             self.assertEqual(client.post("/api/v1/staff/session").status_code, 403)
             self.assertEqual(client.get("/api/v1/staff/documents").status_code, 403)
         anonymous = TestClient(self.app, base_url="https://testserver")

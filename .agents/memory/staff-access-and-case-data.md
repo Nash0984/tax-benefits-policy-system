@@ -13,11 +13,11 @@ Session-only in-memory processing is approved. Do not persist real household doc
 
 **How to apply:** Fail closed when the external identity provider is not configured. Keep case data transient in memory for the active session and provide explicit session clearing. Do not add a persistent household-record store without a separate decision.
 
-Match authentication tests to Clerk's current documented session-token format, not an assumed organization object. A real Google sign-in exposed an organization-claim mismatch that tests had reproduced rather than caught.
+Match authentication tests to Clerk's current documented session-token format, not an assumed organization object. A real Google sign-in exposed an organization-claim mismatch that tests had reproduced rather than caught. Clerk's organization-membership API uses role keys such as `org:caseworker`, but the v2 session token's `o.rol` claim contains the role without `org:`; do not normalize API role keys as if they were token claims.
 
-**Why:** The provider assigned the approved role correctly, but the app rejected the real account because the verifier and its tests shared an incorrect claim shape.
+**Why:** The provider assigned the approved role correctly, but the app rejected the real account because the verifier and its tests shared an incorrect claim shape. The membership API and session token use different role-key representations.
 
-**How to apply:** Recheck the provider's primary token documentation when changing authentication. Never treat a passing test with locally issued claims as proof of live sign-in.
+**How to apply:** Recheck the provider's primary token documentation when changing authentication. Keep the server allowlist on the bare `o.rol` value. Never treat a passing test with locally issued claims as proof of live sign-in.
 
 Pre-issuance SNAP QC checks remain available without sign-in. Keep the submitted facts transient and do not extend that public access to protected documents, review work, or administrative publishing.
 

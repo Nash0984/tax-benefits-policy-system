@@ -4,8 +4,10 @@ from __future__ import annotations
 import shutil
 import subprocess
 import tempfile
+import threading
 import unittest
 import uuid
+from concurrent.futures import ThreadPoolExecutor
 from datetime import UTC, date, datetime
 from pathlib import Path
 
@@ -121,3 +123,139 @@ class PostgresPolicyPublishingTests(unittest.TestCase):
                 next(p.value_int for p in parameters if p.param_key == self.parameter.param_key),
                 self.parameter.value_int,
             )
+
+    def test_partial_revision_preserves_current_rules_and_parameters_outside_window(self) -> None:
+        before = datetime.now(UTC)
+        draft = self.draft.model_copy(update={
+            "effective_from": date(2026, 12, 1),
+            "effective_to": date(2027, 1, 1),
+        })
+        candidate = self.candidate.model_copy(update={
+            "effective_from": draft.effective_from,
+            "effective_to": draft.effective_to,
+        })
+
+        self.repo.publish_chapter_revision(draft, [candidate])
+
+        cases = (
+            (date(2026, 11, 30), self.parameter.value_int),
+            (date(2026, 12, 1), 21000),
+            (date(2026, 12, 31), 21000),
+            (date(2027, 1, 1), self.parameter.value_int),
+            (date(2027, 9, 30), self.parameter.value_int),
+        )
+        for effective_date, expected in cases:
+            with self.subTest(effective_date=effective_date):
+                chapter = self.repo.get_chapter_by_slug(
+                    self.original.slug, effective_date, "pa",
+                )
+                self.assertIsNotNone(chapter)
+                parameters = self.repo.list_chapter_parameters(chapter.chapter_id, effective_date)
+                self.assertEqual(
+                    next(
+                        p.value_int for p in parameters
+                        if (p.param_key, p.dimension)
+                        == (self.parameter.param_key, self.parameter.dimension)
+                    ),
+                    expected,
+                )
+        historical = self.repo.get_chapter_by_slug(
+            self.original.slug, date(2026, 12, 15), "pa", before,
+        )
+        self.assertIsNotNone(historical)
+        self.assertEqual(historical.chapter_id, self.original.chapter_id)
+        historical_parameter = self.repo.list_chapter_parameters(
+            self.original.chapter_id, date(2026, 12, 15), before,
+        )
+        self.assertEqual(
+            next(p.value_int for p in historical_parameter
+                 if p.param_key == self.parameter.param_key),
+            self.parameter.value_int,
+        )
+
+    def test_revision_spanning_two_chapters_preserves_both_outer_periods(self) -> None:
+        draft = self.draft.model_copy(update={
+            "effective_from": date(2026, 9, 30),
+            "effective_to": date(2026, 10, 2),
+        })
+        candidate = self.candidate.model_copy(update={
+            "effective_from": draft.effective_from,
+            "effective_to": draft.effective_to,
+        })
+
+        self.repo.publish_chapter_revision(draft, [candidate])
+
+        for effective_date, expected in (
+            (date(2026, 9, 29), self.parameter.value_int),
+            (date(2026, 9, 30), 21000),
+            (date(2026, 10, 1), 21000),
+            (date(2026, 10, 2), self.parameter.value_int),
+        ):
+            with self.subTest(effective_date=effective_date):
+                chapter = self.repo.get_chapter_by_slug(
+                    self.original.slug, effective_date, "pa",
+                )
+                self.assertIsNotNone(chapter)
+                params = self.repo.list_chapter_parameters(chapter.chapter_id, effective_date)
+                self.assertEqual(
+                    next(p.value_int for p in params
+                         if p.param_key == self.parameter.param_key),
+                    expected,
+                )
+
+    def test_open_ended_revision_replaces_future_without_losing_prior_dates(self) -> None:
+        draft = self.draft.model_copy(update={
+            "effective_from": date(2027, 1, 1),
+            "effective_to": None,
+        })
+        candidate = self.candidate.model_copy(update={
+            "effective_from": draft.effective_from,
+            "effective_to": None,
+        })
+
+        self.repo.publish_chapter_revision(draft, [candidate])
+
+        for effective_date, expected in (
+            (date(2026, 12, 31), self.parameter.value_int),
+            (date(2027, 1, 1), 21000),
+            (date(2035, 1, 1), 21000),
+        ):
+            with self.subTest(effective_date=effective_date):
+                chapter = self.repo.get_chapter_by_slug(
+                    self.original.slug, effective_date, "pa",
+                )
+                self.assertIsNotNone(chapter)
+                params = self.repo.list_chapter_parameters(chapter.chapter_id, effective_date)
+                self.assertEqual(
+                    next(p.value_int for p in params
+                         if p.param_key == self.parameter.param_key),
+                    expected,
+                )
+
+    def test_concurrent_revisions_of_same_chapter_are_serialized(self) -> None:
+        barrier = threading.Barrier(2)
+
+        def publish(_: int) -> None:
+            connection = psycopg.connect(
+                host=str(self.root), port=55439, dbname=self.database,
+                user="policy_test", autocommit=True,
+            )
+            try:
+                barrier.wait(timeout=10)
+                PolicyRepository(connection).publish_chapter_revision(
+                    self.draft, [self.candidate],
+                )
+            finally:
+                connection.close()
+
+        with ThreadPoolExecutor(max_workers=2) as executor:
+            list(executor.map(publish, (1, 2)))
+
+        current = self.repo.get_chapter_by_slug(self.original.slug, self.as_of, "pa")
+        self.assertIsNotNone(current)
+        self.assertNotEqual(current.chapter_id, self.original.chapter_id)
+        params = self.repo.list_chapter_parameters(current.chapter_id, self.as_of)
+        self.assertEqual(
+            next(p.value_int for p in params if p.param_key == self.parameter.param_key),
+            21000,
+        )

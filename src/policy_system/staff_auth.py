@@ -1,10 +1,10 @@
 from __future__ import annotations
 
 import os
+from collections.abc import Callable
 from dataclasses import dataclass
 from functools import lru_cache
 from typing import Annotated
-from collections.abc import Callable
 from urllib.parse import urlsplit
 
 import jwt
