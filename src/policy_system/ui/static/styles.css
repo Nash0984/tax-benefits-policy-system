@@ -346,8 +346,9 @@ main:focus {
   margin-top: var(--space-6);
 }
 
-/* Task list on the start page */
-.task-list {
+/* Task list on the start page and capability directory cards */
+.task-list,
+.capability-list {
   list-style: none;
   padding: 0;
   margin: 0;
@@ -355,36 +356,42 @@ main:focus {
   border-top: 1px solid var(--border);
 }
 
-.task-list li {
+.task-list li,
+.capability-list li {
   margin: 0;
   border-bottom: 1px solid var(--border);
   padding: var(--space-3) 0;
 }
 
 @media (min-width: 48em) {
-  .task-list {
+  .task-list,
+  .capability-list {
     display: grid;
     grid-template-columns: repeat(3, minmax(0, 1fr));
     gap: 0 var(--space-5);
     border-top: 0;
   }
 
-  .task-list li {
+  .task-list li,
+  .capability-list li {
     border-top: 1px solid var(--border);
     border-bottom: 0;
   }
 }
 
-.task-list a {
+.task-list a,
+.capability-list a {
   font-size: 1.25rem;
   font-weight: 700;
 }
 
-.task-list p {
+.task-list p,
+.capability-list p {
   margin: var(--space-1) 0 0;
 }
 
-.task-list .who {
+.task-list .who,
+.capability-list .who {
   color: var(--ink-muted);
   font-size: 0.9375rem;
 }
@@ -1154,13 +1161,15 @@ main { padding: clamp(1.5rem, 4vw, 3.25rem) 0 4.5rem; }
 .lead { max-width: 66ch; font-size: 1.0625rem; }
 .page-intro .lead { color: var(--ink-muted); }
 
-.task-list {
+.task-list,
+.capability-list {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(min(100%, 17rem), 1fr));
   gap: var(--space-3);
   border: 0;
 }
-.task-list li {
+.task-list li,
+.capability-list li {
   min-height: 10rem;
   padding: 1.25rem 1.5rem;
   background: var(--bg-alt);
@@ -1168,9 +1177,12 @@ main { padding: clamp(1.5rem, 4vw, 3.25rem) 0 4.5rem; }
   border-top: 3px solid var(--primary);
   border-radius: var(--radius);
 }
-.task-list a { font-size: 1.14rem; }
-.task-list p { font-size: 0.96rem; }
-.task-list .who { margin-top: 0.65rem; font-size: 0.85rem; }
+.task-list a,
+.capability-list a { font-size: 1.14rem; }
+.task-list p,
+.capability-list p { font-size: 0.96rem; }
+.task-list .who,
+.capability-list .who { margin-top: 0.65rem; font-size: 0.85rem; }
 .facts div {
   border-left-color: var(--accent);
   background: var(--bg-alt);
@@ -1271,7 +1283,8 @@ details > summary { background: var(--surface-muted); color: var(--primary-dark)
   .settings form { grid-template-columns: 1fr; align-items: stretch; }
   .settings h2 { margin-bottom: 0; }
   .page-intro { padding: 1.15rem; }
-  .task-list li { min-height: auto; }
+  .task-list li,
+  .capability-list li { min-height: auto; }
   fieldset { padding: 1rem; }
   .button-group > button { flex: 1 1 12rem; }
   table.stack tr { padding: 0.7rem 0; }

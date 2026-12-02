@@ -98,7 +98,7 @@ from policy_system.staleness import (
     check_regulatory_sources,
 )
 from policy_system.units import PersonFact
-from policy_system.tool_directory import TOOL_CARDS
+from policy_system.tool_directory import CAPABILITY_CARDS
 from policy_system.verification import (
     BenefitCliffProof,
     ParameterConsistencyReport,
@@ -900,9 +900,9 @@ def create_app_and_mcp(
     def ui_overview() -> HTMLResponse:
         return _render_ui_page("index.html")
 
-    @app.get("/tasks", response_class=HTMLResponse)
-    def ui_tasks() -> HTMLResponse:
-        return _render_ui_page("tasks.html")
+    @app.get("/capabilities", response_class=HTMLResponse)
+    def ui_capabilities() -> HTMLResponse:
+        return _render_ui_page("capabilities.html")
 
     @app.get("/analysis", response_class=HTMLResponse)
     def ui_analysis() -> HTMLResponse:
@@ -972,9 +972,9 @@ def create_app_and_mcp(
     ) -> list[JurisdictionRecord]:
         return svc._repo.list_jurisdictions()
 
-    @app.get("/api/v1/tasks")
-    def api_task_cards() -> list[dict[str, str]]:
-        return TOOL_CARDS
+    @app.get("/api/v1/capabilities")
+    def api_capability_cards() -> list[dict[str, str]]:
+        return CAPABILITY_CARDS
 
     @app.get("/api/v1/next-steps", response_model=ReferralResponse)
     def api_next_steps(

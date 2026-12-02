@@ -14,7 +14,7 @@ from policy_system.api_and_mcp import PolicyService, create_app_and_mcp
 from policy_system.public_documents import _scan_slot
 from policy_system.seed_repository import SeedSqlMemoryRepository
 from policy_system.settings import PolicySystemSettings
-from policy_system.tool_directory import TOOL_CARDS
+from policy_system.tool_directory import CAPABILITY_CARDS
 
 ROOT = Path(__file__).resolve().parents[1]
 
@@ -43,12 +43,12 @@ def client():
     return TestClient(app)
 
 
-def test_every_directory_entry_reaches_a_real_page_section_and_local_scripts():
+def test_every_capability_reaches_a_real_page_section_and_local_scripts():
     with client() as http:
-        catalog = http.get("/api/v1/tasks")
+        catalog = http.get("/api/v1/capabilities")
         assert catalog.status_code == 200
-        assert catalog.json() == TOOL_CARDS
-        assert len({card["href"] for card in TOOL_CARDS}) == len(TOOL_CARDS)
+        assert catalog.json() == CAPABILITY_CARDS
+        assert len({card["href"] for card in CAPABILITY_CARDS}) == len(CAPABILITY_CARDS)
         for card in catalog.json():
             target = urlsplit(card["href"])
             page = http.get(target.path)
@@ -60,6 +60,12 @@ def test_every_directory_entry_reaches_a_real_page_section_and_local_scripts():
             for script in elements.scripts:
                 assert http.get(script).status_code == 200, script
             assert card["access"] and card["audience"] and card["group"]
+
+
+def test_task_named_directory_routes_are_not_kept_as_aliases():
+    with client() as http:
+        assert http.get("/tasks").status_code == 404
+        assert http.get("/api/v1/tasks").status_code == 404
 
 
 def test_aliases_land_at_the_actual_workspace_sections():

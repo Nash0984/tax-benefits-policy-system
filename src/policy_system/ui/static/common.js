@@ -494,7 +494,7 @@
     if (!btn || !nav) return;
     var list = nav.querySelector("ul");
     var destinations = [
-      ["/tasks", "All tools"], ["/screener", "Household rules"],
+      ["/capabilities", "Capabilities"], ["/screener", "Household rules"],
       ["/chat", "Policy questions"], ["/navigator", "Policy manual"],
       ["/rule-map", "Compare versions"], ["/analysis", "Analysis and scanning"],
       ["/studio", "Policy editor"], ["/staff", "Staff workspace"],

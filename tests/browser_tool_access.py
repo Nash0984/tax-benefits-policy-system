@@ -22,9 +22,9 @@ def verify_tool_access(origin: str) -> None:
                 errors: list[str] = []
                 page.on("pageerror", lambda error, errors=errors: errors.append(str(error)))
                 page.goto(origin + "/")
-                page.get_by_role("link", name="Browse all tools and workspaces").click()
-                expect(page.get_by_role("heading", name="All tools and workspaces")).to_be_visible()
-                expect(page.locator("#task-options .task-list > li")).to_have_count(20)
+                page.get_by_role("link", name="Browse all capabilities").click()
+                expect(page.get_by_role("heading", name="Application capabilities")).to_be_visible()
+                expect(page.locator("#capability-directory .capability-list > li")).to_have_count(20)
                 page.get_by_role("link", name="Convert pay to monthly income", exact=True).click()
                 expect(page.locator("#member-1-wages")).to_be_attached()
                 page.locator("#confirmed-pay").fill("250")
@@ -127,7 +127,7 @@ def verify_tool_access(origin: str) -> None:
                     page.locator("#menu-button").click()
                     expect(page.locator("#menu-button")).to_have_attribute("aria-expanded", "true")
                     page.get_by_role("navigation", name="Primary navigation").get_by_role(
-                        "link", name="All tools", exact=True,
+                        "link", name="Capabilities", exact=True,
                     ).focus()
                     page.keyboard.press("Escape")
                     expect(page.locator("#menu-button")).to_be_focused()

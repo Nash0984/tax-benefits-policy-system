@@ -6,7 +6,7 @@ A standalone bi-temporal **Living Policy Manual**, **Quote-Verified Policy Chat*
 
 The FastAPI application (`policy-system serve`) serves task-focused public pages, rule-analysis tools, and an externally authenticated staff workspace. Public pages use self-hosted CSS; the Clerk browser SDK is loaded on the staff and policy-publishing pages. REST routes and MCP tools are separate adapters over the same policy service, repository, and deterministic evaluator:
 
-1. **Start page and task routes (`/`, `/tasks`):** Resident and practitioner task links, verified official referral links, program/jurisdiction selection, and coverage information.
+1. **Start page and capabilities directory (`/`, `/capabilities`):** Resident and practitioner capability links, verified official referral links, program/jurisdiction selection, and coverage information.
 2. **Ask a policy question (`/chat`, `/api/v1/chat`, `/api/v1/chat/stream`):** Searches stored chapter text and parameter quotes directly without hardcoded keyword lists. Every emitted dollar figure and percentage is checked against SHA-256 verified primary-source quotes or deterministic case worksheets before display.
 3. **Look up a rule (`/navigator`, `/api/v1/manual/*`):** Inspects verbatim eCFR, IRS Revenue Procedure, USDA FNS COLA, and state/municipal authorities across program-specific effective periods (Oct 1 to Sep 30 for SNAP/Medicaid/CHIP/LIHEAP; Jan 1 to Dec 31 for tax and property relief).
 4. **Compare years (`/rule-map`, `/api/v1/manual/rule-map`):** Renders worksheet dependency graphs, FY2026 vs FY2027 parameter diffs, and formal `QF_LIA` cliff and `unsat_core` proofs.

@@ -237,10 +237,10 @@ class TestTask5Capabilities(unittest.TestCase):
             )
             self.assertEqual(duplicate_ids.status_code, 422, duplicate_ids.text)
 
-    def test_new_pages_and_task_referrals_are_registered(self) -> None:
+    def test_capabilities_directory_and_referrals_are_registered(self) -> None:
         app, _ = create_app_and_mcp(lambda: self.service)
         with TestClient(app) as client:
-            for path in ("/tasks", "/analysis", "/developer", "/staff", "/cliffs", "/notices"):
+            for path in ("/capabilities", "/analysis", "/developer", "/staff", "/cliffs", "/notices"):
                 response = client.get(path)
                 self.assertEqual(response.status_code, 200, path)
                 self.assertIn('id="main-content"', response.text)
@@ -248,10 +248,10 @@ class TestTask5Capabilities(unittest.TestCase):
             self.assertIn('id="household-members"', staff_page)
             self.assertIn('id="confirmed-pay-member"', staff_page)
             self.assertIn("Authority and source links", staff_page)
-            tasks = client.get("/api/v1/tasks").json()
-            self.assertTrue(any(task["href"] == "/staff#document-work" for task in tasks))
+            capabilities = client.get("/api/v1/capabilities").json()
+            self.assertTrue(any(item["href"] == "/staff#document-work" for item in capabilities))
             self.assertIn('id="document-work"', staff_page)
-            self.assertTrue(any(task["href"] == "/analysis#public-documents" for task in tasks))
+            self.assertTrue(any(item["href"] == "/analysis#public-documents" for item in capabilities))
             response = client.get(
                 "/api/v1/next-steps",
                 params={"jurisdiction": "phl", "program": "SNAP"},

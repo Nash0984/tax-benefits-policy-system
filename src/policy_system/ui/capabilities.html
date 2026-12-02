@@ -3,8 +3,8 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
-  <title>Choose what you need | Public Service Policy</title>
-  <meta name="description" content="Start with a household task, find official next steps, or open a staff review workspace." />
+  <title>Application capabilities | Public Service Policy</title>
+  <meta name="description" content="Browse public tools, protected workspaces, and developer interfaces by capability and access requirement." />
   <link rel="icon" href="data:," />
   <link rel="stylesheet" href="/static/styles.css" />
   <script>document.documentElement.className += " js";</script>
@@ -20,7 +20,7 @@
   <nav class="site-nav" id="site-nav" aria-label="Primary navigation">
     <div class="container">
       <ul>
-        <li><a href="/tasks" aria-current="page">Choose a task</a></li>
+        <li><a href="/capabilities" aria-current="page">Capabilities</a></li>
         <li><a href="/screener">Check program rules</a></li>
         <li><a href="/chat">Ask a policy question</a></li>
         <li><a href="/navigator">Look up a rule</a></li>
@@ -33,17 +33,17 @@
   <main id="main-content" tabindex="-1">
     <div class="container">
       <div class="page-intro">
-        <h1>All tools and workspaces</h1>
-        <p class="lead">Find public tools, analysis, policy editing, protected workspaces,
-          and developer interfaces. Access requirements are listed with each tool.</p>
+        <h1>Application capabilities</h1>
+        <p class="lead">Browse tools for residents and professionals, protected workspaces,
+          and developer interfaces. Access requirements are listed with each capability.</p>
         <p>Signing in does not grant every role. Protected tools explain missing sign-in,
           organization, permission or storage setup rather than accepting a role chosen here.</p>
       </div>
 
-      <section aria-labelledby="task-options-heading">
-        <h2 id="task-options-heading">Start with a task</h2>
-        <div id="task-options" aria-live="polite">
-          <p class="loading">Loading available tasks.</p>
+      <section aria-labelledby="capability-directory-heading">
+        <h2 id="capability-directory-heading">Browse capabilities</h2>
+        <div id="capability-directory" aria-live="polite">
+          <p class="loading">Loading capabilities.</p>
         </div>
       </section>
 
@@ -72,7 +72,7 @@
       </section>
 
       <section class="section" aria-labelledby="related-heading">
-        <h2 id="related-heading">Other workspaces</h2>
+        <h2 id="related-heading">Related workspaces</h2>
         <ul>
           <li><a href="/analysis#cliffs">Explore how program results change as wages change</a></li>
           <li><a href="/analysis#notices">Prepare a rule-based notice draft for review</a></li>
@@ -97,7 +97,7 @@
     (function () {
       "use strict";
       PolicyUI.initGlobalHeader();
-      var taskRoot = document.getElementById("task-options");
+      var capabilityRoot = document.getElementById("capability-directory");
       var jurisdictionSelect = document.getElementById("referral-jurisdiction");
       var programSelect = document.getElementById("referral-program");
       var resultRoot = document.getElementById("referral-result");
@@ -115,28 +115,28 @@
         return response.json();
       }
 
-      function renderTasks(tasks) {
+      function renderCapabilities(capabilities) {
         var directory = node("div");
         var groups = new Map();
-        tasks.forEach(function (task) {
-          if (!groups.has(task.group)) {
+        capabilities.forEach(function (capability) {
+          if (!groups.has(capability.group)) {
             var section = node("section", null, "section");
-            section.appendChild(node("h3", task.group));
-            var groupList = node("ul", null, "task-list");
+            section.appendChild(node("h3", capability.group));
+            var groupList = node("ul", null, "capability-list");
             section.appendChild(groupList);
             directory.appendChild(section);
-            groups.set(task.group, groupList);
+            groups.set(capability.group, groupList);
           }
           var row = node("li");
-          var link = node("a", task.title);
-          link.href = task.href;
+          var link = node("a", capability.title);
+          link.href = capability.href;
           row.appendChild(link);
-          row.appendChild(node("p", task.description));
-          row.appendChild(node("p", task.audience, "who"));
-          row.appendChild(node("p", "Access: " + task.access, "field-hint"));
-          groups.get(task.group).appendChild(row);
+          row.appendChild(node("p", capability.description));
+          row.appendChild(node("p", capability.audience, "who"));
+          row.appendChild(node("p", "Access: " + capability.access, "field-hint"));
+          groups.get(capability.group).appendChild(row);
         });
-        taskRoot.replaceChildren(directory);
+        capabilityRoot.replaceChildren(directory);
       }
 
       async function loadPrograms() {
@@ -198,16 +198,16 @@
       });
 
       Promise.all([
-        getJson("/api/v1/tasks"),
+        getJson("/api/v1/capabilities"),
         getJson("/api/v1/jurisdictions")
       ]).then(function (results) {
-        renderTasks(results[0]);
+        renderCapabilities(results[0]);
         results[1].forEach(function (jurisdiction) {
           jurisdictionSelect.add(new Option(jurisdiction.name + " (" + jurisdiction.code.toUpperCase() + ")", jurisdiction.code));
         });
         loadPrograms();
       }).catch(function (error) {
-        taskRoot.replaceChildren(node("p", "Available tasks could not be loaded. " + error.message, "alert alert-error"));
+        capabilityRoot.replaceChildren(node("p", "Capabilities could not be loaded. " + error.message, "alert alert-error"));
       });
       jurisdictionSelect.addEventListener("change", loadPrograms);
     })();

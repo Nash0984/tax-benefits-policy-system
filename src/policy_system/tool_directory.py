@@ -1,6 +1,6 @@
 """User-facing entry points for the application's real workflows."""
 
-TOOL_CARDS = [
+CAPABILITY_CARDS = [
     dict(title="Check household program rules", href="/screener", group="Public tools",
          audience="Residents and professionals", access="No sign-in",
          description="Run the household rules and see calculations and source citations."),
@@ -19,7 +19,7 @@ TOOL_CARDS = [
     dict(title="Compare rule versions", href="/rule-map", group="Public tools",
          audience="Residents and professionals", access="No sign-in",
          description="Compare policy versions and figures across dates."),
-    dict(title="Find official next steps", href="/tasks#referral-finder", group="Public tools",
+    dict(title="Find official next steps", href="/capabilities#referral-finder", group="Public tools",
          audience="Residents and professionals", access="No sign-in",
          description="Find verified government links for a jurisdiction and program."),
     dict(title="Convert pay to monthly income", href="/analysis#pay-conversion",
