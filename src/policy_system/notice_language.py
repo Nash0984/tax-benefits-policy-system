@@ -137,6 +137,12 @@ REASONS = {
         "mensual estatal de Medicaid TP 08 (sin ampliación ACA para adultos).",
 }
 
+_LEGAL_CITATION_RX = re.compile(
+    r"\b(?:(?:\d+\s+)?(?:U\.S\.C\.|CFR|C\.F\.R\.)|IRC|IRS Publication)"
+    r"\s*(?:§\s*)?[\dA-Za-z.()]+",
+    flags=re.IGNORECASE,
+)
+
 TITLES = {
     "ELIGIBLE": ("Potentially eligible", "Posible elegibilidad"),
     "INELIGIBLE": ("Does not meet the stored rule", "No cumple la regla almacenada"),
@@ -188,6 +194,14 @@ def translate_reason(reason: str) -> str:
     translated_numbers = Counter(re.findall(r"\d+(?:[.,]\d+)*", translated))
     if translated_numbers != original_numbers:
         raise ValueError("Draft translation did not preserve the source explanation's numbers.")
+    original_citations = Counter(
+        citation.rstrip(".") for citation in _LEGAL_CITATION_RX.findall(reason)
+    )
+    translated_citations = Counter(
+        citation.rstrip(".") for citation in _LEGAL_CITATION_RX.findall(translated)
+    )
+    if translated_citations != original_citations:
+        raise ValueError("Draft translation did not preserve the source explanation's citations.")
     return translated
 
 

@@ -43,6 +43,11 @@ from policy_system.evaluator import (
     MultiProgramEvaluator,
     WorksheetLine,
 )
+from policy_system.glossary import (
+    GlossarySearchRequest,
+    UnknownGlossaryJurisdiction,
+    list_glossary_terms,
+)
 from policy_system.mcp_server import MCPServerProtocol
 from policy_system.model_providers import ChatProviderStatus, LLMClientProtocol
 from policy_system.partners import PostgresPartnerStore
@@ -904,6 +909,10 @@ def create_app_and_mcp(
     def ui_capabilities() -> HTMLResponse:
         return _render_ui_page("capabilities.html")
 
+    @app.get("/glossary", response_class=HTMLResponse)
+    def ui_glossary() -> HTMLResponse:
+        return _render_ui_page("glossary.html")
+
     @app.get("/analysis", response_class=HTMLResponse)
     def ui_analysis() -> HTMLResponse:
         return _render_ui_page("analysis.html")
@@ -975,6 +984,22 @@ def create_app_and_mcp(
     @app.get("/api/v1/capabilities")
     def api_capability_cards() -> list[dict[str, str]]:
         return CAPABILITY_CARDS
+
+    @app.post("/api/v1/glossary/search")
+    def api_glossary_terms(
+        request: GlossarySearchRequest,
+    ) -> dict[str, Any]:
+        try:
+            return list_glossary_terms(
+                request.jurisdiction,
+                request.q,
+                request.limit,
+                request.offset,
+            )
+        except UnknownGlossaryJurisdiction as exc:
+            raise HTTPException(
+                status_code=404, detail="Glossary terms are not available for this jurisdiction."
+            ) from exc
 
     @app.get("/api/v1/next-steps", response_model=ReferralResponse)
     def api_next_steps(

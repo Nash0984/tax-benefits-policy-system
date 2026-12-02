@@ -4,9 +4,10 @@ import ast
 import unittest
 from datetime import date
 from pathlib import Path
+from unittest.mock import patch
 
 from policy_system.evaluator import DwellingAndCaseFacts, MultiProgramEvaluator
-from policy_system.notice_language import translate_reason
+from policy_system.notice_language import REASONS, translate_reason
 from policy_system.public_capabilities import NoticeDraftRequest, generate_notice_draft
 from policy_system.seed_repository import SeedSqlMemoryRepository
 from policy_system.units import PersonFact
@@ -51,6 +52,16 @@ class NoticeLanguageTests(unittest.TestCase):
             self.assertTrue(translate_reason(reason))
         with self.assertRaises(ValueError):
             translate_reason("A new rule explanation without a reviewed translation.")
+
+    def test_translation_rejects_a_dropped_legal_citation(self) -> None:
+        reason = "Rental or K-1 income is Out of Scope under IRS Publication 4012."
+        translation = (
+            "Los ingresos de alquiler o K-1 están fuera del alcance "
+            "de la publicación 4012."
+        )
+        with patch.dict(REASONS, {reason: translation}):
+            with self.assertRaisesRegex(ValueError, "citations"):
+                translate_reason(reason)
 
     def test_bilingual_drafts_keep_identical_engine_facts_and_citations(self) -> None:
         repo = SeedSqlMemoryRepository()

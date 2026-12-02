@@ -91,12 +91,25 @@ def verify_public_access(origin: str) -> None:
                 page.locator("#ctx-audience").select_option("public")
                 expect(service).to_be_hidden()
                 expect(page.get_by_role("region", name="Navigator assistance steps")).to_be_hidden()
+                page.goto(origin + "/glossary")
+                expect(
+                    page.get_by_role("heading", name="Plain-language program glossary")
+                ).to_be_visible()
+                expect(page.locator("#glossary-status")).to_contain_text(
+                    "Showing 20 of", timeout=30000
+                )
+                page.locator("#glossary-jurisdiction").select_option("pr")
+                page.locator("#glossary-query").fill("PAN")
+                page.get_by_role("button", name="Search glossary").click()
+                expect(page.get_by_role(
+                    "heading", name="Programa de Asistencia Nutricional (PAN)"
+                )).to_be_visible(timeout=30000)
                 assert page.evaluate(
                     "document.documentElement.scrollWidth <= window.innerWidth"
-                ), f"Navigator overflows at {width}px"
+                ), f"Glossary overflows at {width}px"
                 assert not errors, errors
                 context.close()
-                print(f"PASS: public access and Navigator interactions at {width}px")
+                print(f"PASS: public access, Navigator and glossary at {width}px")
         finally:
             browser.close()
 
