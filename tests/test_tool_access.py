@@ -69,7 +69,7 @@ def test_every_ui_template_has_a_live_route_and_primary_navigation_entry():
         for filename, route in UI_PAGE_ROUTES.items():
             response = http.get(route)
             assert response.status_code == 200, (filename, route, response.text[:200])
-            assert response.text.count("<h1>") == 1, (filename, route)
+            assert response.text.count('<main id="main-content"') == 1, (filename, route)
             assert response.text.count('aria-current="page"') == 1, (filename, route)
 
 
