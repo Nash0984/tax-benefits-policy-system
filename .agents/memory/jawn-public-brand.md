@@ -8,3 +8,9 @@ JAWN (Joint Access Welfare Net) is one current public-brand direction for this p
 **Why:** The owner wants alternatives to an all-JAWN presentation and explicitly approved combining existing brand elements by area, with new elements allowed when useful.
 
 **How to apply:** Keep multiple credible brand options visible and map them to the product areas they may serve. Do not assume a single identity or visual package fits every audience, and do not choose one as the winner. Confirm the chosen combination before applying it.
+
+The owner confirmed that selecting neutral branding across all product areas was not intentional.
+
+**Why:** The owner explicitly corrected that interpretation.
+
+**How to apply:** Do not treat an all-neutral default as an approved active brand composition. This correction does not specify a replacement area-by-area combination.
