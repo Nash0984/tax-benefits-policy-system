@@ -180,6 +180,10 @@ renewal protections. The original rule pack's inclusive end dates are converted 
 exclusive database bounds. Source review dates remain separate from policy periods;
 guidance-date versions are not presented as the first legal effective date.
 
+See [database reconciliation and real-interface verification](docs/verification-rule-database-reconciliation.md)
+for the approved application of migration 009, preservation checks, and remaining
+database-versus-seed warning differences.
+
 See [brand options, source evidence and accessibility checks](docs/brand-options.md)
 for configuration boundaries and verification results.
 
