@@ -36,6 +36,9 @@ def verify_wayfinding(origin: str) -> None:
                 assert page.locator(".home-goal-list a").count() >= 6
                 expect(
                     page.locator(".home-supporting-links a[href='/developer']")
+                ).to_be_visible()
+                expect(
+                    page.locator(".home-supporting-links a[href='/developer']")
                 ).to_have_text("Connect software through the API or MCP")
                 expect(page.locator(".home-intro")).to_contain_text(
                     "caseworkers, tax preparers, community partners, and policy editors"
