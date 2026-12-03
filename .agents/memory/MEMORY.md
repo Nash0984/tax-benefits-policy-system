@@ -15,3 +15,4 @@
 - [Playwright browser runtime](playwright-browser-runtime.md) — Reuse Replit's installed Chromium binary when Playwright's managed browser cache is absent.
 - [Program QC scope](program-qc-scope.md) — Encode applicable official program QC rules and application-result checks; source gaps remain unresolved work, not grounds to narrow scope.
 - [Policy source host screening](policy-source-host-screening.md) — Treat source-host hits in screened project materials as eligible allowlist candidates; do not narrow them by category.
+- [Verification migration conflicts](verification-migration-conflicts.md) — Stop on differing target rules without overwriting; preserve approved warnings on unrelated earlier records.

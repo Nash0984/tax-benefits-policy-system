@@ -270,7 +270,9 @@ class SeedSqlMemoryRepository:
                     )
                     param_idx += 1
                     self.parameters.append((param_rec, eff_from, eff_to, recorded_start, None))
-            elif table == "document_verification_rules":
+            elif table in (
+                "document_verification_rules", "recovered_document_verification_rules",
+            ):
                 for row in tuples:
                     eff_from, eff_to = _parse_daterange(row[6])
                     source_quote = _unquote_sql_str(row[9])

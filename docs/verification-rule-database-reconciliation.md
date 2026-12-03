@@ -101,3 +101,51 @@ PostgreSQL/seed agreement.
 This verifies policy availability through HTTP and MCP. It does not establish
 genuine staff sign-in, signed-in form behavior, or the published deployment's
 database connection.
+
+## Regression protection and revised conflict policy
+
+The isolated PostgreSQL regression now reproduces the 41-record starting state
+from migrations 006–008, including the six additional `source_scope` warnings.
+It applies migration 009 twice, compares complete stored rows (including
+recorded-time ranges and additional definition fields) after each run, and checks
+all 13 recovered records against the packaged definitions through the repository.
+The second run also preserves every newly inserted row's recorded-time range.
+
+The original `ON CONFLICT (rule_id) DO NOTHING` behavior was exercised against a
+differing pre-existing target record: it silently kept that record and inserted
+the other missing records. It prevented overwriting, but did not establish agreement
+with the packaged rules.
+
+The owner subsequently chose to **stop on differing target records**. Migration
+009 now stages its packaged records in a transaction-local table and checks
+existing target IDs before inserting anything. Identical records are skipped;
+different records raise PostgreSQL error `23505` with the conflicting IDs.
+Recorded-time ranges are excluded from the content comparison because installation
+times naturally differ; existing ranges are never updated. A write lock keeps
+the comparison and insertion consistent while allowing ordinary readers.
+The seed-data reader also recognizes the staged definitions.
+
+The conflict regression runs the migration twice against a differing target
+definition and explicitly rolls back each failed transaction. It confirms that
+all original records, including the conflicting record, remain unchanged and
+none of the missing target records are added. The six earlier approved warnings
+are outside migration 009's target IDs and are preserved, not treated as conflicts.
+
+Validation after this revision:
+
+- Focused reconciliation checks: **80 passed, 16 subtests passed**.
+- Full suite: **235 passed, 6 skipped, 324 subtests passed**. The six skips are
+  partner-certification tests requiring their separate PostgreSQL test setup.
+- Changed Python files passed Ruff; the seed reader passed mypy.
+- Deliberately removing preserved warnings, rewriting recorded-time ranges, or
+  bypassing the conflict guard each caused the new regression to fail as intended.
+- The application restarted successfully and its public page rendered.
+
+The transaction-local table, write lock, and conflict handling follow PostgreSQL's
+documented [temporary-table behavior](https://www.postgresql.org/docs/17/sql-createtable.html),
+[lock modes](https://www.postgresql.org/docs/17/explicit-locking.html), and
+[`ON CONFLICT` semantics](https://www.postgresql.org/docs/17/sql-insert.html).
+
+This revises the packaged migration only. No automated test used the application
+database, and no migration was applied to it during this work. The earlier
+reconciliation remains a historical record of what was applied at that time.

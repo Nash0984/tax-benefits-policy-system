@@ -3,7 +3,14 @@
 -- Source "effective.to" dates are inclusive; database daterange upper bounds are exclusive.
 BEGIN;
 
-INSERT INTO document_verification_rules (
+-- Keep comparison and insertion atomic with respect to other policy writers.
+LOCK TABLE document_verification_rules IN SHARE ROW EXCLUSIVE MODE;
+
+CREATE TEMP TABLE recovered_document_verification_rules (
+    LIKE document_verification_rules INCLUDING DEFAULTS INCLUDING GENERATED
+) ON COMMIT DROP;
+
+INSERT INTO recovered_document_verification_rules (
     rule_id, rule_key, program, jurisdiction_code, verification_purpose, case_stage,
     effective_period, rule_definition, citation, source_quote, source_url, checked_date
 ) VALUES
@@ -149,7 +156,37 @@ INSERT INTO document_verification_rules (
     'Households that incur more than $235 in allowable medical expenses per month may opt out of using the medical standard deduction',
     'https://www.dss.virginia.gov/media/vdss/benefit-programs/documents/snap/snap-manual/Part_x.pdf',
     '2026-10-12'
+);
+
+DO $$
+DECLARE
+    conflicting_ids TEXT;
+BEGIN
+    SELECT string_agg(stored.rule_id::text, ', ' ORDER BY stored.rule_id)
+    INTO conflicting_ids
+    FROM document_verification_rules AS stored
+    JOIN recovered_document_verification_rules AS packaged USING (rule_id)
+    WHERE (to_jsonb(stored) - 'recorded_period')
+        IS DISTINCT FROM (to_jsonb(packaged) - 'recorded_period');
+
+    IF conflicting_ids IS NOT NULL THEN
+        RAISE EXCEPTION USING
+            ERRCODE = '23505',
+            MESSAGE = 'Migration 009 stopped: existing verification rules differ from packaged records',
+            DETAIL = 'Conflicting rule IDs: ' || conflicting_ids,
+            HINT = 'Review the differences before retrying; existing records must not be overwritten.';
+    END IF;
+END
+$$;
+
+INSERT INTO document_verification_rules (
+    rule_id, rule_key, program, jurisdiction_code, verification_purpose, case_stage,
+    effective_period, rule_definition, citation, source_quote, source_url, checked_date
 )
+SELECT
+    rule_id, rule_key, program, jurisdiction_code, verification_purpose, case_stage,
+    effective_period, rule_definition, citation, source_quote, source_url, checked_date
+FROM recovered_document_verification_rules
 ON CONFLICT (rule_id) DO NOTHING;
 
 COMMIT;

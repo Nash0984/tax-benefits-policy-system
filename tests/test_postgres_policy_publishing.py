@@ -13,6 +13,7 @@ from pathlib import Path
 
 import psycopg
 from psycopg import sql
+from psycopg.types.json import Jsonb
 
 from policy_system.repository import ChapterRevisionDraft, ParameterRevisionDraft, PolicyRepository
 from policy_system.seed_repository import SeedSqlMemoryRepository
@@ -150,6 +151,134 @@ class PostgresPolicyPublishingTests(unittest.TestCase):
                     [rule.model_dump() for rule in actual],
                     [rule.model_dump() for rule in wanted],
                 )
+
+    def test_recovered_rule_migration_preserves_existing_records_and_scope_warnings(self) -> None:
+        self._exercise_recovered_rule_migration(with_conflicting_id=False)
+
+    def test_recovered_rule_migration_rejects_conflicting_id_without_overwriting(self) -> None:
+        self._exercise_recovered_rule_migration(with_conflicting_id=True)
+
+    def _exercise_recovered_rule_migration(self, *, with_conflicting_id: bool) -> None:
+        migrations = Path(__file__).resolve().parents[1] / "src/policy_system/migrations"
+        for name in (
+            "006_document_verification_rules.sql",
+            "007_expanded_document_verification_rules.sql",
+            "008_all_program_document_review_rules.sql",
+        ):
+            self.connection.execute((migrations / name).read_text(), prepare=False)
+
+        def snapshot() -> dict[str, dict]:
+            # Whole rows include recorded/effective periods, JSON additions, and checksum.
+            return dict(self.connection.execute(
+                "SELECT rule_id::text, to_jsonb(r) FROM document_verification_rules AS r"
+            ).fetchall())
+
+        packaged = {
+            rule.rule_id: rule
+            for rule, _, _ in SeedSqlMemoryRepository().document_verification_rules
+        }
+        installed = snapshot()
+        self.assertEqual(len(installed), 41)
+        recovered = {
+            rule_id: rule for rule_id, rule in packaged.items() if rule_id not in installed
+        }
+        self.assertEqual(len(recovered), 13)
+        self.assertTrue(set(installed).isdisjoint(recovered))
+
+        scope_warning = (
+            "Federal SNAP baseline only; state and local document procedures are not encoded."
+        )
+        warned = self.connection.execute(
+            """
+            UPDATE document_verification_rules
+            SET rule_definition = rule_definition || %s::jsonb
+            WHERE program = 'SNAP' AND case_stage = 'initial_application'
+              AND rule_definition ? 'source_boundary'
+              AND NOT rule_definition ? 'source_scope'
+            RETURNING rule_id::text
+            """,
+            (Jsonb({"source_scope": scope_warning}),),
+        ).fetchall()
+        self.assertEqual(len(warned), 6)
+        with_scope = snapshot()
+        for rule_id, in warned:
+            self.assertEqual(
+                with_scope[rule_id]["rule_definition"],
+                packaged[rule_id].rule_definition | {"source_scope": scope_warning},
+            )
+
+        conflicting_id = None
+        if with_conflicting_id:
+            conflicting_id, expected = next(iter(recovered.items()))
+            # A deliberately different definition under a real migration-009 target ID.
+            definition = expected.rule_definition | {
+                "additional_definition_field": {"preserve": True}
+            }
+            self.connection.execute(
+                """
+                INSERT INTO document_verification_rules (
+                    rule_id, rule_key, program, jurisdiction_code, verification_purpose,
+                    case_stage, effective_period, recorded_period, rule_definition,
+                    citation, source_quote, source_url, checked_date
+                ) VALUES (
+                    %s, %s, %s, %s, %s, %s, daterange(%s, %s, '[)'),
+                    tstzrange(%s, NULL, '[)'), %s, %s, %s, %s, %s
+                )
+                """,
+                (
+                    expected.rule_id, expected.rule_key, expected.program,
+                    expected.jurisdiction_code, expected.verification_purpose,
+                    expected.case_stage, expected.effective_from, expected.effective_to,
+                    datetime(2026, 1, 1, tzinfo=UTC), Jsonb(definition),
+                    expected.citation, expected.source_quote, expected.source_url,
+                    expected.checked_date,
+                ),
+            )
+
+        before = snapshot()
+        self.assertEqual(len(before), 41 + int(with_conflicting_id))
+        self.assertEqual(
+            set(before) & set(recovered),
+            {conflicting_id} if with_conflicting_id else set(),
+        )
+        migration = (migrations / "009_recovered_document_verification_rules.sql").read_text()
+        first_run = None
+        for run in (1, 2):
+            with self.subTest(with_conflicting_id=with_conflicting_id, run=run):
+                if with_conflicting_id:
+                    try:
+                        with self.assertRaises(psycopg.errors.UniqueViolation) as raised:
+                            self.connection.execute(migration, prepare=False)
+                        self.assertEqual(raised.exception.sqlstate, "23505")
+                        self.assertIn(
+                            "existing verification rules differ",
+                            raised.exception.diag.message_primary,
+                        )
+                        self.assertIn(conflicting_id, raised.exception.diag.message_detail)
+                    finally:
+                        self.connection.rollback()
+                    self.assertEqual(snapshot(), before)
+                    continue
+                self.connection.execute(migration, prepare=False)
+                after = snapshot()
+                self.assertEqual(set(after), set(before) | set(recovered))
+                self.assertEqual(len(after), 54)
+                self.assertEqual({rule_id: after[rule_id] for rule_id in before}, before)
+                for rule_id, expected in recovered.items():
+                    actual = {
+                        rule.rule_id: rule for rule in self.repo.list_document_verification_rules(
+                            program=expected.program,
+                            jurisdiction=expected.jurisdiction_code,
+                            as_of=expected.effective_from,
+                            verification_purpose=expected.verification_purpose,
+                            case_stage=expected.case_stage,
+                        )
+                    }[rule_id]
+                    self.assertEqual(actual.model_dump(), expected.model_dump())
+                if first_run is None:
+                    first_run = after
+                else:
+                    self.assertEqual(after, first_run)
 
     def test_failed_replacement_rolls_back_chapter_and_all_parameters(self) -> None:
         counts = self.connection.execute(
