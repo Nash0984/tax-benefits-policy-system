@@ -72,9 +72,50 @@ def _safe(value: object) -> str:
     return json.dumps(value, ensure_ascii=True, default=str)
 
 
+def _visibility_issues(repo: PolicyRepository) -> list[str]:
+    """Use PostgreSQL's effective-role checks, not policy-expression guesses."""
+    issues = []
+    for table in ("document_verification_rules", "jurisdictions"):
+        row = repo._conn.execute("""
+            SELECT c.relkind, c.relrowsecurity, c.relforcerowsecurity,
+                   pg_catalog.row_security_active(c.oid),
+                   pg_catalog.has_table_privilege(c.oid, 'SELECT')
+            FROM pg_catalog.pg_class c
+            WHERE c.oid = pg_catalog.to_regclass(%s)
+        """, (table,)).fetchone()
+        if row is None:
+            issues.append(f"{table}: required policy table is missing or not visible.")
+            continue
+        kind, enabled, forced, active, readable = row
+        if kind not in ("r", "p"):
+            issues.append(
+                f"{table}: resolved relation is not a base or partitioned table; "
+                "unrestricted record visibility cannot be established."
+            )
+        if not readable:
+            issues.append(f"{table}: database role lacks required read permission (SELECT).")
+        if active:
+            issues.append(
+                f"{table}: row-level security applies to the effective role "
+                f"(enabled={enabled}, forced={forced}); records may be hidden. "
+                "This does not establish whether any rows are actually hidden."
+            )
+    return issues
+
+
 def reconcile_verification_rules(
     repo: PolicyRepository, as_of: date, jurisdiction: str | None = None,
 ) -> tuple[str, int]:
+    issues = _visibility_issues(repo)
+    if issues:
+        return "\n".join([
+            "Result: INCOMPLETE_COVERAGE",
+            "Check incomplete: unrestricted database coverage could not be established.",
+            *issues,
+            "No record comparisons were performed; unseen IDs are not verified absent.",
+            "No changes were made. An authorized database operator must review visibility; "
+            "this check never changes grants, policies, credentials, or policy records.",
+        ]), 2
     packaged = _packaged_rules()
     approved = _approved_additions()
     recorded_at = datetime.now(UTC)
@@ -84,6 +125,8 @@ def reconcile_verification_rules(
     lines = [
         "Packaged verification-rule coverage (migrations 006–009)",
         "Read-only comparison of visible policy records; NOT migration execution history.",
+        "Visibility: required tables are readable and row-level security is not active "
+        "for the effective role.",
         "No household data, writes, record replacement, or runtime fallback values.",
         f"Policy query date: {as_of.isoformat()}",
         f"Recorded-time query snapshot: {recorded_at.isoformat()}",
@@ -247,6 +290,9 @@ def run_verification_rule_check(as_of: date, jurisdiction: str | None = None) ->
             with connection.transaction():
                 connection.execute("SET TRANSACTION ISOLATION LEVEL REPEATABLE READ, READ ONLY")
                 connection.execute("SET LOCAL statement_timeout = '30s'")
+                # PostgreSQL raises rather than silently filtering if RLS changes mid-check.
+                # This setting does not bypass RLS or change any policy.
+                connection.execute("SET LOCAL row_security = off")
                 report, code = reconcile_verification_rules(
                     PolicyRepository(connection), as_of, jurisdiction,
                 )

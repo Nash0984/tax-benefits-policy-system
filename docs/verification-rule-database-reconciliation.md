@@ -17,7 +17,8 @@ The command is not run at startup, merge, or publication.
 
 Output is **text only**, as selected by the owner. Exit codes are:
 
-- **0:** all packaged records agree, apart from exact approved additions.
+- **0:** required tables have unrestricted row visibility for the effective role,
+  and all packaged records agree, apart from exact approved additions.
 - **1:** missing records, changed fields, unapproved additions, additional database
   records, records outside the current recorded-time window, jurisdiction ancestry
   differences, or differences in date/jurisdiction query results require review.
@@ -25,6 +26,13 @@ Output is **text only**, as selected by the owner. Exit codes are:
   or column, insufficient read permissions, unknown requested jurisdiction, invalid
   data, timeout, or failure to read the packaged definitions. Partial comparisons
   are not printed as successful reports.
+
+The owner selected **stop before comparison** when unrestricted database visibility
+cannot be established. The report then says `Result: INCOMPLETE_COVERAGE` and exits
+**2**, identifying the affected table and reason. No record counts, missing-record
+classifications, or partial comparisons are produced. A hidden row is not evidence
+that a rule is absent. An authorized database operator must review access separately;
+the command never repairs permissions or switches roles.
 
 The expected IDs and complete policy definitions are parsed separately from
 migrations 006–009 using the existing SQL-seed parser. The check compares every
@@ -66,12 +74,35 @@ not compared with the seed parser's fixed test timestamp: database insertion tim
 is not a packaged definition or proof of script execution. Arbitrary historical
 recorded-time queries are outside this check's scope.
 
-The command requires SELECT access to `document_verification_rules` and
-`jurisdictions` only. It does not read chapters, parameters, audit events, partner
-records, household facts, or uploaded documents from PostgreSQL. Coverage refers to
-records visible to the configured role; row-level security or role restrictions can
-limit that view. It does not certify that access is unrestricted, legal completeness,
-historical migration execution, or the published app's database connection.
+The command requires table SELECT access to `document_verification_rules` and
+`jurisdictions`, and read access to the PostgreSQL system catalog `pg_class`.
+Within the same read-only transaction, it resolves both names through the current
+search path and checks their relation kinds, effective SELECT privileges, and
+effective row-level security using PostgreSQL's `row_security_active` function.
+Missing or invisible relations, missing table SELECT privileges, and relations
+other than base or partitioned tables stop the check. Views and foreign tables
+cannot establish unrestricted underlying database coverage through this check.
+
+Active row-level security also stops the check, even if every packaged ID is
+visible or a policy currently allows all rows. The check does not evaluate policy
+expressions to guess completeness, count hidden rows, or disclose hidden IDs.
+PostgreSQL determines effective owner, inherited-role, superuser, and `BYPASSRLS`
+behavior; enabled RLS alone is not a failure when the effective role bypasses it.
+`FORCE ROW LEVEL SECURITY` applies to ordinary owners but does not override
+superuser or `BYPASSRLS` behavior. No new privileged role is required or created
+by the command.
+
+The command also sets transaction-local `row_security = off`: PostgreSQL raises
+an error instead of silently filtering a later query if RLS becomes applicable
+during the check. This does **not** bypass RLS, disable it on a table, or change
+any policy or persistent setting. A database error discards the comparison report
+and exits 2, rather than printing partial success.
+
+It does not read chapters, parameters, audit events, partner records, household
+facts, or uploaded documents from PostgreSQL. Successful coverage concerns the
+resolved tables in this transaction, not records in other databases or schemas.
+It does not certify legal completeness, historical migration execution, or the
+published app's database connection.
 It never applies migrations, replaces records, repairs differences, or exposes
 connection strings or driver error text. Any correction requires a separately
 approved operation.
@@ -80,6 +111,10 @@ PostgreSQL's transaction controls, not application comments, enforce read-only
 behavior. Primary references:
 [SET TRANSACTION](https://www.postgresql.org/docs/17/sql-set-transaction.html)
 and [Repeatable Read Isolation](https://www.postgresql.org/docs/17/transaction-iso.html#XACT-REPEATABLE-READ).
+Visibility checks follow PostgreSQL's
+[row security behavior](https://www.postgresql.org/docs/17/ddl-rowsecurity.html),
+[access inquiry functions](https://www.postgresql.org/docs/17/functions-info.html#FUNCTIONS-INFO-ACCESS-TABLE),
+and [`pg_class` catalog](https://www.postgresql.org/docs/17/catalog-pg-class.html).
 As PostgreSQL documents, read-only transactions prohibit ordinary table writes,
 not every possible side effect of arbitrary database functions; this command uses
 fixed SELECT queries and transaction-local settings, not supplied SQL.
@@ -95,6 +130,20 @@ env -u DATABASE_URL -u POLICY_SYSTEM_DATABASE_URL \
 The tests create and destroy their own PostgreSQL databases over a private Unix
 socket. They require `initdb` and `pg_ctl` on PATH. They do not connect to the
 application database.
+
+The isolated tests include hidden packaged rows, a hidden additional row while all
+54 packaged IDs remain visible, default-deny RLS, an all-rows policy, hidden
+jurisdictions, ordinary and forced owners, superuser and `BYPASSRLS` access, a
+filtering view, and a role without SELECT. They verify the real command's exit
+status and output and preserve policy records and security metadata across checks.
+Role and policy creation in these tests is confined to the disposable local server.
+
+Validation of the visibility changes: **106 passed, 26 subtests passed** across the
+reconciliation, document-rule coverage, document verification, SNAP recertification,
+and isolated PostgreSQL policy-publishing tests. Ruff passed for the changed Python
+files, and the reconciliation module passed its targeted mypy check. A concurrent
+RLS-enablement test also confirms that later filtering produces no partial report.
+These tests did not connect to the configured application database.
 
 ## Approved database change
 
