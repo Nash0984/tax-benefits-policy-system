@@ -85,3 +85,15 @@ def test_privacy_and_source_copy_distinguishes_actions_and_processing_location()
     assert "Signing out clears this page, not the shared organization workspace." in staff
     assert "for this calculation only" in staff
     assert "not on your device or an external AI provider" in staff
+
+
+def test_rule_settings_headings_explain_the_user_choice_not_the_shared_implementation():
+    for filename in ("screener.html", "navigator.html", "chat.html", "index.html"):
+        page = (UI / filename).read_text()
+        assert '<h2 id="settings-heading">Choose where and when</h2>' in page
+    rule_map = (UI / "rule_map.html").read_text()
+    assert '<h2 id="settings-heading">Choose a location</h2>' in rule_map
+    pages = "\n".join(page.read_text() for page in UI.glob("*.html"))
+    assert "Shared rule context" not in pages
+    assert "shared rule context" not in pages
+    assert "The comparison choices changed." in rule_map

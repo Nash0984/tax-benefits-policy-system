@@ -21,8 +21,8 @@
   <section class="settings" aria-labelledby="settings-heading">
     <div class="container">
       <form id="settings-form" action="#" onsubmit="return false;">
-        <h2 id="settings-heading">Shared rule context</h2>
-        <p class="field-hint">This page uses the selected jurisdiction. Choose both comparison dates below.</p>
+        <h2 id="settings-heading">Choose a location</h2>
+        <p class="field-hint">This selects which stored rules are available to compare. Choose both comparison dates below.</p>
         <div class="field">
           <label for="ctx-jurisdiction">Jurisdiction</label>
           <select id="ctx-jurisdiction" name="jurisdiction">
@@ -290,7 +290,7 @@
       workEl.replaceChildren();
       var message = document.createElement("p");
       message.className = "alert alert-info";
-      message.textContent = "The comparison inputs or rule context changed. The previous results were cleared; compare again.";
+      message.textContent = "The comparison choices changed. The previous results were cleared; compare again.";
       figEl.appendChild(message);
       PolicyUI.announce(message.textContent);
     }

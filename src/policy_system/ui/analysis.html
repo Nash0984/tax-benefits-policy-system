@@ -430,11 +430,11 @@
         if (!resultRoot.childElementCount) return;
         resultRoot.replaceChildren(element(
           "p",
-          "The facts or rule context changed. The previous result was cleared; run this task again.",
+          "Your answers or selected rule settings changed. The previous result was cleared; run this task again.",
           "alert alert-info"
         ));
         resultRoot.hidden = false;
-        PolicyUI.announce("The previous result was cleared because the facts or rule context changed.");
+        PolicyUI.announce("The previous result was cleared because your answers or selected rule settings changed.");
       }
 
       function element(tag, text, className) {
