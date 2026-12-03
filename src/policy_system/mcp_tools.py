@@ -7,41 +7,46 @@ from typing import Any, cast
 from fastapi.encoders import jsonable_encoder
 
 from policy_system.api_and_mcp import (
-    ChatRequest,
     DenialProofRequest,
     EvaluationRequest,
     InitialProrationRequest,
-    JointCliffRequest,
-    NoticeDraftRequest,
     QCPreIssuanceRequest,
-    Z3DenialProof,
-    prove_snap_denial_unsat_core,
 )
+from policy_system.chat import ChatRequest
 from policy_system.document_verification import (
     DocumentEvidenceRequest,
     DocumentVerificationRuleQuery,
     assess_document_evidence,
     is_integrity_checked_document_rule,
 )
+from policy_system.mcp_auth import MCPHTTPConfig
 from policy_system.mcp_server import CataloguedMCPServer, create_mcp_server
 from policy_system.navigator_services import AudienceLens
+from policy_system.public_capabilities import JointCliffRequest, NoticeDraftRequest
+from policy_system.verification import Z3DenialProof, prove_snap_denial_unsat_core
 
 
-def create_policy_mcp_server(service_provider: Callable[[], Any]) -> CataloguedMCPServer:
+def create_policy_mcp_server(
+    service_provider: Callable[[], Any],
+    http_config: MCPHTTPConfig | None = None,
+) -> CataloguedMCPServer:
     """Register MCP-only transports over the shared policy service."""
+    instructions = (
+        "Use the application's deterministic, citation-backed policy service. "
+        "Never infer unverified rules. Household evaluation uses transient processing and "
+        "does not write household inputs or results to the audit store. MCP may read "
+        "source-backed document rules or assess a non-identifying fact candidate; it never "
+        "accepts raw document files, OCR text, or names. Document uploads and staff review "
+        "remain in the separately authenticated staff workspace."
+    )
+    server = create_mcp_server(
+        name="Public Service Policy MCP",
+        instructions=instructions,
+        auth=http_config.auth_settings() if http_config else None,
+        token_verifier=http_config.verifier() if http_config else None,
+    )
     mcp = CataloguedMCPServer(
-        create_mcp_server(
-            name="Public Service Policy MCP",
-            instructions=(
-                "Use the application's deterministic, citation-backed policy service. "
-                "Never infer unverified rules. Household evaluation calls use the configured "
-                "evaluator; audit rows are written only when an operator explicitly enables "
-                "audit logging. Transient document review is only available through the "
-                "authenticated REST staff workspace. MCP may read source-backed document rules "
-                "or assess an already-reviewed, non-identifying fact candidate; it never accepts "
-                "raw document files, OCR text, names, or household records."
-            ),
-        )
+        server
     )
 
     @mcp.resource("policy://manual/{jurisdiction}/{slug}")
@@ -89,7 +94,10 @@ def create_policy_mcp_server(service_provider: Callable[[], Any]) -> CataloguedM
     def evaluate_household_programs(payload: EvaluationRequest) -> dict[str, Any]:
         """Applies program rules and app-level result checks; no output is a benefits decision."""
         svc = service_provider()
-        return cast(dict[str, Any], jsonable_encoder(svc.evaluate_household(payload)))
+        return cast(
+            dict[str, Any],
+            jsonable_encoder(svc.evaluate_household_ephemeral(payload)),
+        )
 
     @mcp.tool()
     def assess_document_evidence_candidate(

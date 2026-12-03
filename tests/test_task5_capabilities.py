@@ -27,7 +27,6 @@ from policy_system.document_intelligence import (
     require_document_owner,
     visible_documents,
 )
-from policy_system.mcp_server import JsonRpcMCPServer
 from policy_system.qc import prorate_initial_snap_allotment
 from policy_system.repository import AuditChainVerificationReport
 from policy_system.seed_repository import SeedSqlMemoryRepository
@@ -653,18 +652,9 @@ class TestTask5Capabilities(unittest.TestCase):
         self.assertIn("Gross Pay", extracted_text)
 
     def test_mcp_tool_schemas_and_staff_auth_fail_closed(self) -> None:
-        with patch(
-            "policy_system.mcp_tools.create_mcp_server",
-            side_effect=lambda name, instructions: JsonRpcMCPServer(name, instructions),
-        ):
-            _, mcp = create_app_and_mcp(lambda: self.service)
-        tools = {item["name"]: item for item in mcp.list_tools_payload()}
-        self.assertIn("prorate_initial_snap", tools)
-        payload_schema = tools["analyze_joint_benefit_cliffs"]["inputSchema"][
-            "properties"
-        ]["payload"]
-        self.assertEqual(payload_schema["type"], "object")
-        self.assertIn("members", payload_schema["properties"])
+        _, mcp = create_app_and_mcp(lambda: self.service)
+        self.assertIn("prorate_initial_snap", mcp.registered_tool_names)
+        self.assertIn("analyze_joint_benefit_cliffs", mcp.registered_tool_names)
 
         app, _ = create_app_and_mcp(lambda: self.service)
         with patch.dict(

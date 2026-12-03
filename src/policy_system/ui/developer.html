@@ -4,7 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
   <title>API and MCP setup | Living Policy Manual</title>
-  <meta name="description" content="Connect to the currently registered REST API or local MCP tools, with setup guidance and data-handling notes." />
+  <meta name="description" content="Connect to the policy service through its REST API, local MCP tools, or configured OAuth-protected MCP endpoint." />
   <link rel="icon" href="data:," />
   <link rel="stylesheet" href="/static/styles.css" />
   <script>document.documentElement.className += " js";</script>
@@ -22,7 +22,7 @@
     <div class="container">
       <div class="page-intro">
         <h1>Connect to the policy service</h1>
-        <p class="lead">Connect through the REST API or a local MCP process. Both expose registered policy-service operations, but have separate setup and access rules.</p>
+        <p class="lead">Use the REST API, a local MCP process, or the hosted MCP endpoint when it is configured. Each connection exposes registered policy operations with its own access rules.</p>
       </div>
 
       <section aria-labelledby="rest-heading">
@@ -34,9 +34,9 @@
           <li>Send JSON to the same host under <code>/api/v1/</code>. Use HTTPS outside local development.</li>
         </ol>
         <p>For a calculation that never requests an audit write, use <code>POST /api/v1/evaluate/ephemeral</code>.
-          General audit logging is off by default. <code>POST /api/v1/evaluate</code> and MCP household
-          evaluation can write inputs and results only when an operator separately enables audit logging;
-          confirm that setting before sending household facts.</p>
+          General audit logging is off by default. <code>POST /api/v1/evaluate</code> can write inputs
+          and results when an operator explicitly enables it; MCP tool calls suppress audit writes
+          for their request context.</p>
         <p>Public document extraction uses <code>POST /api/v1/documents/analyze</code> with the raw
           PDF or image as the request body and its media type as <code>Content-Type</code>. It does
           not create a staff session or retain the upload. Use <code>POST /api/v1/qc/convert-pay</code>
@@ -44,17 +44,23 @@
       </section>
 
       <section class="section" aria-labelledby="mcp-heading">
-        <h2 id="mcp-heading">MCP over standard input and output</h2>
+        <h2 id="mcp-heading">Connect an MCP client</h2>
+        <p>Choose the connection that fits how the client runs. Both use the same registered policy tools and resources.</p>
+        <h3>Local connection</h3>
         <ol>
           <li>Install the package and configure the database as above.</li>
           <li>Configure your MCP client to start <code>policy-system mcp</code> as a local process.</li>
           <li>For development data only, add <code>--seed-sql-dev</code> to the command.</li>
           <li>Use the client's discovery function to request the current tool and resource list.</li>
         </ol>
-        <p>This project does not expose an unauthenticated remote MCP endpoint. MCP document uploads and the staff review queue are not registered tools; they are available only through the authenticated REST staff workspace.</p>
-        <p>MCP household evaluation uses the configurable evaluation workflow described above.
-          Audit logging remains off unless explicitly enabled by an operator. MCP runs through
-          local standard input/output, not an HTTP endpoint at <code>/mcp</code>.</p>
+        <h3>Hosted connection</h3>
+        <p id="mcp-http-status">Checking whether this server has a hosted MCP endpoint.</p>
+        <ol>
+          <li>Set <code>POLICY_SYSTEM_MCP_RESOURCE_URL</code> to the public HTTPS production address ending in <code>/mcp</code>, and set <code>CLERK_ISSUER</code>.</li>
+          <li>Configure Clerk OAuth for that exact audience and the <code>policy:use</code> scope.</li>
+          <li>Register MCP clients through the OAuth provider; this app does not offer open client registration.</li>
+        </ol>
+        <p>Remote MCP exposes its registered tools, not document uploads or the staff review queue; use the signed-in workspace for those. MCP tool calls do not write request data or results to the audit ledger.</p>
       </section>
 
       <section class="section" aria-labelledby="model-setup-heading">
@@ -149,8 +155,14 @@
           output.appendChild(section("MCP tools", catalog.mcp_tools));
           output.appendChild(section("MCP resources", catalog.mcp_resources));
           var transport = document.createElement("p");
-          transport.textContent = "MCP transport: " + catalog.mcp_transport + " · Command: " + catalog.mcp_command;
+          transport.textContent = "Available MCP connections: " + catalog.mcp_transport + " · Local command: " + catalog.mcp_command;
           output.appendChild(transport);
+          var httpStatus = document.getElementById("mcp-http-status");
+          if (catalog.mcp_http_endpoint) {
+            httpStatus.textContent = "Hosted Streamable HTTP is enabled at " + catalog.mcp_http_endpoint + ". Sign in through Clerk OAuth and request the policy:use scope.";
+          } else {
+            httpStatus.textContent = "Hosted Streamable HTTP is not configured on this server. Local standard input/output remains available.";
+          }
           })
           .catch(function (error) {
             status.replaceChildren(document.createTextNode(

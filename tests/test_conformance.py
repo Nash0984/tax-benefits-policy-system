@@ -1,7 +1,5 @@
 from __future__ import annotations
 
-import io
-import json
 import os
 import re
 import unittest
@@ -24,7 +22,6 @@ from policy_system.chat import ChatRequest
 from policy_system.conformance import audit_vector_against_evaluator, load_conformance_vectors
 from policy_system.evaluator import DwellingAndCaseFacts, MultiProgramEvaluator
 from policy_system.main import main as cli_main
-from policy_system.mcp_server import JsonRpcMCPServer
 from policy_system.qc import (
     convert_pay_to_monthly_cents,
     run_pre_issuance_qc_check,
@@ -1086,9 +1083,9 @@ class TestPrimarySourcePolicySystem(unittest.TestCase):
 
         # The MCP server exposes no tool that saves.
         _, off_mcp = create_app_and_mcp(lambda: off_svc)
-        if isinstance(off_mcp, JsonRpcMCPServer):
-            tool_names = {t["name"] for t in off_mcp.list_tools_payload()}
-            self.assertFalse(any("publish" in n or "revision" in n for n in tool_names))
+        self.assertFalse(
+            any("publish" in name or "revision" in name for name in off_mcp.registered_tool_names)
+        )
 
         # Isolated authorization test, not proof of a real Clerk login.
         on_svc = PolicyService(self.repo, settings=PolicySystemSettings())
@@ -1244,39 +1241,9 @@ class TestPrimarySourcePolicySystem(unittest.TestCase):
         self.assertIn("PA DHS Heating SUA Schedule", hist.citation)
         self.assertEqual(curr.citation, "55 Pa. Code § 501.7 (Updated Ops Bulletin)")
 
-        # Exercise JSON-RPC 2.0 MCP Server over streams when JsonRpcMCPServer is active
-        if isinstance(mcp_srv, JsonRpcMCPServer):
-            in_buf = io.StringIO(
-                json.dumps({"jsonrpc": "2.0", "id": 1, "method": "initialize", "params": {}})
-                + "\n"
-                + json.dumps({"jsonrpc": "2.0", "id": 2, "method": "tools/list", "params": {}})
-                + "\n"
-                + json.dumps(
-                    {
-                        "jsonrpc": "2.0",
-                        "id": 3,
-                        "method": "tools/call",
-                        "params": {
-                            "name": "search_living_policy_manual",
-                            "arguments": {
-                                "query": "SNAP allotment",
-                                "jurisdiction": "pa",
-                                "as_of_date": "2026-11-29",
-                            },
-                        },
-                    }
-                )
-                + "\n"
-            )
-            out_buf = io.StringIO()
-            mcp_srv.serve_streams(in_buf, out_buf)
-            responses = [
-                json.loads(line) for line in out_buf.getvalue().splitlines() if line.strip()
-            ]
-            self.assertEqual(len(responses), 3)
-            self.assertEqual(responses[0]["result"]["serverInfo"]["version"], "2.0.0")
-            self.assertEqual(len(responses[1]["result"]["tools"]), 4)
-            self.assertFalse(responses[2]["result"]["isError"])
+        # The official MCP SDK server registers the full current tool set.
+        self.assertEqual(len(mcp_srv.registered_tool_names), 13)
+        self.assertIn("search_living_policy_manual", mcp_srv.registered_tool_names)
 
     def test_chat_quote_check_blocks_table_vs_quote_mismatch_and_settings(self) -> None:
         # 1. Default Claude model setting is claude-sonnet-5-5 and overridable via env

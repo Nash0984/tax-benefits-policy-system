@@ -60,6 +60,7 @@ from policy_system.glossary import (
     UnknownGlossaryJurisdiction,
     list_glossary_terms,
 )
+from policy_system.mcp_auth import MCPHTTPConfig, load_mcp_http_config
 from policy_system.mcp_server import CataloguedMCPServerProtocol
 from policy_system.model_providers import ChatProviderStatus, LLMClientProtocol
 from policy_system.navigator_services import (
@@ -867,6 +868,8 @@ PolicyServiceDep = Annotated[PolicyService, Depends(get_policy_service)]
 
 def create_app_and_mcp(
     service_provider: Callable[[], PolicyService],
+    *,
+    mcp_http_config: MCPHTTPConfig | None = None,
 ) -> tuple[FastAPI, CataloguedMCPServerProtocol]:
     """
     Creates the multi-page FastAPI application and MCP server over one PolicyService.
@@ -878,11 +881,29 @@ def create_app_and_mcp(
             await asyncio.sleep(60)
             staff_sessions.purge_expired()
 
+    mcp_http_config = mcp_http_config or load_mcp_http_config()
+    from policy_system.mcp_tools import create_policy_mcp_server
+
+    mcp = create_policy_mcp_server(service_provider, mcp_http_config)
+    mcp_http_app = (
+        mcp.streamable_http_app(
+            streamable_http_path="/mcp",
+            stateless_http=True,
+            transport_security=mcp_http_config.transport_security(),
+        )
+        if mcp_http_config
+        else None
+    )
+
     @asynccontextmanager
     async def lifespan(_app: FastAPI):
         cleanup_task = asyncio.create_task(expire_staff_sessions())
         try:
-            yield
+            if mcp_http_app:
+                async with mcp_http_app.router.lifespan_context(mcp_http_app):
+                    yield
+            else:
+                yield
         finally:
             cleanup_task.cancel()
             with contextlib.suppress(asyncio.CancelledError):
@@ -905,9 +926,6 @@ def create_app_and_mcp(
     app.include_router(imported_source_router)
     app.include_router(public_document_router)
     app.include_router(coverage_router)
-    from policy_system.mcp_tools import create_policy_mcp_server
-
-    mcp = create_policy_mcp_server(service_provider)
 
     def render_page(filename: str, active_path: str | None = None) -> HTMLResponse:
         from policy_system.branding import read_brand_configuration
@@ -1073,8 +1091,19 @@ def create_app_and_mcp(
         return {
             "rest": rest,
             "rest_docs": "/docs",
-            "mcp_transport": "stdio",
+            "mcp_transport": (
+                "stdio and streamable HTTP" if mcp_http_config else "stdio"
+            ),
             "mcp_command": "policy-system mcp",
+            "mcp_http_endpoint": (
+                mcp_http_config.resource_url if mcp_http_config else None
+            ),
+            "mcp_http_status": (
+                "Clerk OAuth required" if mcp_http_config else "Not configured"
+            ),
+            "mcp_http_required_scope": (
+                "policy:use" if mcp_http_config else None
+            ),
             "mcp_tools": list(mcp.registered_tool_names),
             "mcp_resources": list(mcp.registered_resources),
         }
@@ -2196,5 +2225,8 @@ def create_app_and_mcp(
         svc: PolicyServiceDep,
     ) -> PropertyReliefComparison:
         return svc.compare_phl_property_relief(req)
+
+    if mcp_http_app:
+        app.mount("/", mcp_http_app)
 
     return app, mcp

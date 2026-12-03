@@ -36,7 +36,8 @@ tax-benefits-policy-system/
 │   ├── verification.py                  # QF_LIA unsat_core proofs, 1-cent cliffs, Homestead vs LOOP
 │   ├── qc.py                            # 7 CFR 273.10(c)(2) pay conversion & fiscal-year FNS QC check
 │   ├── chat.py                          # Corpus-indexed search & quote-attested entailment verifier
-│   ├── mcp_server.py                    # FastMCP (mcp>=1.2,<2) & JSON-RPC 2.0 MCP server
+│   ├── mcp_server.py                    # Official MCP SDK server, stdio and Streamable HTTP adapters
+│   ├── mcp_auth.py                      # Clerk OAuth token validation for hosted MCP
 │   ├── api_and_mcp.py                   # FastAPI routes and shared policy application service
 │   ├── mcp_tools.py                      # Separate MCP tools/resources over the shared service
 │   ├── conformance.py                   # Float-rejecting YAML vector loader & auditor
@@ -98,13 +99,19 @@ tax-benefits-policy-system/
    policy-system mcp --seed-sql-dev
    ```
 
+   Hosted MCP uses Streamable HTTP at the exact production URL configured by
+   `POLICY_SYSTEM_MCP_RESOURCE_URL` (ending in `/mcp`) and requires `CLERK_ISSUER`.
+   Clerk must issue OAuth access tokens for that URL with the `policy:use` scope.
+   The endpoint stays disabled until both settings are configured; local `stdio`
+   remains available. The server does not provide open client registration.
+
 ## Document review and data handling
 
 - Install Tesseract OCR 5 or later on the host and ensure `tesseract` is on `PATH`; PDF text extraction, OCR, and fact extraction run locally without a document AI provider.
 - Set `CLERK_ISSUER`, `CLERK_PUBLISHABLE_KEY`, and `CLERK_AUTHORIZED_PARTIES` in the deployment environment. Clerk v2 session tokens must include the active organization and an approved role: `caseworker`, `reviewer`, `supervisor`, or `owner`. Owner includes staff access; publishing additionally requires the trusted organization set by `CLERK_OWNER_ORGANIZATION_ID`. No Replit authentication or runtime service is used.
 - Documents and review work remain in process memory only. Staff in the same organization share one active workspace; it is cleared by a supervisor or after 30 minutes without activity or when the process stops.
 - Caseworkers can see and change only their own uploads, reviewers see only assigned or unassigned sampled cases, and supervisors can access the organization workspace. This session-only store is single-process; do not run multiple workers or replicas because they do not share memory.
-- Use `POST /api/v1/evaluate/ephemeral` for calculations that must not write to the audit ledger. Existing `/api/v1/evaluate` and MCP household evaluation follow `POLICY_SYSTEM_AUDIT_LOGGING`, which is off by default; keep it off for household or chat data unless separately authorized.
+- Use `POST /api/v1/evaluate/ephemeral` for calculations that must not write to the audit ledger. MCP tools suppress audit writes for their request context, even when the separate application audit setting is enabled.
 - `003_audit_hash_chain.sql` is not applied at startup. Review it with the existing schema and seed, then apply it explicitly in a controlled environment before persistent-store chain verification. No production database was changed for this task.
 
 ## Policy dates and federal source monitoring
@@ -289,7 +296,7 @@ or hearing-right determinations. Missing authority is never converted into denia
 
 The server reads the PORT and HOST environment variables that hosts such as Render set. Build with `pip install .` and start with `policy-system serve --seed-sql-dev --host 0.0.0.0`.
 
-Public drafting and checks remain available without sign-in. Publishing through `POST /api/v1/studio/chapters` requires a verified Clerk session with the active organization role `org:owner`. The former `POLICY_SYSTEM_ALLOW_EDITS` setting and `--allow-edits` flag no longer grant publishing access. `GET /api/v1/studio/status` describes public access, and `POST /api/v1/studio/check` runs the check without saving. The public MCP server exposes no publishing tool.
+Public drafting and checks remain available without sign-in. Publishing through `POST /api/v1/studio/chapters` requires a verified Clerk session with the active organization role `org:owner`. The former `POLICY_SYSTEM_ALLOW_EDITS` setting and `--allow-edits` flag no longer grant publishing access. `GET /api/v1/studio/status` describes public access, and `POST /api/v1/studio/check` runs the check without saving. Neither MCP transport exposes a publishing tool.
 
 Audit logging is off by default. Setting `POLICY_SYSTEM_AUDIT_LOGGING=1` explicitly enables the existing audit records, which include request and response contents; do not enable it for household or chat data without a separate data-handling decision.
 
