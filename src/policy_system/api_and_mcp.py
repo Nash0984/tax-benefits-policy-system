@@ -935,6 +935,15 @@ def create_app_and_mcp(
     def ui_tasks() -> HTMLResponse:
         return render_page("tasks.html")
 
+    @app.get("/benefits", response_class=HTMLResponse)
+    @app.get("/documents-and-income", response_class=HTMLResponse)
+    @app.get("/understand-policy", response_class=HTMLResponse)
+    @app.get("/case-review", response_class=HTMLResponse)
+    @app.get("/partner-certifications", response_class=HTMLResponse)
+    @app.get("/maintain-policy", response_class=HTMLResponse)
+    def ui_goal_section(request: Request) -> HTMLResponse:
+        return render_page("goal.html", request.url.path)
+
     @app.get("/glossary", response_class=HTMLResponse)
     def ui_glossary() -> HTMLResponse:
         return render_page("glossary.html")
@@ -961,6 +970,12 @@ def create_app_and_mcp(
     @app.get("/staff", response_class=HTMLResponse)
     def ui_staff_workspace() -> HTMLResponse:
         return render_page("staff.html")
+
+    @app.get("/staff/documents", response_class=HTMLResponse)
+    @app.get("/staff/case-reviews", response_class=HTMLResponse)
+    @app.get("/staff/qc-exports", response_class=HTMLResponse)
+    def ui_staff_task(request: Request) -> HTMLResponse:
+        return render_page("staff.html", request.url.path)
 
     @app.get("/documents")
     def ui_documents() -> RedirectResponse:

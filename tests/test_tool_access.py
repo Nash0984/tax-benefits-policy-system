@@ -14,7 +14,13 @@ from policy_system.api_and_mcp import PolicyService, create_app_and_mcp
 from policy_system.public_documents import _scan_slot
 from policy_system.seed_repository import SeedSqlMemoryRepository
 from policy_system.settings import PolicySystemSettings
-from policy_system.tool_directory import CAPABILITY_CARDS, TOOL_CARDS
+from policy_system.tool_directory import (
+    CAPABILITY_CARDS,
+    GOAL_SECTIONS,
+    STAFF_PAGES,
+    TOOL_CARDS,
+    cards_for_goal,
+)
 from policy_system.ui_pages import UI_DIR
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -34,6 +40,7 @@ UI_PAGE_ROUTES = {
     "partners.html": "/partners",
     "developer.html": "/developer",
     "brand_options.html": "/admin/brand-options",
+    "goal.html": "/benefits",
 }
 
 

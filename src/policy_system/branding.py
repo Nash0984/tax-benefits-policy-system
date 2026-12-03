@@ -168,11 +168,17 @@ class BrandConfiguration(BaseModel):
 
 
 def area_for_path(path: str) -> str:
-    if path in {"/analysis", "/document-scan", "/pay-conversion", "/cliffs", "/notices",
+    if path in {"/analysis", "/documents-and-income", "/document-scan",
+                "/pay-conversion", "/cliffs", "/notices",
                 "/proration", "/denial-proof", "/pre-issuance", "/property-relief"}:
         return "analysis"
-    if path in {"/navigator", "/glossary", "/rule-map", "/studio"}:
+    if path in {"/navigator", "/glossary", "/rule-map", "/studio",
+                "/understand-policy", "/maintain-policy"}:
         return "policy"
+    if path.startswith("/staff/") or path == "/case-review":
+        return "staff"
+    if path == "/partner-certifications":
+        return "partners"
     if path in {"/staff", "/partners", "/developer"}:
         return path[1:]
     return "public"

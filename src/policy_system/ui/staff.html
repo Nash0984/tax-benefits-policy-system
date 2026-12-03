@@ -7,6 +7,7 @@
   <meta name="description" content="Sign in through external Clerk to review documents and sampled cases in a session-only staff workspace." />
   <link rel="icon" href="data:," />
   <link rel="stylesheet" href="/static/styles.css" />
+  <link rel="stylesheet" href="/static/staff-task-views.css" />
   <script>document.documentElement.className += " js";</script>
 </head>
 <body>
@@ -24,6 +25,17 @@
         <h1>Protected staff workspace</h1>
         <p class="lead">External Clerk sign-in, organization roles, and server-side checks protect document review and sampled case review.</p>
       </div>
+      <nav aria-label="Staff tasks" class="section">
+        <ul class="footer-links">
+          <li><a href="/staff/documents">Document review</a></li>
+          <li><a href="/staff/case-reviews">Sampled cases and corrections</a></li>
+          <li><a href="/staff/qc-exports">USDA QC exports</a></li>
+          <li><a href="/staff">Full staff workspace</a></li>
+          <li><a href="/case-review">Public checks and case-review tools</a></li>
+        </ul>
+      </nav>
+      <p class="field-hint">Moving between staff task pages uses the same organization session.
+        Unsubmitted form entries are not carried to another page.</p>
       <div class="alert alert-warning">
         <p class="alert-heading"><strong>Session-only handling</strong></p>
         <p>Uploaded files are processed locally and are not saved to disk or sent to an AI service. Extracted text and review work stay in one organization workspace in server memory. A supervisor or Owner can clear it; otherwise it expires after 30 minutes without activity or when the process stops. Do not enter a name or identifier unless it is needed for the document-review task.</p>

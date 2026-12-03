@@ -7,20 +7,19 @@ from fastapi import HTTPException
 from fastapi.responses import HTMLResponse
 
 from policy_system.branding import AREAS, BrandConfiguration, area_for_path
-from policy_system.tool_directory import TOOL_CARDS
+from policy_system.tool_directory import GOAL_SECTIONS, STAFF_PAGES, TOOL_CARDS, cards_for_goal
 
 UI_DIR = Path(__file__).resolve().parent / "ui"
 
-_UI_NAV_ITEMS = (
+_UI_NAV_ITEMS = tuple((section["path"], section["nav"]) for section in GOAL_SECTIONS)
+
+_UI_WORKSPACE_NAV_ITEMS = (
     ("/", "Home"),
-    ("/tasks", "Task directory"),
+    ("/tasks", "All tools"),
+    ("/capabilities", "Service overview"),
     ("/screener", "Household screener"),
     ("/chat", "Policy questions"),
     ("/navigator", "Policy manual"),
-)
-
-_UI_WORKSPACE_NAV_ITEMS = (
-    ("/capabilities", "Capabilities"),
     ("/glossary", "Glossary"),
     ("/rule-map", "Compare versions"),
     ("/analysis", "Analysis tools"),
@@ -34,20 +33,31 @@ _UI_WORKSPACE_NAV_ITEMS = (
     ("/property-relief", "Property relief programs"),
     ("/studio", "Policy editor"),
     ("/staff", "Staff workspace"),
+    ("/staff/documents", "Staff document review"),
+    ("/staff/case-reviews", "Sampled cases and corrections"),
+    ("/staff/qc-exports", "USDA QC exports"),
     ("/partners", "Partner workspace"),
     ("/developer", "Developer API"),
     ("/admin/brand-options", "Brand options"),
 )
 
 
-def _render_task_directory_fallback(branding: BrandConfiguration | None = None) -> str:
+def _render_task_directory_fallback(
+    branding: BrandConfiguration | None = None,
+    cards: list[dict[str, str]] | None = None,
+) -> str:
     groups: dict[str, list[dict[str, str]]] = {}
-    for card in TOOL_CARDS:
-        groups.setdefault(card["group"], []).append(card)
+    for card in TOOL_CARDS if cards is None else cards:
+        groups.setdefault(card["group"] if cards is None else "Choose a task", []).append(card)
     rendered: list[str] = []
     for group, cards in groups.items():
+        heading_level = 3 if cards is TOOL_CARDS else 3
+        # Section pages have no outer directory heading.
+        heading_level = 2 if len(groups) == 1 and group == "Choose a task" else 3
+        card_level = heading_level + 1
         rendered.append(
-            '<section class="task-group"><h3>' + escape(group) + "</h3>"
+            f'<section class="task-group"><h{heading_level}>' + escape(group)
+            + f"</h{heading_level}>"
             '<ul class="task-list capability-list">'
         )
         for card in cards:
@@ -69,8 +79,8 @@ def _render_task_directory_fallback(branding: BrandConfiguration | None = None) 
             )
             rendered.append(
                 "<li><article class=\"task-card\">"
-                '<h4><a href="' + escape(card["href"], quote=True) + '">'
-                + escape(card["title"]) + "</a></h4>"
+                f'<h{card_level}><a href="' + escape(card["href"], quote=True) + '">'
+                + escape(card["title"]) + f"</a></h{card_level}>"
                 "<p>" + escape(card["description"]) + "</p>"
                 '<p class="who">' + escape(card["audience"]) + "</p>"
                 '<p class="task-meta"><span class="access-label access-' +
@@ -121,6 +131,33 @@ def render_ui_page(
         )
 
     branding = branding or BrandConfiguration()
+    if filename == "goal.html":
+        section = next((item for item in GOAL_SECTIONS if item["path"] == active_path), None)
+        if section is None:
+            raise HTTPException(status_code=404, detail="This task section does not exist.")
+        content = content.replace("<!-- GOAL_TITLE -->", escape(section["title"]))
+        content = content.replace("<!-- GOAL_DESCRIPTION -->", escape(section["description"]))
+        content = content.replace(
+            "<!-- GOAL_TASKS -->",
+            _render_task_directory_fallback(branding, cards_for_goal(section["title"])),
+        )
+        content = content.replace(
+            "<!-- RELATED_GOALS -->",
+            "".join(
+                '<li><a href="' + escape(item["path"], quote=True) + '">'
+                + escape(item["title"]) + "</a></li>"
+                for item in GOAL_SECTIONS if item["path"] in section["related"]
+            ),
+        )
+    if filename == "staff.html" and active_path in STAFF_PAGES:
+        staff_title, view = STAFF_PAGES[active_path]
+        content = content.replace("<body>", '<body data-staff-view="' + view + '">')
+        content = content.replace(
+            "<h1>Protected staff workspace</h1>", "<h1>" + escape(staff_title) + "</h1>",
+        )
+        content = content.replace(
+            "<title>Protected staff workspace", "<title>" + escape(staff_title),
+        )
     area = area_for_path(active_path)
     identity = branding.for_area(area)
     content = content.replace(
@@ -172,14 +209,11 @@ def render_ui_page(
     workspace_links = "".join(
         render_link(href, label) for href, label in _UI_WORKSPACE_NAV_ITEMS
     )
-    workspace_open = " open" if active_path in {
-        href for href, _ in _UI_WORKSPACE_NAV_ITEMS
-    } else ""
     navigation = (
         '<nav class="site-nav" id="site-nav" aria-label="Primary navigation">'
         '<div class="container"><ul class="primary-links">' + links +
-        '<li class="workspace-nav"><details' + workspace_open + '>'
-        '<summary>More tools and workspaces</summary>'
+        '<li class="workspace-nav"><details>'
+        '<summary>All tools</summary>'
         '<ul class="workspace-links">' + workspace_links + "</ul>"
         "</details></li></ul></div></nav>"
     )

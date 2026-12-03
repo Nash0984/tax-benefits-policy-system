@@ -1,0 +1,56 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title><!-- GOAL_TITLE --> | Living Policy Manual</title>
+  <link rel="icon" href="data:," />
+  <link rel="stylesheet" href="/static/styles.css" />
+  <script>document.documentElement.className += " js";</script>
+</head>
+<body>
+  <a class="skip-link" href="#main-content">Skip to main content</a>
+  <header class="site-header">
+    <div class="container">
+      <a class="site-name" href="/">Living Policy Manual<span class="site-tagline">Tax and benefit rules, with the source for every figure</span></a>
+      <button type="button" class="menu-button" id="menu-button" aria-expanded="false" aria-controls="site-nav">Menu</button>
+    </div>
+  </header>
+  <!-- PRIMARY_NAV -->
+  <main id="main-content" tabindex="-1">
+    <div class="container">
+      <div class="page-intro">
+        <p><a href="/">Home</a> / Choose a task</p>
+        <h1><!-- GOAL_TITLE --></h1>
+        <p class="lead"><!-- GOAL_DESCRIPTION --></p>
+        <p>You can use public tools for yourself or to help someone else. Sign-in and assigned
+          access are required only for the protected actions identified below.</p>
+      </div>
+      <div id="goal-tasks"><!-- GOAL_TASKS --></div>
+      <aside class="alert alert-info" aria-labelledby="goal-privacy-heading">
+        <h2 id="goal-privacy-heading">Before entering information</h2>
+        <p>Check the chosen tool's privacy instructions. Public calculations do not need names
+          or personal identifiers. Protected workspaces explain what is retained and for how long.
+          A result or draft is not an official agency decision.</p>
+      </aside>
+      <section class="section" aria-labelledby="related-goals-heading">
+        <h2 id="related-goals-heading">Related tasks</h2>
+        <ul><!-- RELATED_GOALS --></ul>
+        <p><a href="/tasks">Search all tools and official next steps</a></p>
+      </section>
+    </div>
+  </main>
+  <footer class="site-footer">
+    <div class="container">
+      <p><strong>Independent tool.</strong> This is not a government website. Agencies make final decisions.</p>
+      <ul class="footer-links">
+        <li><a href="/developer">Developers: API and MCP</a></li>
+        <li><a href="/admin/brand-options">Administration</a></li>
+        <li><a href="/#about">About and sources</a></li>
+      </ul>
+    </div>
+  </footer>
+  <script src="/static/common.js"></script>
+  <script>PolicyUI.initGlobalHeader();</script>
+</body>
+</html>

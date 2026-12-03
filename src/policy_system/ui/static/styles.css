@@ -1701,3 +1701,64 @@ dl dd {
     margin-bottom: var(--space-3);
   }
 }
+
+/* Homepage task-first entry and secondary workspace links. */
+.home-wayfinding {
+  margin-bottom: clamp(2rem, 5vw, 3.5rem);
+}
+
+.home-wayfinding h2 {
+  margin-top: 0;
+}
+
+.home-goal-list li {
+  min-height: 9rem;
+}
+
+.home-goal-list a {
+  display: inline-block;
+  min-height: 2.75rem;
+  padding: 0.2rem 0;
+}
+
+.home-public-note {
+  margin: var(--space-4) 0 0;
+  padding: var(--space-3) var(--space-4);
+  max-width: 68rem;
+  border-left: 4px solid var(--accent);
+  background: var(--warning-bg);
+  font-size: 0.9375rem;
+}
+
+.home-role-shortcuts {
+  margin-bottom: clamp(2rem, 5vw, 3.5rem);
+}
+
+.home-role-shortcuts > h2 {
+  margin-top: 0;
+}
+
+.home-audience-list li {
+  min-height: 10rem;
+}
+
+.home-supporting-links {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-3) var(--space-5);
+  padding-top: var(--space-4);
+}
+
+.home-supporting-links a {
+  display: inline-flex;
+  align-items: center;
+  min-height: 2.75rem;
+  font-weight: 700;
+}
+
+@media (max-width: 47.99em) {
+  .home-goal-list li,
+  .home-audience-list li {
+    min-height: 0;
+  }
+}
