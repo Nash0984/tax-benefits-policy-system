@@ -134,6 +134,10 @@ def render_ui_page(
         section = next((item for item in GOAL_SECTIONS if item["path"] == active_path), None)
         if section is None:
             raise HTTPException(status_code=404, detail="This task section does not exist.")
+        content = content.replace(
+            "<!-- GOAL_BREADCRUMB -->",
+            '<a href="/">Home</a> / ' + escape(section["title"]),
+        )
         content = content.replace("<!-- GOAL_TITLE -->", escape(section["title"]))
         content = content.replace("<!-- GOAL_DESCRIPTION -->", escape(section["description"]))
         content = content.replace(

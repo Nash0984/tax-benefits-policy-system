@@ -167,7 +167,10 @@ def cards_for_goal(title: str) -> list[dict[str, str]]:
         "Review cases and quality": {"/staff/documents"},
         "Maintain policy": {"/rule-map"},
     }
-    return [
+    goal_cards = [card for card in CAPABILITY_CARDS if card["group"] == title]
+    goal_hrefs = {card["href"] for card in goal_cards}
+    shared_cards = [
         card for card in CAPABILITY_CARDS
-        if card["group"] == title or card["href"] in shared.get(title, set())
+        if card["href"] in shared.get(title, set()) and card["href"] not in goal_hrefs
     ]
+    return goal_cards + shared_cards

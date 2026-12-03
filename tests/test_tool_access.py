@@ -91,6 +91,7 @@ def test_goal_sections_reach_all_workflows_and_shared_tasks_without_removing_too
             page = http.get(section["path"])
             assert page.status_code == 200
             assert f'<h1>{section["title"]}</h1>' in page.text
+            assert f'<p><a href="/">Home</a> / {section["title"]}</p>' in page.text
             assert page.text.count('aria-current="page"') == 1
             assert "<!-- GOAL_" not in page.text
             for card in cards_for_goal(section["title"]):
@@ -105,6 +106,8 @@ def test_goal_sections_reach_all_workflows_and_shared_tasks_without_removing_too
         assert "/pay-conversion" in {
             card["href"] for card in cards_for_goal("Find benefits and tax help")
         }
+        assert cards_for_goal("Find benefits and tax help")[0]["href"] == "/screener"
+        assert cards_for_goal("Check documents and income")[0]["href"] == "/document-scan"
         for route, (title, view) in STAFF_PAGES.items():
             page = http.get(route)
             assert page.status_code == 200
