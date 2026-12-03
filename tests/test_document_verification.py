@@ -10,6 +10,7 @@ from policy_system.api_and_mcp import PolicyService, create_app_and_mcp
 from policy_system.document_intelligence import (
     PayCandidate,
     _classify_document,
+    _classify_document_types,
     assess_extraction_quality,
 )
 from policy_system.document_verification import (
@@ -54,6 +55,180 @@ def test_source_rules_are_versioned_cited_and_inherited_from_federal_scope() -> 
     ) == []
 
 
+def test_expanded_program_rules_are_dated_and_keep_state_limits_explicit() -> None:
+    repository = SeedSqlMemoryRepository()
+
+    for program, jurisdiction, purpose, stage in (
+        ("Medicaid", "tx", "health_coverage_income", "initial_application"),
+        ("CHIP", "ny", "health_coverage_citizenship", "initial_application"),
+        ("VITA", "us", "tax_preparation_documents", "tax_return_preparation"),
+        (
+            "Pennsylvania Property Tax Rent Rebate Program",
+            "pa",
+            "ptrr_rent_paid",
+            "initial_application",
+        ),
+        (
+            "Philadelphia Wage Tax Refund",
+            "phl",
+            "wage_tax_refund_documentation",
+            "initial_application",
+        ),
+    ):
+        rules = repository.list_document_verification_rules(
+            program=program,
+            jurisdiction=jurisdiction,
+            as_of=date(2026, 12, 3),
+            verification_purpose=purpose,
+            case_stage=stage,
+        )
+        assert rules
+        assert all(rule.quote_sha256 == compute_sha256_hex(rule.source_quote) for rule in rules)
+
+    before = repository.list_document_verification_rules(
+        "Medicaid", "us", date(2026, 12, 31), "community_engagement", "initial_application"
+    )
+    first_year = repository.list_document_verification_rules(
+        "Medicaid", "us", date(2027, 1, 1), "community_engagement", "initial_application"
+    )
+    second_year = repository.list_document_verification_rules(
+        "Medicaid", "us", date(2028, 1, 1), "community_engagement", "initial_application"
+    )
+    assert before == []
+    assert first_year[0].rule_key == "medicaid-community-engagement-2027"
+    assert second_year[0].rule_key == "medicaid-community-engagement-2028"
+
+    candidate = assess_document_evidence(
+        program="Medicaid",
+        jurisdiction="us",
+        as_of_date=date(2027, 1, 1),
+        verification_purpose="community_engagement",
+        case_stage="initial_application",
+        document_type="unknown",
+        document_types=["community_engagement_record"],
+        candidate_fields={},
+        rules=first_year,
+    )
+    assert candidate.status == "CANDIDATE_FOUND_REQUIRES_REVIEW"
+    assert candidate.human_review_required is True
+    assert "applicable individual" in candidate.summary
+    assert candidate.source_scope_note and "State procedures" in candidate.source_scope_note
+
+    liheap_rules = repository.list_document_verification_rules(
+        "LIHEAP", "us", date(2026, 12, 3), "liheap_state_plan", "initial_application"
+    )
+    liheap = assess_document_evidence(
+        program="LIHEAP",
+        jurisdiction="us",
+        as_of_date=date(2026, 12, 3),
+        verification_purpose="liheap_state_plan",
+        case_stage="initial_application",
+        document_type="paystub",
+        document_types=["paystub"],
+        candidate_fields={},
+        rules=liheap_rules,
+    )
+    assert liheap.status == "NO_CANDIDATE_FOUND"
+    assert liheap.citation == "42 U.S.C. § 8624(j)"
+    assert "state or territory plan" in liheap.summary
+
+
+def test_every_active_program_scope_has_an_explicit_document_rule_response() -> None:
+    repository = SeedSqlMemoryRepository()
+    as_of = date(2026, 12, 3)
+    active_scopes = {
+        (chapter.program, chapter.jurisdiction_code)
+        for chapter in repository.list_chapter_versions()
+        if chapter.effective_from <= as_of
+        and (chapter.effective_to is None or as_of < chapter.effective_to)
+    }
+    missing_scopes = [
+        (program, jurisdiction)
+        for program, jurisdiction in active_scopes
+        if not repository.list_document_verification_rules(
+            program, jurisdiction, as_of
+        )
+    ]
+    assert missing_scopes == []
+
+    puerto_rico_nap = repository.list_document_verification_rules(
+        "Cross Program", "pr", as_of, "nap_program_scope", "initial_application"
+    )
+    assessment = assess_document_evidence(
+        program="Cross Program",
+        jurisdiction="pr",
+        as_of_date=as_of,
+        verification_purpose="nap_program_scope",
+        case_stage="initial_application",
+        document_type="tax_document",
+        document_types=["tax_document"],
+        candidate_fields={},
+        rules=puerto_rico_nap,
+    )
+    assert assessment.status == "NO_CANDIDATE_FOUND"
+    assert "Do not apply SNAP" in assessment.summary
+    assert assessment.source_scope_note and "scope warning only" in assessment.source_scope_note
+
+
+def test_rule_endpoint_exposes_a_future_document_rule_without_a_future_chapter() -> None:
+    service, client = service_and_client()
+    effective_date = date(2028, 1, 1)
+    assert service._repo.list_chapters(
+        as_of=effective_date, jurisdiction="us", program="Medicaid"
+    ) == []
+
+    response = client.get(
+        "/api/v1/document-verification/rules",
+        params={
+            "program": "Medicaid",
+            "jurisdiction": "us",
+            "as_of_date": effective_date.isoformat(),
+            "verification_purpose": "community_engagement",
+            "case_stage": "initial_application",
+        },
+    )
+
+    assert response.status_code == 200
+    assert [item["rule_key"] for item in response.json()] == [
+        "medicaid-community-engagement-2028"
+    ]
+
+
+def test_public_scan_applies_future_document_rule_without_active_chapter(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    _, client = service_and_client()
+
+    def fake_extract(*_args: object) -> tuple[str, str, PayCandidate, str, list[str]]:
+        return (
+            "unknown",
+            "Volunteer hours and monthly timesheet",
+            PayCandidate(),
+            "local_ocr",
+            ["community_engagement_record"],
+        )
+
+    monkeypatch.setattr("policy_system.public_documents.extract_document", fake_extract)
+    response = client.post(
+        "/api/v1/documents/analyze",
+        params={
+            "program": "Medicaid",
+            "jurisdiction": "us",
+            "as_of_date": "2028-02-01",
+            "verification_purpose": "community_engagement",
+            "case_stage": "initial_application",
+        },
+        content=b"test image",
+        headers={"Content-Type": "image/png"},
+    )
+
+    assert response.status_code == 200, response.text
+    assessment = response.json()["verification_assessment"]
+    assert assessment["citation"] == "42 CFR § 435.557(b)(2)(ii)-(iii)"
+    assert assessment["effective_from"] == "2028-01-01"
+    assert assessment["status"] == "CANDIDATE_FOUND_REQUIRES_REVIEW"
+
+
 def test_assessment_finds_relevant_candidate_but_never_marks_it_verified() -> None:
     repository = SeedSqlMemoryRepository()
     rules = repository.list_document_verification_rules(
@@ -71,6 +246,7 @@ def test_assessment_finds_relevant_candidate_but_never_marks_it_verified() -> No
         verification_purpose="gross_nonexempt_income",
         case_stage="initial_application",
         document_type="paystub",
+        document_types=["paystub"],
         candidate_fields={"gross_pay_cents": 25_000},
         rules=rules,
     )
@@ -102,6 +278,7 @@ def test_other_document_types_and_uncovered_scopes_return_explicit_statuses() ->
         verification_purpose="utility_expense",
         case_stage="initial_application",
         document_type="utility_bill",
+        document_types=["utility_bill"],
         candidate_fields={},
         rules=utility_rules,
     )
@@ -115,6 +292,7 @@ def test_other_document_types_and_uncovered_scopes_return_explicit_statuses() ->
         verification_purpose="gross_nonexempt_income",
         case_stage="initial_application",
         document_type="paystub",
+        document_types=["paystub"],
         candidate_fields={"gross_pay_cents": 25_000},
         rules=[],
     )
@@ -163,6 +341,27 @@ def test_common_document_types_are_classified_for_rule_review(
     assert _classify_document(text) == expected
 
 
+@pytest.mark.parametrize(
+    ("text", "expected"),
+    [
+        ("Birth Certificate", {"relationship_document", "age_record", "identity_document"}),
+        (
+            "Philadelphia employer statement and date and location worksheet",
+            {"employer_work_location_record"},
+        ),
+        ("Volunteer hours and monthly timesheet", {"community_engagement_record"}),
+        ("Pennsylvania property tax bill and canceled check", {"property_tax_record"}),
+        ("PA-1000 RC Rent Certificate Landlord's Oath", {"rent_certificate"}),
+        ("IRS Form W-2 and 1099", {"tax_document"}),
+        ("Daily business ledger and cash register receipts", {"business_income_record"}),
+    ],
+)
+def test_scanner_finds_multiple_program_relevant_document_categories(
+    text: str, expected: set[str]
+) -> None:
+    assert expected.issubset(set(_classify_document_types(text)))
+
+
 def test_extraction_quality_reports_text_volume_without_claiming_correctness() -> None:
     assert assess_extraction_quality("").status == "NO_TEXT"
     assert assess_extraction_quality("Gross pay $250").status == "LIMITED_TEXT"
@@ -176,12 +375,13 @@ def test_public_scan_returns_rule_assessment_without_retaining_upload(
 ) -> None:
     service, client = service_and_client()
 
-    def fake_extract(*_args: object) -> tuple[str, str, PayCandidate, str]:
+    def fake_extract(*_args: object) -> tuple[str, str, PayCandidate, str, list[str]]:
         return (
             "paystub",
             "Gross Pay $250.00 Weekly",
             PayCandidate(gross_pay_cents=25_000, pay_frequency="weekly"),
             "local_ocr",
+            ["paystub"],
         )
 
     monkeypatch.setattr(
@@ -204,6 +404,7 @@ def test_public_scan_returns_rule_assessment_without_retaining_upload(
     assert response.status_code == 200, response.text
     body = response.json()
     assert body["verification_assessment"]["status"] == "CANDIDATE_FOUND_REQUIRES_REVIEW"
+    assert body["document_types"] == ["paystub"]
     assert body["extraction_quality"]["status"] == "LIMITED_TEXT"
     assert body["upload_retained"] is False
     assert response.headers["Cache-Control"] == "no-store, private"

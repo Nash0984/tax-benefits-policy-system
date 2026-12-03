@@ -86,7 +86,7 @@
                 </select>
               </div>
               <div class="field">
-                <label for="staff-document-stage">Application stage</label>
+                <label for="staff-document-stage">Review stage</label>
                 <select id="staff-document-stage" required>
                   <option value="">Choose a stage</option>
                 </select>
@@ -946,6 +946,11 @@
         card.appendChild(el("p", "Type: " + PolicyUI.documentTypeLabel(record.document_type) +
           " · Method: " + PolicyUI.documentMethodLabel(record.extraction_method) +
           " · Status: " + PolicyUI.statusLabel(record.state)));
+        if (record.document_types && record.document_types.length > 1) {
+          card.appendChild(el("p", "Other possible document categories: " +
+            record.document_types.slice(1).map(PolicyUI.documentTypeLabel).join(", ") +
+            ". These are scan suggestions, not proof."));
+        }
         if (record.extraction_quality && record.extraction_quality.guidance) {
           card.appendChild(el("p", "Text check: " + record.extraction_quality.guidance));
         }

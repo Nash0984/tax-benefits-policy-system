@@ -65,7 +65,26 @@ class DocumentEvidenceRequest(BaseModel):
     as_of_date: date
     verification_purpose: str = Field(min_length=1, max_length=100)
     case_stage: str = Field(min_length=1, max_length=60)
-    document_type: Literal["paystub"]
+    document_type: Literal[
+        "paystub",
+        "award_notice",
+        "utility_bill",
+        "property_tax_record",
+        "rent_certificate",
+        "lease_or_rent_receipt",
+        "medical_expense",
+        "relationship_document",
+        "age_record",
+        "identity_document",
+        "citizenship_immigration_document",
+        "disability_record",
+        "business_income_record",
+        "death_certificate",
+        "employer_work_location_record",
+        "community_engagement_record",
+        "school_enrollment_record",
+        "tax_document",
+    ]
     gross_pay_cents: int | None = Field(default=None, ge=0)
 
 
@@ -89,6 +108,7 @@ def assess_document_evidence(
     verification_purpose: str,
     case_stage: str,
     document_type: str,
+    document_types: list[str] | None = None,
     candidate_fields: dict[str, object],
     rules: list[DocumentVerificationRuleRecord],
 ) -> DocumentEvidenceAssessment:
@@ -102,7 +122,7 @@ def assess_document_evidence(
             item for item in rules
             if item.program == program
             and item.verification_purpose == verification_purpose
-            and item.case_stage == case_stage
+            and item.case_stage in {case_stage, "any"}
         ),
         None,
     )
@@ -143,7 +163,13 @@ def assess_document_evidence(
         and field in candidate_fields
         and candidate_fields[field] is not None
     ]
-    type_matches = document_type in supported_types
+    observed_types = set(document_types or []) | {document_type}
+    supported_type_set = {
+        item for item in supported_types if isinstance(item, str)
+    }
+    type_matches = "*" in supported_type_set or bool(
+        observed_types.intersection(supported_type_set)
+    )
     has_candidate = type_matches and (not supported_fields or bool(found))
     summary = (
         str(definition.get("review_summary", ""))

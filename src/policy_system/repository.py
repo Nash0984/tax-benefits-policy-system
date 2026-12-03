@@ -408,9 +408,10 @@ class PolicyRepository:
           AND effective_period @> %s::date
           AND recorded_period @> %s::timestamptz
           AND (%s::text IS NULL OR verification_purpose = %s::text)
-          AND (%s::text IS NULL OR case_stage = %s::text)
+          AND (%s::text IS NULL OR case_stage = %s::text OR case_stage = 'any')
         ORDER BY array_position(%s::text[], jurisdiction_code),
-                 verification_purpose, case_stage, rule_key
+                 verification_purpose, CASE WHEN case_stage = 'any' THEN 1 ELSE 0 END,
+                 case_stage, rule_key
         """
         with self._conn.cursor(row_factory=dict_row) as cur:
             cur.execute(

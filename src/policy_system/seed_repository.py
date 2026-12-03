@@ -172,9 +172,16 @@ class SeedSqlMemoryRepository:
         ] = []
         self.audit_log: list[dict[str, Any]] = []
         self._load_seed_sql(target_path.read_text(encoding="utf-8"))
-        document_rules_path = target_path.parent / "006_document_verification_rules.sql"
-        if target_path.name != document_rules_path.name and document_rules_path.exists():
-            self._load_seed_sql(document_rules_path.read_text(encoding="utf-8"))
+        document_rule_paths = sorted(
+            path
+            for path in target_path.parent.glob("*.sql")
+            if path.name.endswith(
+                ("_document_verification_rules.sql", "_document_review_rules.sql")
+            )
+        )
+        for document_rules_path in document_rule_paths:
+            if target_path.name != document_rules_path.name:
+                self._load_seed_sql(document_rules_path.read_text(encoding="utf-8"))
 
     def _load_seed_sql(self, sql_text: str) -> None:
         recorded_start = datetime(2026, 1, 1, tzinfo=UTC)
@@ -350,12 +357,13 @@ class SeedSqlMemoryRepository:
                 verification_purpose is None
                 or rule.verification_purpose == verification_purpose
             )
-            and (case_stage is None or rule.case_stage == case_stage)
+            and (case_stage is None or rule.case_stage in {case_stage, "any"})
         ]
         matching.sort(
             key=lambda rule: (
                 chain.index(rule.jurisdiction_code),
                 rule.verification_purpose,
+                0 if rule.case_stage == case_stage else 1,
                 rule.case_stage,
                 rule.rule_key,
             )

@@ -51,7 +51,7 @@
     var scope = selectedScope();
     if (!scope || !asOfInput.value || !purposeSelect.value || !stageSelect.value) {
       coverageStatus.textContent =
-        "Choose a program, jurisdiction, date, purpose, and application stage to check rule coverage.";
+        "Choose a program, jurisdiction, date, purpose, and review stage to check rule coverage.";
       return;
     }
     coverageStatus.textContent = "Checking the stored source-backed rule.";
@@ -191,7 +191,8 @@
       }));
       if (current !== generation) return;
       scanResult.replaceChildren(node("h3", "Extraction ready for your review"),
-        node("p", "Document type: " + PolicyUI.documentTypeLabel(data.document_type) +
+        node("p", "Document categories: " + (data.document_types || [data.document_type])
+          .map(PolicyUI.documentTypeLabel).join(", ") +
           ". Method: " + PolicyUI.documentMethodLabel(data.extraction_method) +
           ". Text recognition ran on this service's server without sending the file to an external AI provider. " +
           "Check the original; no facts have been applied."));

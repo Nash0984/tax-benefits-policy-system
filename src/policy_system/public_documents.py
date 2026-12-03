@@ -5,7 +5,7 @@ from __future__ import annotations
 import asyncio
 from datetime import date
 from threading import BoundedSemaphore
-from typing import Annotated
+from typing import Annotated, Any
 
 from fastapi import APIRouter, HTTPException, Query, Request, Response
 from fastapi.concurrency import run_in_threadpool
@@ -35,16 +35,45 @@ _VERIFICATION_PURPOSES = [
     {"value": "utility_expense", "label": "Utility expense"},
     {"value": "medical_expense", "label": "Medical expense"},
     {"value": "disability", "label": "Disability"},
+    {"value": "state_tax_credit_documentation", "label": "State earned-income tax credit records"},
+    {"value": "health_coverage_income", "label": "Medicaid or CHIP income"},
+    {"value": "health_coverage_citizenship", "label": "Medicaid or CHIP citizenship"},
+    {"value": "health_coverage_immigration", "label": "Medicaid immigration status"},
+    {"value": "health_coverage_residency", "label": "Medicaid or CHIP residency"},
+    {"value": "health_coverage_household", "label": "Medicaid or CHIP age or household"},
+    {"value": "community_engagement", "label": "Medicaid community engagement"},
+    {"value": "tax_preparation_documents", "label": "VITA tax preparation documents"},
+    {"value": "federal_tax_credit_due_diligence", "label": "Federal tax-credit due diligence"},
+    {"value": "liheap_state_plan", "label": "LIHEAP state-plan requirements"},
+    {"value": "ptrr_age", "label": "Pennsylvania PTRR age"},
+    {"value": "ptrr_disability", "label": "Pennsylvania PTRR disability"},
+    {"value": "ptrr_rent_paid", "label": "Pennsylvania PTRR rent paid"},
+    {"value": "ptrr_real_estate_tax_paid", "label": "Pennsylvania PTRR property taxes paid"},
+    {"value": "ptrr_income", "label": "Pennsylvania PTRR income"},
+    {
+        "value": "homestead_application_support",
+        "label": "Philadelphia Homestead application information",
+    },
+    {"value": "loop_income", "label": "Philadelphia LOOP income"},
+    {
+        "value": "wage_tax_refund_documentation",
+        "label": "Philadelphia wage-tax refund documents",
+    },
+    {"value": "philly_wage_tax_income_based", "label": "Philadelphia income-based wage-tax refund"},
+    {"value": "tax_refund_exclusion", "label": "Federal tax-refund exclusion"},
+    {"value": "nap_program_scope", "label": "Puerto Rico NAP document scope"},
 ]
 _CASE_STAGES = [
     {"value": "initial_application", "label": "Initial application"},
     {"value": "recertification", "label": "Recertification or renewal"},
-    {"value": "reported_change", "label": "Reported change"}
+    {"value": "reported_change", "label": "Reported change"},
+    {"value": "tax_return_preparation", "label": "Tax return preparation"},
 ]
 
 
 class PublicDocumentAnalysis(BaseModel):
     document_type: str
+    document_types: list[str]
     extraction_method: str
     extracted_text: str
     extraction_quality: DocumentExtractionQuality
@@ -54,7 +83,7 @@ class PublicDocumentAnalysis(BaseModel):
     upload_retained: bool = False
 
 
-def _policy_service(request: Request):
+def _policy_service(request: Request) -> Any:
     provider = getattr(request.app.state, "service_provider", None)
     if not callable(provider):
         raise HTTPException(503, "The policy rules service is not available.")
@@ -95,13 +124,6 @@ def document_verification_rules(
 ) -> list[DocumentVerificationRuleRecord]:
     """Returns only active, source-hashed rules for the requested scope."""
     service = _policy_service(request)
-    chapters = service._repo.list_chapters(
-        as_of=as_of_date,
-        jurisdiction=jurisdiction,
-        program=program,
-    )
-    if not chapters:
-        return []
     return [
         rule
         for rule in service._repo.list_document_verification_rules(
@@ -152,7 +174,7 @@ async def analyze_public_document(
         except TimeoutError as exc:
             raise HTTPException(408, "The upload timed out. Try a smaller document.") from exc
         try:
-            document_type, text, candidate, method = await run_in_threadpool(
+            document_type, text, candidate, method, document_types = await run_in_threadpool(
                 extract_document, bytes(body), content_type,
             )
         except ValueError as exc:
@@ -164,23 +186,20 @@ async def analyze_public_document(
                 "An operator must check the OCR runtime.",
             ) from exc
         assessment = None
-        if all((program, jurisdiction, as_of_date, verification_purpose, case_stage)):
+        if (
+            program is not None
+            and jurisdiction is not None
+            and as_of_date is not None
+            and verification_purpose is not None
+            and case_stage is not None
+        ):
             service = _policy_service(request)
-            chapters = service._repo.list_chapters(
-                as_of=as_of_date,
-                jurisdiction=jurisdiction,
+            rules = service._repo.list_document_verification_rules(
                 program=program,
-            )
-            rules = (
-                service._repo.list_document_verification_rules(
-                    program=program,
-                    jurisdiction=jurisdiction,
-                    as_of=as_of_date,
-                    verification_purpose=verification_purpose,
-                    case_stage=case_stage,
-                )
-                if chapters
-                else []
+                jurisdiction=jurisdiction,
+                as_of=as_of_date,
+                verification_purpose=verification_purpose,
+                case_stage=case_stage,
             )
             assessment = assess_document_evidence(
                 program=program,
@@ -189,11 +208,13 @@ async def analyze_public_document(
                 verification_purpose=verification_purpose,
                 case_stage=case_stage,
                 document_type=document_type,
+                document_types=document_types,
                 candidate_fields=candidate.model_dump(exclude_none=True),
                 rules=rules,
             )
         return PublicDocumentAnalysis(
-            document_type=document_type, extraction_method=method,
+            document_type=document_type, document_types=document_types,
+            extraction_method=method,
             extracted_text=text,
             extraction_quality=assess_extraction_quality(text),
             pay_candidate=candidate,

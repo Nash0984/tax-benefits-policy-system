@@ -47,6 +47,7 @@ class DocumentReviewRecord(BaseModel):
     document_id: str
     uploaded_by_subject: str
     document_type: DocumentType
+    document_types: list[str] = Field(default_factory=list)
     extraction_method: str
     extracted_text: str
     extraction_quality: dict[str, object]
@@ -248,34 +249,141 @@ def _redact_sensitive_patterns(text: str) -> str:
 
 
 def _classify_document(text: str) -> str:
+    document_types = _classify_document_types(text)
+    legacy_priority = (
+        "paystub",
+        "award_notice",
+        "utility_bill",
+        "lease_or_rent_receipt",
+        "medical_expense",
+        "relationship_document",
+        "identity_document",
+        "tax_document",
+    )
+    return next((item for item in legacy_priority if item in document_types), document_types[0])
+
+
+def _classify_document_types(text: str) -> list[str]:
     normalized = text.lower()
+    document_types: list[str] = []
+
+    def add(document_type: str) -> None:
+        if document_type not in document_types:
+            document_types.append(document_type)
+
     if any(term in normalized for term in ("gross pay", "pay period", "paystub", "pay stub")):
-        return "paystub"
+        add("paystub")
     if any(term in normalized for term in ("benefit award", "award notice", "benefit amount")):
-        return "award_notice"
+        add("award_notice")
     if any(term in normalized for term in ("utility bill", "electric service", "gas service")):
-        return "utility_bill"
+        add("utility_bill")
+    if any(
+        term in normalized
+        for term in ("property tax bill", "real estate tax bill", "taxes paid", "tax collector")
+    ):
+        add("property_tax_record")
+    if any(term in normalized for term in ("rent certificate", "pa-1000 rc", "landlord's oath")):
+        add("rent_certificate")
     if any(term in normalized for term in (
         "lease agreement", "rental agreement", "rent receipt", "rent payment"
     )):
-        return "lease_or_rent_receipt"
+        add("lease_or_rent_receipt")
     if any(term in normalized for term in (
         "medical bill", "medical expense", "hospital bill", "pharmacy receipt",
         "patient responsibility"
     )):
-        return "medical_expense"
+        add("medical_expense")
     if any(term in normalized for term in (
         "birth certificate", "marriage certificate", "custody order"
     )):
-        return "relationship_document"
+        add("relationship_document")
     if any(
         term in normalized
-        for term in ("social security card", "driver license", "birth certificate")
+        for term in (
+            "birth certificate", "hospital birth record", "passport", "driver license",
+            "driver's license", "medicare card", "baptismal record", "date of birth",
+        )
     ):
-        return "identity_document"
-    if any(term in normalized for term in ("form w-2", "form 1099", "irs", "tax return")):
-        return "tax_document"
-    return "unknown"
+        add("age_record")
+    if any(
+        term in normalized
+        for term in (
+            "social security card", "driver license", "driver's license", "birth certificate",
+            "passport", "picture id", "photo id",
+        )
+    ):
+        add("identity_document")
+    if any(
+        term in normalized
+        for term in (
+            "itin letter", "individual taxpayer identification number",
+            "certificate of citizenship", "naturalization certificate",
+            "consular report of birth", "permanent resident card",
+            "employment authorization", "form i-94", "form i-551",
+        )
+    ):
+        add("citizenship_immigration_document")
+    if any(
+        term in normalized
+        for term in (
+            "disability award", "permanently disabled", "permanent disability",
+            "physician's statement of permanent disability",
+        )
+    ):
+        add("disability_record")
+    if any(
+        term in normalized
+        for term in (
+            "business records",
+            "business ledger",
+            "gross receipts",
+            "bank statement",
+            "cash register receipts",
+            "cash register receipt",
+            "deposit slips",
+            "deposit slip",
+            "canceled checks",
+            "cancelled checks",
+            "credit card sales slips",
+            "credit card sales slip",
+            "business expenses",
+        )
+    ):
+        add("business_income_record")
+    if "death certificate" in normalized:
+        add("death_certificate")
+    if any(
+        term in normalized
+        for term in (
+            "employer statement", "employer letter", "employer verification",
+            "date and location worksheet", "work location worksheet",
+        )
+    ):
+        add("employer_work_location_record")
+    if any(
+        term in normalized
+        for term in (
+            "community service hours", "volunteer hours", "timesheet",
+            "time sheet", "work hours", "employment hours", "job training",
+        )
+    ):
+        add("community_engagement_record")
+    if any(
+        term in normalized
+        for term in ("school enrollment", "student enrollment", "training program enrollment")
+    ):
+        add("school_enrollment_record")
+    if any(
+        term in normalized
+        for term in (
+            "form w-2", "w-2", "form 1099", "1099-", "irs", "tax return",
+            "form 1040", "pa-40", "schedule c", "schedule e", "schedule d",
+        )
+    ):
+        add("tax_document")
+    if not document_types:
+        return ["unknown"]
+    return document_types
 
 
 def _parse_money_cents(value: str) -> int | None:
@@ -311,7 +419,9 @@ def _extract_pay_candidate(text: str, document_type: str) -> PayCandidate:
     return PayCandidate(gross_pay_cents=gross_pay, pay_frequency=frequency)
 
 
-def extract_document(raw_bytes: bytes, content_type: str) -> tuple[str, str, PayCandidate, str]:
+def extract_document(
+    raw_bytes: bytes, content_type: str
+) -> tuple[str, str, PayCandidate, str, list[str]]:
     """Extract text in memory; never write the upload or OCR output to disk."""
     if not raw_bytes or len(raw_bytes) > MAX_DOCUMENT_BYTES:
         raise ValueError(f"Documents must be between 1 byte and {MAX_DOCUMENT_BYTES} bytes.")
@@ -349,8 +459,15 @@ def extract_document(raw_bytes: bytes, content_type: str) -> tuple[str, str, Pay
         raise ValueError("Only PDF, PNG, JPEG, or TIFF documents are accepted.")
 
     clean_text = _redact_sensitive_patterns(text)[:MAX_EXTRACTED_CHARACTERS]
+    document_types = _classify_document_types(clean_text)
     document_type = _classify_document(clean_text)
-    return document_type, clean_text, _extract_pay_candidate(clean_text, document_type), method
+    return (
+        document_type,
+        clean_text,
+        _extract_pay_candidate(clean_text, document_type),
+        method,
+        document_types,
+    )
 
 
 def assess_extraction_quality(text: str) -> DocumentExtractionQuality:
@@ -385,6 +502,7 @@ def add_document(
     extracted_text: str,
     pay_candidate: PayCandidate,
     extraction_method: str,
+    document_types: list[str] | None = None,
 ) -> DocumentReviewRecord:
     with session.lock:
         if len(session.documents) >= MAX_SESSION_DOCUMENTS:
@@ -396,6 +514,7 @@ def add_document(
             document_id=uuid4().hex,
             uploaded_by_subject=uploaded_by_subject,
             document_type=document_type,
+            document_types=document_types or [document_type],
             extraction_method=extraction_method,
             extracted_text=extracted_text,
             extraction_quality=assess_extraction_quality(

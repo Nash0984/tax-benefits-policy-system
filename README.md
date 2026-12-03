@@ -82,6 +82,8 @@ tax-benefits-policy-system/
      psql "$POLICY_SYSTEM_DATABASE_URL" -f src/policy_system/migrations/002_seed_programs.sql
      psql "$POLICY_SYSTEM_DATABASE_URL" -f src/policy_system/migrations/005_product_brand_settings.sql
      psql "$POLICY_SYSTEM_DATABASE_URL" -f src/policy_system/migrations/006_document_verification_rules.sql
+      psql "$POLICY_SYSTEM_DATABASE_URL" -f src/policy_system/migrations/007_expanded_document_verification_rules.sql
+      psql "$POLICY_SYSTEM_DATABASE_URL" -f src/policy_system/migrations/008_all_program_document_review_rules.sql
      policy-system serve
      ```
      Set `POLICY_SYSTEM_DATABASE_URL` for a custom provider such as Neon, or use the standard
@@ -157,9 +159,17 @@ SQL-seed development can display defaults but explicitly cannot save brand setti
 No second application database or runtime dependency is introduced.
 
 Document verification rules live in the same PostgreSQL database as policy chapters and
-parameters. Apply `006_document_verification_rules.sql` after schema and seed setup. It
-stores only versioned policy definitions and source citations; uploaded files, extracted
-household facts, and scan assessments remain transient.
+parameters. Apply `006_document_verification_rules.sql` and then
+`007_expanded_document_verification_rules.sql` and
+`008_all_program_document_review_rules.sql` after schema and seed setup. These migrations
+store only versioned policy definitions and source citations; uploaded files, extracted
+household facts, and scan assessments remain transient. The expanded rules cover federal
+Medicaid and CHIP verification, upcoming Medicaid community-engagement documentation dates,
+IRS VITA intake and federal tax-credit preparer checks, state earned-income tax-credit
+records, Pennsylvania PTRR evidence, Philadelphia Homestead, LOOP and Wage Tax refund
+document workflows, and cross-program tax-refund rules. Every active program/jurisdiction
+scope has a source-backed scanner response; this does not mean every state-specific
+verification plan or document checklist is encoded. Those limits are stated in the rule.
 
 See [brand options, source evidence and accessibility checks](docs/brand-options.md)
 for configuration boundaries and verification results.

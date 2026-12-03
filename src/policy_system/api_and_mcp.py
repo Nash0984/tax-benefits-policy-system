@@ -1394,7 +1394,13 @@ def create_app_and_mcp(
                 ),
             )
         try:
-            document_type, extracted_text, candidate, method = await run_in_threadpool(
+            (
+                document_type,
+                extracted_text,
+                candidate,
+                method,
+                document_types,
+            ) = await run_in_threadpool(
                 extract_document,
                 bytes(body),
                 content_type,
@@ -1412,6 +1418,7 @@ def create_app_and_mcp(
                 extracted_text,
                 candidate,
                 method,
+                document_types,
             )
             if program and jurisdiction and as_of_date and verification_purpose and case_stage:
                 chapters = svc._repo.list_chapters(
@@ -1437,6 +1444,7 @@ def create_app_and_mcp(
                     verification_purpose=verification_purpose,
                     case_stage=case_stage,
                     document_type=document_type,
+                    document_types=document_types,
                     candidate_fields=candidate.model_dump(exclude_none=True),
                     rules=rules,
                 )

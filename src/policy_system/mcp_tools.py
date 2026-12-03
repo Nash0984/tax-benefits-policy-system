@@ -127,6 +127,7 @@ def create_policy_mcp_server(service_provider: Callable[[], Any]) -> CataloguedM
             verification_purpose=payload.verification_purpose,
             case_stage=payload.case_stage,
             document_type=payload.document_type,
+            document_types=[payload.document_type],
             candidate_fields={
                 "gross_pay_cents": payload.gross_pay_cents,
             },

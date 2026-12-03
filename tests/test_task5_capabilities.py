@@ -571,11 +571,12 @@ class TestTask5Capabilities(unittest.TestCase):
         )
         buffer = io.BytesIO()
         image.save(buffer, format="PNG")
-        document_type, extracted_text, candidate, method = extract_document(
+        document_type, extracted_text, candidate, method, document_types = extract_document(
             buffer.getvalue(),
             "image/png",
         )
         self.assertEqual(document_type, "paystub")
+        self.assertEqual(document_types, ["paystub"])
         self.assertEqual(candidate.gross_pay_cents, 25_000)
         self.assertEqual(candidate.pay_frequency, "weekly")
         self.assertEqual(method, "local_ocr")
