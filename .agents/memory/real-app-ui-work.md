@@ -5,6 +5,10 @@ description: The user's direction for UI changes in this project.
 
 For this project's UI work, make changes in the real application rather than building mockups.
 
+The mock-up sandbox was removed. Do not return to it or recreate it for this project's UI work.
+
+**Why:** The user explicitly asked to remember that it was removed so work does not return to it.
+
 The current page count is not an upper bound. Add separate, focused route views when useful tasks need independent entry points, while preserving shared navigation and behavior.
 
 Organize navigation around what people need to accomplish. Role-based shortcuts supplement
