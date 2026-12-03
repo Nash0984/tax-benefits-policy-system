@@ -8,13 +8,14 @@ import threading
 import unittest
 import uuid
 from concurrent.futures import ThreadPoolExecutor
-from datetime import UTC, date, datetime
+from datetime import UTC, date, datetime, timedelta
 from pathlib import Path
 
 import psycopg
 from psycopg import sql
 
 from policy_system.repository import ChapterRevisionDraft, ParameterRevisionDraft, PolicyRepository
+from policy_system.seed_repository import SeedSqlMemoryRepository
 
 
 class PostgresPolicyPublishingTests(unittest.TestCase):
@@ -23,13 +24,16 @@ class PostgresPolicyPublishingTests(unittest.TestCase):
         cls.initdb = shutil.which("initdb")
         cls.pg_ctl = shutil.which("pg_ctl")
         if not cls.initdb or not cls.pg_ctl:
-            raise unittest.SkipTest("PostgreSQL server tools are required for publication integration tests.")
+            raise unittest.SkipTest(
+                "PostgreSQL server tools are required for publication integration tests."
+            )
         cls.directory = tempfile.TemporaryDirectory(prefix="policy-publishing-postgres-")
         cls.addClassCleanup(cls.directory.cleanup)
         cls.root = Path(cls.directory.name)
         cls.data = cls.root / "data"
         subprocess.run(
-            [cls.initdb, "-D", str(cls.data), "-U", "policy_test", "--auth-local=trust", "--auth-host=reject",
+            [cls.initdb, "-D", str(cls.data), "-U", "policy_test",
+             "--auth-local=trust", "--auth-host=reject",
              "--no-locale", "--encoding=UTF8"],
             check=True, capture_output=True, text=True,
         )
@@ -55,7 +59,8 @@ class PostgresPolicyPublishingTests(unittest.TestCase):
         self.database = "publication_" + uuid.uuid4().hex
         self.admin.execute(sql.SQL("CREATE DATABASE {}").format(sql.Identifier(self.database)))
         self.connection = psycopg.connect(
-            host=str(self.root), port=55439, dbname=self.database, user="policy_test", autocommit=True,
+            host=str(self.root), port=55439, dbname=self.database,
+            user="policy_test", autocommit=True,
         )
         migrations = Path(__file__).resolve().parents[1] / "src/policy_system/migrations"
         for name in ("001_schema.sql", "002_seed_programs.sql"):
@@ -95,13 +100,56 @@ class PostgresPolicyPublishingTests(unittest.TestCase):
         historical = self.repo.get_chapter_by_slug(self.original.slug, self.as_of, "pa", before)
         self.assertIsNotNone(historical)
         self.assertEqual(historical.chapter_id, self.original.chapter_id)
-        old_parameters = self.repo.list_chapter_parameters(self.original.chapter_id, self.as_of, before)
+        old_parameters = self.repo.list_chapter_parameters(
+            self.original.chapter_id, self.as_of, before
+        )
         self.assertEqual(
             next(p.value_int for p in old_parameters if p.param_key == self.parameter.param_key),
             self.parameter.value_int,
         )
-        self.assertEqual(self.repo.list_chapter_parameters(self.original.chapter_id, self.as_of), [])
+        self.assertEqual(
+            self.repo.list_chapter_parameters(self.original.chapter_id, self.as_of), []
+        )
         self.assertTrue(self.connection.autocommit)
+
+    def test_document_rule_migrations_match_seed_data_and_are_repeatable(self) -> None:
+        migrations = Path(__file__).resolve().parents[1] / "src/policy_system/migrations"
+        paths = sorted(
+            path for path in migrations.glob("*.sql")
+            if path.name.endswith(
+                ("_document_verification_rules.sql", "_document_review_rules.sql")
+            )
+        )
+        self.assertEqual(len(paths), 4)
+        for _ in range(2):
+            for path in paths:
+                self.connection.execute(path.read_text(), prepare=False)
+        seed = SeedSqlMemoryRepository()
+        self.assertEqual(
+            self.connection.execute(
+                "SELECT count(*) FROM document_verification_rules"
+            ).fetchone()[0],
+            len(seed.document_verification_rules),
+        )
+        for expected, _, _ in seed.document_verification_rules:
+            for on in (
+                expected.effective_from - timedelta(days=1),
+                expected.effective_from,
+                *((expected.effective_to,) if expected.effective_to else ()),
+            ):
+                args = {
+                    "program": expected.program,
+                    "jurisdiction": expected.jurisdiction_code,
+                    "as_of": on,
+                    "verification_purpose": expected.verification_purpose,
+                    "case_stage": expected.case_stage,
+                }
+                actual = self.repo.list_document_verification_rules(**args)
+                wanted = seed.list_document_verification_rules(**args)
+                self.assertEqual(
+                    [rule.model_dump() for rule in actual],
+                    [rule.model_dump() for rule in wanted],
+                )
 
     def test_failed_replacement_rolls_back_chapter_and_all_parameters(self) -> None:
         counts = self.connection.execute(
@@ -115,10 +163,14 @@ class PostgresPolicyPublishingTests(unittest.TestCase):
             "SELECT (SELECT count(*) FROM policy_chapters), (SELECT count(*) FROM parameters)"
         ).fetchone(), counts)
         for recorded_at in (None, before):
-            chapter = self.repo.get_chapter_by_slug(self.original.slug, self.as_of, "pa", recorded_at)
+            chapter = self.repo.get_chapter_by_slug(
+                self.original.slug, self.as_of, "pa", recorded_at
+            )
             self.assertIsNotNone(chapter)
             self.assertEqual(chapter.chapter_id, self.original.chapter_id)
-            parameters = self.repo.list_chapter_parameters(chapter.chapter_id, self.as_of, recorded_at)
+            parameters = self.repo.list_chapter_parameters(
+                chapter.chapter_id, self.as_of, recorded_at
+            )
             self.assertEqual(
                 next(p.value_int for p in parameters if p.param_key == self.parameter.param_key),
                 self.parameter.value_int,

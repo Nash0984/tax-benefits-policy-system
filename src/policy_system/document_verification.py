@@ -341,11 +341,16 @@ def assess_document_evidence(
 
     first_rule = active_rules[0]
     first_summary = matched_rule_summaries[0] if matched_rule_summaries else ""
-    source_scope_note = _source_scope_for_rule(first_rule)
-    if source_scope_note is None and first_rule.jurisdiction_code == "us":
-        source_scope_note = (
+    scope_notes = list(dict.fromkeys(
+        finding.source_scope_note
+        for finding in findings
+        if finding.source_scope_note
+    ))
+    if not scope_notes and any(rule.jurisdiction_code == "us" for rule in active_rules):
+        scope_notes.append(
             "Federal baseline only; state and local document procedures are not encoded."
         )
+    source_scope_note = " ".join(scope_notes) or None
     if extraction_quality_status in {"LIMITED_TEXT", "NO_TEXT"}:
         summary = (
             "Text extraction is uncertain. Review the original document and each checked "

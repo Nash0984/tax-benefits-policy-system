@@ -84,6 +84,7 @@ tax-benefits-policy-system/
      psql "$POLICY_SYSTEM_DATABASE_URL" -f src/policy_system/migrations/006_document_verification_rules.sql
       psql "$POLICY_SYSTEM_DATABASE_URL" -f src/policy_system/migrations/007_expanded_document_verification_rules.sql
       psql "$POLICY_SYSTEM_DATABASE_URL" -f src/policy_system/migrations/008_all_program_document_review_rules.sql
+      psql "$POLICY_SYSTEM_DATABASE_URL" -f src/policy_system/migrations/009_recovered_document_verification_rules.sql
      policy-system serve
      ```
      Set `POLICY_SYSTEM_DATABASE_URL` for a custom provider such as Neon, or use the standard
@@ -161,7 +162,8 @@ No second application database or runtime dependency is introduced.
 Document verification rules live in the same PostgreSQL database as policy chapters and
 parameters. Apply `006_document_verification_rules.sql` and then
 `007_expanded_document_verification_rules.sql` and
-`008_all_program_document_review_rules.sql` after schema and seed setup. These migrations
+`008_all_program_document_review_rules.sql`, followed by
+`009_recovered_document_verification_rules.sql` after schema and seed setup. These migrations
 store only versioned policy definitions and source citations; uploaded files, extracted
 household facts, and scan assessments remain transient. The expanded rules cover federal
 Medicaid and CHIP verification, upcoming Medicaid community-engagement documentation dates,
@@ -170,6 +172,13 @@ records, Pennsylvania PTRR evidence, Philadelphia Homestead, LOOP and Wage Tax r
 document workflows, and cross-program tax-refund rules. Every active program/jurisdiction
 scope has a source-backed scanner response; this does not mean every state-specific
 verification plan or document checklist is encoded. Those limits are stated in the rule.
+
+The recovered rules retain pinned `qc_platform` repository references and its reviewed
+policy periods. They add SNAP recertification evidence, federal and state response
+periods, California and Virginia medical-expense procedures, and Medicaid/separate-CHIP
+renewal protections. The original rule pack's inclusive end dates are converted to
+exclusive database bounds. Source review dates remain separate from policy periods;
+guidance-date versions are not presented as the first legal effective date.
 
 See [brand options, source evidence and accessibility checks](docs/brand-options.md)
 for configuration boundaries and verification results.

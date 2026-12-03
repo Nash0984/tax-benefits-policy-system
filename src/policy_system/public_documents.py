@@ -43,6 +43,8 @@ _VERIFICATION_PURPOSES = [
     {"value": "health_coverage_immigration", "label": "Medicaid immigration status"},
     {"value": "health_coverage_residency", "label": "Medicaid or CHIP residency"},
     {"value": "health_coverage_household", "label": "Medicaid or CHIP age or household"},
+    {"value": "renewal_available_information", "label": "Renewal using available information"},
+    {"value": "verification_response_period", "label": "Time to provide verification"},
     {"value": "community_engagement", "label": "Medicaid community engagement"},
     {"value": "tax_preparation_documents", "label": "VITA tax preparation documents"},
     {"value": "federal_tax_credit_due_diligence", "label": "Federal tax-credit due diligence"},
