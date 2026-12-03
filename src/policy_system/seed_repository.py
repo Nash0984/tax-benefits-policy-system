@@ -158,7 +158,9 @@ class SeedSqlMemoryRepository:
     def brand_store(self) -> PostgresBrandStore | None:
         return None
 
-    def __init__(self, sql_path: Path | None = None) -> None:
+    def __init__(
+        self, sql_path: Path | None = None, *, include_document_rules: bool = True
+    ) -> None:
         default_sql = Path(__file__).resolve().parent / "migrations" / "002_seed_programs.sql"
         target_path = sql_path or default_sql
         self.jurisdictions: dict[str, str | None] = {}
@@ -172,6 +174,8 @@ class SeedSqlMemoryRepository:
         ] = []
         self.audit_log: list[dict[str, Any]] = []
         self._load_seed_sql(target_path.read_text(encoding="utf-8"))
+        if not include_document_rules:
+            return
         document_rule_paths = sorted(
             path
             for path in target_path.parent.glob("*.sql")

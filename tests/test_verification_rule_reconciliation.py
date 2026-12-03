@@ -1,0 +1,357 @@
+"""Operator checks use isolated PostgreSQL, never the configured application database."""
+from __future__ import annotations
+
+import io
+import json
+import os
+import shutil
+import subprocess
+import sys
+import tempfile
+import unittest
+import uuid
+from contextlib import redirect_stderr, redirect_stdout
+from datetime import date
+from pathlib import Path
+from unittest.mock import patch
+
+import psycopg
+from psycopg import sql
+
+from policy_system.main import main
+from policy_system.repository import PolicyRepository
+from policy_system.verification_rule_reconciliation import (
+    _approved_additions,
+    _packaged_rules,
+    _paths,
+    reconcile_verification_rules,
+    run_verification_rule_check,
+)
+
+MIGRATIONS = Path(__file__).resolve().parents[1] / "src/policy_system/migrations"
+
+
+class VerificationRuleCheckUnitTests(unittest.TestCase):
+    def test_no_connection_never_uses_seed_fallback(self) -> None:
+        output = io.StringIO()
+        with patch.dict(os.environ, {"POLICY_SYSTEM_ALLOW_SEED_SQL_DEV": "1"}, clear=True):
+            with redirect_stderr(output), patch("psycopg.connect") as connect:
+                self.assertEqual(main(["--seed-sql-dev", "check-verification-rules"]), 2)
+        connect.assert_not_called()
+        self.assertIn("not supported", output.getvalue())
+
+    def test_connection_failure_does_not_disclose_credentials(self) -> None:
+        output = io.StringIO()
+        with patch.dict(os.environ, {"DATABASE_URL": "private-connection-marker"}, clear=True):
+            with patch("psycopg.connect", side_effect=psycopg.OperationalError(
+                "private-connection-marker"
+            )), redirect_stderr(output):
+                self.assertEqual(run_verification_rule_check(date(2026, 12, 3)), 2)
+        self.assertNotIn("private-connection-marker", output.getvalue())
+        self.assertIn("connection or policy query failed", output.getvalue())
+
+    def test_recursive_comparison_distinguishes_boolean_and_number(self) -> None:
+        self.assertEqual(_paths({"x": [1]}, {"x": [True]}, "record"), [
+            'CHANGED record["x"][0]',
+        ])
+        self.assertEqual(_paths({"x": {"a": 1}}, {"x": {"a": 2, "b": 3}}, "record"), [
+            'CHANGED record["x"]["a"]', 'ADDED record["x"]["b"]',
+        ])
+        self.assertEqual(_paths({"x": 1, "y": 2}, {"y": 2}, "record"), [
+            'MISSING record["x"]',
+        ])
+
+    def test_only_migrations_six_through_nine_supply_expected_records(self) -> None:
+        rules = _packaged_rules()
+        self.assertEqual(len(rules), 54)
+        self.assertEqual({name[:3] for name, _ in rules.values()}, {"006", "007", "008", "009"})
+        self.assertTrue(set(_approved_additions()) <= rules.keys())
+
+
+class VerificationRulePostgresTests(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls) -> None:
+        initdb, cls.pg_ctl = shutil.which("initdb"), shutil.which("pg_ctl")
+        if not initdb or not cls.pg_ctl:
+            raise unittest.SkipTest("Isolated PostgreSQL requires initdb and pg_ctl.")
+        cls.directory = tempfile.TemporaryDirectory(prefix="verification-rule-postgres-")
+        cls.addClassCleanup(cls.directory.cleanup)
+        cls.root = Path(cls.directory.name)
+        cls.data = cls.root / "data"
+        subprocess.run(
+            [initdb, "-D", str(cls.data), "-U", "policy_test",
+             "--auth-local=trust", "--auth-host=reject", "--no-locale", "--encoding=UTF8"],
+            check=True, capture_output=True, text=True,
+        )
+        subprocess.run(
+            [cls.pg_ctl, "-D", str(cls.data), "-l", str(cls.root / "server.log"),
+             "-o", f"-F -k {cls.root} -p 55440 -c listen_addresses=''", "-w", "start"],
+            check=True, capture_output=True, text=True,
+        )
+        cls.addClassCleanup(cls.stop_server)
+        cls.admin = psycopg.connect(
+            host=str(cls.root), port=55440, dbname="postgres",
+            user="policy_test", autocommit=True,
+        )
+        cls.addClassCleanup(cls.admin.close)
+
+    @classmethod
+    def stop_server(cls) -> None:
+        subprocess.run(
+            [cls.pg_ctl, "-D", str(cls.data), "-m", "fast", "-w", "stop"],
+            check=True, capture_output=True, text=True,
+        )
+
+    def setUp(self) -> None:
+        self.database = "verification_" + uuid.uuid4().hex
+        self.admin.execute(sql.SQL("CREATE DATABASE {}").format(sql.Identifier(self.database)))
+        self.connection = psycopg.connect(
+            host=str(self.root), port=55440, dbname=self.database,
+            user="policy_test", autocommit=True,
+        )
+        for name in ("001_schema.sql", "002_seed_programs.sql"):
+            self.connection.execute((MIGRATIONS / name).read_text(), prepare=False)
+        for path in sorted(MIGRATIONS.glob("*.sql")):
+            if path.name[:3] in {"006", "007", "008", "009"}:
+                self.connection.execute(path.read_text(), prepare=False)
+        self.repo = PolicyRepository(self.connection)
+        self.first_id = next(iter(_packaged_rules()))
+
+    def tearDown(self) -> None:
+        self.connection.close()
+        self.admin.execute(sql.SQL("DROP DATABASE {}").format(sql.Identifier(self.database)))
+
+    def snapshot(self):
+        return self.connection.execute(
+            "SELECT row_to_json(r)::text FROM document_verification_rules r ORDER BY rule_id"
+        ).fetchall()
+
+    def check(self, on=date(2026, 12, 3), jurisdiction=None):
+        with self.connection.transaction():
+            self.connection.execute("SET TRANSACTION ISOLATION LEVEL REPEATABLE READ, READ ONLY")
+            return reconcile_verification_rules(self.repo, on, jurisdiction)
+
+    def cli(self, *args, role="policy_test", standard=False):
+        env = os.environ.copy()
+        for key in ("DATABASE_URL", "POLICY_SYSTEM_DATABASE_URL",
+                    "POLICY_SYSTEM_ALLOW_SEED_SQL_DEV"):
+            env.pop(key, None)
+        # Private Unix socket; the isolated test server has no TCP listener or password.
+        env["DATABASE_URL" if standard else "POLICY_SYSTEM_DATABASE_URL"] = (
+            f"host={self.root} port=55440 dbname={self.database} user={role}"
+        )
+        env["POLICY_SYSTEM_ALLOW_SEED_SQL_DEV"] = "1"
+        return subprocess.run(
+            [sys.executable, "-m", "policy_system.main", "check-verification-rules", *args],
+            env=env, capture_output=True, text=True, timeout=60,
+        )
+
+    def test_complete_inventory_and_real_cli_leave_every_record_unchanged(self) -> None:
+        before = self.snapshot()
+        report, code = self.check()
+        self.assertEqual(code, 0, report)
+        self.assertIn("EXACT_MATCH: 54", report)
+        self.assertIn("NOT migration execution history", report)
+        self.assertIn("2024-10-01, 2025-10-01)", report)
+        for standard in (False, True):
+            result = self.cli("--as-of", "2026-12-03", "--jurisdiction", "phl", standard=standard)
+            self.assertEqual(result.returncode, 0, result.stderr + result.stdout)
+            self.assertIn('Requested chain: ["phl", "pa", "us"]', result.stdout)
+        self.assertEqual(self.snapshot(), before)
+
+    def test_missing_migration_nine_is_reported_not_applied(self) -> None:
+        self.connection.execute(
+            "DELETE FROM document_verification_rules WHERE rule_id::text LIKE '90000000-%'"
+        )
+        before = self.snapshot()
+        report, code = self.check()
+        self.assertEqual(code, 1)
+        self.assertIn("MISSING_RECORD: 13", report)
+        self.assertIn("QUERY_DIFFERENCE", report)
+        self.assertIn("snap-recertification-income-change", report)
+        self.assertEqual(self.snapshot(), before)
+
+    def test_six_approved_additions_pass_but_do_not_hide_other_changes(self) -> None:
+        for rule_id, additions in _approved_additions().items():
+            self.connection.execute(
+                "UPDATE document_verification_rules "
+                "SET rule_definition = rule_definition || %s::jsonb WHERE rule_id=%s",
+                (json.dumps(additions), rule_id),
+            )
+        report, code = self.check()
+        self.assertEqual(code, 0, report)
+        self.assertIn("APPROVED_ADDITIONS: 6", report)
+        self.assertIn("display precedence", report)
+        self.connection.execute(
+            "UPDATE document_verification_rules "
+            "SET rule_definition = rule_definition || '{\"policy_parameters\":{\"days\":999}}' "
+            "WHERE rule_id=%s", (self.first_id,),
+        )
+        report, code = self.check()
+        self.assertEqual(code, 1)
+        self.assertIn('ADDED record["rule_definition"]["policy_parameters"]', report)
+        self.assertIn("CHANGED_DEFINITION: 1", report)
+
+    def test_changed_scope_note_or_same_addition_on_another_id_requires_review(self) -> None:
+        for rule_id, value in (
+            (self.first_id, "Not the approved text"),
+            ("90000000-0000-4000-8000-000000000005", "Not the packaged text"),
+        ):
+            self.connection.execute(
+                "UPDATE document_verification_rules SET rule_definition = "
+                "jsonb_set(rule_definition, '{source_scope}', to_jsonb(%s::text)) WHERE rule_id=%s",
+                (value, rule_id),
+            )
+        report, code = self.check()
+        self.assertEqual(code, 1)
+        self.assertIn("CHANGED_DEFINITION: 2", report)
+        self.assertIn('["source_scope"]', report)
+
+    def test_approved_text_is_not_approved_for_other_rule_ids(self) -> None:
+        approved = _approved_additions()
+        other_id = next(
+            rule_id for rule_id in _packaged_rules() if rule_id not in approved
+        )
+        self.connection.execute(
+            "UPDATE document_verification_rules "
+            "SET rule_definition=rule_definition || %s::jsonb WHERE rule_id=%s",
+            (json.dumps(next(iter(approved.values()))), other_id),
+        )
+        report, code = self.check()
+        self.assertEqual(code, 1)
+        self.assertIn('CHANGED record["rule_definition"]["source_scope"]', report)
+        self.assertNotIn("APPROVED_ADDITIONS", report)
+
+    def test_complete_fields_and_nested_definition_changes_are_detected(self) -> None:
+        self.connection.execute(
+            "UPDATE document_verification_rules SET citation='changed citation', "
+            "source_quote='changed quote', source_url='https://example.org/changed', "
+            "checked_date='2026-01-01', effective_period='[2030-01-01,2031-01-01)', "
+            "rule_definition=rule_definition - 'candidate_fields' "
+            "WHERE rule_id=%s", (self.first_id,),
+        )
+        report, code = self.check()
+        self.assertEqual(code, 1)
+        for field in ("citation", "source_quote", "quote_sha256", "source_url", "checked_date",
+                      "effective_from", "effective_to", "candidate_fields"):
+            self.assertIn(f'["{field}"]', report)
+
+    def test_expired_recorded_period_is_not_misclassified_as_missing(self) -> None:
+        self.connection.execute(
+            "UPDATE document_verification_rules SET recorded_period="
+            "'[2000-01-01,2001-01-01)' WHERE rule_id=%s", (self.first_id,),
+        )
+        report, code = self.check()
+        self.assertEqual(code, 1)
+        self.assertIn("NOT_CURRENTLY_RECORDED: 1", report)
+        self.assertNotIn("MISSING_RECORD", report)
+
+    def test_policy_date_boundaries_and_jurisdiction_inheritance_match_real_queries(self) -> None:
+        for on, jurisdiction in (
+            (date(2016, 12, 21), "pa"), (date(2016, 12, 22), "phl"),
+            (date(2024, 9, 30), "ca"), (date(2024, 10, 1), "ca"),
+            (date(2025, 9, 30), "ca"), (date(2025, 10, 1), "ca"),
+            (date(2029, 10, 1), "ca"), (date(2026, 12, 3), "ny"),
+        ):
+            with self.subTest(on=on, jurisdiction=jurisdiction):
+                report, code = self.check(on, jurisdiction)
+                self.assertEqual(code, 0, report)
+                self.assertNotIn("QUERY_DIFFERENCE", report)
+        self.connection.execute("UPDATE jurisdictions SET parent_code=NULL WHERE code='pa'")
+        report, code = self.check(jurisdiction="phl")
+        self.assertEqual(code, 1)
+        self.assertIn('JURISDICTION_DIFFERENCE "pa"', report)
+        self.assertIn("QUERY_DIFFERENCE", report)
+
+    def test_additional_record_requires_review_without_replacing_it(self) -> None:
+        self.connection.execute(
+            "INSERT INTO document_verification_rules "
+            "(rule_id, rule_key, program, jurisdiction_code, verification_purpose, case_stage, "
+            "effective_period, rule_definition, citation, source_quote, source_url, checked_date) "
+            "SELECT %s, 'additional-rule', program, jurisdiction_code, verification_purpose, "
+            "case_stage, effective_period, rule_definition, citation, source_quote, source_url, "
+            "checked_date FROM document_verification_rules WHERE rule_id=%s",
+            (str(uuid.uuid4()), self.first_id),
+        )
+        before = self.snapshot()
+        report, code = self.check()
+        self.assertEqual(code, 1)
+        self.assertIn("ADDITIONAL_RECORD: 1", report)
+        self.assertEqual(self.snapshot(), before)
+
+    def test_missing_table_and_unknown_jurisdiction_are_incomplete_checks(self) -> None:
+        unknown = self.cli("--jurisdiction", "not-a-jurisdiction")
+        self.assertEqual(unknown.returncode, 2)
+        self.assertIn("jurisdiction is unknown", unknown.stderr)
+        self.connection.execute("DROP TABLE document_verification_rules")
+        missing = self.cli()
+        self.assertEqual(missing.returncode, 2)
+        self.assertIn("required policy table is missing", missing.stderr)
+        self.assertNotIn(str(self.root), missing.stderr)
+        self.assertNotIn("Traceback", missing.stderr)
+
+    def test_read_only_transaction_rejects_an_attempted_write(self) -> None:
+        before = self.snapshot()
+
+        def attempt_write(repo, *args):
+            repo._conn.execute("DELETE FROM document_verification_rules")
+            raise AssertionError("PostgreSQL failed to enforce READ ONLY")
+
+        errors = io.StringIO()
+        with patch.dict(os.environ, {"POLICY_SYSTEM_DATABASE_URL": self.connection.info.dsn}):
+            with patch(
+                "policy_system.verification_rule_reconciliation.reconcile_verification_rules",
+                side_effect=attempt_write,
+            ), redirect_stderr(errors), redirect_stdout(io.StringIO()):
+                self.assertEqual(run_verification_rule_check(date(2026, 12, 3)), 2)
+        self.assertIn("attempted a write", errors.getvalue())
+        self.assertEqual(self.snapshot(), before)
+
+    def test_operator_check_uses_one_snapshot_despite_a_concurrent_policy_change(self) -> None:
+        original_inventory = PolicyRepository.document_verification_inventory
+
+        def change_after_inventory(repo, recorded_at):
+            self.assertEqual(
+                repo._conn.execute("SHOW transaction_isolation").fetchone()[0], "repeatable read"
+            )
+            self.assertEqual(repo._conn.execute("SHOW transaction_read_only").fetchone()[0], "on")
+            rows = original_inventory(repo, recorded_at)
+            self.connection.execute(
+                "UPDATE document_verification_rules SET effective_period='[2030-01-01,)' "
+                "WHERE rule_id=%s", (self.first_id,),
+            )
+            return rows
+
+        output = io.StringIO()
+        with patch.dict(os.environ, {"POLICY_SYSTEM_DATABASE_URL": self.connection.info.dsn}):
+            with patch.object(
+                PolicyRepository, "document_verification_inventory", change_after_inventory
+            ), redirect_stdout(output):
+                self.assertEqual(run_verification_rule_check(date(2026, 12, 3), "phl"), 0)
+        self.assertIn("EXACT_MATCH: 54", output.getvalue())
+        report, code = self.check()
+        self.assertEqual(code, 1)
+        self.assertIn("CHANGED_DEFINITION", report)
+
+    def test_select_only_role_can_check_without_access_to_household_or_other_tables(self) -> None:
+        role = "verification_reader_" + uuid.uuid4().hex
+        self.connection.execute(sql.SQL("CREATE ROLE {} LOGIN").format(sql.Identifier(role)))
+        self.addCleanup(
+            lambda: self.admin.execute(sql.SQL("DROP ROLE {}").format(sql.Identifier(role)))
+        )
+        self.connection.execute(sql.SQL(
+            "GRANT SELECT ON document_verification_rules, jurisdictions TO {}"
+        ).format(sql.Identifier(role)))
+        try:
+            result = self.cli("--jurisdiction", "phl", role=role)
+            self.assertEqual(result.returncode, 0, result.stderr + result.stdout)
+            self.connection.execute(sql.SQL(
+                "REVOKE SELECT ON document_verification_rules FROM {}"
+            ).format(sql.Identifier(role)))
+            denied = self.cli(role=role)
+            self.assertEqual(denied.returncode, 2)
+            self.assertIn("lacks required read permission", denied.stderr)
+        finally:
+            self.connection.execute(sql.SQL(
+                "REVOKE SELECT ON document_verification_rules, jurisdictions FROM {}"
+            ).format(sql.Identifier(role)))

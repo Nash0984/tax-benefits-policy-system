@@ -1,5 +1,101 @@
 # Verification-rule database reconciliation
 
+## Read-only operator check
+
+Run this command explicitly against the configured PostgreSQL database:
+
+```bash
+python -m policy_system.main check-verification-rules \
+  --as-of 2026-12-03 --jurisdiction phl
+```
+
+The installed `policy-system check-verification-rules` entry point is equivalent.
+`POLICY_SYSTEM_DATABASE_URL` takes precedence over `DATABASE_URL`. Supply either
+through the environment; do not put a connection string on the command line.
+There is no seed-mode fallback, even if development seed mode is enabled elsewhere.
+The command is not run at startup, merge, or publication.
+
+Output is **text only**, as selected by the owner. Exit codes are:
+
+- **0:** all packaged records agree, apart from exact approved additions.
+- **1:** missing records, changed fields, unapproved additions, additional database
+  records, records outside the current recorded-time window, jurisdiction ancestry
+  differences, or differences in date/jurisdiction query results require review.
+- **2:** the check could not complete, including connection failure, missing table
+  or column, insufficient read permissions, unknown requested jurisdiction, invalid
+  data, timeout, or failure to read the packaged definitions. Partial comparisons
+  are not printed as successful reports.
+
+The expected IDs and complete policy definitions are parsed separately from
+migrations 006–009 using the existing SQL-seed parser. The check compares every
+record field, including source text, generated quotation checksum, policy dates,
+and every nested definition field. JSON object ordering is immaterial; list order
+and boolean-versus-number differences are preserved. Reports identify changed,
+missing, and additional field paths without printing arbitrary stored field values.
+Database records with other IDs are reported separately, not silently ignored.
+
+Only the six exact ID/`source_scope`/value combinations documented below are approved
+additions. The reviewed approval data is packaged in
+`src/policy_system/data/verification_rule_approved_additions.json`.
+Other changes on those same records still require review. This approval is a
+reporting classification, not a runtime rule substitution or a database update.
+The extra scope note changes the displayed note because `source_scope` takes
+precedence over `source_boundary`; reports call out that intentional difference.
+
+Without `--as-of`, the policy query date is the operator machine's current date.
+Without `--jurisdiction`, query checks cover every native jurisdiction/program pair
+in the packaged rules. With `--jurisdiction`, they cover all packaged programs for
+the requested jurisdiction. Actual repository queries are compared with packaged
+expectations. Jurisdiction ancestry is also compared for all shared packaged
+jurisdictions, and absent packaged jurisdictions are reported. A database-only
+jurisdiction can be queried, but its packaged ancestry is unresolved and requires
+review.
+
+Every packaged record's program, jurisdiction, purpose, stage, and half-open policy
+period are printed, including records not applicable on the query date. The start
+date is included and the end date is excluded. Federal rules are available through
+ancestor inheritance; state or municipal rules do not apply to siblings or parents.
+Purpose and stage are compared as stored fields; runtime stage filtering also
+includes rules with stage `any`.
+
+All database reads use one **repeatable-read, read-only transaction**, one
+recorded-time query instant, a 10-second connection timeout, and a 30-second limit
+per SQL statement. A row with a closed or future recorded-time period remains in
+the inventory and is distinguished from a missing ID. Recorded-period starts are
+not compared with the seed parser's fixed test timestamp: database insertion time
+is not a packaged definition or proof of script execution. Arbitrary historical
+recorded-time queries are outside this check's scope.
+
+The command requires SELECT access to `document_verification_rules` and
+`jurisdictions` only. It does not read chapters, parameters, audit events, partner
+records, household facts, or uploaded documents from PostgreSQL. Coverage refers to
+records visible to the configured role; row-level security or role restrictions can
+limit that view. It does not certify that access is unrestricted, legal completeness,
+historical migration execution, or the published app's database connection.
+It never applies migrations, replaces records, repairs differences, or exposes
+connection strings or driver error text. Any correction requires a separately
+approved operation.
+
+PostgreSQL's transaction controls, not application comments, enforce read-only
+behavior. Primary references:
+[SET TRANSACTION](https://www.postgresql.org/docs/17/sql-set-transaction.html)
+and [Repeatable Read Isolation](https://www.postgresql.org/docs/17/transaction-iso.html#XACT-REPEATABLE-READ).
+As PostgreSQL documents, read-only transactions prohibit ordinary table writes,
+not every possible side effect of arbitrary database functions; this command uses
+fixed SELECT queries and transaction-local settings, not supplied SQL.
+
+To exercise the command and its safety checks against isolated PostgreSQL:
+
+```bash
+env -u DATABASE_URL -u POLICY_SYSTEM_DATABASE_URL \
+  -u POLICY_SYSTEM_ALLOW_SEED_SQL_DEV \
+  python -m pytest tests/test_verification_rule_reconciliation.py
+```
+
+The tests create and destroy their own PostgreSQL databases over a private Unix
+socket. They require `initdb` and `pg_ctl` on PATH. They do not connect to the
+application database.
+
 ## Approved database change
 
 On December 3, 2026, the owner approved adding the 13 missing records from

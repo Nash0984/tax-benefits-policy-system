@@ -10,8 +10,8 @@ from policy_system.api_and_mcp import PolicyService, create_app_and_mcp
 from policy_system.conformance import load_conformance_vectors
 from policy_system.repository import PolicyRepository, PolicyRepositoryProtocol
 from policy_system.seed_repository import SeedSqlMemoryRepository
-from policy_system.staleness import audit_parameter_windows, check_regulatory_sources
 from policy_system.settings import load_settings
+from policy_system.staleness import audit_parameter_windows, check_regulatory_sources
 
 
 def build_repository(allow_seed_sql_dev: bool = False) -> tuple[PolicyRepositoryProtocol, str]:
@@ -125,8 +125,23 @@ def main(argv: list[str] | None = None) -> int:
         "--execute", action="store_true", help="Permanently delete the due, unheld records"
     )
 
+    verification_cmd = sub.add_parser(
+        "check-verification-rules",
+        help="Read-only PostgreSQL coverage check against packaged verification rules 006–009",
+    )
+    verification_cmd.add_argument("--as-of", type=date.fromisoformat, default=date.today())
+    verification_cmd.add_argument(
+        "--jurisdiction",
+        help="Also check query availability for this jurisdiction and its ancestors",
+    )
+
     args = parser.parse_args(argv)
     command = args.command or "serve"
+    if command == "check-verification-rules":
+        from policy_system.verification_rule_reconciliation import run_verification_rule_check
+
+        return run_verification_rule_check(args.as_of, args.jurisdiction)
+
     use_seed_dev = bool(getattr(args, "seed_sql_dev", False))
     if use_seed_dev:
         os.environ["POLICY_SYSTEM_ALLOW_SEED_SQL_DEV"] = "1"

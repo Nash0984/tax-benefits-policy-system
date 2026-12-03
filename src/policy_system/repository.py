@@ -343,6 +343,28 @@ class PolicyRepository:
 
         return PostgresPartnerStore(self._conn)
 
+    def document_verification_inventory(
+        self, recorded_at: datetime,
+    ) -> list[dict[str, Any]]:
+        """Read every visible rule, without valid-time or recorded-time filtering."""
+        from psycopg.rows import dict_row
+
+        with self._conn.cursor(row_factory=dict_row) as cur:
+            cur.execute("""
+                SELECT rule_id::text AS rule_id, rule_key, program, jurisdiction_code,
+                       verification_purpose, case_stage,
+                       lower(effective_period) AS effective_from,
+                       upper(effective_period) AS effective_to,
+                       effective_period::text AS effective_period,
+                       recorded_period::text AS recorded_period,
+                       recorded_period @> %s::timestamptz AS currently_recorded,
+                       rule_definition, citation, source_quote, source_url, checked_date,
+                       quote_sha256
+                FROM document_verification_rules
+                ORDER BY rule_id
+            """, (recorded_at,))
+            return list(cur.fetchall())
+
     def list_chapter_versions(self) -> list[PolicyChapterRecord]:
         from psycopg.rows import dict_row
 
