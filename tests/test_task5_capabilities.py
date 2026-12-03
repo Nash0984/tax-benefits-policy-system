@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import io
+import json
 import os
 import unittest
 from datetime import UTC, date, datetime, timedelta
@@ -84,19 +85,40 @@ class TestTask5Capabilities(unittest.TestCase):
         buffer = io.BytesIO()
         image.save(buffer, format="PNG")
         path = "/api/v1/staff/documents"
+        evidence_scope = {
+            "intake_id": client.post("/api/v1/staff/intakes").json()["intake_id"],
+            "member_id": "member-2",
+            "fact_reference": "job-1",
+            "fact_period_start": "2026-11-01",
+            "fact_period_end": "2026-11-30",
+        }
+        params = {}
         if with_rule_context:
-            path += (
-                "?program=SNAP&jurisdiction=pa&as_of_date=2026-11-29"
-                "&verification_purpose=gross_nonexempt_income"
-                "&case_stage=initial_application"
-            )
+            params.update({
+                "program": "SNAP", "jurisdiction": "pa", "as_of_date": "2026-11-29",
+                "verification_purpose": "gross_nonexempt_income",
+                "case_stage": "initial_application",
+            })
         response = client.post(
             path,
+            params=params,
             content=buffer.getvalue(),
-            headers={"Content-Type": "image/png"},
+            headers={
+                "Content-Type": "image/png", "X-Evidence-Scope": json.dumps(evidence_scope),
+            },
         )
         self.assertEqual(response.status_code, 200, response.text)
         return response.json()["document_id"]
+
+    def staff_confirmation_payload(self, client: TestClient, document_id: str) -> dict[str, object]:
+        record = next(
+            item for item in client.get("/api/v1/staff/documents").json()
+            if item["document_id"] == document_id
+        )
+        return {
+            "confirmed": True, "gross_pay_cents": 25_000, "pay_frequency": "weekly",
+            "evidence_revision": record["evidence_revision"],
+        }
 
     def test_staff_scan_returns_transient_source_rule_assessment(self) -> None:
         app, _ = create_app_and_mcp(lambda: self.service)
@@ -132,7 +154,7 @@ class TestTask5Capabilities(unittest.TestCase):
             document_id = self.upload_staff_paystub(client, with_rule_context=True)
             confirmed = client.post(
                 f"/api/v1/staff/documents/{document_id}/confirm",
-                json={"confirmed": True, "gross_pay_cents": 25_000, "pay_frequency": "weekly"},
+                json=self.staff_confirmation_payload(client, document_id),
             )
             self.assertEqual(confirmed.status_code, 200, confirmed.text)
 
@@ -236,7 +258,7 @@ class TestTask5Capabilities(unittest.TestCase):
             document_id = self.upload_staff_paystub(client)
             confirmed = client.post(
                 f"/api/v1/staff/documents/{document_id}/confirm",
-                json={"confirmed": True, "gross_pay_cents": 25_000, "pay_frequency": "weekly"},
+                json=self.staff_confirmation_payload(client, document_id),
             )
             self.assertEqual(confirmed.status_code, 200, confirmed.text)
             with patch.object(
@@ -300,7 +322,7 @@ class TestTask5Capabilities(unittest.TestCase):
             self.assertEqual(unconfirmed.status_code, 409, unconfirmed.text)
             confirmed = client.post(
                 f"/api/v1/staff/documents/{document_id}/confirm",
-                json={"confirmed": True, "gross_pay_cents": 25_000, "pay_frequency": "weekly"},
+                json=self.staff_confirmation_payload(client, document_id),
             )
             self.assertEqual(confirmed.status_code, 200, confirmed.text)
             unchecked = self.staff_evaluation_payload()

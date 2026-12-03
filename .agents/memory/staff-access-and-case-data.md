@@ -19,6 +19,29 @@ Match authentication tests to Clerk's current documented session-token format, n
 
 **How to apply:** Recheck the provider's primary token documentation when changing authentication. Keep the server allowlist on the bare `o.rol` value. Never treat a passing test with locally issued claims as proof of live sign-in.
 
+Isolated task previews can have a different address from the original development
+preview. Live sign-in must use an explicitly authorized address; temporary test
+authorization belongs only in development and must be restored afterward.
+
+**Why:** A genuine provider sign-in succeeded, but the application correctly rejected
+its origin because the isolated preview address was absent from the development
+allowlist. This was not a reason to replace authentication or fabricate session claims.
+
+**How to apply:** Compare the actual preview address with the development allowlist
+before live checks. Keep authorization narrow, preserve the original value for
+restoration, and delete approved temporary users, organizations, and sign-in tickets
+after testing. Do not alter production settings for a task-preview test.
+
+Development preview proxies can expose `SameSite=None` in the browser even when the
+application emits `SameSite=Strict`.
+
+**Why:** Real signed-in browser checks observed the proxy's cookie attributes rather
+than the application's original response policy.
+
+**How to apply:** Verify the server's cookie policy separately from the proxied
+browser, retain Secure and HttpOnly checks, and exercise actual authenticated
+requests. Do not weaken the application's cookie policy to fit preview transport.
+
 A role existing in the external Clerk instance does not make it assignable in an
 organization. It must also be included in that organization's role set.
 

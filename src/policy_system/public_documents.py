@@ -22,7 +22,10 @@ from policy_system.document_verification import (
     DocumentEvidenceAssessment,
     DocumentEvidenceRecheckRequest,
     DocumentVerificationContext,
+    EvidenceComparison,
+    EvidenceComparisonRequest,
     assess_document_context,
+    compare_document_candidates,
     is_integrity_checked_document_rule,
 )
 from policy_system.repository import DocumentVerificationRuleRecord
@@ -139,6 +142,20 @@ def document_verification_rules(
         )
         if is_integrity_checked_document_rule(rule)
     ]
+
+
+@router.post(
+    "/api/v1/document-verification/compare",
+    response_model=EvidenceComparison,
+)
+def compare_public_evidence(
+    response: Response,
+    payload: EvidenceComparisonRequest,
+) -> EvidenceComparison:
+    """Compare caller-supplied candidates without retaining an intake or its documents."""
+    response.headers["Cache-Control"] = "no-store, private"
+    response.headers["Pragma"] = "no-cache"
+    return compare_document_candidates(payload.documents)
 
 
 @router.post(

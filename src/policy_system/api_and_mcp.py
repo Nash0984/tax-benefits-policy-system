@@ -8,7 +8,7 @@ from contextlib import asynccontextmanager
 from datetime import UTC, date, datetime
 from typing import Annotated, Any, Literal, cast
 
-from fastapi import Depends, FastAPI, HTTPException, Query, Request, Response
+from fastapi import Depends, FastAPI, Header, HTTPException, Query, Request, Response
 from fastapi.concurrency import run_in_threadpool
 from fastapi.encoders import jsonable_encoder
 from fastapi.responses import HTMLResponse, RedirectResponse, StreamingResponse
@@ -30,16 +30,22 @@ from policy_system.document_intelligence import (
     DocumentReviewRecord,
     EphemeralStaffSessions,
     PayCandidate,
+    StaffIntakeSummary,
     add_document,
+    create_intake,
     extract_document,
     get_document,
+    refresh_document_conflicts,
     require_document_owner,
+    require_intake_owner,
     visible_documents,
+    visible_intakes,
 )
 from policy_system.document_verification import (
-    DocumentEvidenceRecheckRequest,
     DocumentVerificationContext,
+    EvidenceScope,
     ExtractionStatus,
+    StaffDocumentRecheckRequest,
     assess_document_context,
 )
 from policy_system.evaluator import (
@@ -336,6 +342,8 @@ class ConfirmDocumentRequest(BaseModel):
     confirmed: bool
     gross_pay_cents: int | None = Field(default=None, ge=0)
     pay_frequency: PayFrequency | None = None
+    evidence_revision: str = Field(default="", max_length=64)
+    conflict_review_reason: str | None = Field(default=None, min_length=1, max_length=1000)
 
 
 class DocumentEvaluationRequest(BaseModel):
@@ -1353,6 +1361,34 @@ def create_app_and_mcp(
         )
         return {"cleared": True}
 
+    @app.get("/api/v1/staff/intakes", response_model=list[StaffIntakeSummary])
+    def api_list_staff_intakes(
+        request: Request,
+        principal: Annotated[StaffPrincipal, Depends(require_roles("caseworker", "supervisor"))],
+    ) -> list[StaffIntakeSummary]:
+        try:
+            session = staff_sessions.get(request.cookies.get("policy_staff_session"), principal)
+            return visible_intakes(session, principal)
+        except KeyError as exc:
+            raise HTTPException(401, str(exc)) from exc
+        except PermissionError as exc:
+            raise HTTPException(403, str(exc)) from exc
+
+    @app.post("/api/v1/staff/intakes", response_model=StaffIntakeSummary)
+    def api_create_staff_intake(
+        request: Request,
+        principal: Annotated[StaffPrincipal, Depends(require_roles("caseworker", "supervisor"))],
+    ) -> StaffIntakeSummary:
+        try:
+            session = staff_sessions.get(request.cookies.get("policy_staff_session"), principal)
+            return create_intake(session, principal.subject)
+        except KeyError as exc:
+            raise HTTPException(401, str(exc)) from exc
+        except PermissionError as exc:
+            raise HTTPException(403, str(exc)) from exc
+        except ValueError as exc:
+            raise HTTPException(409, str(exc)) from exc
+
     @app.post("/api/v1/staff/documents", response_model=DocumentReviewRecord)
     async def api_upload_staff_document(
         *,
@@ -1366,6 +1402,13 @@ def create_app_and_mcp(
         as_of_date: date | None = None,
         verification_purpose: str | None = Query(default=None, max_length=100),
         case_stage: str | None = Query(default=None, max_length=60),
+        evidence_scope_header: str | None = Header(
+            default=None, alias="X-Evidence-Scope", max_length=1000,
+            description=(
+                "JSON EvidenceScope: intake_id, member_id, fact_reference, "
+                "fact_period_start, fact_period_end. Keep household associations out of URLs."
+            ),
+        ),
     ) -> DocumentReviewRecord:
         try:
             session = staff_sessions.get(
@@ -1376,6 +1419,20 @@ def create_app_and_mcp(
             raise HTTPException(status_code=401, detail=str(exc)) from exc
         except PermissionError as exc:
             raise HTTPException(status_code=403, detail=str(exc)) from exc
+
+        evidence_scope = None
+        if evidence_scope_header is not None:
+            try:
+                evidence_scope = EvidenceScope.model_validate_json(evidence_scope_header)
+                require_intake_owner(session, evidence_scope.intake_id, principal)
+            except ValidationError as exc:
+                raise HTTPException(
+                    422, "Enter a valid intake, member, fact reference, and ordered date range.",
+                ) from exc
+            except KeyError as exc:
+                raise HTTPException(404, str(exc)) from exc
+            except PermissionError as exc:
+                raise HTTPException(403, str(exc)) from exc
 
         content_length = request.headers.get("content-length")
         if content_length and content_length.isdigit() and int(content_length) > MAX_DOCUMENT_BYTES:
@@ -1440,6 +1497,7 @@ def create_app_and_mcp(
                 method,
                 document_types=document_types,
                 verification_context=verification_context,
+                evidence_scope=evidence_scope,
             )
             if verification_context is not None:
                 assessment = assess_document_context(
@@ -1453,7 +1511,10 @@ def create_app_and_mcp(
                 record.verification_assessment = cast(
                     dict[str, object], jsonable_encoder(assessment)
                 )
-            return record
+            return next(
+                item for item in visible_documents(session, principal)
+                if item.document_id == record.document_id
+            )
         except RuntimeError as exc:
             raise HTTPException(status_code=503, detail=str(exc)) from exc
         except ValueError as exc:
@@ -1466,7 +1527,7 @@ def create_app_and_mcp(
     def api_reassess_staff_document(
         *,
         document_id: str,
-        req: DocumentEvidenceRecheckRequest,
+        req: StaffDocumentRecheckRequest,
         request: Request,
         svc: PolicyServiceDep,
         principal: Annotated[
@@ -1490,7 +1551,19 @@ def create_app_and_mcp(
             raise HTTPException(status_code=403, detail=str(exc)) from exc
 
         with session.lock:
-            if record.sampled_for_review or record.review_decision is not None:
+            if req.evidence_scope is not None:
+                try:
+                    require_intake_owner(session, req.evidence_scope.intake_id, principal)
+                except KeyError as exc:
+                    raise HTTPException(404, str(exc)) from exc
+                except PermissionError as exc:
+                    raise HTTPException(403, str(exc)) from exc
+            returned_for_correction = record.review_decision in {
+                "correction_required", "recheck_requested",
+            }
+            if (record.sampled_for_review or record.review_decision is not None) and (
+                not returned_for_correction
+            ):
                 raise HTTPException(
                     status_code=409,
                     detail="A case selected for independent review cannot be changed here.",
@@ -1527,15 +1600,29 @@ def create_app_and_mcp(
                 pay_frequency=req.pay_frequency,
             )
             record.verification_context = context
+            if req.evidence_scope is not None:
+                record.evidence_scope = req.evidence_scope
             record.verification_assessment = cast(
                 dict[str, object], jsonable_encoder(assessment)
             )
+            if returned_for_correction:
+                record.sampled_for_review = False
+                record.assigned_reviewer = None
+                record.review_decision = None
+                record.reviewer_subject = None
+                record.corrective_action = None
+            record.conflict_reviewed_revision = None
+            record.conflict_review_reason = None
             record.worker_confirmed_by = None
             record.confirmed_pay = None
             record.pay_conversion = None
             record.evaluation = None
             record.state = "needs_worker_confirmation"
-        return record
+            refresh_document_conflicts(session)
+        return next(
+            item for item in visible_documents(session, principal)
+            if item.document_id == record.document_id
+        )
 
     @app.get("/api/v1/staff/documents", response_model=list[DocumentReviewRecord])
     def api_list_staff_documents(
@@ -1574,6 +1661,30 @@ def create_app_and_mcp(
         except PermissionError as exc:
             raise HTTPException(status_code=403, detail=str(exc)) from exc
         with session.lock:
+            refresh_document_conflicts(session)
+            if record.evidence_scope is None:
+                raise HTTPException(
+                    409, "Associate the document with an intake, member, fact reference, "
+                    "and evidence period before confirmation.",
+                )
+            if req.evidence_revision != record.evidence_revision:
+                raise HTTPException(
+                    409, "The evidence changed. Reload the documents and review before confirming.",
+                )
+            if record.conflicts and (
+                req.conflict_review_reason is None or not req.conflict_review_reason.strip()
+            ):
+                raise HTTPException(
+                    409, "Review the conflicting documents and explain the value being confirmed.",
+                )
+            if principal.role == "caseworker" and any(
+                session.documents[source.document_id].uploaded_by_subject != principal.subject
+                for conflict in record.conflicts for source in conflict.sources
+            ):
+                raise HTTPException(
+                    403, "A supervisor must review this conflict because another source "
+                    "is outside your document access.",
+                )
             if record.sampled_for_review or record.review_decision is not None:
                 raise HTTPException(
                     status_code=409,
@@ -1586,6 +1697,13 @@ def create_app_and_mcp(
                     status_code=422,
                     detail="Confirm both gross pay and pay frequency, or confirm neither.",
                 )
+            if not record.conflicts and req.gross_pay_cents is not None and (
+                req.gross_pay_cents != record.pay_candidate.gross_pay_cents
+                or req.pay_frequency != record.pay_candidate.pay_frequency
+            ):
+                raise HTTPException(
+                    409, "Correct and recheck changed pay facts before confirming them.",
+                )
             record.confirmed_pay = (
                 PayCandidate(
                     gross_pay_cents=req.gross_pay_cents,
@@ -1595,10 +1713,21 @@ def create_app_and_mcp(
                 else None
             )
             record.worker_confirmed_by = principal.subject
+            record.conflict_reviewed_revision = (
+                record.evidence_revision if record.conflicts else None
+            )
+            record.conflict_review_reason = (
+                req.conflict_review_reason.strip()
+                if record.conflicts and req.conflict_review_reason else None
+            )
+            refresh_document_conflicts(session)
             record.evaluation = None
             record.pay_conversion = None
             record.state = "ready_for_review"
-        return record
+        return next(
+            item for item in visible_documents(session, principal)
+            if item.document_id == record.document_id
+        )
 
     @app.post("/api/v1/staff/documents/{document_id}/evaluate")
     def api_evaluate_confirmed_document(
@@ -1621,6 +1750,19 @@ def create_app_and_mcp(
         except PermissionError as exc:
             raise HTTPException(status_code=403, detail=str(exc)) from exc
         with session.lock:
+            refresh_document_conflicts(session)
+            if record.conflict_status == "CONFLICT_REQUIRES_STAFF_REVIEW":
+                raise HTTPException(
+                    409, "Review conflicting document facts and confirm them before calculation.",
+                )
+            if record.evidence_scope is None:
+                raise HTTPException(
+                    409, "Associate the document with an intake, member, and evidence period first.",
+                )
+            if record.evidence_scope.member_id != req.member_id:
+                raise HTTPException(
+                    422, "Choose the household member associated with this document.",
+                )
             if record.sampled_for_review or record.review_decision is not None:
                 raise HTTPException(
                     status_code=409,
@@ -1677,9 +1819,11 @@ def create_app_and_mcp(
         except PermissionError as exc:
             raise HTTPException(status_code=403, detail=str(exc)) from exc
         with session.lock:
+            refresh_document_conflicts(session)
             eligible = [
                 item for item in session.documents.values()
                 if item.state == "ready_for_review" and not item.sampled_for_review
+                and item.conflict_status != "CONFLICT_REQUIRES_STAFF_REVIEW"
             ]
             sample = secrets.SystemRandom().sample(eligible, min(req.sample_size, len(eligible)))
             for item in sample:
@@ -1707,16 +1851,43 @@ def create_app_and_mcp(
         except PermissionError as exc:
             raise HTTPException(status_code=403, detail=str(exc)) from exc
         with session.lock:
+            refresh_document_conflicts(session)
+            if (
+                (
+                    record.conflict_status == "CONFLICT_REQUIRES_STAFF_REVIEW"
+                    or record.worker_confirmed_by is None
+                )
+                and req.decision == "accepted"
+            ):
+                raise HTTPException(
+                    409, "Unconfirmed or conflicting evidence cannot be accepted. "
+                    "Request correction or another review.",
+                )
             if not record.sampled_for_review:
                 raise HTTPException(status_code=409, detail="Only supervisor-selected review samples can be decided.")
             if record.assigned_reviewer and principal.role == "reviewer":
                 if record.assigned_reviewer != principal.subject:
                     raise HTTPException(status_code=403, detail="This review item is assigned to another reviewer.")
+            if principal.role == "reviewer" and req.decision == "accepted":
+                accessible = {
+                    item.document_id for item in visible_documents(session, principal)
+                }
+                if any(
+                    source.document_id not in accessible
+                    for conflict in record.conflicts for source in conflict.sources
+                ):
+                    raise HTTPException(
+                        403, "A supervisor must review this conflict because some sources "
+                        "are outside your assigned review access.",
+                    )
             record.review_decision = req.decision
             record.reviewer_subject = principal.subject
             record.corrective_action = req.note or None
             record.state = "reviewed" if req.decision == "accepted" else "corrective_action"
-        return record
+        return next(
+            item for item in visible_documents(session, principal)
+            if item.document_id == record.document_id
+        )
 
     @app.get("/api/v1/staff/reports")
     def api_staff_review_report(
@@ -1731,10 +1902,15 @@ def create_app_and_mcp(
         except PermissionError as exc:
             raise HTTPException(status_code=403, detail=str(exc)) from exc
         with session.lock:
+            refresh_document_conflicts(session)
             records = list(session.documents.values())
             actions = [item.model_copy(deep=True) for item in session.corrective_actions]
         return {
             "total_documents": len(records),
+            "documents_with_conflicts": sum(bool(item.conflicts) for item in records),
+            "documents_needing_conflict_review": sum(
+                item.conflict_status == "CONFLICT_REQUIRES_STAFF_REVIEW" for item in records
+            ),
             "awaiting_worker_confirmation": sum(
                 item.state == "needs_worker_confirmation" for item in records
             ),

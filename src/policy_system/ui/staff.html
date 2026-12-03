@@ -70,6 +70,18 @@
           <p><strong>Files:</strong> PDF, PNG, JPEG, or TIFF; up to 12 MiB and 12 PDF pages. Text recognition checks the selected source rule for relevant facts. It does not determine agency acceptance or household eligibility.</p>
           <form id="upload-form">
             <fieldset>
+              <legend>Transient intake</legend>
+              <p>Keep documents for one household together. These numbered intakes and their evidence remain only in the active memory workspace.</p>
+              <div class="field">
+                <label for="staff-document-intake">Intake</label>
+                <select id="staff-document-intake" required>
+                  <option value="">Create or choose an intake</option>
+                </select>
+              </div>
+              <button type="button" id="staff-create-intake" class="button-secondary">Start a new intake</button>
+            </fieldset>
+            <div id="staff-evidence-scope"></div>
+            <fieldset>
               <legend>Verification context</legend>
               <div class="field">
                 <label for="staff-document-program">Program</label>
@@ -270,6 +282,7 @@
     </div>
   </footer>
   <script src="/static/common.js"></script>
+  <script src="/static/evidence-review.js"></script>
   <script src="/static/qc-export.js"></script>
   <script>
     (function () {
@@ -316,6 +329,9 @@
         document.getElementById("evaluation-result").replaceChildren();
         document.getElementById("report-result").replaceChildren();
         document.getElementById("upload-form").reset();
+        document.getElementById("staff-document-intake").replaceChildren(
+          new Option("Create or choose an intake", "")
+        );
         document.getElementById("evaluation-form").reset();
         document.getElementById("sample-form").reset();
         document.getElementById("household-evaluation").hidden = true;
@@ -775,6 +791,30 @@
       }
 
       var documentScopes = [];
+      var intakeSelect = document.getElementById("staff-document-intake");
+      var uploadEvidenceScope = PolicyEvidence.scopeFields(
+        document.getElementById("staff-evidence-scope"), "staff-evidence", null,
+        function () { return intakeSelect.value; }
+      );
+      async function loadIntakes(selected) {
+        var intakes = await api("/api/v1/staff/intakes");
+        var previous = selected || intakeSelect.value;
+        intakeSelect.replaceChildren(new Option("Create or choose an intake", ""));
+        intakes.forEach(function (intake) {
+          intakeSelect.add(new Option(intake.label, intake.intake_id));
+        });
+        intakeSelect.value = previous;
+      }
+      document.getElementById("staff-create-intake").addEventListener("click", async function () {
+        this.disabled = true;
+        try {
+          var intake = await api("/api/v1/staff/intakes", { method: "POST" });
+          await loadIntakes(intake.intake_id);
+          await loadDocuments();
+          document.getElementById("staff-evidence-member").focus();
+        } catch (error) { showMessage(error.message, "alert-error"); }
+        finally { this.disabled = false; }
+      });
       function localDateString() {
         var today = new Date();
         return today.getFullYear() + "-" +
@@ -902,7 +942,10 @@
             getGeneration: function () { return authGeneration; }
           });
         }
-        if (["owner", "caseworker", "supervisor"].includes(principal.role)) await loadDocuments();
+        if (["owner", "caseworker", "supervisor"].includes(principal.role)) {
+          await loadIntakes();
+          await loadDocuments();
+        }
         if (["owner", "reviewer", "supervisor"].includes(principal.role)) await loadQueue();
         if (!session.document_count) showMessage("Secure session started. No files or review records have been added.", "alert-info");
         else showMessage("Secure session is active. " + session.document_count + " document(s) are held in memory.", "alert-success");
@@ -944,10 +987,21 @@
 
       function renderDocument(record) {
         var card = el("article", null, "section document-card");
+        card.id = "document-" + record.document_id;
+        card.tabIndex = -1;
         card.appendChild(el("h4", "Document " + record.document_id.slice(0, 8)));
         card.appendChild(el("p", "Type: " + PolicyUI.documentTypeLabel(record.document_type) +
           " · Method: " + PolicyUI.documentMethodLabel(record.extraction_method) +
           " · Status: " + PolicyUI.statusLabel(record.state)));
+        if (record.evidence_scope) {
+          var scope = record.evidence_scope;
+          card.appendChild(el("p", "Intake " + scope.intake_id.slice(0, 8) +
+            " · " + scope.member_id + " · " + scope.fact_reference + " · " +
+            scope.fact_period_start + " through " + scope.fact_period_end));
+        } else {
+          card.appendChild(el("p", "Associate this document with an intake, member, fact reference, and evidence period before confirmation."));
+        }
+        PolicyEvidence.renderConflicts(card, record);
         if (record.document_types && record.document_types.length > 1) {
           card.appendChild(el("p", "Other possible document categories: " +
             record.document_types.slice(1).map(PolicyUI.documentTypeLabel).join(", ") +
@@ -1043,9 +1097,10 @@
           }
           card.appendChild(ruleCheck);
         }
-        if (record.verification_context) {
+        if (record.verification_context ||
+            ["owner", "caseworker", "supervisor"].includes(principal.role)) {
           var context = record.verification_context;
-          card.appendChild(el(
+          if (context) card.appendChild(el(
             "p",
             "Verification context: " + context.program + " · " +
             String(context.jurisdiction).toUpperCase() + " · " + context.as_of_date +
@@ -1053,14 +1108,40 @@
             " · " + context.case_stage.replaceAll("_", " ")
           ));
           if (["owner", "caseworker", "supervisor"].includes(principal.role) &&
-              !record.sampled_for_review && !record.review_decision) {
+              ((!record.sampled_for_review && !record.review_decision) ||
+                ["correction_required", "recheck_requested"].includes(record.review_decision))) {
             var correctionForm = document.createElement("form");
             correctionForm.className = "section";
             correctionForm.appendChild(el("h5", "Correct candidates and rerun the check"));
+            if (!context) {
+              correctionForm.appendChild(el("p", "This document has no rule context. Choose the program, jurisdiction, policy date, purpose, and stage in the upload form above before rechecking it here."));
+            }
+            if (record.review_decision) {
+              correctionForm.appendChild(el("p", "This item was returned for correction. Rechecking returns it to staff confirmation; a supervisor must select it again for independent review."));
+            }
             correctionForm.appendChild(el(
               "p",
               "This updates only the in-memory candidate facts and assessment. It clears any prior confirmation, so facts must be confirmed again before calculation."
             ));
+            var correctionIntakeField = el("div", null, "field");
+            var correctionIntakeLabel = el("label", "Intake for this document");
+            var correctionIntake = document.createElement("select");
+            correctionIntake.id = "recheck-intake-" + record.document_id;
+            correctionIntake.required = true;
+            correctionIntakeLabel.htmlFor = correctionIntake.id;
+            Array.from(intakeSelect.options).forEach(function (option) {
+              correctionIntake.add(new Option(option.textContent, option.value));
+            });
+            correctionIntake.value = record.evidence_scope ? record.evidence_scope.intake_id : "";
+            correctionIntakeField.append(correctionIntakeLabel, correctionIntake);
+            correctionForm.appendChild(correctionIntakeField);
+            var correctedScope = PolicyEvidence.scopeFields(
+              correctionForm, "recheck-scope-" + record.document_id, record.evidence_scope,
+              function () { return correctionIntake.value; }
+            );
+            var correctedOtherFacts = PolicyEvidence.otherCandidateFields(
+              correctionForm, "recheck-" + record.document_id, record.candidate_fields
+            );
             var typeWrap = document.createElement("div");
             typeWrap.className = "field";
             var typeLabel = el("label", "Recognized document type");
@@ -1132,8 +1213,16 @@
             correctionForm.appendChild(recheckButton);
             correctionForm.addEventListener("submit", async function (event) {
               event.preventDefault();
-              var candidateFields = Object.assign({}, record.candidate_fields || {});
-              delete candidateFields.gross_pay_cents;
+              var candidateFields;
+              var evidenceScope;
+              try {
+                candidateFields = correctedOtherFacts();
+                evidenceScope = correctedScope();
+                if (!evidenceScope.intake_id) throw new Error("Choose an intake above first.");
+              } catch (error) {
+                showMessage(error.message, "alert-error");
+                return;
+              }
               if (payInput.value !== "") {
                 var cents = Math.round(Number(payInput.value) * 100);
                 if (!Number.isSafeInteger(cents) || cents < 0) {
@@ -1145,12 +1234,23 @@
               }
               recheckButton.disabled = true;
               try {
+                var recheckContext = context || {
+                  program: document.getElementById("staff-document-program").value,
+                  jurisdiction: document.getElementById("staff-document-jurisdiction").value,
+                  as_of_date: document.getElementById("staff-document-date").value,
+                  verification_purpose: document.getElementById("staff-document-purpose").value,
+                  case_stage: document.getElementById("staff-document-stage").value
+                };
+                if (Object.values(recheckContext).some(function (value) { return !value; })) {
+                  throw new Error("Choose every rule-context field in the upload form above.");
+                }
                 await api("/api/v1/staff/documents/" + record.document_id + "/reassess", {
                   method: "POST",
                   headers: { "Content-Type": "application/json" },
-                  body: JSON.stringify(Object.assign({}, context, {
+                  body: JSON.stringify(Object.assign({}, recheckContext, {
                     document_type: typeSelect.value,
                     candidate_fields: candidateFields,
+                    evidence_scope: evidenceScope,
                     pay_frequency: frequencySelect.value || null
                   }))
                 });
@@ -1167,10 +1267,16 @@
             card.appendChild(correctionForm);
           }
         }
-        if (["owner", "caseworker", "supervisor"].includes(principal.role) && !record.worker_confirmed_by) {
+        if (["owner", "caseworker", "supervisor"].includes(principal.role) &&
+            !record.worker_confirmed_by && record.evidence_scope &&
+            (principal.role !== "caseworker" || !record.conflicts.some(function (conflict) {
+              return conflict.restricted_source_count > 0;
+            })) &&
+            !record.sampled_for_review && !record.review_decision) {
           var confirmation = document.createElement("form");
           confirmation.className = "section";
-          confirmation.appendChild(el("h5", "Confirm or correct the pay facts"));
+          confirmation.appendChild(el("h5", "Confirm the reviewed document facts"));
+          confirmation.appendChild(el("p", "Review every candidate and the original evidence. Correct recognition errors above and recheck. For genuine differences, explain your decision below; the conflicting candidates remain visible."));
           var pay = record.pay_candidate || {};
           var amountField = document.createElement("div");
           amountField.className = "field";
@@ -1202,6 +1308,18 @@
           frequencyLabel.htmlFor = frequency.id;
           frequencyField.append(frequencyLabel, frequency);
           confirmation.appendChild(frequencyField);
+          var conflictReason = null;
+          if (record.conflicts && record.conflicts.length) {
+            var reasonField = el("div", null, "field");
+            var reasonLabel = el("label", "Explain the conflict and the value you are confirming");
+            conflictReason = document.createElement("textarea");
+            conflictReason.id = "conflict-reason-" + record.document_id;
+            conflictReason.required = true;
+            conflictReason.maxLength = 1000;
+            reasonLabel.htmlFor = conflictReason.id;
+            reasonField.append(reasonLabel, conflictReason);
+            confirmation.appendChild(reasonField);
+          }
           var confirmButton = el("button", "Confirm reviewed facts");
           confirmation.appendChild(confirmButton);
           confirmation.addEventListener("submit", async function (event) {
@@ -1210,7 +1328,10 @@
             try {
               var amountCents = dollarsToCents(amount.value);
               var frequencyValue = frequency.value;
-              var body = { confirmed: true };
+              var body = {
+                confirmed: true, evidence_revision: record.evidence_revision,
+                conflict_review_reason: conflictReason ? conflictReason.value : null
+              };
               if (amount.value !== "" || frequencyValue !== "") {
                 if (amountCents == null || !frequencyValue) throw new Error("Enter both gross pay and pay frequency, or leave both blank.");
                 body.gross_pay_cents = amountCents;
@@ -1245,6 +1366,7 @@
             }
             selectedDocumentId = record.document_id;
             document.getElementById("household-evaluation").hidden = false;
+            document.getElementById("confirmed-pay-member").value = record.evidence_scope.member_id;
             document.getElementById("household-evaluation").scrollIntoView({ block: "start" });
             document.getElementById("confirmed-pay-member").focus();
           });
@@ -1259,11 +1381,29 @@
         documentList.appendChild(card);
       }
 
+      function focusLinkedDocument() {
+        if (!/^#document-[0-9a-f]{32}$/.test(window.location.hash)) return;
+        var source = document.getElementById(window.location.hash.slice(1));
+        if (source && !source.closest("[hidden]")) {
+          source.scrollIntoView({ block: "start" });
+          source.focus();
+        }
+      }
+
       async function loadDocuments() {
         var records = await api("/api/v1/staff/documents");
+        if (selectedDocumentId) {
+          var selected = records.find(function (record) { return record.document_id === selectedDocumentId; });
+          if (!selected || !selected.confirmed_pay) {
+            selectedDocumentId = null;
+            document.getElementById("household-evaluation").hidden = true;
+            clearEvaluationResult("Related evidence changed. Review and confirm the facts again.");
+          }
+        }
         documentList.replaceChildren();
         if (!records.length) documentList.appendChild(el("p", "No documents have been added in this session."));
         records.forEach(renderDocument);
+        focusLinkedDocument();
       }
 
       async function loadQueue() {
@@ -1276,7 +1416,12 @@
         }
         sampled.forEach(function (record) {
           var card = el("article", null, "section");
+          if (principal.role === "reviewer") {
+            card.id = "document-" + record.document_id;
+            card.tabIndex = -1;
+          }
           card.appendChild(el("h4", "Review case " + record.document_id.slice(0, 8)));
+          PolicyEvidence.renderConflicts(card, record);
           card.appendChild(el("p", "Status: " + record.state + " · Document type: " + record.document_type));
           card.appendChild(el("p", record.extracted_text.slice(0, 1500)));
           if (record.evaluation) card.appendChild(el("pre", JSON.stringify(record.evaluation, null, 2), "copy-text"));
@@ -1289,6 +1434,10 @@
             select.required = true;
             select.add(new Option("Choose an outcome", ""));
             select.add(new Option("Accept", "accepted"));
+            if (record.conflict_status === "CONFLICT_REQUIRES_STAFF_REVIEW" || !record.worker_confirmed_by ||
+                record.conflicts.some(function (conflict) { return conflict.restricted_source_count > 0; })) {
+              select.options[1].disabled = true;
+            }
             select.add(new Option("Correction required", "correction_required"));
             select.add(new Option("Request another review", "recheck_requested"));
             label.htmlFor = "decision-" + record.document_id;
@@ -1357,6 +1506,7 @@
           }
           reviewQueue.appendChild(card);
         });
+        focusLinkedDocument();
       }
 
       document.getElementById("upload-form").addEventListener("submit", async function (event) {
@@ -1379,10 +1529,14 @@
           });
           await api("/api/v1/staff/documents?" + params.toString(), {
             method: "POST",
-            headers: { "Content-Type": file.type || "application/octet-stream" },
+            headers: {
+              "Content-Type": file.type || "application/octet-stream",
+              "X-Evidence-Scope": JSON.stringify(uploadEvidenceScope())
+            },
             body: bytes
           });
           fileInput.value = "";
+          clearEvaluationResult("New evidence was added. Review any conflicts before calculating again.");
           await loadDocuments();
           showMessage("Document was processed in the active session. Review the extracted text and confirm facts before evaluation.", "alert-success");
         } catch (error) {

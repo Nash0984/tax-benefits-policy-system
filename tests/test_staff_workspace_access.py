@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 import io
+import json
 import os
 import unittest
 from datetime import UTC, date, datetime, timedelta
@@ -109,7 +110,11 @@ class StaffWorkspaceAccessTests(unittest.TestCase):
             self.start(client)
         uploaded = worker.post(
             "/api/v1/staff/documents", content=self.document,
-            headers={"Content-Type": "image/png"},
+            headers={"Content-Type": "image/png", "X-Evidence-Scope": json.dumps({
+                "intake_id": worker.post("/api/v1/staff/intakes").json()["intake_id"],
+                "member_id": "member-1", "fact_reference": "job-1",
+                "fact_period_start": "2026-11-01", "fact_period_end": "2026-11-30",
+            })},
         )
         self.assertEqual(uploaded.status_code, 200, uploaded.text)
         document_id = uploaded.json()["document_id"]
@@ -119,7 +124,10 @@ class StaffWorkspaceAccessTests(unittest.TestCase):
         for client in (owner, supervisor):
             self.assertEqual(len(client.get("/api/v1/staff/documents").json()), 1)
         confirm_url = f"/api/v1/staff/documents/{document_id}/confirm"
-        facts = {"confirmed": True, "gross_pay_cents": 25000, "pay_frequency": "weekly"}
+        facts = {
+            "confirmed": True, "gross_pay_cents": 25000, "pay_frequency": "weekly",
+            "evidence_revision": uploaded.json()["evidence_revision"],
+        }
         self.assertEqual(worker2.post(confirm_url, json=facts).status_code, 403)
         self.assertEqual(worker.post(confirm_url, json=facts).status_code, 200)
         sample_url = "/api/v1/staff/review-queue/sample"

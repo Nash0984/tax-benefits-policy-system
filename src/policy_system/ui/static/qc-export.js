@@ -178,6 +178,7 @@
     valueLabel.htmlFor = valueInput.id;
     var hint = el("span", "Choose a field from the USDA catalog.", "field-hint");
     hint.id = id + "-hint";
+    hint.setAttribute("data-qc-field-hint", "");
     valueInput.setAttribute("aria-describedby", hint.id);
     valueWrap.append(valueLabel, valueInput, hint);
     row.appendChild(valueWrap);

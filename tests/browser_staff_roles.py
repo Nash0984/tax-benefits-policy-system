@@ -11,6 +11,7 @@ import json
 import shutil
 import sys
 from pathlib import Path
+from urllib.parse import urlsplit
 
 from PIL import Image, ImageDraw, ImageFont
 from playwright.sync_api import expect, sync_playwright
@@ -29,9 +30,20 @@ def request(page, path: str, method: str = "GET", body=None):
         }""", {"path": path, "method": method, "body": body},
     )
 
+def document_png(amount: int) -> bytes:
+    image = Image.new("RGB", (1600, 500), "white")
+    ImageDraw.Draw(image).text(
+        (40, 100), f"Gross Pay ${amount}.00 Weekly",
+        font=ImageFont.load_default(size=80), fill="black",
+    )
+    buffer = io.BytesIO()
+    image.save(buffer, format="PNG")
+    return buffer.getvalue()
+
 
 def verify_staff_roles(origin: str, fixture_path: Path) -> None:
     fixture = json.loads(fixture_path.read_text())
+    assert fixture["purpose"] == "temporary_document_conflict_verification"
     assert fixture_path.stat().st_mode & 0o077 == 0, "Fixture must not be group/world accessible"
     with sync_playwright() as playwright:
         browser = playwright.chromium.launch(
@@ -39,6 +51,7 @@ def verify_staff_roles(origin: str, fixture_path: Path) -> None:
         )
         contexts = []
         pages = {}
+        workspace_cleared = False
         try:
             for user in fixture["users"]:
                 context = browser.new_context(viewport={"width": 390, "height": 900})
@@ -65,7 +78,14 @@ def verify_staff_roles(origin: str, fixture_path: Path) -> None:
                 cookies = context.cookies()
                 workspace_cookie = next(c for c in cookies if c["name"] == "policy_staff_session")
                 assert workspace_cookie["secure"] and workspace_cookie["httpOnly"]
-                assert workspace_cookie["sameSite"] == "Strict"
+                # Development preview proxies rewrite SameSite for iframe use.
+                # The application's Strict setting is checked at the server in
+                # test_staff_workspace_access; do not weaken it to fit the proxy.
+                preview = (urlsplit(origin).hostname or "").endswith(".replit.dev")
+                expected_same_site = "None" if preview else "Strict"
+                assert workspace_cookie["sameSite"] == expected_same_site, {
+                    "sameSite": workspace_cookie["sameSite"], "preview": preview,
+                }
                 assert not me["body"]["can_publish_policy"]
                 assert page.evaluate("document.documentElement.scrollWidth <= innerWidth")
                 pages[(user["role"], user["label"])] = page
@@ -78,6 +98,13 @@ def verify_staff_roles(origin: str, fixture_path: Path) -> None:
             supervisor = pages[("supervisor", "agency")]
             reviewer = pages[("reviewer", "agency")]
             other = pages[("caseworker", "otherAgency")]
+            # Reset only the explicitly approved test organization's transient
+            # workspace, so a failed previous attempt cannot affect this run.
+            cleared = request(supervisor, "/api/v1/staff/workspace/clear", "POST")
+            assert cleared["status"] == 200, cleared
+            for staff_page in (worker, supervisor, reviewer):
+                staff_page.reload()
+                expect(staff_page.locator("#workspace")).to_be_visible(timeout=30000)
             expect(worker.locator("#document-work")).to_be_visible()
             expect(worker.locator("#review-work")).to_be_hidden()
             expect(reviewer.locator("#upload-form")).to_be_hidden()
@@ -87,17 +114,22 @@ def verify_staff_roles(origin: str, fixture_path: Path) -> None:
             )
             assert rejected_sample["status"] == 403
 
-            image = Image.new("RGB", (1600, 500), "white")
-            ImageDraw.Draw(image).text(
-                (40, 100), "Gross Pay $250.00 Weekly",
-                font=ImageFont.load_default(size=80), fill="black",
-            )
-            buffer = io.BytesIO()
-            image.save(buffer, format="PNG")
             worker.locator("#document-file").set_input_files({
                 "name": "verification-pay.png", "mimeType": "image/png",
-                "buffer": buffer.getvalue(),
+                "buffer": document_png(250),
             })
+            worker.locator("#staff-create-intake").click()
+            expect(worker.locator("#staff-document-intake")).not_to_have_value("")
+            worker.locator("#staff-evidence-member").fill("member-1")
+            worker.locator("#staff-evidence-reference").fill("job-1")
+            worker.locator("#staff-evidence-start").fill("2026-11-01")
+            worker.locator("#staff-evidence-end").fill("2026-11-30")
+            expect(worker.locator("#staff-document-program option[value='SNAP']")).to_have_count(1)
+            worker.locator("#staff-document-program").select_option("SNAP")
+            worker.locator("#staff-document-jurisdiction").select_option("pa")
+            worker.locator("#staff-document-date").fill("2026-12-03")
+            worker.locator("#staff-document-purpose").select_option("gross_nonexempt_income")
+            worker.locator("#staff-document-stage").select_option("initial_application")
             worker.locator("#upload-button").click()
             expect(worker.get_by_role("button", name="Confirm reviewed facts")).to_be_visible(
                 timeout=30000,
@@ -137,33 +169,122 @@ def verify_staff_roles(origin: str, fixture_path: Path) -> None:
             )
             own_records = request(worker, "/api/v1/staff/documents")
             assert own_records["status"] == 200 and len(own_records["body"]) == 1
+            original = own_records["body"][0]
+            first_id = original["document_id"]
             assert request(other, "/api/v1/staff/documents") == {"status": 200, "body": []}
             assert request(reviewer, "/api/v1/staff/documents") == {"status": 200, "body": []}
 
-            supervisor.locator("#sample-size").fill("1")
+            worker.locator("#document-file").set_input_files({
+                "name": "second-pay-evidence.png", "mimeType": "image/png",
+                "buffer": document_png(300),
+            })
+            worker.locator("#upload-button").click()
+            first_card = worker.locator("#document-" + first_id)
+            expect(first_card).to_contain_text("Conflicting evidence needs review", timeout=30000)
+            expect(worker.locator("#household-evaluation")).to_be_hidden()
+            assert "Review-only rule results" not in worker.locator(
+                "#evaluation-result",
+            ).inner_text()
+            after = request(worker, "/api/v1/staff/documents")["body"]
+            assert len(after) == 2
+            second_id = next(
+                item["document_id"] for item in after if item["document_id"] != first_id
+            )
+            assert all(item["confirmed_pay"] is None for item in after)
+            stale = request(worker, f"/api/v1/staff/documents/{first_id}/confirm", "POST", {
+                "confirmed": True, "gross_pay_cents": 25000, "pay_frequency": "weekly",
+                "evidence_revision": original["evidence_revision"],
+                "conflict_review_reason": "Reviewed both originals.",
+            })
+            assert stale["status"] == 409, stale
+            blocked = request(worker, f"/api/v1/staff/documents/{first_id}/evaluate", "POST", {
+                "members": [{"person_id": "member-1", "age": 34, "is_primary_applicant": True}],
+                "case": {"jurisdiction": "pa", "as_of_date": "2026-12-03"},
+                "member_id": "member-1", "confirm_replace_monthly_wages": True,
+            })
+            assert blocked["status"] == 409, blocked
+            expect(first_card.locator("a[href^='/staff#document-']")).to_have_count(2)
+            first_card.locator(f"a[href='/staff#document-{second_id}']").focus()
+            worker.keyboard.press("Enter")
+            expect(worker.locator("#document-" + second_id)).to_be_focused()
+            for doc_id in (first_id, second_id):
+                card = worker.locator("#document-" + doc_id)
+                card.get_by_label("Explain the conflict and the value you are confirming").fill(
+                    "Reviewed both originals; retaining this source's value for documented review.",
+                )
+                card.get_by_role("button", name="Confirm reviewed facts", exact=True).click()
+                expect(card).to_contain_text("Conflicting evidence reviewed by staff")
+            expect(first_card.get_by_role(
+                "button", name="Evaluate household with confirmed pay",
+            )).to_be_visible()
+            assert worker.evaluate("document.documentElement.scrollWidth <= innerWidth")
+            print(
+                "PASS: conflicting OCR evidence, source navigation, stale confirmation and "
+                "calculation gates, and staff explanations", flush=True,
+            )
+
+            supervisor.locator("#sample-size").fill("2")
             supervisor.locator("#sample-form button").click()
             expect(supervisor.locator("#staff-status")).to_contain_text(
-                "Selected 1 case(s)", timeout=30000,
+                "Selected 2 case(s)", timeout=30000,
             )
             reviewer.reload()
-            expect(reviewer.get_by_label("Review outcome", exact=True)).to_be_visible(timeout=30000)
-            reviewer.get_by_label("Review outcome", exact=True).select_option("accepted")
-            reviewer.get_by_role("button", name="Save review decision", exact=True).click()
+            review_first = reviewer.locator("#document-" + first_id)
+            expect(review_first.get_by_label("Review outcome", exact=True)).to_be_visible(
+                timeout=30000,
+            )
+            expect(review_first.locator("a[href^='/staff#document-']")).to_have_count(2)
+            review_first.get_by_label("Review outcome", exact=True).select_option("accepted")
+            review_first.get_by_role("button", name="Save review decision", exact=True).click()
             expect(reviewer.locator("#review-queue-items")).to_contain_text(
                 "Review decision: accepted",
             )
             supervisor.locator("#load-report").click()
+            expect(supervisor.locator("#report-result pre")).to_be_visible(timeout=30000)
             report = json.loads(supervisor.locator("#report-result").inner_text())
             assert report["reviewed"] == 1, report
+            assert report["documents_with_conflicts"] == 2, report
+            assert report["documents_needing_conflict_review"] == 0, report
+            review_second = reviewer.locator("#document-" + second_id)
+            review_second.get_by_label("Review outcome", exact=True).select_option(
+                "correction_required",
+            )
+            review_second.get_by_role("button", name="Save review decision", exact=True).click()
+            expect(review_second).to_contain_text("Review decision: correction_required")
+            worker.reload()
+            second_card = worker.locator("#document-" + second_id)
+            second_card.locator("[id^='recheck-pay-']").fill("250.00")
+            second_card.get_by_role("button", name="Rerun the source check", exact=True).click()
+            expect(second_card).not_to_contain_text("Conflicting evidence needs review")
+            expect(second_card.get_by_role(
+                "button", name="Confirm reviewed facts", exact=True,
+            )).to_be_visible()
+            refreshed = request(worker, "/api/v1/staff/documents")["body"]
+            prior_accepted = next(item for item in refreshed if item["document_id"] == first_id)
+            assert prior_accepted["review_decision"] is None
+            assert prior_accepted["worker_confirmed_by"] is None
+            assert all(not item["conflicts"] for item in refreshed)
+            print(
+                "PASS: independent source review, conflict reporting, returned corrections, "
+                "and invalidation of prior acceptance", flush=True,
+            )
             supervisor.once("dialog", lambda dialog: dialog.accept())
             supervisor.locator("#end-session").click()
             expect(supervisor.locator("#staff-status")).to_contain_text("new empty workspace")
             assert request(supervisor, "/api/v1/staff/documents") == {"status": 200, "body": []}
+            workspace_cleared = True
             print(
                 "PASS: local OCR, confirmed-pay household evaluation, organization isolation, "
                 "independent review and clearing", flush=True,
             )
         finally:
+            supervisor = pages.get(("supervisor", "agency"))
+            if supervisor is not None and not workspace_cleared:
+                try:
+                    cleared = request(supervisor, "/api/v1/staff/workspace/clear", "POST")
+                    assert cleared["status"] == 200, "Temporary workspace cleanup failed"
+                except Exception:
+                    print("ERROR: temporary workspace cleanup needs another attempt", flush=True)
             for context in contexts:
                 context.close()
             browser.close()

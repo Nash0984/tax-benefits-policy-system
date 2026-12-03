@@ -15,6 +15,19 @@
   var generation = 0;
   var payGeneration = 0;
   var scopes = [];
+  var intakeId = crypto.randomUUID().replaceAll("-", "");
+  var evidence = [];
+  var comparisonReady = true;
+  var conflicts = [];
+  var comparisonGeneration = 0;
+  var appliedWages = null;
+  var getUploadScope = PolicyEvidence.scopeFields(
+    document.getElementById("public-evidence-scope"), "public-evidence-scope", null,
+    function () { return intakeId; }
+  );
+  var scanMessage = node("p", "");
+  var evidenceList = document.createElement("div");
+  scanResult.append(scanMessage, evidenceList);
 
   function node(tag, text) {
     var element = document.createElement(tag);
@@ -27,6 +40,89 @@
     applyButton.disabled = true;
     payResult.replaceChildren();
     document.getElementById("pay-application-status").textContent = "";
+  }
+  function invalidateEvidenceUse() {
+    comparisonReady = false;
+    invalidatePay();
+    if (appliedWages && appliedWages.element.value === appliedWages.value) {
+      appliedWages.element.value = "";
+      appliedWages.element.dispatchEvent(new Event("input", { bubbles: true }));
+      document.getElementById("pay-application-status").textContent =
+        "Related evidence changed. Previously applied document wages were cleared; review them again.";
+    }
+    appliedWages = null;
+    document.getElementById("convert-pay").disabled = true;
+  }
+  async function compareEvidence() {
+    var comparison = ++comparisonGeneration;
+    invalidateEvidenceUse();
+    var result = await readResponse(await fetch("/api/v1/document-verification/compare", {
+      method: "POST", cache: "no-store",
+      headers: { "Content-Type": "application/json", Accept: "application/json" },
+      body: JSON.stringify({ documents: evidence.map(function (entry) {
+        return {
+          document_id: entry.document_id, document_type: entry.analysis.document_type,
+          evidence_scope: entry.evidence_scope,
+          candidate_fields: entry.analysis.candidate_fields || {},
+          pay_frequency: entry.analysis.pay_candidate.pay_frequency
+        };
+      }) })
+    }));
+    if (comparison !== comparisonGeneration) return false;
+    conflicts = result.conflicts;
+    comparisonReady = true;
+    document.getElementById("convert-pay").disabled = conflicts.length > 0;
+    renderEvidence();
+    if (conflicts.length) {
+      scanMessage.textContent = "Conflicting evidence needs review. No scanned pay can be applied until the differences are clarified. Correct recognition or association errors; do not change an accurate value just to make documents agree. Staff can review genuine differences in the protected workspace.";
+    } else {
+      scanMessage.textContent = "Extraction ready for your review. No differing candidate values were found for the same member, fact reference, and exact period. Missing facts and program acceptance still require review.";
+    }
+    return true;
+  }
+  function renderEvidence() {
+    evidenceList.replaceChildren();
+    evidence.forEach(function (entry, index) {
+      var card = document.createElement("article");
+      card.className = "section";
+      card.id = "public-evidence-" + entry.document_id;
+      card.tabIndex = -1;
+      card.appendChild(node("h3", "Document " + (index + 1) + " · " + entry.document_id.slice(0, 8)));
+      card.appendChild(node("p", "Document categories: " +
+        (entry.analysis.document_types || [entry.analysis.document_type]).map(PolicyUI.documentTypeLabel).join(", ") +
+        ". Text recognition ran on this service's server without sending the file to an external AI provider."));
+      card.appendChild(node("p", "Method: " + PolicyUI.documentMethodLabel(entry.analysis.extraction_method) +
+        ". Text check: " + (entry.analysis.extraction_quality.guidance || "Review the original document.")));
+      card.appendChild(node("p", entry.context.program + " · " + entry.evidence_scope.member_id +
+        " · " + entry.evidence_scope.fact_reference + " · " + entry.evidence_scope.fact_period_start +
+        " through " + entry.evidence_scope.fact_period_end));
+      PolicyEvidence.renderConflicts(card, {
+        conflicts: conflicts.filter(function (conflict) {
+          return conflict.sources.some(function (source) { return source.document_id === entry.document_id; });
+        })
+      });
+      renderVerificationAssessment(card, entry.analysis.verification_assessment);
+      renderEvidenceRecheck(card, entry.context, entry.analysis, entry);
+      var details = document.createElement("details");
+      details.appendChild(node("summary", "Inspect extracted text — may include personal information"));
+      var text = node("p", entry.analysis.extracted_text || "No text was found.");
+      text.style.whiteSpace = "pre-wrap";
+      details.appendChild(text);
+      card.appendChild(details);
+      var choose = node("button", "Review this document's pay");
+      choose.type = "button";
+      choose.disabled = !comparisonReady || conflicts.length > 0;
+      choose.addEventListener("click", function () {
+        invalidatePay();
+        var candidate = entry.analysis.pay_candidate;
+        document.getElementById("confirmed-pay").value = candidate.gross_pay_cents == null
+          ? "" : String(candidate.gross_pay_cents / 100);
+        document.getElementById("confirmed-frequency").value = candidate.pay_frequency || "";
+        document.getElementById("confirmed-pay").focus();
+      });
+      card.appendChild(choose);
+      evidenceList.appendChild(card);
+    });
   }
   async function readResponse(response) {
     var body = await response.json();
@@ -157,21 +253,28 @@
     }
     container.appendChild(panel);
   }
-  function renderEvidenceRecheck(container, context, analysis) {
+  function renderEvidenceRecheck(container, context, analysis, entry) {
     var section = document.createElement("section");
     section.className = "section";
     section.appendChild(node("h3", "Correct a candidate and recheck"));
     section.appendChild(node(
       "p",
-      "Correct the recognized document type or gross-pay amount, then rerun the stored rules. This does not change pay-conversion or household-calculation fields."
+      "Correct recognition or association errors, then rerun the stored rules and compare this intake again. Rechecking invalidates previously applied document pay. Accurate but different values need human review, not editing just to make them match."
     ));
     var form = document.createElement("form");
+    var suffix = "-" + entry.document_id;
+    var getCorrectedScope = PolicyEvidence.scopeFields(
+      form, "public-recheck" + suffix, entry.evidence_scope, intakeId
+    );
+    var getOtherFacts = PolicyEvidence.otherCandidateFields(
+      form, "public-recheck" + suffix, analysis.candidate_fields || {}
+    );
     var typeField = document.createElement("div");
     typeField.className = "field";
     var typeLabel = node("label", "Recognized document type");
     var typeSelect = document.createElement("select");
     typeSelect.required = true;
-    typeSelect.id = "public-recheck-document-type";
+    typeSelect.id = "public-recheck-document-type" + suffix;
     [
       ["paystub", "Pay statement"],
       ["award_notice", "Benefit award notice"],
@@ -207,7 +310,7 @@
     payInput.min = "0";
     payInput.step = "0.01";
     payInput.inputMode = "decimal";
-    payInput.id = "public-recheck-gross-pay";
+    payInput.id = "public-recheck-gross-pay" + suffix;
     var payCandidate = analysis.pay_candidate || {};
     if (payCandidate.gross_pay_cents != null) {
       payInput.value = (payCandidate.gross_pay_cents / 100).toFixed(2);
@@ -219,7 +322,7 @@
     frequencyField.className = "field";
     var frequencyLabel = node("label", "Pay frequency");
     var frequencySelect = document.createElement("select");
-    frequencySelect.id = "public-recheck-frequency";
+    frequencySelect.id = "public-recheck-frequency" + suffix;
     frequencySelect.add(new Option("Choose a pay frequency", ""));
     [
       ["weekly", "Weekly"],
@@ -237,7 +340,15 @@
     form.appendChild(submit);
     form.addEventListener("submit", async function (event) {
       event.preventDefault();
-      var candidateFields = {};
+      var candidateFields;
+      var correctedScope;
+      try {
+        candidateFields = getOtherFacts();
+        correctedScope = getCorrectedScope();
+      } catch (error) {
+        section.appendChild(node("p", error.message));
+        return;
+      }
       if (payInput.value !== "") {
         var cents = Math.round(Number(payInput.value) * 100);
         if (!Number.isSafeInteger(cents) || cents < 0) {
@@ -249,6 +360,7 @@
       }
       submit.disabled = true;
       var scanGeneration = generation;
+      invalidateEvidenceUse();
       section.setAttribute("aria-busy", "true");
       try {
         var response = await fetch("/api/v1/document-verification/assess", {
@@ -263,20 +375,19 @@
         });
         var assessed = await readResponse(response);
         if (scanGeneration !== generation) return;
-        container.replaceChildren();
-        renderVerificationAssessment(container, assessed);
-        renderEvidenceRecheck(container, context, Object.assign({}, analysis, {
+        entry.evidence_scope = correctedScope;
+        entry.analysis = Object.assign({}, analysis, {
           document_type: typeSelect.value,
+          document_types: [typeSelect.value],
+          candidate_fields: candidateFields,
+          verification_assessment: assessed,
           pay_candidate: {
             gross_pay_cents: candidateFields.gross_pay_cents == null
               ? null : candidateFields.gross_pay_cents,
             pay_frequency: frequencySelect.value || null
           }
-        }));
-        container.appendChild(node(
-          "p",
-          "This recheck is based on corrected, non-identifying candidates. A person must still compare the original document and decide whether it supports the requirement."
-        ));
+        });
+        await compareEvidence();
       } catch (error) {
         section.appendChild(node("p", "The recheck did not finish: " + error.message));
       } finally {
@@ -331,22 +442,29 @@
     event.preventDefault();
     var file = document.getElementById("public-document-file").files[0];
     if (!file) return;
+    if (evidence.length >= 25) {
+      scanMessage.textContent = "This intake has 25 documents. Clear this intake before starting another.";
+      return;
+    }
     if (!programSelect.value || !jurisdictionSelect.value || !asOfInput.value ||
         !purposeSelect.value || !stageSelect.value) {
-      scanResult.replaceChildren(node("p", "Choose all verification details before scanning."));
+      scanMessage.textContent = "Choose all verification details before scanning.";
       return;
     }
     if (file.size > 12 * 1024 * 1024) {
-      scanResult.replaceChildren(node("p", "Choose a document no larger than 12 MiB."));
+      scanMessage.textContent = "Choose a document no larger than 12 MiB.";
       return;
     }
     var current = ++generation;
-    invalidatePay();
+    var uploadScope;
+    try { uploadScope = getUploadScope(); }
+    catch (error) { scanMessage.textContent = error.message; return; }
+    invalidateEvidenceUse();
     var payAtStart = payGeneration;
     payForm.reset();
     var button = document.getElementById("public-scan-button");
     button.disabled = true;
-    scanResult.replaceChildren(node("p", "Reading the document locally on this service and checking for evidence relevant to the selected stored rule. The document is not sent to an external AI provider."));
+    scanMessage.textContent = "Reading the document locally on this service and checking for evidence relevant to the selected stored rule. The document is not sent to an external AI provider.";
     scanResult.setAttribute("aria-busy", "true");
     try {
       var params = new URLSearchParams({
@@ -361,45 +479,32 @@
         cache: "no-store"
       }));
       if (current !== generation) return;
-      scanResult.replaceChildren(node("h3", "Extraction ready for your review"),
-        node("p", "Document categories: " + (data.document_types || [data.document_type])
-          .map(PolicyUI.documentTypeLabel).join(", ") +
-          ". Method: " + PolicyUI.documentMethodLabel(data.extraction_method) +
-          ". Text recognition ran on this service's server without sending the file to an external AI provider. " +
-          "Check the original; no facts have been applied."));
-      var quality = data.extraction_quality || {};
-      scanResult.appendChild(node(
-        "p", "Text check: " + (quality.guidance || "Review the original document.")
-      ));
-      var recheckContext = {
-        program: programSelect.value,
-        jurisdiction: jurisdictionSelect.value,
-        as_of_date: asOfInput.value,
-        verification_purpose: purposeSelect.value,
-        case_stage: stageSelect.value
-      };
-      var assessmentArea = document.createElement("div");
-      renderVerificationAssessment(assessmentArea, data.verification_assessment);
-      renderEvidenceRecheck(assessmentArea, recheckContext, data);
-      scanResult.appendChild(assessmentArea);
-      var details = document.createElement("details");
-      details.appendChild(node("summary", "Inspect extracted text — may include personal information"));
-      var text = node("p", data.extracted_text || "No text was found.");
-      text.style.whiteSpace = "pre-wrap";
-      details.appendChild(text);
-      scanResult.appendChild(details);
+      scanMessage.textContent = "Extraction ready for your review. Check the original; no facts have been applied.";
+      var recheckContext = Object.fromEntries(params.entries());
+      data.candidate_fields = data.pay_candidate.gross_pay_cents == null
+        ? {} : { gross_pay_cents: data.pay_candidate.gross_pay_cents };
+      evidence.push({
+        document_id: crypto.randomUUID().replaceAll("-", ""), context: recheckContext,
+        evidence_scope: uploadScope, analysis: data
+      });
+      if (!await compareEvidence()) return;
+      if (current !== generation) return;
       var candidate = data.pay_candidate;
-      if (payAtStart === payGeneration) {
+      if (payAtStart + 1 === payGeneration && !conflicts.length) {
         if (candidate.gross_pay_cents !== null) {
           document.getElementById("confirmed-pay").value = (candidate.gross_pay_cents / 100).toFixed(2);
         }
         document.getElementById("confirmed-frequency").value = candidate.pay_frequency || "";
       } else {
-        scanResult.appendChild(node("p", "Your pay edits were preserved; scan suggestions did not replace them."));
+        scanMessage.textContent += " Your pay edits were preserved; scan suggestions did not replace them.";
       }
-      scanResult.appendChild(node("p", "Suggested pay, if found, appears below. Correct both fields and convert only after checking the original."));
+      if (!conflicts.length) scanMessage.textContent += " Review suggested pay below before converting.";
     } catch (error) {
-      if (current === generation) scanResult.replaceChildren(node("p", "Document analysis did not finish: " + error.message));
+      if (current === generation) {
+        renderEvidence();
+        scanMessage.textContent = "Document analysis or comparison did not finish: " + error.message +
+          ". Pay use remains blocked until a successful recheck or this intake is cleared.";
+      }
     } finally {
       button.disabled = false;
       document.getElementById("public-document-file").value = "";
@@ -411,6 +516,10 @@
   payForm.addEventListener("change", invalidatePay);
   payForm.addEventListener("submit", async function (event) {
     event.preventDefault();
+    if (!comparisonReady || conflicts.length) {
+      payResult.replaceChildren(node("p", "Review conflicting evidence before using scanned pay."));
+      return;
+    }
     invalidatePay();
     var current = payGeneration;
     var pay = document.getElementById("confirmed-pay").value;
@@ -433,7 +542,7 @@
     }
   });
   applyButton.addEventListener("click", function () {
-    if (converted === null) return;
+    if (converted === null || !comparisonReady || conflicts.length) return;
     var personId = document.getElementById("pay-person").value;
     var wages = document.getElementById(personId + "-wages");
     var status = document.getElementById("pay-application-status");
@@ -442,17 +551,26 @@
       return;
     }
     wages.value = (converted / 100).toFixed(2);
+    appliedWages = { element: wages, value: wages.value };
     wages.dispatchEvent(new Event("input", { bubbles: true }));
     status.textContent = "Confirmed monthly pay replaced this person's wages for this calculation only. Run a tool below to evaluate the facts. You can edit the wages in the household form.";
     wages.focus();
   });
   document.getElementById("public-scan-clear").addEventListener("click", function () {
     generation += 1;
+    comparisonGeneration += 1;
+    invalidateEvidenceUse();
+    evidence = [];
+    conflicts = [];
+    comparisonReady = true;
+    intakeId = crypto.randomUUID().replaceAll("-", "");
     scanForm.reset();
     payForm.reset();
-    scanResult.replaceChildren();
+    evidenceList.replaceChildren();
+    scanMessage.textContent = "";
+    document.getElementById("convert-pay").disabled = false;
     invalidatePay();
     document.getElementById("pay-application-status").textContent =
-      "Scan and pay-conversion fields were cleared. Wages already applied to this calculation remain in the household form; edit them there if needed.";
+      "This intake, its evidence, and pay-conversion fields were cleared. Any unchanged wages applied from this intake were cleared too.";
   });
 })();
