@@ -36,6 +36,7 @@ from policy_system.document_intelligence import (
     require_document_owner,
     visible_documents,
 )
+from policy_system.document_verification import assess_document_evidence
 from policy_system.evaluator import (
     DwellingAndCaseFacts,
     MultiProgramEvaluation,
@@ -1351,7 +1352,15 @@ def create_app_and_mcp(
     async def api_upload_staff_document(
         *,
         request: Request,
+        svc: PolicyServiceDep,
         principal: Annotated[StaffPrincipal, Depends(require_roles("caseworker", "supervisor"))],
+        program: str | None = Query(default=None, max_length=200),
+        jurisdiction: str | None = Query(
+            default=None, min_length=2, max_length=40, pattern=r"^[a-z0-9-]+$"
+        ),
+        as_of_date: date | None = None,
+        verification_purpose: str | None = Query(default=None, max_length=100),
+        case_stage: str | None = Query(default=None, max_length=60),
     ) -> DocumentReviewRecord:
         try:
             session = staff_sessions.get(
@@ -1372,6 +1381,18 @@ def create_app_and_mcp(
             if len(body) > MAX_DOCUMENT_BYTES:
                 raise HTTPException(status_code=413, detail="Documents may not exceed 12 MiB.")
         content_type = request.headers.get("content-type", "").split(";", 1)[0].strip().lower()
+        context_values = (program, jurisdiction, as_of_date, verification_purpose, case_stage)
+        if any(value is not None for value in context_values) and not all(
+            value is not None for value in context_values
+        ):
+            body.clear()
+            raise HTTPException(
+                status_code=422,
+                detail=(
+                    "Provide the program, jurisdiction, policy date, purpose, "
+                    "and case stage together."
+                ),
+            )
         try:
             document_type, extracted_text, candidate, method = await run_in_threadpool(
                 extract_document,
@@ -1384,7 +1405,7 @@ def create_app_and_mcp(
                 raise HTTPException(status_code=401, detail=str(exc)) from exc
             except PermissionError as exc:
                 raise HTTPException(status_code=403, detail=str(exc)) from exc
-            return add_document(
+            record = add_document(
                 session,
                 principal.subject,
                 document_type,
@@ -1392,6 +1413,37 @@ def create_app_and_mcp(
                 candidate,
                 method,
             )
+            if program and jurisdiction and as_of_date and verification_purpose and case_stage:
+                chapters = svc._repo.list_chapters(
+                    as_of=as_of_date,
+                    jurisdiction=jurisdiction,
+                    program=program,
+                )
+                rules = (
+                    svc._repo.list_document_verification_rules(
+                        program=program,
+                        jurisdiction=jurisdiction,
+                        as_of=as_of_date,
+                        verification_purpose=verification_purpose,
+                        case_stage=case_stage,
+                    )
+                    if chapters
+                    else []
+                )
+                assessment = assess_document_evidence(
+                    program=program,
+                    jurisdiction=jurisdiction,
+                    as_of_date=as_of_date,
+                    verification_purpose=verification_purpose,
+                    case_stage=case_stage,
+                    document_type=document_type,
+                    candidate_fields=candidate.model_dump(exclude_none=True),
+                    rules=rules,
+                )
+                record.verification_assessment = cast(
+                    dict[str, object], jsonable_encoder(assessment)
+                )
+            return record
         except RuntimeError as exc:
             raise HTTPException(status_code=503, detail=str(exc)) from exc
         except ValueError as exc:

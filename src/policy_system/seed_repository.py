@@ -10,6 +10,7 @@ from typing import TYPE_CHECKING, Any, cast
 from policy_system.repository import (
     AuditChainVerificationReport,
     ChapterRevisionDraft,
+    DocumentVerificationRuleRecord,
     JurisdictionRecord,
     ParameterRecord,
     ParameterRevisionDraft,
@@ -134,7 +135,7 @@ def _split_sql_tuples(values_body: str) -> list[list[str]]:
 def _unquote_sql_str(token: str) -> str:
     stripped = token.strip()
     if stripped.startswith("'") and stripped.endswith("'") and len(stripped) >= 2:
-        return stripped[1:-1]
+        return stripped[1:-1].replace("''", "'")
     return stripped
 
 
@@ -166,8 +167,14 @@ class SeedSqlMemoryRepository:
         self.parameters: list[
             tuple[ParameterRecord, date, date | None, datetime, datetime | None]
         ] = []
+        self.document_verification_rules: list[
+            tuple[DocumentVerificationRuleRecord, datetime, datetime | None]
+        ] = []
         self.audit_log: list[dict[str, Any]] = []
         self._load_seed_sql(target_path.read_text(encoding="utf-8"))
+        document_rules_path = target_path.parent / "006_document_verification_rules.sql"
+        if target_path.name != document_rules_path.name and document_rules_path.exists():
+            self._load_seed_sql(document_rules_path.read_text(encoding="utf-8"))
 
     def _load_seed_sql(self, sql_text: str) -> None:
         recorded_start = datetime(2026, 1, 1, tzinfo=UTC)
@@ -181,7 +188,10 @@ class SeedSqlMemoryRepository:
             if match is None:
                 continue
             table = match.group(1).lower()
-            tuples = _split_sql_tuples(match.group(2))
+            values_body = re.split(
+                r"\s+ON\s+CONFLICT\b", match.group(2), maxsplit=1, flags=re.IGNORECASE
+            )[0]
+            tuples = _split_sql_tuples(values_body)
             if table == "jurisdictions":
                 for row in tuples:
                     code = _unquote_sql_str(row[0])
@@ -253,6 +263,29 @@ class SeedSqlMemoryRepository:
                     )
                     param_idx += 1
                     self.parameters.append((param_rec, eff_from, eff_to, recorded_start, None))
+            elif table == "document_verification_rules":
+                for row in tuples:
+                    eff_from, eff_to = _parse_daterange(row[6])
+                    source_quote = _unquote_sql_str(row[9])
+                    rule = DocumentVerificationRuleRecord(
+                        rule_id=_unquote_sql_str(row[0]),
+                        rule_key=_unquote_sql_str(row[1]),
+                        program=_unquote_sql_str(row[2]),
+                        jurisdiction_code=_unquote_sql_str(row[3]),
+                        verification_purpose=_unquote_sql_str(row[4]),
+                        case_stage=_unquote_sql_str(row[5]),
+                        effective_from=eff_from,
+                        effective_to=eff_to,
+                        rule_definition=json.loads(_unquote_sql_str(row[7])),
+                        citation=_unquote_sql_str(row[8]),
+                        source_quote=source_quote,
+                        source_url=_unquote_sql_str(row[10]),
+                        checked_date=date.fromisoformat(_unquote_sql_str(row[11])),
+                        quote_sha256=compute_sha256_hex(source_quote),
+                    )
+                    self.document_verification_rules.append(
+                        (rule, recorded_start, None)
+                    )
 
     def list_jurisdictions(self) -> list[JurisdictionRecord]:
         rank = {"municipal": 1, "state": 2, "territory": 3, "federal": 4}
@@ -292,6 +325,42 @@ class SeedSqlMemoryRepository:
             chain.append(curr)
             curr = self.jurisdictions.get(curr)
         return chain
+
+    def list_document_verification_rules(
+        self,
+        program: str,
+        jurisdiction: str,
+        as_of: date,
+        verification_purpose: str | None = None,
+        case_stage: str | None = None,
+        as_of_recorded: datetime | None = None,
+    ) -> list[DocumentVerificationRuleRecord]:
+        chain = self.jurisdiction_chain(jurisdiction)
+        if not chain:
+            return []
+        recorded_at = as_of_recorded or datetime.now(UTC)
+        matching = [
+            rule.model_copy()
+            for rule, recorded_from, recorded_to in self.document_verification_rules
+            if rule.program == program
+            and rule.jurisdiction_code in chain
+            and self._in_dates(as_of, rule.effective_from, rule.effective_to)
+            and self._in_recorded(recorded_at, recorded_from, recorded_to)
+            and (
+                verification_purpose is None
+                or rule.verification_purpose == verification_purpose
+            )
+            and (case_stage is None or rule.case_stage == case_stage)
+        ]
+        matching.sort(
+            key=lambda rule: (
+                chain.index(rule.jurisdiction_code),
+                rule.verification_purpose,
+                rule.case_stage,
+                rule.rule_key,
+            )
+        )
+        return matching
 
     @staticmethod
     def _in_dates(as_of: date, start: date, end: date | None) -> bool:

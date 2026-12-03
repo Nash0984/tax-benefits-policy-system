@@ -17,6 +17,12 @@ from policy_system.api_and_mcp import (
     Z3DenialProof,
     prove_snap_denial_unsat_core,
 )
+from policy_system.document_verification import (
+    DocumentEvidenceRequest,
+    DocumentVerificationRuleQuery,
+    assess_document_evidence,
+    is_verified_document_rule,
+)
 from policy_system.mcp_server import CataloguedMCPServer, create_mcp_server
 from policy_system.navigator_services import AudienceLens
 
@@ -31,7 +37,9 @@ def create_policy_mcp_server(service_provider: Callable[[], Any]) -> CataloguedM
                 "Never infer unverified rules. Household evaluation calls use the configured "
                 "evaluator; audit rows are written only when an operator explicitly enables "
                 "audit logging. Transient document review is only available through the "
-                "authenticated REST staff workspace."
+                "authenticated REST staff workspace. MCP may read source-backed document rules "
+                "or assess an already-reviewed, non-identifying fact candidate; it never accepts "
+                "raw document files, OCR text, names, or household records."
             ),
         )
     )
@@ -82,6 +90,85 @@ def create_policy_mcp_server(service_provider: Callable[[], Any]) -> CataloguedM
         """Applies program rules and app-level result checks; no output is a benefits decision."""
         svc = service_provider()
         return cast(dict[str, Any], jsonable_encoder(svc.evaluate_household(payload)))
+
+    @mcp.tool()
+    def assess_document_evidence_candidate(
+        payload: DocumentEvidenceRequest,
+    ) -> dict[str, Any]:
+        """Checks a non-identifying, already-reviewed fact candidate against source-backed rules.
+
+        Raw files, OCR text, names, and household records are not accepted through MCP.
+        """
+        svc = service_provider()
+        chapters = svc._repo.list_chapters(
+            as_of=payload.as_of_date,
+            jurisdiction=payload.jurisdiction,
+            program=payload.program,
+        )
+        rules = (
+            [
+                rule
+                for rule in svc._repo.list_document_verification_rules(
+                    program=payload.program,
+                    jurisdiction=payload.jurisdiction,
+                    as_of=payload.as_of_date,
+                    verification_purpose=payload.verification_purpose,
+                    case_stage=payload.case_stage,
+                )
+                if is_verified_document_rule(rule)
+            ]
+            if chapters
+            else []
+        )
+        result = assess_document_evidence(
+            program=payload.program,
+            jurisdiction=payload.jurisdiction,
+            as_of_date=payload.as_of_date,
+            verification_purpose=payload.verification_purpose,
+            case_stage=payload.case_stage,
+            document_type=payload.document_type,
+            candidate_fields={
+                "gross_pay_cents": payload.gross_pay_cents,
+            },
+            rules=rules,
+        )
+        return cast(dict[str, Any], jsonable_encoder(result))
+
+    @mcp.tool()
+    def get_document_verification_rules(
+        payload: DocumentVerificationRuleQuery,
+    ) -> dict[str, Any]:
+        """Reads effective-dated document requirements and their source text without case data."""
+        svc = service_provider()
+        chapters = svc._repo.list_chapters(
+            as_of=payload.as_of_date,
+            jurisdiction=payload.jurisdiction,
+            program=payload.program,
+        )
+        rules = (
+            [
+                rule
+                for rule in svc._repo.list_document_verification_rules(
+                    program=payload.program,
+                    jurisdiction=payload.jurisdiction,
+                    as_of=payload.as_of_date,
+                    verification_purpose=payload.verification_purpose,
+                    case_stage=payload.case_stage,
+                )
+                if is_verified_document_rule(rule)
+            ]
+            if chapters
+            else []
+        )
+        return {
+            "program": payload.program,
+            "jurisdiction": payload.jurisdiction,
+            "as_of_date": payload.as_of_date.isoformat(),
+            "verification_purpose": payload.verification_purpose,
+            "case_stage": payload.case_stage,
+            "rules": cast(list[dict[str, Any]], jsonable_encoder(rules)),
+            "status": "SOURCE_RULES_FOUND" if rules else "NO_VERIFIED_AUTHORITY",
+        }
 
     @mcp.tool()
     def audit_pre_issuance_qc(payload: QCPreIssuanceRequest) -> dict[str, Any]:

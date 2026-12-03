@@ -55,18 +55,53 @@
           not on your device or an external AI provider. Files and results are not saved to the database.</p>
         <p>Documents can contain sensitive identity, financial or health information. Remove
           unrelated pages first. Redaction is limited and may miss personal details. Results
-          remain on this page until cleared or the page is closed. Extraction is not verification:
-          inspect the original before using any extracted information in a policy tool.
+          remain on this page until cleared or the page is closed. The source check below can find
+          information relevant to an encoded rule, but it cannot decide whether an agency has
+          accepted a document or whether anyone qualifies.
           Pay conversion below is optional. Other facts must be reviewed and entered into
-          the relevant policy tool; extracting text alone does not run a full policy review.</p>
+          the relevant policy tool; the existing deterministic rules make the program assessment.</p>
         <form id="public-scan-form">
+          <fieldset>
+            <legend>What are you checking?</legend>
+            <div class="field">
+              <label for="document-program">Program</label>
+              <select id="document-program" required>
+                <option value="">Choose a program</option>
+              </select>
+            </div>
+            <div class="field">
+              <label for="document-jurisdiction">Jurisdiction</label>
+              <select id="document-jurisdiction" required disabled>
+                <option value="">Choose a jurisdiction</option>
+              </select>
+            </div>
+            <div class="field">
+              <label for="document-as-of-date">Date the policy applies</label>
+              <input id="document-as-of-date" type="date" required />
+            </div>
+            <div class="field">
+              <label for="document-purpose">Verification purpose</label>
+              <select id="document-purpose" required>
+                <option value="">Choose a purpose</option>
+              </select>
+            </div>
+            <div class="field">
+              <label for="document-case-stage">Application stage</label>
+              <select id="document-case-stage" required>
+                <option value="">Choose a stage</option>
+              </select>
+            </div>
+            <p class="field-hint" id="document-rule-coverage" role="status">
+              Choose a program and jurisdiction to check whether a source-backed document rule is available.
+            </p>
+          </fieldset>
           <div class="field">
             <label for="public-document-file">PDF, PNG, JPEG or TIFF, up to 12 MiB and 12 PDF pages</label>
             <input id="public-document-file" type="file"
               accept="application/pdf,image/png,image/jpeg,image/tiff" required />
           </div>
           <div class="button-group">
-            <button type="submit" id="public-scan-button">Extract document text</button>
+            <button type="submit" id="public-scan-button">Scan and check against the rule</button>
             <button type="button" id="public-scan-clear" class="button-secondary">Clear scan and pay fields</button>
           </div>
         </form>

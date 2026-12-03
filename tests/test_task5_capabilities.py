@@ -73,7 +73,7 @@ class TestTask5Capabilities(unittest.TestCase):
             ),
         )
 
-    def upload_staff_paystub(self, client: TestClient) -> str:
+    def upload_staff_paystub(self, client: TestClient, with_rule_context: bool = False) -> str:
         image = Image.new("RGB", (1600, 500), "white")
         ImageDraw.Draw(image).text(
             (40, 100),
@@ -83,13 +83,43 @@ class TestTask5Capabilities(unittest.TestCase):
         )
         buffer = io.BytesIO()
         image.save(buffer, format="PNG")
+        path = "/api/v1/staff/documents"
+        if with_rule_context:
+            path += (
+                "?program=SNAP&jurisdiction=pa&as_of_date=2026-11-29"
+                "&verification_purpose=gross_nonexempt_income"
+                "&case_stage=initial_application"
+            )
         response = client.post(
-            "/api/v1/staff/documents",
+            path,
             content=buffer.getvalue(),
             headers={"Content-Type": "image/png"},
         )
         self.assertEqual(response.status_code, 200, response.text)
         return response.json()["document_id"]
+
+    def test_staff_scan_returns_transient_source_rule_assessment(self) -> None:
+        app, _ = create_app_and_mcp(lambda: self.service)
+        principal = StaffPrincipal(
+            subject="caseworker-a", role="caseworker", organization_id="org-a"
+        )
+        app.dependency_overrides[require_staff_principal] = lambda: principal
+        with TestClient(app, base_url="https://testserver") as client:
+            self.assertEqual(client.post("/api/v1/staff/session").status_code, 200)
+            document_id = self.upload_staff_paystub(client, with_rule_context=True)
+            documents = client.get("/api/v1/staff/documents").json()
+            record = next(item for item in documents if item["document_id"] == document_id)
+            self.assertEqual(
+                record["verification_assessment"]["status"],
+                "CANDIDATE_FOUND_REQUIRES_REVIEW",
+            )
+            self.assertEqual(
+                record["verification_assessment"]["citation"],
+                "7 CFR § 273.2(f)(1)(i)",
+            )
+            self.assertTrue(record["verification_assessment"]["human_review_required"])
+            self.assertEqual(record["extraction_quality"]["status"], "LIMITED_TEXT")
+            self.assertEqual(self.repo.audit_log, [])
 
     def staff_evaluation_payload(self, member_id: str = "member-2") -> dict[str, object]:
         return {
@@ -149,7 +179,9 @@ class TestTask5Capabilities(unittest.TestCase):
 
     def test_staff_household_evaluation_applies_confirmed_pay_to_selected_member(self) -> None:
         app, _ = create_app_and_mcp(lambda: self.service)
-        principal = StaffPrincipal(subject="caseworker-a", role="caseworker", organization_id="org-a")
+        principal = StaffPrincipal(
+            subject="caseworker-a", role="caseworker", organization_id="org-a"
+        )
         app.dependency_overrides[require_staff_principal] = lambda: principal
         with TestClient(app, base_url="https://testserver") as client:
             self.assertEqual(client.post("/api/v1/staff/session").status_code, 200)
@@ -183,7 +215,12 @@ class TestTask5Capabilities(unittest.TestCase):
                 for source in card["authority_drawers"]
             ]
             self.assertTrue(authority_sources)
-            self.assertTrue(all(source["source_url"].startswith("https://") for source in authority_sources))
+            self.assertTrue(
+                all(
+                    source["source_url"].startswith("https://")
+                    for source in authority_sources
+                )
+            )
             self.assertNotIn("agency_decision", result)
             self.assertIn("not an agency decision", client.get("/staff").text)
             evaluation_request = evaluate.call_args.args[0]
@@ -201,7 +238,9 @@ class TestTask5Capabilities(unittest.TestCase):
 
     def test_staff_evaluation_rejects_unconfirmed_and_unassigned_document_pay(self) -> None:
         app, _ = create_app_and_mcp(lambda: self.service)
-        principal = StaffPrincipal(subject="caseworker-a", role="caseworker", organization_id="org-a")
+        principal = StaffPrincipal(
+            subject="caseworker-a", role="caseworker", organization_id="org-a"
+        )
         app.dependency_overrides[require_staff_principal] = lambda: principal
         with TestClient(app, base_url="https://testserver") as client:
             self.assertEqual(client.post("/api/v1/staff/session").status_code, 200)
@@ -495,7 +534,10 @@ class TestTask5Capabilities(unittest.TestCase):
         self.assertEqual(visible_documents(session, reviewer), [])
         record.sampled_for_review = True
         record.assigned_reviewer = reviewer.subject
-        self.assertEqual([item.document_id for item in visible_documents(session, reviewer)], [record.document_id])
+        self.assertEqual(
+            [item.document_id for item in visible_documents(session, reviewer)],
+            [record.document_id],
+        )
         other_caseworker = StaffPrincipal(
             subject="staff-b",
             role="caseworker",
@@ -547,7 +589,9 @@ class TestTask5Capabilities(unittest.TestCase):
             _, mcp = create_app_and_mcp(lambda: self.service)
         tools = {item["name"]: item for item in mcp.list_tools_payload()}
         self.assertIn("prorate_initial_snap", tools)
-        payload_schema = tools["analyze_joint_benefit_cliffs"]["inputSchema"]["properties"]["payload"]
+        payload_schema = tools["analyze_joint_benefit_cliffs"]["inputSchema"][
+            "properties"
+        ]["payload"]
         self.assertEqual(payload_schema["type"], "object")
         self.assertIn("members", payload_schema["properties"])
 

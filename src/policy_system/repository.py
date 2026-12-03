@@ -76,6 +76,23 @@ class ParameterRecord(BaseModel):
     quote_sha256: str
 
 
+class DocumentVerificationRuleRecord(BaseModel):
+    rule_id: str
+    rule_key: str
+    program: str
+    jurisdiction_code: str
+    verification_purpose: str
+    case_stage: str
+    effective_from: date
+    effective_to: date | None = None
+    rule_definition: dict[str, object]
+    citation: str
+    source_quote: str
+    source_url: str
+    checked_date: date
+    quote_sha256: str
+
+
 class ParameterRevisionDraft(BaseModel):
     model_config = ConfigDict(extra="forbid")
 
@@ -237,6 +254,16 @@ class PolicyRepositoryProtocol(Protocol):
 
     def list_chapter_versions(self) -> list[PolicyChapterRecord]: ...
 
+    def list_document_verification_rules(
+        self,
+        program: str,
+        jurisdiction: str,
+        as_of: date,
+        verification_purpose: str | None = None,
+        case_stage: str | None = None,
+        as_of_recorded: datetime | None = None,
+    ) -> list[DocumentVerificationRuleRecord]: ...
+
     def jurisdiction_chain(self, code: str) -> list[str]: ...
 
     def list_chapters(
@@ -352,6 +379,52 @@ class PolicyRepository:
         with self._conn.cursor(row_factory=dict_row) as cur:
             cur.execute(sql, (now, now))
             return [ParameterRecord(**row) for row in cur.fetchall()]
+
+    def list_document_verification_rules(
+        self,
+        program: str,
+        jurisdiction: str,
+        as_of: date,
+        verification_purpose: str | None = None,
+        case_stage: str | None = None,
+        as_of_recorded: datetime | None = None,
+    ) -> list[DocumentVerificationRuleRecord]:
+        from psycopg.rows import dict_row
+
+        chain = self.jurisdiction_chain(jurisdiction)
+        if not chain:
+            return []
+        recorded_ts = as_of_recorded or datetime.now(UTC)
+        sql = """
+        SELECT rule_id::text AS rule_id, rule_key, program, jurisdiction_code,
+               verification_purpose, case_stage,
+               lower(effective_period) AS effective_from,
+               upper(effective_period) AS effective_to,
+               rule_definition, citation, source_quote, source_url, checked_date,
+               quote_sha256
+        FROM document_verification_rules
+        WHERE program = %s
+          AND jurisdiction_code = ANY(%s::text[])
+          AND effective_period @> %s::date
+          AND recorded_period @> %s::timestamptz
+          AND (%s::text IS NULL OR verification_purpose = %s::text)
+          AND (%s::text IS NULL OR case_stage = %s::text)
+        ORDER BY array_position(%s::text[], jurisdiction_code),
+                 verification_purpose, case_stage, rule_key
+        """
+        with self._conn.cursor(row_factory=dict_row) as cur:
+            cur.execute(
+                sql,
+                (
+                    program, chain, as_of, recorded_ts,
+                    verification_purpose, verification_purpose,
+                    case_stage, case_stage, chain,
+                ),
+            )
+            return [
+                DocumentVerificationRuleRecord(**row)
+                for row in cur.fetchall()
+            ]
 
     def list_jurisdictions(self) -> list[JurisdictionRecord]:
         from psycopg.rows import dict_row

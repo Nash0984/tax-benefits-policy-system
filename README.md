@@ -43,7 +43,11 @@ tax-benefits-policy-system/
 │   ├── migrations/                      # Shipped inside the package so a standard install can seed
 │   │   ├── 001_schema.sql               # Bi-temporal PostgreSQL schema + SHA-256 quote check + GiST
 │   │   ├── 002_seed_programs.sql        # Existing quote-attested policy data
-│   │   └── 003_audit_hash_chain.sql     # Additive audit-chain migration; operator-applied only
+│   │   ├── 003_audit_hash_chain.sql     # Additive audit-chain migration; operator-applied only
+│   │   ├── 004_navigator_audit_role.sql # Audit role update
+│   │   ├── 004_partner_certifications.sql # Limited-retention partner records
+│   │   ├── 005_product_brand_settings.sql # Saved branding options
+│   │   └── 006_document_verification_rules.sql # Source-linked verification rules
 │   └── ui/                              # Task, analysis, developer and staff pages
 ├── tests/
 │   └── test_conformance.py              # Hand-worked primary-source test suite (pytest & unittest)
@@ -77,6 +81,7 @@ tax-benefits-policy-system/
      psql "$POLICY_SYSTEM_DATABASE_URL" -f src/policy_system/migrations/001_schema.sql
      psql "$POLICY_SYSTEM_DATABASE_URL" -f src/policy_system/migrations/002_seed_programs.sql
      psql "$POLICY_SYSTEM_DATABASE_URL" -f src/policy_system/migrations/005_product_brand_settings.sql
+     psql "$POLICY_SYSTEM_DATABASE_URL" -f src/policy_system/migrations/006_document_verification_rules.sql
      policy-system serve
      ```
      Set `POLICY_SYSTEM_DATABASE_URL` for a custom provider such as Neon, or use the standard
@@ -150,6 +155,11 @@ version. It adds one non-personal configuration table without touching policy ru
 partner records or audit history. No startup migration or seed overwrite occurs.
 SQL-seed development can display defaults but explicitly cannot save brand settings.
 No second application database or runtime dependency is introduced.
+
+Document verification rules live in the same PostgreSQL database as policy chapters and
+parameters. Apply `006_document_verification_rules.sql` after schema and seed setup. It
+stores only versioned policy definitions and source citations; uploaded files, extracted
+household facts, and scan assessments remain transient.
 
 See [brand options, source evidence and accessibility checks](docs/brand-options.md)
 for configuration boundaries and verification results.

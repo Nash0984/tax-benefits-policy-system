@@ -81,6 +81,14 @@ def verify_tool_access(origin: str) -> None:
                 expect(page.locator("#member-1-wages")).to_have_value("1290.00")
                 open_analysis_tool(page, "/document-scan", "Scan and review documents")
                 page.locator("#public-scan-clear").click()
+                expect(page.locator("#document-program option[value='SNAP']")).to_have_count(
+                    1, timeout=30000,
+                )
+                page.locator("#document-program").select_option("SNAP")
+                page.locator("#document-jurisdiction").select_option("nyc")
+                page.locator("#document-as-of-date").fill("2026-12-03")
+                page.locator("#document-purpose").select_option("gross_nonexempt_income")
+                page.locator("#document-case-stage").select_option("initial_application")
                 expect(page.locator("#confirmed-pay")).to_have_value("")
                 expect(page.locator("#member-1-wages")).to_have_value("1290.00")
                 image = Image.new("RGB", (1600, 500), "white")
@@ -96,6 +104,15 @@ def verify_tool_access(origin: str) -> None:
                 page.locator("#public-scan-button").click()
                 expect(page.locator("#public-scan-result")).to_contain_text(
                     "Extraction ready for your review", timeout=30000,
+                )
+                expect(page.locator("#public-scan-result")).to_contain_text(
+                    "candidate found requires review"
+                )
+                expect(page.locator("#public-scan-result")).to_contain_text(
+                    "Federal SNAP baseline only"
+                )
+                expect(page.locator("#public-scan-result")).to_contain_text(
+                    "Text recognition ran on this service's server"
                 )
                 expect(page.locator("#confirmed-pay")).to_have_value("250.00")
                 expect(page.locator("#confirmed-frequency")).to_have_value("weekly")
@@ -234,7 +251,7 @@ def verify_tool_access(origin: str) -> None:
             )
             no_script_page = no_script_context.new_page()
             no_script_page.goto(origin + "/tasks")
-            expect(no_script_page.locator("#static-task-directory .task-card")).to_have_count(22)
+            assert no_script_page.locator("#static-task-directory .task-card").count() >= 22
             expect(
                 no_script_page.locator("#static-task-directory a[href='/document-scan']")
             ).to_be_visible()

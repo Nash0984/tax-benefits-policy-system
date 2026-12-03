@@ -8,12 +8,13 @@ from dataclasses import dataclass, field
 from datetime import UTC, datetime, timedelta
 from decimal import Decimal, InvalidOperation
 from threading import RLock
+from typing import Literal
 from uuid import uuid4
 
+import pypdfium2 as pdfium
 from PIL import Image, UnidentifiedImageError
 from pydantic import BaseModel, Field
 from pypdf import PdfReader
-import pypdfium2 as pdfium
 
 from policy_system.staff_auth import StaffPrincipal
 
@@ -31,6 +32,12 @@ ReviewState = str
 ReviewAction = str
 
 
+class DocumentExtractionQuality(BaseModel):
+    status: Literal["TEXT_FOUND", "LIMITED_TEXT", "NO_TEXT"]
+    character_count: int = Field(ge=0)
+    guidance: str
+
+
 class PayCandidate(BaseModel):
     gross_pay_cents: int | None = Field(default=None, ge=0)
     pay_frequency: str | None = None
@@ -42,7 +49,9 @@ class DocumentReviewRecord(BaseModel):
     document_type: DocumentType
     extraction_method: str
     extracted_text: str
+    extraction_quality: dict[str, object]
     pay_candidate: PayCandidate
+    verification_assessment: dict[str, object] | None = None
     state: ReviewState
     uploaded_at: datetime
     worker_confirmed_by: str | None = None
@@ -246,7 +255,23 @@ def _classify_document(text: str) -> str:
         return "award_notice"
     if any(term in normalized for term in ("utility bill", "electric service", "gas service")):
         return "utility_bill"
-    if any(term in normalized for term in ("social security card", "driver license", "birth certificate")):
+    if any(term in normalized for term in (
+        "lease agreement", "rental agreement", "rent receipt", "rent payment"
+    )):
+        return "lease_or_rent_receipt"
+    if any(term in normalized for term in (
+        "medical bill", "medical expense", "hospital bill", "pharmacy receipt",
+        "patient responsibility"
+    )):
+        return "medical_expense"
+    if any(term in normalized for term in (
+        "birth certificate", "marriage certificate", "custody order"
+    )):
+        return "relationship_document"
+    if any(
+        term in normalized
+        for term in ("social security card", "driver license", "birth certificate")
+    ):
         return "identity_document"
     if any(term in normalized for term in ("form w-2", "form 1099", "irs", "tax return")):
         return "tax_document"
@@ -328,6 +353,31 @@ def extract_document(raw_bytes: bytes, content_type: str) -> tuple[str, str, Pay
     return document_type, clean_text, _extract_pay_candidate(clean_text, document_type), method
 
 
+def assess_extraction_quality(text: str) -> DocumentExtractionQuality:
+    """Reports text volume without treating OCR length as proof of document quality."""
+    character_count = len(text.strip())
+    if character_count == 0:
+        return DocumentExtractionQuality(
+            status="NO_TEXT",
+            character_count=0,
+            guidance="No text was recognized. Try a clearer image or check the document manually.",
+        )
+    if character_count < 40:
+        return DocumentExtractionQuality(
+            status="LIMITED_TEXT",
+            character_count=character_count,
+            guidance=(
+                "Only a small amount of text was recognized. This can happen with short "
+                "documents; check the original before relying on the scan."
+            ),
+        )
+    return DocumentExtractionQuality(
+        status="TEXT_FOUND",
+        character_count=character_count,
+        guidance="Text was recognized. Check the original because OCR can misread content.",
+    )
+
+
 def add_document(
     session: ActiveStaffSession,
     uploaded_by_subject: str,
@@ -348,6 +398,9 @@ def add_document(
             document_type=document_type,
             extraction_method=extraction_method,
             extracted_text=extracted_text,
+            extraction_quality=assess_extraction_quality(
+                extracted_text
+            ).model_dump(),
             pay_candidate=pay_candidate,
             state="needs_worker_confirmation",
             uploaded_at=datetime.now(UTC),

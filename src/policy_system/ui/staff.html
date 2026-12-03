@@ -38,7 +38,7 @@
         Unsubmitted form entries are not carried to another page.</p>
       <div class="alert alert-warning">
         <p class="alert-heading"><strong>Session-only handling</strong></p>
-        <p>Uploaded files are processed on this service's server, without saving them to disk or sending them to an external AI provider. Extracted text and review work stay in one organization workspace in server memory. A supervisor or Owner can clear it; otherwise it expires after 30 minutes without activity or when the process stops. Signing out clears this page, not the shared organization workspace. Only enter a name or identifier if it is required for your authorized document-review task.</p>
+        <p>Uploaded files are processed on this service's server, not on your device or an external AI provider, and are not saved to disk. Extracted text and review work stay in one organization workspace in server memory. A supervisor or Owner can clear it; otherwise it expires after 30 minutes without activity or when the process stops. Signing out clears this page, not the shared organization workspace. Only enter a name or identifier if it is required for your authorized document-review task.</p>
       </div>
       <div id="staff-status" role="status" aria-live="polite" class="section">Checking staff sign-in setup.</div>
       <section id="sign-in-panel" class="section" aria-labelledby="sign-in-heading" hidden>
@@ -59,13 +59,47 @@
 
         <section id="document-work" class="section" aria-labelledby="documents-heading" hidden>
           <h3 id="documents-heading">Scan and review documents</h3>
-          <p>Accepted files: PDF, PNG, JPEG, and TIFF, up to 12 MiB and 12 PDF pages. Text recognition (OCR) runs on this service's server, not on your device or an external AI provider. Check every extracted fact before using it in the policy rules.</p>
+          <p>Accepted files: PDF, PNG, JPEG, and TIFF, up to 12 MiB and 12 PDF pages. Local text recognition checks the selected source rule for relevant facts. It does not decide whether an agency accepts the evidence or whether a household qualifies.</p>
           <form id="upload-form">
+            <fieldset>
+              <legend>Verification context</legend>
+              <div class="field">
+                <label for="staff-document-program">Program</label>
+                <select id="staff-document-program" required>
+                  <option value="">Choose a program</option>
+                </select>
+              </div>
+              <div class="field">
+                <label for="staff-document-jurisdiction">Jurisdiction</label>
+                <select id="staff-document-jurisdiction" required disabled>
+                  <option value="">Choose a jurisdiction</option>
+                </select>
+              </div>
+              <div class="field">
+                <label for="staff-document-date">Date the policy applies</label>
+                <input id="staff-document-date" type="date" required />
+              </div>
+              <div class="field">
+                <label for="staff-document-purpose">Verification purpose</label>
+                <select id="staff-document-purpose" required>
+                  <option value="">Choose a purpose</option>
+                </select>
+              </div>
+              <div class="field">
+                <label for="staff-document-stage">Application stage</label>
+                <select id="staff-document-stage" required>
+                  <option value="">Choose a stage</option>
+                </select>
+              </div>
+              <p class="field-hint" id="staff-document-coverage" role="status">
+                Select a program, jurisdiction, date, purpose, and stage to check source coverage.
+              </p>
+            </fieldset>
             <div class="field">
               <label for="document-file">Choose a document</label>
               <input id="document-file" type="file" accept=".pdf,.png,.jpg,.jpeg,.tif,.tiff,application/pdf,image/png,image/jpeg,image/tiff" required />
             </div>
-            <button type="submit" id="upload-button">Scan document</button>
+            <button type="submit" id="upload-button">Scan and check against the rule</button>
           </form>
           <div id="document-list" class="section" aria-live="polite"></div>
           <section id="household-evaluation" class="section" aria-labelledby="evaluation-heading" hidden>
@@ -738,6 +772,85 @@
         return body;
       }
 
+      var documentScopes = [];
+      function localDateString() {
+        var today = new Date();
+        return today.getFullYear() + "-" +
+          String(today.getMonth() + 1).padStart(2, "0") + "-" +
+          String(today.getDate()).padStart(2, "0");
+      }
+      async function updateDocumentRuleCoverage() {
+        var program = document.getElementById("staff-document-program").value;
+        var jurisdiction = document.getElementById("staff-document-jurisdiction").value;
+        var asOf = document.getElementById("staff-document-date").value;
+        var purpose = document.getElementById("staff-document-purpose").value;
+        var stage = document.getElementById("staff-document-stage").value;
+        var coverage = document.getElementById("staff-document-coverage");
+        if (!program || !jurisdiction || !asOf || !purpose || !stage) {
+          coverage.textContent = "Select a program, jurisdiction, date, purpose, and stage to check source coverage.";
+          return;
+        }
+        var params = new URLSearchParams({
+          program: program, jurisdiction: jurisdiction, as_of_date: asOf,
+          verification_purpose: purpose, case_stage: stage
+        });
+        coverage.textContent = "Checking the stored source-backed rule.";
+        try {
+          var response = await fetch("/api/v1/document-verification/rules?" + params.toString(), {
+            headers: { Accept: "application/json" }, cache: "no-store"
+          });
+          var rules = await response.json();
+          if (!response.ok) throw new Error(PolicyUI.errorFromResponse(response.status, rules));
+          coverage.textContent = rules.length
+            ? "A source-backed rule is available: " + rules[0].citation + ". Human review is required."
+            : "No source-backed document rule is stored for this selection. The scan will not mark evidence as verified.";
+        } catch (error) {
+          coverage.textContent = "Rule coverage could not be checked: " + error.message;
+        }
+      }
+      fetch("/api/v1/document-verification/catalog", {
+        headers: { Accept: "application/json" }, cache: "no-store"
+      }).then(function (response) {
+        if (!response.ok) throw new Error("Program list could not be loaded.");
+        return response.json();
+      }).then(function (catalog) {
+        documentScopes = catalog.scopes || [];
+        var purposeSelect = document.getElementById("staff-document-purpose");
+        purposeSelect.replaceChildren(new Option("Choose a purpose", ""));
+        (catalog.verification_purposes || []).forEach(function (item) {
+          purposeSelect.add(new Option(item.label, item.value));
+        });
+        var stageSelect = document.getElementById("staff-document-stage");
+        stageSelect.replaceChildren(new Option("Choose a stage", ""));
+        (catalog.case_stages || []).forEach(function (item) {
+          stageSelect.add(new Option(item.label, item.value));
+        });
+        var programSelect = document.getElementById("staff-document-program");
+        programSelect.replaceChildren(new Option("Choose a program", ""));
+        Array.from(new Set(documentScopes.map(function (scope) { return scope.program; })))
+          .sort(function (a, b) { return a.localeCompare(b); })
+          .forEach(function (program) { programSelect.add(new Option(program, program)); });
+        programSelect.addEventListener("change", function () {
+          var jurisdictionSelect = document.getElementById("staff-document-jurisdiction");
+          var jurisdictions = Array.from(new Set(documentScopes.filter(function (scope) {
+            return scope.program === programSelect.value;
+          }).map(function (scope) { return scope.jurisdiction; }))).sort();
+          jurisdictionSelect.replaceChildren(new Option("Choose a jurisdiction", ""));
+          jurisdictions.forEach(function (code) {
+            jurisdictionSelect.add(new Option(code.toUpperCase(), code));
+          });
+          jurisdictionSelect.disabled = jurisdictions.length === 0;
+          updateDocumentRuleCoverage();
+        });
+        ["staff-document-jurisdiction", "staff-document-date",
+          "staff-document-purpose", "staff-document-stage"].forEach(function (id) {
+          document.getElementById(id).addEventListener("change", updateDocumentRuleCoverage);
+        });
+      }).catch(function (error) {
+        document.getElementById("staff-document-coverage").textContent = error.message;
+      });
+      document.getElementById("staff-document-date").value = localDateString();
+
       function showMessage(message, kind) {
         status.replaceChildren(el("p", message, "alert " + (kind || "alert-info")));
       }
@@ -833,6 +946,9 @@
         card.appendChild(el("p", "Type: " + PolicyUI.documentTypeLabel(record.document_type) +
           " · Method: " + PolicyUI.documentMethodLabel(record.extraction_method) +
           " · Status: " + PolicyUI.statusLabel(record.state)));
+        if (record.extraction_quality && record.extraction_quality.guidance) {
+          card.appendChild(el("p", "Text check: " + record.extraction_quality.guidance));
+        }
         var details = document.createElement("details");
         var summary = el("summary", "Review extracted text");
         details.appendChild(summary);
@@ -840,6 +956,37 @@
         text.className = "copy-text";
         details.appendChild(text);
         card.appendChild(details);
+        if (record.verification_assessment) {
+          var assessment = record.verification_assessment;
+          var ruleCheck = el("section", null, "alert alert-info");
+          ruleCheck.setAttribute("aria-label", "Document evidence rule check");
+          ruleCheck.appendChild(el("h5", "Rule check: " +
+            String(assessment.status || "unknown").replaceAll("_", " ").toLowerCase()));
+          ruleCheck.appendChild(el("p", assessment.summary || "No assessment summary is available."));
+          if (assessment.source_scope_note) {
+            ruleCheck.appendChild(el("p", "Coverage: " + assessment.source_scope_note));
+          }
+          if (assessment.citation) ruleCheck.appendChild(el("p", "Source: " + assessment.citation));
+          if (assessment.source_url) {
+            try {
+              var sourceUrl = new URL(assessment.source_url);
+              if (sourceUrl.protocol === "https:") {
+                var link = el("a", "Open the governing source");
+                link.href = sourceUrl.href;
+                link.target = "_blank";
+                link.rel = "noopener noreferrer";
+                ruleCheck.appendChild(link);
+              }
+            } catch (_error) {}
+          }
+          if (assessment.source_quote) {
+            var sourceDetails = document.createElement("details");
+            sourceDetails.appendChild(el("summary", "Read the source text used by this check"));
+            sourceDetails.appendChild(el("p", assessment.source_quote));
+            ruleCheck.appendChild(sourceDetails);
+          }
+          card.appendChild(ruleCheck);
+        }
         if (["owner", "caseworker", "supervisor"].includes(principal.role) && !record.worker_confirmed_by) {
           var confirmation = document.createElement("form");
           confirmation.className = "section";
@@ -1037,12 +1184,20 @@
         var fileInput = document.getElementById("document-file");
         var file = fileInput.files && fileInput.files[0];
         if (!file) return;
+        if (!this.reportValidity()) return;
         var button = document.getElementById("upload-button");
         button.disabled = true;
-        showMessage("Reading the document on this service's server, without sending it to an external AI provider. This may take a short time.", "alert-info");
+        showMessage("Reading the document locally and checking for facts relevant to the selected source-backed rule. This may take a short time.", "alert-info");
         try {
           var bytes = await file.arrayBuffer();
-          await api("/api/v1/staff/documents", {
+          var params = new URLSearchParams({
+            program: document.getElementById("staff-document-program").value,
+            jurisdiction: document.getElementById("staff-document-jurisdiction").value,
+            as_of_date: document.getElementById("staff-document-date").value,
+            verification_purpose: document.getElementById("staff-document-purpose").value,
+            case_stage: document.getElementById("staff-document-stage").value
+          });
+          await api("/api/v1/staff/documents?" + params.toString(), {
             method: "POST",
             headers: { "Content-Type": file.type || "application/octet-stream" },
             body: bytes
