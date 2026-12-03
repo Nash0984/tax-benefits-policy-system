@@ -10,8 +10,9 @@ import sys
 import tempfile
 import unittest
 import uuid
-from contextlib import redirect_stderr, redirect_stdout
+from contextlib import contextmanager, redirect_stderr, redirect_stdout
 from datetime import UTC, date, datetime
+from functools import partial
 from pathlib import Path
 from unittest.mock import patch
 
@@ -183,6 +184,260 @@ class VerificationRulePostgresTests(unittest.TestCase):
         self.assertNotIn("Traceback", result.stderr)
         self.assertEqual(self.snapshot(), before)
         self.assertEqual(self.security_snapshot(), security)
+
+    def copy_policy_schema(self, schema, role):
+        self.connection.execute(sql.SQL("CREATE SCHEMA {}").format(sql.Identifier(schema)))
+        self.connection.execute(sql.SQL("GRANT USAGE ON SCHEMA {} TO {}").format(
+            sql.Identifier(schema), sql.Identifier(role),
+        ))
+        for table in ("document_verification_rules", "jurisdictions"):
+            self.connection.execute(sql.SQL("CREATE TABLE {} AS TABLE {}").format(
+                sql.Identifier(schema, table), sql.Identifier("public", table),
+            ))
+            self.connection.execute(sql.SQL("GRANT SELECT ON {} TO {}").format(
+                sql.Identifier(schema, table), sql.Identifier(role),
+            ))
+        # Distinguish real repository reads from metadata-only resolution checks.
+        self.connection.execute(sql.SQL("DELETE FROM {} WHERE rule_id = %s").format(
+            sql.Identifier(schema, "document_verification_rules"),
+        ), (self.first_id,))
+        self.connection.execute(sql.SQL("DELETE FROM {} WHERE code = 'phl'").format(
+            sql.Identifier(schema, "jurisdictions"),
+        ))
+
+    def set_reader_search_path(self, role, *schemas):
+        # A fresh CLI process and direct reader connection inherit the same setting.
+        self.connection.execute(sql.SQL(
+            "ALTER ROLE {} IN DATABASE {} SET search_path TO {}"
+        ).format(
+            sql.Identifier(role), sql.Identifier(self.database),
+            sql.SQL(", ").join(map(sql.Identifier, schemas)),
+        ))
+
+    @contextmanager
+    def policy_schema_case(self, role):
+        self.copy_policy_schema("alternate", role)
+        try:
+            yield
+        finally:
+            for table in ("document_verification_rules", "jurisdictions"):
+                self.connection.execute(sql.SQL(
+                    "ALTER TABLE {} DISABLE ROW LEVEL SECURITY"
+                ).format(sql.Identifier("public", table)))
+                self.connection.execute(sql.SQL("GRANT SELECT ON {} TO {}").format(
+                    sql.Identifier("public", table), sql.Identifier(role),
+                ))
+            self.connection.execute("DROP SCHEMA alternate CASCADE")
+            self.connection.execute(sql.SQL(
+                "ALTER ROLE {} IN DATABASE {} RESET search_path"
+            ).format(sql.Identifier(role), sql.Identifier(self.database)))
+
+    def schema_snapshot(self):
+        records = []
+        for schema in ("public", "alternate"):
+            for table in ("document_verification_rules", "jurisdictions"):
+                records.append(self.connection.execute(sql.SQL(
+                    "SELECT row_to_json(r)::text FROM {} r ORDER BY 1"
+                ).format(sql.Identifier(schema, table))).fetchall())
+        security = self.connection.execute("""
+            SELECT n.nspname, n.nspacl::text, c.oid, c.relowner, c.relacl::text,
+                   c.relrowsecurity, c.relforcerowsecurity, p.polname, p.polcmd,
+                   p.polpermissive, p.polroles::text, p.polqual::text, p.polwithcheck::text
+            FROM pg_catalog.pg_class c
+            JOIN pg_catalog.pg_namespace n ON n.oid = c.relnamespace
+            LEFT JOIN pg_catalog.pg_policy p ON p.polrelid = c.oid
+            WHERE n.nspname IN ('public', 'alternate')
+              AND c.relname IN ('document_verification_rules', 'jurisdictions')
+            ORDER BY n.nspname, c.relname, p.polname
+        """).fetchall()
+        return records, security
+
+    def assert_reader_resolution(self, reader, table, schema):
+        expected_oid = self.connection.execute(
+            "SELECT pg_catalog.to_regclass(%s)::oid", (f"{schema}.{table}",),
+        ).fetchone()[0]
+        self.assertEqual(reader.execute(
+            "SELECT pg_catalog.to_regclass(%s)::oid", (table,),
+        ).fetchone()[0], expected_oid)
+        # tableoid comes from an actual unqualified table read, not a second
+        # metadata lookup, so the assertion independently checks name resolution.
+        self.assertEqual(reader.execute(sql.SQL(
+            "SELECT DISTINCT tableoid::oid FROM {}"
+        ).format(sql.Identifier(table))).fetchall(), [(expected_oid,)])
+
+    def assert_no_comparison_claims(self, result):
+        self.assertEqual(result.returncode, 2, result.stdout + result.stderr)
+        for claim in (
+            "COVERAGE_MATCH", "MISSING_RECORD", "EXACT_MATCH", "QUERY_DIFFERENCE",
+            "JURISDICTION_DIFFERENCE", "REVIEW_REQUIRED", "Packaged records:",
+        ):
+            self.assertNotIn(claim, result.stdout + result.stderr)
+        self.assertNotIn("Traceback", result.stderr)
+
+    def test_search_path_checks_selected_restrictions_not_same_named_other_tables(self) -> None:
+        role = self.reader_role()
+        for table in ("document_verification_rules", "jurisdictions"):
+            for restriction in ("rls", "select"):
+                for first, second in (("alternate", "public"), ("public", "alternate")):
+                    with self.subTest(table=table, restriction=restriction, first=first):
+                        with self.policy_schema_case(role):
+                            target = sql.Identifier(first, table)
+                            if restriction == "rls":
+                                self.connection.execute(sql.SQL(
+                                    "ALTER TABLE {} ENABLE ROW LEVEL SECURITY"
+                                ).format(target))
+                            else:
+                                self.connection.execute(sql.SQL(
+                                    "REVOKE SELECT ON {} FROM {}"
+                                ).format(target, sql.Identifier(role)))
+                            self.set_reader_search_path(role, first, second)
+                            before = self.schema_snapshot()
+                            with psycopg.connect(
+                                host=str(self.root), port=55440, dbname=self.database,
+                                user=role, autocommit=True,
+                            ) as reader:
+                                repo = PolicyRepository(reader)
+                                issues = _visibility_issues(repo)
+                                self.assertEqual(len(issues), 1, issues)
+                                self.assertIn(table, issues[0])
+                                self.assertIn(
+                                    "row-level security" if restriction == "rls"
+                                    else "read permission (SELECT)", issues[0],
+                                )
+                                read = partial(
+                                    repo.document_verification_inventory, datetime.now(UTC),
+                                ) if table == "document_verification_rules" else (
+                                    repo.list_jurisdictions
+                                )
+                                if restriction == "rls":
+                                    self.assertEqual(read(), [])
+                                    self.assertEqual(reader.execute(
+                                        "SELECT pg_catalog.to_regclass(%s)::oid", (table,),
+                                    ).fetchone(), self.connection.execute(
+                                        "SELECT pg_catalog.to_regclass(%s)::oid",
+                                        (f"{first}.{table}",),
+                                    ).fetchone())
+                                else:
+                                    with self.assertRaises(psycopg.errors.InsufficientPrivilege):
+                                        read()
+                            result = self.cli(role=role)
+                            self.assert_no_comparison_claims(result)
+                            self.assertIn("INCOMPLETE_COVERAGE", result.stdout)
+                            self.assertIn(table, result.stdout)
+                            self.assertEqual(self.schema_snapshot(), before)
+
+    def test_search_path_ignores_restrictions_on_unselected_same_named_tables(self) -> None:
+        role = self.reader_role()
+        for first, second in (("alternate", "public"), ("public", "alternate")):
+            with self.subTest(first=first), self.policy_schema_case(role):
+                self.connection.execute(sql.SQL(
+                    "ALTER TABLE {} ENABLE ROW LEVEL SECURITY"
+                ).format(sql.Identifier(second, "document_verification_rules")))
+                self.connection.execute(sql.SQL("REVOKE SELECT ON {} FROM {}").format(
+                    sql.Identifier(second, "jurisdictions"), sql.Identifier(role),
+                ))
+                self.set_reader_search_path(role, first, second)
+                before = self.schema_snapshot()
+                with psycopg.connect(
+                    host=str(self.root), port=55440, dbname=self.database, user=role,
+                ) as reader:
+                    repo = PolicyRepository(reader)
+                    self.assertEqual(_visibility_issues(repo), [])
+                    for table in ("document_verification_rules", "jurisdictions"):
+                        self.assert_reader_resolution(reader, table, first)
+                    ids = {
+                        row["rule_id"]
+                        for row in repo.document_verification_inventory(datetime.now(UTC))
+                    }
+                    self.assertEqual(
+                        ids, _packaged_rules().keys() - {self.first_id}
+                        if first == "alternate" else _packaged_rules().keys(),
+                    )
+                    self.assertEqual(
+                        "phl" in {j.code for j in repo.list_jurisdictions()}, first == "public",
+                    )
+                    self.assertEqual(
+                        repo.jurisdiction_chain("phl"),
+                        ["phl", "pa", "us"] if first == "public" else [],
+                    )
+                    self.assertEqual(
+                        {r.rule_id for r in repo.list_document_verification_rules(
+                            "SNAP", "pa", date(2026, 12, 3),
+                        )},
+                        {r.rule_id for r in self.repo.list_document_verification_rules(
+                            "SNAP", "pa", date(2026, 12, 3),
+                        )} - ({self.first_id} if first == "alternate" else set()),
+                    )
+                result = self.cli(role=role)
+                self.assertEqual(result.returncode, 0 if first == "public" else 1,
+                                 result.stdout + result.stderr)
+                self.assertIn(
+                    "Result: COVERAGE_MATCH" if first == "public" else "MISSING_RECORD: 1",
+                    result.stdout,
+                )
+                self.assertEqual(self.schema_snapshot(), before)
+
+    def test_schema_without_usage_is_skipped_for_metadata_and_repository_reads(self) -> None:
+        role = self.reader_role()
+        for fallback in ("readable", "rls", "select", "absent"):
+            with self.subTest(fallback=fallback), self.policy_schema_case(role):
+                self.connection.execute(sql.SQL(
+                    "REVOKE USAGE ON SCHEMA alternate FROM {}"
+                ).format(sql.Identifier(role)))
+                schemas = ("alternate",) if fallback == "absent" else ("alternate", "public")
+                self.set_reader_search_path(role, *schemas)
+                if fallback == "rls":
+                    self.connection.execute(
+                        "ALTER TABLE public.document_verification_rules ENABLE ROW LEVEL SECURITY"
+                    )
+                elif fallback == "select":
+                    self.connection.execute(sql.SQL(
+                        "REVOKE SELECT ON public.document_verification_rules FROM {}"
+                    ).format(sql.Identifier(role)))
+                before = self.schema_snapshot()
+                with psycopg.connect(
+                    host=str(self.root), port=55440, dbname=self.database,
+                    user=role, autocommit=True,
+                ) as reader:
+                    self.assertFalse(reader.execute(
+                        "SELECT pg_catalog.has_schema_privilege('alternate', 'USAGE')"
+                    ).fetchone()[0])
+                    self.assertNotIn("alternate", reader.execute(
+                        "SELECT pg_catalog.current_schemas(false)"
+                    ).fetchone()[0])
+                    repo = PolicyRepository(reader)
+                    issues = _visibility_issues(repo)
+                    if fallback == "readable":
+                        self.assertEqual(issues, [])
+                        for table in ("document_verification_rules", "jurisdictions"):
+                            self.assert_reader_resolution(reader, table, "public")
+                        self.assertEqual(
+                            {r["rule_id"] for r in repo.document_verification_inventory(
+                                datetime.now(UTC),
+                            )}, _packaged_rules().keys(),
+                        )
+                    else:
+                        self.assertEqual(len(issues), 2 if fallback == "absent" else 1, issues)
+                        if fallback == "rls":
+                            self.assertIn("row-level security", issues[0])
+                            self.assertEqual(repo.document_verification_inventory(
+                                datetime.now(UTC),
+                            ), [])
+                        else:
+                            error = (
+                                psycopg.errors.UndefinedTable if fallback == "absent"
+                                else psycopg.errors.InsufficientPrivilege
+                            )
+                            with self.assertRaises(error):
+                                repo.document_verification_inventory(datetime.now(UTC))
+                result = self.cli(role=role)
+                if fallback == "readable":
+                    self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
+                    self.assertIn("Result: COVERAGE_MATCH", result.stdout)
+                else:
+                    self.assert_no_comparison_claims(result)
+                    self.assertIn("INCOMPLETE_COVERAGE", result.stdout)
+                self.assertEqual(self.schema_snapshot(), before)
 
     def test_rls_hidden_packaged_rule_is_not_reported_as_absent(self) -> None:
         role = self.reader_role()
