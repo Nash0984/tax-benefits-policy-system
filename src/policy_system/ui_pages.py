@@ -32,6 +32,7 @@ _UI_WORKSPACE_NAV_ITEMS = (
     ("/pre-issuance", "Pre-issuance quality check"),
     ("/property-relief", "Property relief programs"),
     ("/studio", "Policy editor"),
+    ("/studio/imported-sources", "Imported policy source comparison"),
     ("/staff", "Staff workspace"),
     ("/staff/documents", "Staff document review"),
     ("/staff/case-reviews", "Sampled cases and corrections"),

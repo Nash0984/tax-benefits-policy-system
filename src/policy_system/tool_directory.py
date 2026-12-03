@@ -103,6 +103,12 @@ CAPABILITY_CARDS = [
          access="Stored-date checks are public; live source requests require Owner sign-in",
          access_type="mixed",
          description="Inspect expiring rule windows, source coverage and federal review signals."),
+    dict(title="Compare imported policy source records", href="/studio/imported-sources",
+         group="Maintain policy", audience="Policy owners",
+         access="Owner in the configured policy-owner organization",
+         access_type="protected",
+         description="Compare pinned source quotations, conditions, units, dates and recorded "
+         "reviews with repository updates without changing policy."),
     dict(title="Draft, check and publish policy revisions", href="/studio#studio-access-heading",
          group="Maintain policy", audience="Policy editors",
          access="Public checks; protected drafting and publication require Owner access",

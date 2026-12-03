@@ -172,7 +172,7 @@ def area_for_path(path: str) -> str:
                 "/pay-conversion", "/cliffs", "/notices",
                 "/proration", "/denial-proof", "/pre-issuance", "/property-relief"}:
         return "analysis"
-    if path in {"/navigator", "/glossary", "/rule-map", "/studio",
+    if path in {"/navigator", "/glossary", "/rule-map", "/studio", "/studio/imported-sources",
                 "/understand-policy", "/maintain-policy"}:
         return "policy"
     if path.startswith("/staff/") or path == "/case-review":

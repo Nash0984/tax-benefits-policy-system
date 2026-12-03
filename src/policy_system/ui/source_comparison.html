@@ -1,0 +1,79 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Imported source comparison | Living Policy Manual</title>
+  <meta name="description" content="Review imported policy source changes and evidence gaps. Owner access required." />
+  <link rel="icon" href="data:," />
+  <link rel="stylesheet" href="/static/styles.css" />
+  <link rel="stylesheet" href="/static/source-comparison.css" />
+  <script>document.documentElement.className += " js";</script>
+</head>
+<body class="source-comparison-page">
+  <a class="skip-link" href="#main-content">Skip to main content</a>
+  <header class="site-header">
+    <div class="container">
+      <a class="site-name" href="/">Living Policy Manual<span class="site-tagline">Tax and benefit rules, with the source for every figure</span></a>
+      <button type="button" class="menu-button" id="menu-button" aria-expanded="false" aria-controls="site-nav">Menu</button>
+    </div>
+  </header>
+  <!-- PRIMARY_NAV -->
+  <main id="main-content" tabindex="-1">
+    <div class="container">
+      <div class="page-intro comparison-intro">
+        <p class="eyebrow">Owner workspace · source review</p>
+        <h1>Imported policy comparison</h1>
+        <p class="lead">Inspect what changed between pinned and target source revisions, and where evidence is missing. This review does not change benefit rules.</p>
+      </div>
+
+      <section class="comparison-auth" aria-labelledby="comparison-auth-heading">
+        <div class="comparison-auth-copy">
+          <p class="eyebrow">Restricted workspace</p>
+          <h2 id="comparison-auth-heading">Owner sign-in</h2>
+          <p id="comparison-auth-status" class="alert alert-info" role="status" aria-live="polite">Checking sign-in setup.</p>
+        </div>
+        <div class="comparison-auth-controls">
+          <div id="comparison-sign-in" class="clerk-mount" hidden></div>
+          <div id="comparison-organization" class="clerk-mount" hidden></div>
+          <button type="button" class="button-secondary" id="comparison-sign-out" hidden>Sign out</button>
+        </div>
+      </section>
+
+      <section id="comparison-access-message" class="comparison-access" aria-live="polite">
+        <h2>Private source records stay protected</h2>
+        <p>Sign in with the Owner role in the configured policy-owner organization. Imported source data is not requested or displayed until access is confirmed.</p>
+      </section>
+
+      <section id="comparison-workspace" class="comparison-workspace" aria-labelledby="workspace-heading" hidden>
+        <div class="workspace-heading">
+          <div>
+            <p class="eyebrow">Source evidence review</p>
+            <h2 id="workspace-heading">Comparison workspace</h2>
+            <p class="page-note">The initial view reads the packaged import scope only. Run comparison to request a live source check.</p>
+          </div>
+          <button type="button" id="comparison-run" disabled>Run live comparison</button>
+        </div>
+        <div id="comparison-status" class="comparison-status" role="status" aria-live="polite" tabindex="-1">
+          <p>Waiting for Owner access.</p>
+        </div>
+        <div id="comparison-results" hidden></div>
+      </section>
+    </div>
+  </main>
+  <footer class="site-footer">
+    <div class="container">
+      <p><strong>Independent tool.</strong> It is not a government website and is not run by any agency. Source comparisons are review aids, not policy decisions.</p>
+      <p>Do not enter personal or case information in this workspace.</p>
+      <ul class="footer-links">
+        <li><a href="/">About and sources</a></li>
+        <li><a href="/capabilities">Browse capabilities</a></li>
+        <li><a href="/docs">API documentation</a></li>
+      </ul>
+    </div>
+  </footer>
+  <script src="/static/common.js"></script>
+  <script src="/static/source-comparison.js"></script>
+  <script>PolicyUI.initGlobalHeader("/studio/imported-sources");</script>
+</body>
+</html>

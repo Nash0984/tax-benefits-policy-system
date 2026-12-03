@@ -901,9 +901,11 @@ def create_app_and_mcp(
     app.state.service_provider = service_provider
     from policy_system.brand_routes import router as brand_router
     from policy_system.partner_routes import router as partner_router
+    from policy_system.imported_source_routes import router as imported_source_router
 
     app.include_router(brand_router)
     app.include_router(partner_router)
+    app.include_router(imported_source_router)
     app.include_router(public_document_router)
     from policy_system.mcp_tools import create_policy_mcp_server
 
@@ -921,7 +923,9 @@ def create_app_and_mcp(
     async def protect_transient_staff_responses(request: Request, call_next):
         response = await call_next(request)
         response.headers["X-Content-Type-Options"] = "nosniff"
-        if request.url.path.startswith(("/admin/brand-options", "/api/v1/admin/branding",
+        if request.url.path.startswith(("/studio/imported-sources",
+                                        "/api/v1/studio/imported-sources",
+                                        "/admin/brand-options", "/api/v1/admin/branding",
                                         "/api/v1/branding")):
             response.headers["Cache-Control"] = "no-store, private"
         if request.url.path.startswith(
@@ -1120,6 +1124,7 @@ def create_app_and_mcp(
                 "/api/v1/admin/branding",
                 "/api/v1/studio/draft",
                 "/api/v1/studio/chapters",
+                "/api/v1/studio/imported-sources",
             } or (path == "/api/v1/staleness/sources" and method == "POST"):
                 return "Clerk sign-in as Owner in the platform-owner organization"
             return "Public"

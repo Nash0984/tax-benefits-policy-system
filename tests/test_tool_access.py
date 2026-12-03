@@ -37,6 +37,7 @@ UI_PAGE_ROUTES = {
     "analysis.html": "/analysis",
     "staff.html": "/staff",
     "studio.html": "/studio",
+    "source_comparison.html": "/studio/imported-sources",
     "partners.html": "/partners",
     "developer.html": "/developer",
     "brand_options.html": "/admin/brand-options",

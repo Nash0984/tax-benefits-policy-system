@@ -17,3 +17,4 @@
 - [Policy source host screening](policy-source-host-screening.md) — Treat source-host hits in screened project materials as eligible allowlist candidates; do not narrow them by category.
 - [Verification migration conflicts](verification-migration-conflicts.md) — Stop on differing target rules without overwriting; preserve approved warnings on unrelated earlier records.
 - [Verification coverage visibility](verification-coverage-visibility.md) — Owner chose stopping with incomplete coverage, not partial comparisons, when database visibility is restricted.
+- [Imported policy evidence](imported-policy-evidence.md) — Show unapproved updates as candidates; keep comparisons Owner-only and separate from rule activation.

@@ -145,6 +145,40 @@ publication, or state/local websites. No background polling or scan-history stor
 was added. A changed CFR title does not automatically disable calculations or prove
 the cited section changed; a policy owner must review the actual source.
 
+## Imported policy source comparison
+
+Open `/studio/imported-sources` or follow **Compare imported policy source records**
+from the policy editor. The sign-in shell is public; both report endpoints require
+the Owner role in `CLERK_OWNER_ORGANIZATION_ID`. `GET /api/v1/studio/imported-sources`
+reads packaged import scope only. An explicit `POST` compares repository records.
+Neither endpoint publishes, writes audit events, runs migrations, or edits policy.
+
+The comparison derives its repositories, full commit pins, file paths, record IDs,
+and historical periods from packaged `project_reference` metadata. It resolves each
+repository's default branch to a fixed commit, then reads the complete referenced
+JSON files at both revisions. It compares every source-record field, including
+quotations, units, values, expressions, notes, review evidence, and effective dates.
+Inclusive source end dates are converted to exclusive bounds for matching imports;
+publication and verification dates are not substituted for effective dates.
+Other periods remain separate, including expired versions.
+
+Set `POLICY_SOURCE_GITHUB_TOKEN` as a server-side environment Secret using a
+GitHub-issued fine-grained token restricted to the relevant repositories with
+**Contents: Read-only**. No GitHub CLI, platform connector, or Replit runtime package
+is required by the application. Tokens never reach the browser, reports, or logs.
+Access failures, incomplete evidence, removed/renamed records, invalid dates, and
+quotation-hash mismatches remain explicit gaps—not claims of currency or repeal.
+
+The report shows full pinned records, the imported document-review adaptation, and
+later candidates. Recorded approvals are reported as claims, not independently
+authenticated Owner decisions. A changed record retaining the old review evidence
+is an unapproved candidate. For changed candidates the existing exact-host,
+public-HTTPS source retriever consults primary authority links already recorded in
+the rule before a further review; excerpt presence does not establish applicability.
+No new review is automatically requested. Unknown source fields are compared too;
+this is a structural, evidence-preserving comparison, not automated legal interpretation.
+Reports are request-local and marked `no-store`; there is no polling or saved scan history.
+
 ## Shared product brand options
 
 Open `/admin/brand-options` to maintain the neutral public-service, JAWN-led and
