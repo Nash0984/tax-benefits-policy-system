@@ -171,18 +171,48 @@ def render_ui_page(
         '" data-brand-typography="' + identity.typography +
         '" data-brand-treatment="' + identity.treatment + '">',
     )
-    old_name = (
-        'Living Policy Manual<span class="site-tagline">'
-        'Tax and benefit rules, with the source for every figure</span>'
-    )
     agency = (
         '<span class="brand-agency">' + escape(identity.agency_name) + "</span>"
         if getattr(branding.composition, area).direction == "agency" and identity.agency_name
         else ""
     )
+    if identity.acronym and identity.expanded_name:
+        prefix, acronym, suffix = identity.service_name.partition(identity.acronym)
+        home_before = (
+            '<a class="site-name" href="/">' + escape(prefix) + "</a>"
+            if prefix else ""
+        )
+        name_after = (
+            '<span class="brand-name-suffix">' + escape(suffix) + "</span>"
+            if prefix and suffix else
+            '<a class="site-name" href="/">' + escape(suffix) + "</a>"
+            if suffix else
+            '<a class="site-name brand-home-link" href="/">Home</a>'
+            if not prefix else ""
+        )
+        identity_markup = (
+            '<div class="brand-lockup">' + agency + home_before +
+            '<details class="brand-explainer" data-brand-explainer>'
+            '<summary aria-controls="brand-explanation-' + escape(area, quote=True) +
+            '" aria-describedby="brand-explanation-' + escape(area, quote=True) + '">' +
+            escape(acronym) + "</summary>"
+            '<div class="brand-explanation" id="brand-explanation-' +
+            escape(area, quote=True) + '"><strong>' + escape(identity.expanded_name) +
+            "</strong>" +
+            ('<p>' + escape(identity.description) + "</p>" if identity.description else "") +
+            "</div></details>" +
+            name_after +
+            '<span class="site-tagline">' + escape(identity.tagline) + "</span></div>"
+        )
+    else:
+        identity_markup = (
+            agency + '<a class="site-name" href="/">' + escape(identity.service_name) +
+            '<span class="site-tagline">' + escape(identity.tagline) + "</span></a>"
+        )
     content = content.replace(
-        old_name, agency + escape(identity.service_name) +
-        '<span class="site-tagline">' + escape(identity.tagline) + "</span>",
+        '<a class="site-name" href="/">Living Policy Manual<span class="site-tagline">'
+        'Tax and benefit rules, with the source for every figure</span></a>',
+        identity_markup,
     )
     # Titles remain task-first. The identity supplements, rather than replaces, task headings.
     title_start = content.index("<title>") + len("<title>")

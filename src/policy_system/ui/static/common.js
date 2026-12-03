@@ -582,8 +582,39 @@
     });
   }
 
+  function initBrandExplainers() {
+    document.querySelectorAll("[data-brand-explainer]").forEach(function (disclosure) {
+      if (disclosure.dataset.explainerReady === "true") return;
+      disclosure.dataset.explainerReady = "true";
+      var hovered = false;
+      disclosure.addEventListener("pointerenter", function (event) {
+        if (event.pointerType !== "touch") {
+          hovered = true;
+          disclosure.open = true;
+        }
+      });
+      disclosure.addEventListener("pointerleave", function () {
+        hovered = false;
+        if (!disclosure.contains(document.activeElement)) disclosure.open = false;
+      });
+      disclosure.addEventListener("focusin", function (event) {
+        if (event.target.matches(":focus-visible")) disclosure.open = true;
+      });
+      disclosure.addEventListener("focusout", function (event) {
+        if (!hovered && !disclosure.contains(event.relatedTarget)) disclosure.open = false;
+      });
+      disclosure.addEventListener("keydown", function (event) {
+        if (event.key !== "Escape" || !disclosure.open) return;
+        event.preventDefault();
+        disclosure.open = false;
+        disclosure.querySelector("summary").focus();
+      });
+    });
+  }
+
   async function initGlobalHeader(_activePath, onContextChange) {
     initMenu();
+    initBrandExplainers();
     var ctx = getStoredContext();
     var jurSel = document.getElementById("ctx-jurisdiction");
     var dateInput = document.getElementById("ctx-as-of");
@@ -802,6 +833,7 @@
     announce: announce,
     focusHeading: focusHeading,
     copyText: copyText,
+    initBrandExplainers: initBrandExplainers,
     initGlobalHeader: initGlobalHeader,
   };
 })();

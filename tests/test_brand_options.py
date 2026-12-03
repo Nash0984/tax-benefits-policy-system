@@ -87,6 +87,10 @@ def client_for(repo: SeedSqlMemoryRepository):
 
 def test_saved_directions_and_shared_composition_survive_reconnect(connection, postgres_socket):
     saved = BrandConfiguration()
+    saved.directions.jawn.service_name = "Tax and Benefits JAWN"
+    saved.directions.jawn.acronym = "JAWN"
+    saved.directions.jawn.expanded_name = "Joint Access Welfare Net"
+    saved.directions.jawn.description = "Understand tax and benefit rules and review documents."
     saved.composition.analysis = AreaBrand(direction="jawn", palette="qc_navy")
     store = PostgresBrandStore(connection)
     assert store.read().revision == 0
@@ -158,6 +162,11 @@ def test_payload_rejects_markup_arbitrary_tokens_and_case_fields(connection):
         {"service_name": "<script>alert(1)</script>"}, {"tagline": "text\nnewline"},
         {"palette": "url(https://example.test)"}, {"typography": "external font"},
         {"household": {"wages": 20}}, {"service_name": " "}, {"agency_name": "A" * 81},
+        {"acronym": "A" * 25}, {"expanded_name": "<b>Full name</b>"},
+        {"description": "private\nnewline"}, {"description": "D" * 321},
+        {"acronym": "JAWN"}, {"expanded_name": "Joint Access Welfare Net"},
+        {"description": "Description without an acronym"},
+        {"acronym": "OTHER", "expanded_name": "Other name"},
     ]:
         with pytest.raises(ValidationError):
             BrandDirection.model_validate({
@@ -171,6 +180,44 @@ def test_payload_rejects_markup_arbitrary_tokens_and_case_fields(connection):
     with pytest.raises(ValidationError):
         BrandConfiguration.model_validate({"composition": {"new_tenant": {}}})
     assert read_brand_configuration(BrandRepository(connection)).revision == 0
+
+
+def test_acronym_explanations_are_optional_validated_brand_settings():
+    direction = BrandDirection(
+        service_name="Tax and Benefits JAWN", tagline="Rules with sources",
+        acronym="JAWN", expanded_name="Joint Access Welfare Net",
+        description="Understand rules & review documents.",
+    )
+    assert BrandDirection.model_validate(direction.model_dump()) == direction
+    for field in ("acronym", "expanded_name", "description"):
+        data = direction.model_dump()
+        data[field] = "<script>bad</script>"
+        with pytest.raises(ValidationError):
+            BrandDirection.model_validate(data)
+    plain = BrandDirection(service_name="Public tools", tagline="Rules with sources")
+    assert not plain.acronym and not plain.expanded_name and not plain.description
+
+
+def test_configured_acronym_has_a_separate_home_link_and_escaped_explanation():
+    config = BrandConfiguration()
+    config.composition.public.direction = "jawn"
+    config.directions.jawn = BrandDirection(
+        service_name="Tax and Benefits JAWN", tagline="Rules with sources",
+        acronym="JAWN", expanded_name="Joint Access Welfare Net",
+        description="Understand rules & review documents.",
+    )
+    page = render_ui_page("index.html", branding=config).body.decode()
+    assert '<a class="site-name" href="/">Tax and Benefits </a>' in page
+    assert 'aria-describedby="brand-explanation-public">JAWN</summary>' in page
+    assert "<strong>Joint Access Welfare Net</strong>" in page
+    assert "<p>Understand rules &amp; review documents.</p>" in page
+    assert "<details" not in page.split('class="site-name"', 1)[1].split("</a>", 1)[0]
+    assert "<title>Tax and benefit rules with sources | Tax and Benefits JAWN</title>" in page
+    # Changing brand direction must remove the old identity's explanation.
+    config.composition.public.direction = "neutral"
+    neutral = render_ui_page("index.html", branding=config).body.decode()
+    assert "data-brand-explainer" not in neutral
+    assert 'class="site-name" href="/">Living Policy Manual' in neutral
 
 
 def test_actual_primary_and_dedicated_routes_receive_area_identity(connection):

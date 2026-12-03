@@ -95,16 +95,33 @@ class BrandDirection(BaseModel):
     service_name: str = Field(min_length=1, max_length=80)
     tagline: str = Field(min_length=1, max_length=160)
     agency_name: str = Field(default="", max_length=80)
+    acronym: str = Field(default="", max_length=24)
+    expanded_name: str = Field(default="", max_length=160)
+    description: str = Field(default="", max_length=320)
     palette: PaletteId = "current"
     typography: Typography = "system"
     treatment: Treatment = "standard"
 
-    @field_validator("service_name", "tagline", "agency_name")
+    @field_validator(
+        "service_name", "tagline", "agency_name", "acronym", "expanded_name", "description",
+    )
     @classmethod
     def plain_text(cls, value: str) -> str:
         if value != value.strip() or re.search(r"[<>\x00-\x1f\x7f]", value):
             raise ValueError("Use plain text without markup, control characters or outer spaces.")
         return value
+
+    @model_validator(mode="after")
+    def acronym_has_expansion(self) -> BrandDirection:
+        if self.acronym or self.expanded_name or self.description:
+            if not self.acronym or not self.expanded_name:
+                raise ValueError(
+                    "Provide both an acronym and its full name, "
+                    "or leave all explanation fields blank.",
+                )
+            if self.acronym not in self.service_name:
+                raise ValueError("The acronym must appear in the service name.")
+        return self
 
 
 class BrandDirections(BaseModel):

@@ -21,9 +21,9 @@
   var previewName = document.getElementById("preview-name");
   var previewTagline = document.getElementById("preview-tagline");
   var previewAgency = document.getElementById("preview-agency");
+  var publicBrandName = document.getElementById("public-brand-name");
   var publicBrandStatus = document.getElementById("public-brand-status");
   var publicBrandSummary = document.getElementById("public-brand-summary");
-  var publicBrandName = document.getElementById("public-brand-name");
   var publicBrandTagline = document.getElementById("public-brand-tagline");
   var publicBrandAgency = document.getElementById("public-brand-agency");
   var publicBrandRetry = document.getElementById("public-brand-retry");
@@ -150,6 +150,54 @@
     return { field: field, input: input };
   }
 
+  function makeDescriptionField(labelText, name, value, maxLength, help) {
+    var field = textNode("div", null, "field");
+    var id = "brand-" + name;
+    var label = textNode("label", labelText);
+    label.htmlFor = id;
+    var input = document.createElement("textarea");
+    input.id = id;
+    input.name = name;
+    input.maxLength = maxLength;
+    input.rows = 3;
+    input.value = value || "";
+    field.appendChild(label);
+    field.appendChild(input);
+    if (help) {
+      var hint = textNode("span", help, "field-hint brand-field-note");
+      hint.id = id + "-hint";
+      input.setAttribute("aria-describedby", hint.id);
+      field.appendChild(hint);
+    }
+    return { field: field, input: input };
+  }
+
+  function renderIdentityName(container, direction) {
+    container.replaceChildren();
+    if (!direction.acronym || !direction.expanded_name) {
+      container.textContent = direction.service_name;
+      return;
+    }
+    var split = direction.service_name.split(direction.acronym);
+    container.appendChild(document.createTextNode(split.shift()));
+    var disclosure = document.createElement("details");
+    disclosure.className = "brand-explainer";
+    disclosure.setAttribute("data-brand-explainer", "");
+    var summary = textNode("summary", direction.acronym);
+    var panel = document.createElement("div");
+    panel.className = "brand-explanation";
+    var id = "identity-explanation-" + container.id;
+    panel.id = id;
+    summary.setAttribute("aria-controls", id);
+    summary.setAttribute("aria-describedby", id);
+    panel.appendChild(textNode("strong", direction.expanded_name));
+    if (direction.description) panel.appendChild(textNode("p", direction.description));
+    disclosure.append(summary, panel);
+    container.appendChild(disclosure);
+    if (split.length) container.appendChild(document.createTextNode(split.join(direction.acronym)));
+    PolicyUI.initBrandExplainers();
+  }
+
   function renderDirections(configuration) {
     var fragment = document.createDocumentFragment();
     ["neutral", "jawn", "agency"].forEach(function (key) {
@@ -167,6 +215,18 @@
       fieldset.appendChild(title);
       fieldset.appendChild(makeTextField("Service name (required)", "directions." + key + ".service_name", direction.service_name, 80, true).field);
       fieldset.appendChild(makeTextField("Tagline (required)", "directions." + key + ".tagline", direction.tagline, 160, true).field);
+      fieldset.appendChild(makeTextField(
+        "Acronym (optional)", "directions." + key + ".acronym", direction.acronym, 24, false,
+        "Leave all explanation fields blank for a name without an acronym.",
+      ).field);
+      fieldset.appendChild(makeTextField(
+        "Expanded name", "directions." + key + ".expanded_name", direction.expanded_name, 160, false,
+        "Required when an acronym or description is provided.",
+      ).field);
+      fieldset.appendChild(makeDescriptionField(
+        "Short explanation", "directions." + key + ".description", direction.description, 320,
+        "Optional plain text shown with the expanded name.",
+      ).field);
       if (key === "agency") {
         fieldset.appendChild(makeTextField(
           "Agency name (optional)", "directions." + key + ".agency_name", direction.agency_name, 80, false,
@@ -208,7 +268,8 @@
   function readForm() {
     var next = JSON.parse(JSON.stringify(currentConfiguration));
     ["neutral", "jawn", "agency"].forEach(function (key) {
-      ["service_name", "tagline", "agency_name", "palette", "typography", "treatment"].forEach(function (field) {
+      ["service_name", "tagline", "agency_name", "acronym", "expanded_name", "description",
+        "palette", "typography", "treatment"].forEach(function (field) {
         var input = form.elements.namedItem("directions." + key + "." + field);
         if (input) next.directions[key][field] = input.value;
       });
@@ -231,7 +292,7 @@
     if (!currentConfiguration || !metadata) return;
     var selected = readForm();
     var direction = selected.directions[previewDirection.value] || selected.directions.neutral;
-    previewName.textContent = direction.service_name;
+    renderIdentityName(previewName, direction);
     previewTagline.textContent = direction.tagline;
     previewAgency.textContent = direction.agency_name;
     previewAgency.hidden = previewDirection.value !== "agency" || !direction.agency_name;
@@ -286,7 +347,7 @@
       var configuration = await response.json();
       var assignment = configuration.composition.public;
       var direction = configuration.directions[assignment.direction];
-      publicBrandName.textContent = direction.service_name;
+      renderIdentityName(publicBrandName, direction);
       publicBrandTagline.textContent = direction.tagline;
       publicBrandAgency.textContent = direction.agency_name;
       publicBrandAgency.hidden = assignment.direction !== "agency" || !direction.agency_name;
@@ -376,7 +437,9 @@
     ["neutral", "jawn", "agency"].forEach(function (key) {
       var direction = next.directions[key];
       [["service_name", 80, true, "Service name"], ["tagline", 160, true, "Tagline"],
-        ["agency_name", 80, false, "Agency name"]].forEach(function (field) {
+        ["agency_name", 80, false, "Agency name"], ["acronym", 24, false, "Acronym"],
+        ["expanded_name", 160, false, "Expanded name"], ["description", 320, false, "Short explanation"]]
+        .forEach(function (field) {
         if (!invalid && !validPlainText(direction[field[0]], field[1], field[2])) {
           invalid = {
             input: form.elements.namedItem("directions." + key + "." + field[0]),
@@ -385,6 +448,21 @@
           };
         }
       });
+      if (!invalid && (direction.acronym || direction.expanded_name || direction.description)) {
+        if (!direction.acronym || !direction.expanded_name) {
+          invalid = {
+            input: form.elements.namedItem("directions." + key + "." +
+              (direction.acronym ? "expanded_name" : "acronym")),
+            message: directionLabels[key] +
+              ": provide both an acronym and its expanded name, or leave the explanation fields blank.",
+          };
+        } else if (direction.service_name.indexOf(direction.acronym) === -1) {
+          invalid = {
+            input: form.elements.namedItem("directions." + key + ".acronym"),
+            message: directionLabels[key] + ": the acronym must appear in the service name.",
+          };
+        }
+      }
     });
     if (invalid) {
       saveStatus.textContent = invalid.message;
