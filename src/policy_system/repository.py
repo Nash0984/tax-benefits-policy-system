@@ -849,7 +849,10 @@ class PolicyRepository:
             # Sample the transaction time only after serialization. A concurrent
             # publisher may have committed while this transaction waited on the lock.
             cur.execute("SELECT clock_timestamp() AS recorded_at")
-            now_utc = cur.fetchone()["recorded_at"]
+            timestamp_row = cur.fetchone()
+            if timestamp_row is None:
+                raise RuntimeError("The database returned no publication timestamp.")
+            now_utc = timestamp_row["recorded_at"]
             cur.execute(
                 close_sql,
                 (

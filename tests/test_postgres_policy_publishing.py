@@ -280,6 +280,34 @@ class PostgresPolicyPublishingTests(unittest.TestCase):
                 else:
                     self.assertEqual(after, first_run)
 
+    def test_missing_publication_timestamp_leaves_existing_records_unchanged(self) -> None:
+        class MissingTimestampCursor(psycopg.Cursor):
+            def fetchone(self) -> None:
+                return None
+
+        before = self.connection.execute(
+            "SELECT (SELECT jsonb_agg(c) FROM policy_chapters c), "
+            "(SELECT jsonb_agg(p) FROM parameters p)"
+        ).fetchone()
+        cursor_factory = self.connection.cursor_factory
+        self.connection.cursor_factory = MissingTimestampCursor
+        try:
+            with self.assertRaisesRegex(
+                RuntimeError, "The database returned no publication timestamp."
+            ):
+                self.repo.publish_chapter_revision(self.draft, [self.candidate])
+        finally:
+            self.connection.cursor_factory = cursor_factory
+
+        self.assertEqual(self.connection.info.transaction_status, psycopg.pq.TransactionStatus.IDLE)
+        self.assertEqual(
+            self.connection.execute(
+                "SELECT (SELECT jsonb_agg(c) FROM policy_chapters c), "
+                "(SELECT jsonb_agg(p) FROM parameters p)"
+            ).fetchone(),
+            before,
+        )
+
     def test_failed_replacement_rolls_back_chapter_and_all_parameters(self) -> None:
         counts = self.connection.execute(
             "SELECT (SELECT count(*) FROM policy_chapters), (SELECT count(*) FROM parameters)"
