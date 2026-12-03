@@ -36,7 +36,12 @@ from policy_system.document_intelligence import (
     require_document_owner,
     visible_documents,
 )
-from policy_system.document_verification import assess_document_evidence
+from policy_system.document_verification import (
+    DocumentEvidenceRecheckRequest,
+    DocumentVerificationContext,
+    ExtractionStatus,
+    assess_document_context,
+)
 from policy_system.evaluator import (
     DwellingAndCaseFacts,
     MultiProgramEvaluation,
@@ -1393,6 +1398,21 @@ def create_app_and_mcp(
                     "and case stage together."
                 ),
             )
+        verification_context = None
+        if (
+            program is not None
+            and jurisdiction is not None
+            and as_of_date is not None
+            and verification_purpose is not None
+            and case_stage is not None
+        ):
+            verification_context = DocumentVerificationContext(
+                program=program,
+                jurisdiction=jurisdiction,
+                as_of_date=as_of_date,
+                verification_purpose=verification_purpose,
+                case_stage=case_stage,
+            )
         try:
             (
                 document_type,
@@ -1418,35 +1438,17 @@ def create_app_and_mcp(
                 extracted_text,
                 candidate,
                 method,
-                document_types,
+                document_types=document_types,
+                verification_context=verification_context,
             )
-            if program and jurisdiction and as_of_date and verification_purpose and case_stage:
-                chapters = svc._repo.list_chapters(
-                    as_of=as_of_date,
-                    jurisdiction=jurisdiction,
-                    program=program,
-                )
-                rules = (
-                    svc._repo.list_document_verification_rules(
-                        program=program,
-                        jurisdiction=jurisdiction,
-                        as_of=as_of_date,
-                        verification_purpose=verification_purpose,
-                        case_stage=case_stage,
-                    )
-                    if chapters
-                    else []
-                )
-                assessment = assess_document_evidence(
-                    program=program,
-                    jurisdiction=jurisdiction,
-                    as_of_date=as_of_date,
-                    verification_purpose=verification_purpose,
-                    case_stage=case_stage,
-                    document_type=document_type,
+            if verification_context is not None:
+                assessment = assess_document_context(
+                    svc._repo,
+                    verification_context,
+                    document_type,
+                    candidate.model_dump(exclude_none=True),
+                    cast(ExtractionStatus, record.extraction_quality["status"]),
                     document_types=document_types,
-                    candidate_fields=candidate.model_dump(exclude_none=True),
-                    rules=rules,
                 )
                 record.verification_assessment = cast(
                     dict[str, object], jsonable_encoder(assessment)
@@ -1456,6 +1458,84 @@ def create_app_and_mcp(
             raise HTTPException(status_code=503, detail=str(exc)) from exc
         except ValueError as exc:
             raise HTTPException(status_code=400, detail=str(exc)) from exc
+
+    @app.post(
+        "/api/v1/staff/documents/{document_id}/reassess",
+        response_model=DocumentReviewRecord,
+    )
+    def api_reassess_staff_document(
+        *,
+        document_id: str,
+        req: DocumentEvidenceRecheckRequest,
+        request: Request,
+        svc: PolicyServiceDep,
+        principal: Annotated[
+            StaffPrincipal,
+            Depends(require_roles("caseworker", "owner", "supervisor")),
+        ],
+    ) -> DocumentReviewRecord:
+        try:
+            session = staff_sessions.get(
+                request.cookies.get("policy_staff_session"),
+                principal,
+            )
+            record = get_document(session, document_id)
+        except KeyError as exc:
+            raise HTTPException(status_code=404, detail=str(exc)) from exc
+        except PermissionError as exc:
+            raise HTTPException(status_code=403, detail=str(exc)) from exc
+        try:
+            require_document_owner(record, principal)
+        except PermissionError as exc:
+            raise HTTPException(status_code=403, detail=str(exc)) from exc
+
+        with session.lock:
+            if record.sampled_for_review or record.review_decision is not None:
+                raise HTTPException(
+                    status_code=409,
+                    detail="A case selected for independent review cannot be changed here.",
+                )
+            candidate_fields: dict[str, object] = dict(req.candidate_fields)
+            gross_pay = candidate_fields.get("gross_pay_cents")
+            if gross_pay is not None and (
+                not isinstance(gross_pay, int) or isinstance(gross_pay, bool) or gross_pay < 0
+            ):
+                raise HTTPException(
+                    status_code=422,
+                    detail="Corrected gross pay must be a nonnegative whole number of cents.",
+                )
+            gross_pay_cents = gross_pay
+            context = DocumentVerificationContext(
+                program=req.program,
+                jurisdiction=req.jurisdiction,
+                as_of_date=req.as_of_date,
+                verification_purpose=req.verification_purpose,
+                case_stage=req.case_stage,
+            )
+            assessment = assess_document_context(
+                svc._repo,
+                context,
+                req.document_type,
+                candidate_fields,
+                cast(ExtractionStatus, record.extraction_quality["status"]),
+            )
+            record.document_type = req.document_type
+            record.document_types = [req.document_type]
+            record.candidate_fields = candidate_fields
+            record.pay_candidate = PayCandidate(
+                gross_pay_cents=gross_pay_cents,
+                pay_frequency=req.pay_frequency,
+            )
+            record.verification_context = context
+            record.verification_assessment = cast(
+                dict[str, object], jsonable_encoder(assessment)
+            )
+            record.worker_confirmed_by = None
+            record.confirmed_pay = None
+            record.pay_conversion = None
+            record.evaluation = None
+            record.state = "needs_worker_confirmation"
+        return record
 
     @app.get("/api/v1/staff/documents", response_model=list[DocumentReviewRecord])
     def api_list_staff_documents(

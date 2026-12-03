@@ -21,7 +21,7 @@ from policy_system.document_verification import (
     DocumentEvidenceRequest,
     DocumentVerificationRuleQuery,
     assess_document_evidence,
-    is_verified_document_rule,
+    is_integrity_checked_document_rule,
 )
 from policy_system.mcp_server import CataloguedMCPServer, create_mcp_server
 from policy_system.navigator_services import AudienceLens
@@ -95,31 +95,22 @@ def create_policy_mcp_server(service_provider: Callable[[], Any]) -> CataloguedM
     def assess_document_evidence_candidate(
         payload: DocumentEvidenceRequest,
     ) -> dict[str, Any]:
-        """Checks a non-identifying, already-reviewed fact candidate against source-backed rules.
+        """Checks a non-identifying candidate against stored source-linked requirements.
 
         Raw files, OCR text, names, and household records are not accepted through MCP.
         """
         svc = service_provider()
-        chapters = svc._repo.list_chapters(
-            as_of=payload.as_of_date,
-            jurisdiction=payload.jurisdiction,
-            program=payload.program,
-        )
-        rules = (
-            [
-                rule
-                for rule in svc._repo.list_document_verification_rules(
-                    program=payload.program,
-                    jurisdiction=payload.jurisdiction,
-                    as_of=payload.as_of_date,
-                    verification_purpose=payload.verification_purpose,
-                    case_stage=payload.case_stage,
-                )
-                if is_verified_document_rule(rule)
-            ]
-            if chapters
-            else []
-        )
+        rules = [
+            rule
+            for rule in svc._repo.list_document_verification_rules(
+                program=payload.program,
+                jurisdiction=payload.jurisdiction,
+                as_of=payload.as_of_date,
+                verification_purpose=payload.verification_purpose,
+                case_stage=payload.case_stage,
+            )
+            if is_integrity_checked_document_rule(rule)
+        ]
         result = assess_document_evidence(
             program=payload.program,
             jurisdiction=payload.jurisdiction,
@@ -156,7 +147,7 @@ def create_policy_mcp_server(service_provider: Callable[[], Any]) -> CataloguedM
                     verification_purpose=payload.verification_purpose,
                     case_stage=payload.case_stage,
                 )
-                if is_verified_document_rule(rule)
+                if is_integrity_checked_document_rule(rule)
             ]
             if chapters
             else []

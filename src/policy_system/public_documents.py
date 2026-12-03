@@ -20,8 +20,10 @@ from policy_system.document_intelligence import (
 )
 from policy_system.document_verification import (
     DocumentEvidenceAssessment,
-    assess_document_evidence,
-    is_verified_document_rule,
+    DocumentEvidenceRecheckRequest,
+    DocumentVerificationContext,
+    assess_document_context,
+    is_integrity_checked_document_rule,
 )
 from policy_system.repository import DocumentVerificationRuleRecord
 
@@ -122,7 +124,7 @@ def document_verification_rules(
     verification_purpose: str | None = Query(default=None, max_length=100),
     case_stage: str | None = Query(default=None, max_length=60),
 ) -> list[DocumentVerificationRuleRecord]:
-    """Returns only active, source-hashed rules for the requested scope."""
+    """Returns active rules with intact quote checksums and HTTPS source links."""
     service = _policy_service(request)
     return [
         rule
@@ -133,8 +135,36 @@ def document_verification_rules(
             verification_purpose=verification_purpose,
             case_stage=case_stage,
         )
-        if is_verified_document_rule(rule)
+        if is_integrity_checked_document_rule(rule)
     ]
+
+
+@router.post(
+    "/api/v1/document-verification/assess",
+    response_model=DocumentEvidenceAssessment,
+)
+def reassess_public_document(
+    request: Request,
+    response: Response,
+    payload: DocumentEvidenceRecheckRequest,
+) -> DocumentEvidenceAssessment:
+    """Recheck corrected, non-identifying candidates without uploading or retaining a file."""
+    response.headers["Cache-Control"] = "no-store, private"
+    response.headers["Pragma"] = "no-cache"
+    context = DocumentVerificationContext(
+        program=payload.program,
+        jurisdiction=payload.jurisdiction,
+        as_of_date=payload.as_of_date,
+        verification_purpose=payload.verification_purpose,
+        case_stage=payload.case_stage,
+    )
+    return assess_document_context(
+        _policy_service(request)._repo,
+        context,
+        payload.document_type,
+        payload.candidate_fields,
+        "LIMITED_TEXT",
+    )
 
 
 @router.post("/api/v1/documents/analyze", response_model=PublicDocumentAnalysis)
@@ -193,24 +223,20 @@ async def analyze_public_document(
             and verification_purpose is not None
             and case_stage is not None
         ):
-            service = _policy_service(request)
-            rules = service._repo.list_document_verification_rules(
-                program=program,
-                jurisdiction=jurisdiction,
-                as_of=as_of_date,
-                verification_purpose=verification_purpose,
-                case_stage=case_stage,
-            )
-            assessment = assess_document_evidence(
+            context = DocumentVerificationContext(
                 program=program,
                 jurisdiction=jurisdiction,
                 as_of_date=as_of_date,
                 verification_purpose=verification_purpose,
                 case_stage=case_stage,
+            )
+            assessment = assess_document_context(
+                _policy_service(request)._repo,
+                context,
                 document_type=document_type,
                 document_types=document_types,
                 candidate_fields=candidate.model_dump(exclude_none=True),
-                rules=rules,
+                extraction_quality_status=assess_extraction_quality(text).status,
             )
         return PublicDocumentAnalysis(
             document_type=document_type, document_types=document_types,

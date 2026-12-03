@@ -255,7 +255,7 @@ def test_assessment_finds_relevant_candidate_but_never_marks_it_verified() -> No
     assert result.candidate_fields == ["gross_pay_cents"]
     assert result.human_review_required is True
     assert result.source_scope_note == (
-        "Federal baseline only; state and local document procedures are not encoded."
+        "A paystub is a software-supported evidence example, not an exclusive document requirement."
     )
     assert result.source_url == (
         "https://www.ecfr.gov/current/title-7/section-273.2#p-273.2(f)(1)(i)"
@@ -298,6 +298,76 @@ def test_other_document_types_and_uncovered_scopes_return_explicit_statuses() ->
     )
     assert no_rules.status == "NO_VERIFIED_AUTHORITY"
     assert no_rules.citation is None
+
+
+def test_assessment_reports_each_rule_and_preserves_extraction_uncertainty() -> None:
+    repository = SeedSqlMemoryRepository()
+    rule = repository.list_document_verification_rules(
+        program="SNAP",
+        jurisdiction="pa",
+        as_of=date(2026, 12, 3),
+        verification_purpose="gross_nonexempt_income",
+        case_stage="initial_application",
+    )[0]
+    second_rule = rule.model_copy(
+        update={
+            "rule_id": "60000000-0000-4000-8000-000000000007",
+            "rule_key": "snap-another-income-check",
+        }
+    )
+
+    result = assess_document_evidence(
+        program="SNAP",
+        jurisdiction="pa",
+        as_of_date=date(2026, 12, 3),
+        verification_purpose="gross_nonexempt_income",
+        case_stage="initial_application",
+        document_type="paystub",
+        candidate_fields={"gross_pay_cents": 25_000},
+        rules=[rule, second_rule],
+        extraction_quality_status="LIMITED_TEXT",
+    )
+
+    assert len(result.requirements) == 2
+    assert {finding.rule_key for finding in result.requirements} == {
+        rule.rule_key,
+        second_rule.rule_key,
+    }
+    assert all(finding.status == "UNCERTAIN_EXTRACTION" for finding in result.requirements)
+    assert all(finding.human_review_required for finding in result.requirements)
+    assert all(finding.citation and finding.source_url for finding in result.requirements)
+    assert "uncertain" in result.summary.lower()
+
+
+def test_public_recheck_assesses_corrected_nonidentifying_candidates_without_upload() -> None:
+    _, client = service_and_client()
+
+    payload = {
+        "program": "SNAP",
+        "jurisdiction": "nyc",
+        "as_of_date": "2026-12-03",
+        "verification_purpose": "gross_nonexempt_income",
+        "case_stage": "initial_application",
+        "document_type": "paystub",
+        "candidate_fields": {"gross_pay_cents": 45_500},
+        "pay_frequency": "weekly",
+    }
+    response = client.post("/api/v1/document-verification/assess", json=payload)
+
+    assert response.status_code == 200, response.text
+    assessment = response.json()
+    assert assessment["status"] == "CANDIDATE_FOUND_REQUIRES_REVIEW"
+    assert assessment["extraction_quality_status"] == "LIMITED_TEXT"
+    assert assessment["requirements"][0]["status"] == "UNCERTAIN_EXTRACTION"
+    assert assessment["human_review_required"] is True
+    assert response.headers["Cache-Control"] == "no-store, private"
+    assert not response.cookies
+    raw_text_response = client.post(
+        "/api/v1/document-verification/assess",
+        json={**payload, "extracted_text": "Private household text"},
+    )
+    assert raw_text_response.status_code == 422
+    client.close()
 
 
 def test_untrusted_source_url_fails_closed() -> None:

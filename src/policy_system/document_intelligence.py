@@ -16,6 +16,7 @@ from PIL import Image, UnidentifiedImageError
 from pydantic import BaseModel, Field
 from pypdf import PdfReader
 
+from policy_system.document_verification import DocumentVerificationContext
 from policy_system.staff_auth import StaffPrincipal
 
 MAX_DOCUMENT_BYTES = 12 * 1024 * 1024
@@ -52,6 +53,8 @@ class DocumentReviewRecord(BaseModel):
     extracted_text: str
     extraction_quality: dict[str, object]
     pay_candidate: PayCandidate
+    candidate_fields: dict[str, object] = field(default_factory=dict)
+    verification_context: DocumentVerificationContext | None = None
     verification_assessment: dict[str, object] | None = None
     state: ReviewState
     uploaded_at: datetime
@@ -503,6 +506,7 @@ def add_document(
     pay_candidate: PayCandidate,
     extraction_method: str,
     document_types: list[str] | None = None,
+    verification_context: DocumentVerificationContext | None = None,
 ) -> DocumentReviewRecord:
     with session.lock:
         if len(session.documents) >= MAX_SESSION_DOCUMENTS:
@@ -521,6 +525,8 @@ def add_document(
                 extracted_text
             ).model_dump(),
             pay_candidate=pay_candidate,
+            candidate_fields=pay_candidate.model_dump(exclude_none=True),
+            verification_context=verification_context,
             state="needs_worker_confirmation",
             uploaded_at=datetime.now(UTC),
         )

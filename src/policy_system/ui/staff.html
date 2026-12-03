@@ -92,7 +92,7 @@
                 </select>
               </div>
               <p class="field-hint" id="staff-document-coverage" role="status">
-                Select a program, jurisdiction, date, purpose, and stage to check source coverage.
+                Select a program, jurisdiction, date, purpose, and stage to check stored source coverage.
               </p>
             </fieldset>
             <div class="field">
@@ -794,7 +794,7 @@
           program: program, jurisdiction: jurisdiction, as_of_date: asOf,
           verification_purpose: purpose, case_stage: stage
         });
-        coverage.textContent = "Checking the stored source-backed rule.";
+        coverage.textContent = "Checking the stored source-linked rule.";
         try {
           var response = await fetch("/api/v1/document-verification/rules?" + params.toString(), {
             headers: { Accept: "application/json" }, cache: "no-store"
@@ -802,7 +802,7 @@
           var rules = await response.json();
           if (!response.ok) throw new Error(PolicyUI.errorFromResponse(response.status, rules));
           coverage.textContent = rules.length
-            ? "A source-backed rule is available: " + rules[0].citation + ". Human review is required."
+            ? "A stored source-linked rule is available: " + rules[0].citation + ". A person must decide whether the document supports it."
             : "No source-backed document rule is stored for this selection. The scan will not mark evidence as verified.";
         } catch (error) {
           coverage.textContent = "Rule coverage could not be checked: " + error.message;
@@ -990,7 +990,180 @@
             sourceDetails.appendChild(el("p", assessment.source_quote));
             ruleCheck.appendChild(sourceDetails);
           }
+          if (Array.isArray(assessment.requirements) && assessment.requirements.length) {
+            var checkedRequirements = document.createElement("ol");
+            checkedRequirements.setAttribute("aria-label", "Requirements checked");
+            assessment.requirements.forEach(function (requirement) {
+              var item = document.createElement("li");
+              item.appendChild(el("strong", requirement.rule_key + ": "));
+              item.appendChild(el(
+                "span",
+                String(requirement.status || "").replaceAll("_", " ").toLowerCase()
+              ));
+              if (requirement.candidate_fields && requirement.candidate_fields.length) {
+                item.appendChild(el(
+                  "p",
+                  "Candidate facts: " + requirement.candidate_fields.join(", ")
+                ));
+              }
+              if (requirement.source_scope_note) {
+                item.appendChild(el("p", "Source scope: " + requirement.source_scope_note));
+              }
+              item.appendChild(el("p", "Source: " + requirement.citation));
+              if (requirement.effective_from) {
+                item.appendChild(el(
+                  "p",
+                  "Effective " + PolicyUI.formatPeriod(
+                    requirement.effective_from, requirement.effective_to
+                  )
+                ));
+              }
+              try {
+                var requirementUrl = new URL(requirement.source_url);
+                if (requirementUrl.protocol === "https:" &&
+                    !requirementUrl.username && !requirementUrl.password) {
+                  var requirementLink = el("a", "Open this requirement's source");
+                  requirementLink.href = requirementUrl.href;
+                  requirementLink.target = "_blank";
+                  requirementLink.rel = "noopener noreferrer";
+                  item.appendChild(requirementLink);
+                }
+              } catch (_error) {}
+              if (requirement.source_quote) {
+                var requirementSource = document.createElement("details");
+                requirementSource.appendChild(el("summary", "Read the source text"));
+                requirementSource.appendChild(el("blockquote", requirement.source_quote));
+                item.appendChild(requirementSource);
+              }
+              checkedRequirements.appendChild(item);
+            });
+            ruleCheck.appendChild(checkedRequirements);
+          }
           card.appendChild(ruleCheck);
+        }
+        if (record.verification_context) {
+          var context = record.verification_context;
+          card.appendChild(el(
+            "p",
+            "Verification context: " + context.program + " · " +
+            String(context.jurisdiction).toUpperCase() + " · " + context.as_of_date +
+            " · " + context.verification_purpose.replaceAll("_", " ") +
+            " · " + context.case_stage.replaceAll("_", " ")
+          ));
+          if (["owner", "caseworker", "supervisor"].includes(principal.role) &&
+              !record.sampled_for_review && !record.review_decision) {
+            var correctionForm = document.createElement("form");
+            correctionForm.className = "section";
+            correctionForm.appendChild(el("h5", "Correct candidates and rerun the check"));
+            correctionForm.appendChild(el(
+              "p",
+              "This updates only the in-memory candidate facts and assessment. It clears any prior confirmation, so facts must be confirmed again before calculation."
+            ));
+            var typeWrap = document.createElement("div");
+            typeWrap.className = "field";
+            var typeLabel = el("label", "Recognized document type");
+            var typeSelect = document.createElement("select");
+            typeSelect.required = true;
+            typeSelect.id = "recheck-type-" + record.document_id;
+            [
+              ["paystub", "Pay statement"],
+              ["award_notice", "Benefit award notice"],
+              ["utility_bill", "Utility bill"],
+              ["property_tax_record", "Property tax record"],
+              ["rent_certificate", "Rent certificate"],
+              ["lease_or_rent_receipt", "Lease or rent receipt"],
+              ["medical_expense", "Medical expense record"],
+              ["relationship_document", "Relationship document"],
+              ["age_record", "Age record"],
+              ["identity_document", "Identity document"],
+              ["citizenship_immigration_document", "Citizenship or immigration record"],
+              ["disability_record", "Disability record"],
+              ["business_income_record", "Business income record"],
+              ["death_certificate", "Death certificate"],
+              ["employer_work_location_record", "Employer or work-location record"],
+              ["community_engagement_record", "Community engagement record"],
+              ["school_enrollment_record", "School or training enrollment record"],
+              ["tax_document", "Tax document"],
+              ["unknown", "Not identified"]
+            ].forEach(function (choice) {
+              typeSelect.add(new Option(choice[1], choice[0]));
+            });
+            typeSelect.value = record.document_type || "unknown";
+            typeLabel.htmlFor = typeSelect.id;
+            typeWrap.append(typeLabel, typeSelect);
+            correctionForm.appendChild(typeWrap);
+            var payWrap = document.createElement("div");
+            payWrap.className = "field";
+            var payLabel = el("label", "Gross pay for one pay period, in dollars");
+            var payInput = document.createElement("input");
+            payInput.type = "number";
+            payInput.min = "0";
+            payInput.step = "0.01";
+            payInput.inputMode = "decimal";
+            payInput.id = "recheck-pay-" + record.document_id;
+            var payCandidate = record.pay_candidate || {};
+            if (payCandidate.gross_pay_cents != null) {
+              payInput.value = String(payCandidate.gross_pay_cents / 100);
+            }
+            payLabel.htmlFor = payInput.id;
+            payWrap.append(payLabel, payInput);
+            correctionForm.appendChild(payWrap);
+            var frequencyWrap = document.createElement("div");
+            frequencyWrap.className = "field";
+            var frequencyLabel = el("label", "Pay frequency");
+            var frequencySelect = document.createElement("select");
+            frequencySelect.id = "recheck-frequency-" + record.document_id;
+            frequencySelect.add(new Option("Choose a pay frequency", ""));
+            [
+              ["weekly", "Weekly"],
+              ["biweekly", "Every two weeks"],
+              ["semimonthly", "Twice a month"],
+              ["monthly", "Monthly"]
+            ].forEach(function (choice) {
+              frequencySelect.add(new Option(choice[1], choice[0]));
+            });
+            frequencySelect.value = payCandidate.pay_frequency || "";
+            frequencyLabel.htmlFor = frequencySelect.id;
+            frequencyWrap.append(frequencyLabel, frequencySelect);
+            correctionForm.appendChild(frequencyWrap);
+            var recheckButton = el("button", "Rerun the source check");
+            correctionForm.appendChild(recheckButton);
+            correctionForm.addEventListener("submit", async function (event) {
+              event.preventDefault();
+              var candidateFields = Object.assign({}, record.candidate_fields || {});
+              delete candidateFields.gross_pay_cents;
+              if (payInput.value !== "") {
+                var cents = Math.round(Number(payInput.value) * 100);
+                if (!Number.isSafeInteger(cents) || cents < 0) {
+                  showMessage("Enter a nonnegative gross-pay amount or leave it blank.", "alert-error");
+                  payInput.focus();
+                  return;
+                }
+                candidateFields.gross_pay_cents = cents;
+              }
+              recheckButton.disabled = true;
+              try {
+                await api("/api/v1/staff/documents/" + record.document_id + "/reassess", {
+                  method: "POST",
+                  headers: { "Content-Type": "application/json" },
+                  body: JSON.stringify(Object.assign({}, context, {
+                    document_type: typeSelect.value,
+                    candidate_fields: candidateFields,
+                    pay_frequency: frequencySelect.value || null
+                  }))
+                });
+                clearEvaluationResult(
+                  "Corrected candidates were rechecked. Confirm the facts again before using them in a calculation."
+                );
+                await loadDocuments();
+              } catch (error) {
+                showMessage(error.message, "alert-error");
+              } finally {
+                recheckButton.disabled = false;
+              }
+            });
+            card.appendChild(correctionForm);
+          }
         }
         if (["owner", "caseworker", "supervisor"].includes(principal.role) && !record.worker_confirmed_by) {
           var confirmation = document.createElement("form");
@@ -1192,7 +1365,7 @@
         if (!this.reportValidity()) return;
         var button = document.getElementById("upload-button");
         button.disabled = true;
-        showMessage("Reading the document locally and checking for facts relevant to the selected source-backed rule. This may take a short time.", "alert-info");
+        showMessage("Reading the document locally and checking for facts relevant to the selected stored rule. This may take a short time.", "alert-info");
         try {
           var bytes = await file.arrayBuffer();
           var params = new URLSearchParams({

@@ -121,6 +121,54 @@ class TestTask5Capabilities(unittest.TestCase):
             self.assertEqual(record["extraction_quality"]["status"], "LIMITED_TEXT")
             self.assertEqual(self.repo.audit_log, [])
 
+    def test_staff_recheck_corrects_candidates_and_clears_prior_confirmation(self) -> None:
+        app, _ = create_app_and_mcp(lambda: self.service)
+        principal = StaffPrincipal(
+            subject="caseworker-a", role="caseworker", organization_id="org-a"
+        )
+        app.dependency_overrides[require_staff_principal] = lambda: principal
+        with TestClient(app, base_url="https://testserver") as client:
+            self.assertEqual(client.post("/api/v1/staff/session").status_code, 200)
+            document_id = self.upload_staff_paystub(client, with_rule_context=True)
+            confirmed = client.post(
+                f"/api/v1/staff/documents/{document_id}/confirm",
+                json={"confirmed": True, "gross_pay_cents": 25_000, "pay_frequency": "weekly"},
+            )
+            self.assertEqual(confirmed.status_code, 200, confirmed.text)
+
+            response = client.post(
+                f"/api/v1/staff/documents/{document_id}/reassess",
+                json={
+                    "program": "SNAP",
+                    "jurisdiction": "pa",
+                    "as_of_date": "2026-11-29",
+                    "verification_purpose": "gross_nonexempt_income",
+                    "case_stage": "initial_application",
+                    "document_type": "paystub",
+                    "candidate_fields": {"gross_pay_cents": 30_000},
+                    "pay_frequency": "biweekly",
+                },
+            )
+
+            self.assertEqual(response.status_code, 200, response.text)
+            result = response.json()
+            self.assertEqual(result["document_type"], "paystub")
+            self.assertEqual(result["pay_candidate"]["gross_pay_cents"], 30_000)
+            self.assertEqual(result["pay_candidate"]["pay_frequency"], "biweekly")
+            self.assertEqual(
+                result["verification_assessment"]["status"],
+                "CANDIDATE_FOUND_REQUIRES_REVIEW",
+            )
+            self.assertEqual(
+                result["verification_assessment"]["requirements"][0]["status"],
+                "UNCERTAIN_EXTRACTION",
+            )
+            self.assertIsNone(result["worker_confirmed_by"])
+            self.assertIsNone(result["confirmed_pay"])
+            self.assertIsNone(result["evaluation"])
+            self.assertEqual(result["state"], "needs_worker_confirmation")
+            self.assertEqual(self.repo.audit_log, [])
+
     def staff_evaluation_payload(self, member_id: str = "member-2") -> dict[str, object]:
         return {
             "members": [
