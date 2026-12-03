@@ -2,6 +2,7 @@ from __future__ import annotations
 
 import asyncio
 import contextlib
+import os
 import re
 from collections.abc import Callable, Iterator
 from contextlib import asynccontextmanager
@@ -939,6 +940,14 @@ def create_app_and_mcp(
         return response
 
     app.include_router(create_web_router(render_page))
+
+    @app.get("/api/build")
+    def api_build_info() -> dict[str, str | None]:
+        git_commit = os.environ.get("RENDER_GIT_COMMIT") or None
+        return {
+            "git_commit": git_commit,
+            "status": "available" if git_commit is not None else "unavailable",
+        }
 
     @app.get("/api/v1/jurisdictions", response_model=list[JurisdictionRecord])
     def api_list_jurisdictions(

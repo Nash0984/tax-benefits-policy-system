@@ -36,16 +36,27 @@ the package build does not omit the browser application.
 
 ## Revision and owner-access limit
 
-The public application response does not expose a Git commit or a deploy record
-that can identify the exact Render revision. The matching asset digests prove
-that these served UI files match the checked source files, but do not identify
-the full deployed commit. Render’s service repository, branch, build command,
-auto-deploy setting, and deploy history are not accessible from this
-workspace.
+As observed on 2026-12-03, the public application response did not expose a Git
+commit or a deploy record that could identify the exact Render revision. The
+matching asset digests prove that those served UI files match the checked source
+files, but do not identify the full deployed commit.
+
+The application code now defines a public, read-only `GET /api/build`
+response. It reads only Render's documented `RENDER_GIT_COMMIT` value (the
+commit SHA for a service or deploy) and reports that exact value with an
+`available` status. If the host does not supply the value, it returns a null
+commit and an `unavailable` status; it does not infer or invent a revision. See
+[Render's default environment variables](https://render.com/docs/environment-variables).
+This code change does not establish that the current production deployment
+already includes the endpoint.
+
+Render’s service repository, branch, build command, auto-deploy setting, and
+deploy history are not accessible from this workspace. To verify the exact
+revision currently running, an owner with Render access must compare that
+service’s configured repository and branch with its latest successful deploy
+record.
 
 No repository-controlled site-link or routing correction was indicated by the
 public checks: both sites already link to the intended application, and their
-separate root content is working. To verify the exact deployed revision, an
-owner with Render access must compare that service’s configured repository and
-branch with its latest successful deploy record. Do not change DNS, Cloudflare,
-site content, or Render settings as part of this investigation.
+separate root content is working. Do not change DNS, Cloudflare, site content,
+or Render settings as part of this investigation.
