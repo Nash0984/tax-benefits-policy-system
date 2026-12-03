@@ -31,7 +31,9 @@ def verify_tool_access(origin: str) -> None:
                 errors: list[str] = []
                 page.on("pageerror", lambda error, errors=errors: errors.append(str(error)))
                 page.goto(origin + "/")
-                expect(page.locator(".home-goal-list a[href='/documents-and-income']")).to_be_visible()
+                expect(
+                    page.locator(".home-goal-list a[href='/documents-and-income']")
+                ).to_be_visible()
                 expect(page.get_by_role("link", name="Administration", exact=True)).to_be_visible()
                 page.locator(".home-supporting-links a[href='/tasks']").click()
                 expect(page.get_by_role("heading", name="All tools and workspaces")).to_be_visible()
@@ -77,7 +79,7 @@ def verify_tool_access(origin: str) -> None:
                     "return ids.length === new Set(ids).size})()"
                 ), "Member changes introduced duplicate element IDs"
                 expect(page.locator("#member-1-wages")).to_have_value("1290.00")
-                open_analysis_tool(page, "/document-scan", "Scan a document and confirm pay")
+                open_analysis_tool(page, "/document-scan", "Scan and review documents")
                 page.locator("#public-scan-clear").click()
                 expect(page.locator("#confirmed-pay")).to_have_value("")
                 expect(page.locator("#member-1-wages")).to_have_value("1290.00")
@@ -187,13 +189,14 @@ def verify_tool_access(origin: str) -> None:
                 if width == 390:
                     page.locator("#menu-button").click()
                     expect(page.locator("#menu-button")).to_have_attribute("aria-expanded", "true")
-                    page.get_by_role("navigation", name="Primary navigation").get_by_role(
-                        "link", name="Task directory", exact=True,
-                    ).focus()
                     workspace_summary = page.locator(
                         "#site-nav .workspace-nav summary"
                     )
                     expect(workspace_summary).to_be_visible()
+                    workspace_summary.click()
+                    page.get_by_role("navigation", name="Primary navigation").get_by_role(
+                        "link", name="All tools", exact=True,
+                    ).focus()
                     page.keyboard.press("Escape")
                     expect(
                         page.locator("#site-nav .workspace-nav details")

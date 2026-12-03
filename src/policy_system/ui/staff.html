@@ -4,7 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
   <title>Protected staff workspace | Living Policy Manual</title>
-  <meta name="description" content="Sign in through external Clerk to review documents and sampled cases in a session-only staff workspace." />
+  <meta name="description" content="Sign in with your organization to review documents, sampled cases, and quality-control exports using your assigned staff access." />
   <link rel="icon" href="data:," />
   <link rel="stylesheet" href="/static/styles.css" />
   <link rel="stylesheet" href="/static/staff-task-views.css" />
@@ -23,7 +23,7 @@
     <div class="container">
       <div class="page-intro">
         <h1>Protected staff workspace</h1>
-        <p class="lead">External Clerk sign-in, organization roles, and server-side checks protect document review and sampled case review.</p>
+        <p class="lead">Review documents, sampled cases, and quality-control exports with your organization’s assigned staff access. Sign in to open the protected tools.</p>
       </div>
       <nav aria-label="Staff tasks" class="section">
         <ul class="footer-links">
@@ -38,7 +38,7 @@
         Unsubmitted form entries are not carried to another page.</p>
       <div class="alert alert-warning">
         <p class="alert-heading"><strong>Session-only handling</strong></p>
-        <p>Uploaded files are processed locally and are not saved to disk or sent to an AI service. Extracted text and review work stay in one organization workspace in server memory. A supervisor or Owner can clear it; otherwise it expires after 30 minutes without activity or when the process stops. Do not enter a name or identifier unless it is needed for the document-review task.</p>
+        <p>Uploaded files are processed on this service's server, without saving them to disk or sending them to an external AI provider. Extracted text and review work stay in one organization workspace in server memory. A supervisor or Owner can clear it; otherwise it expires after 30 minutes without activity or when the process stops. Signing out clears this page, not the shared organization workspace. Only enter a name or identifier if it is required for your authorized document-review task.</p>
       </div>
       <div id="staff-status" role="status" aria-live="polite" class="section">Checking staff sign-in setup.</div>
       <section id="sign-in-panel" class="section" aria-labelledby="sign-in-heading" hidden>
@@ -59,7 +59,7 @@
 
         <section id="document-work" class="section" aria-labelledby="documents-heading" hidden>
           <h3 id="documents-heading">Scan and review documents</h3>
-          <p>Accepted files: PDF, PNG, JPEG, and TIFF, up to 12 MiB and 12 PDF pages. OCR reads locally. Check every extracted fact before using it in the policy rules.</p>
+          <p>Accepted files: PDF, PNG, JPEG, and TIFF, up to 12 MiB and 12 PDF pages. Text recognition (OCR) runs on this service's server, not on your device or an external AI provider. Check every extracted fact before using it in the policy rules.</p>
           <form id="upload-form">
             <div class="field">
               <label for="document-file">Choose a document</label>
@@ -118,7 +118,7 @@
               </div>
               <div class="check">
                 <input id="confirm-replace-wages" type="checkbox" required />
-                <label id="confirm-replace-wages-label" for="confirm-replace-wages">I confirm the reviewed pay amount replaces the selected member’s monthly wage amount.</label>
+                <label id="confirm-replace-wages-label" for="confirm-replace-wages">I confirm the reviewed pay amount replaces the selected member’s monthly wages for this calculation only.</label>
               </div>
               <button type="submit" id="evaluate-button">Run household rules without saving</button>
             </form>
@@ -226,7 +226,7 @@
   </main>
   <footer class="site-footer">
     <div class="container">
-      <p>Case-record roles are checked on every protected request. Owner access includes household review. A role displayed in the browser is not authority to access a record.</p>
+      <p>The service checks your organization and assigned role on every protected request. The Owner role includes staff household review; policy publishing and brand administration additionally require the configured owner organization. Partner records have separate access rules. A role displayed in the browser does not grant record access.</p>
       <ul class="footer-links">
         <li><a href="/developer">Read setup and data-handling guidance</a></li>
         <li><a href="/capabilities">Explore capabilities</a></li>
@@ -398,7 +398,7 @@
         document.getElementById("confirm-replace-wages-label").textContent =
           "I confirm the reviewed pay amount replaces " +
           (selected ? householdLabel(selected) : "the selected member") +
-          "’s monthly wage amount.";
+          "’s monthly wages for this calculation only.";
         householdMemberIds.forEach(function (memberId) {
           var spouse = document.getElementById("member-spouse-" + memberId);
           var dependent = document.getElementById("member-dependent-" + memberId);
@@ -734,7 +734,7 @@
         var body = response.status === 204 ? {} : await response.json();
         if (generation !== authGeneration) throw new Error("Your signed-in identity changed. The previous request was discarded.");
         if (response.status === 401) clearDisplayedCaseData();
-        if (!response.ok) throw new Error(body.detail || "The staff request failed.");
+        if (!response.ok) throw new Error(PolicyUI.errorFromResponse(response.status, body));
         return body;
       }
 
@@ -830,7 +830,9 @@
       function renderDocument(record) {
         var card = el("article", null, "section document-card");
         card.appendChild(el("h4", "Document " + record.document_id.slice(0, 8)));
-        card.appendChild(el("p", "Type: " + record.document_type + " · Method: " + record.extraction_method + " · Status: " + record.state));
+        card.appendChild(el("p", "Type: " + PolicyUI.documentTypeLabel(record.document_type) +
+          " · Method: " + PolicyUI.documentMethodLabel(record.extraction_method) +
+          " · Status: " + PolicyUI.statusLabel(record.state)));
         var details = document.createElement("details");
         var summary = el("summary", "Review extracted text");
         details.appendChild(summary);
@@ -863,8 +865,11 @@
           var frequency = document.createElement("select");
           frequency.id = "frequency-" + record.document_id;
           frequency.add(new Option("Choose a pay frequency", ""));
-          ["weekly", "biweekly", "semimonthly", "monthly"].forEach(function (item) {
-            frequency.add(new Option(item, item));
+          Object.entries({
+            weekly: "Weekly", biweekly: "Every two weeks",
+            semimonthly: "Twice a month", monthly: "Monthly"
+          }).forEach(function (item) {
+            frequency.add(new Option(item[1], item[0]));
           });
           frequency.value = pay.pay_frequency || "";
           frequencyLabel.htmlFor = frequency.id;
@@ -900,7 +905,11 @@
           card.appendChild(confirmation);
         }
         if (record.confirmed_pay && ["owner", "caseworker", "supervisor"].includes(principal.role)) {
-          card.appendChild(el("p", "Worker-confirmed gross pay: " + money(record.confirmed_pay.gross_pay_cents) + " per " + record.confirmed_pay.pay_frequency + "."));
+          card.appendChild(el("p", "Confirmed gross pay: " + money(record.confirmed_pay.gross_pay_cents) +
+            " per pay period. Pay frequency: " + ({
+              weekly: "weekly", biweekly: "every two weeks",
+              semimonthly: "twice a month", monthly: "monthly"
+            }[record.confirmed_pay.pay_frequency] || "not identified") + "."));
           var evaluateButton = el("button", "Evaluate household with confirmed pay", "button-secondary");
           evaluateButton.type = "button";
           evaluateButton.addEventListener("click", function () {
@@ -1030,7 +1039,7 @@
         if (!file) return;
         var button = document.getElementById("upload-button");
         button.disabled = true;
-        showMessage("Reading the document locally. This may take a short time.", "alert-info");
+        showMessage("Reading the document on this service's server, without sending it to an external AI provider. This may take a short time.", "alert-info");
         try {
           var bytes = await file.arrayBuffer();
           await api("/api/v1/staff/documents", {

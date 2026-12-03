@@ -19,6 +19,16 @@ Match authentication tests to Clerk's current documented session-token format, n
 
 **How to apply:** Recheck the provider's primary token documentation when changing authentication. Keep the server allowlist on the bare `o.rol` value. Never treat a passing test with locally issued claims as proof of live sign-in.
 
+A role existing in the external Clerk instance does not make it assignable in an
+organization. It must also be included in that organization's role set.
+
+**Why:** Community Partner existed in the provider's role catalog but was absent from
+the assignable role set, so creating a membership failed despite the role being listed.
+
+**How to apply:** Verify both the instance role and the organization's role set when
+testing role assignment. Preserve creator/default roles and existing memberships;
+do not replace the role set to add a missing role.
+
 Pre-issuance SNAP QC checks remain available without sign-in. Keep the submitted facts transient and do not extend that public access to protected documents, review work, or administrative publishing.
 
 **Why:** The owner explicitly chose to keep pre-issuance QC public.

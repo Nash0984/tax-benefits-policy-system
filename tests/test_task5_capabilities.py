@@ -378,7 +378,18 @@ class TestTask5Capabilities(unittest.TestCase):
     def test_ephemeral_evaluation_and_notice_do_not_add_audit_rows(self) -> None:
         app, _ = create_app_and_mcp(lambda: self.service)
         before = len(self.repo.audit_log)
-        with TestClient(app) as client:
+        with (
+            patch.dict(os.environ, {"POLICY_SYSTEM_AUDIT_LOGGING": "true"}),
+            patch.object(
+                self.repo,
+                "record_audit_event",
+                side_effect=AssertionError("Public calculations must not request audit writes"),
+            ) as audit_write,
+            TestClient(app) as client,
+        ):
+            screener = client.get("/screener").text
+            self.assertIn('PolicyUI.apiPost("/api/v1/evaluate/ephemeral"', screener)
+            self.assertNotIn('PolicyUI.apiPost("/api/v1/evaluate",', screener)
             evaluation = client.post(
                 "/api/v1/evaluate/ephemeral",
                 json=self.household().model_dump(mode="json"),
@@ -396,6 +407,7 @@ class TestTask5Capabilities(unittest.TestCase):
             self.assertEqual(notice.status_code, 200, notice.text)
             self.assertEqual(notice.json()["notice_status"], "DRAFT_ONLY_NOT_AN_AGENCY_NOTICE")
             self.assertTrue(notice.json()["citations"])
+            audit_write.assert_not_called()
         self.assertEqual(len(self.repo.audit_log), before)
 
     def test_ephemeral_evaluation_rejects_duplicate_ids_and_impossible_facts(self) -> None:

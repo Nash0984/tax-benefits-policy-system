@@ -1,0 +1,87 @@
+"""Check interface wording and shared error rendering without real user data."""
+
+from __future__ import annotations
+
+import shutil
+import subprocess
+from pathlib import Path
+
+import pytest
+
+ROOT = Path(__file__).resolve().parents[1]
+UI = ROOT / "src/policy_system/ui"
+
+
+def test_result_labels_and_validation_errors_explain_the_actual_state():
+    node = shutil.which("node")
+    if node is None:
+        pytest.skip("Node is required to execute the shared browser JavaScript.")
+    script = r"""
+const assert = require("node:assert/strict");
+global.window = {};
+require(process.argv[1]);
+const ui = window.PolicyUI;
+assert.equal(ui.statusLabel("ELIGIBLE"), "May qualify");
+assert.equal(ui.statusLabel("INELIGIBLE"), "Does not appear to qualify");
+assert.equal(ui.statusLabel("NO_VERIFIED_AUTHORITY"), "Applicable rule could not be verified");
+assert.equal(ui.statusLabel("CONSENT_REQUIRED"), "Tax-information consent needed");
+assert.equal(ui.documentTypeLabel("utility_bill"), "utility bill");
+assert.equal(ui.documentTypeLabel("unknown"), "Not identified");
+assert.equal(ui.documentMethodLabel("local_ocr"), "Text recognition (OCR) on this server");
+assert.equal(ui.documentMethodLabel("pdf_text"), "PDF text extraction");
+assert.equal(ui.documentMethodLabel("unsupported_method"), "Method not identified");
+const message = ui.errorFromResponse(422, {detail: [
+  {loc: ["body", "members", 0, "monthly_wages_cents"], type: "missing",
+   msg: "Field required", input: "PRIVATE_INPUT_MUST_NOT_APPEAR"},
+  {loc: ["body", "case", "as_of_date"], msg: "Enter a valid date"},
+  {loc: ["body", "members", 1, "age"], msg: "Input should be greater than or equal to 0"}
+]});
+assert.match(message, /Person 1 — Monthly wages: This information is required/);
+assert.match(message, /Rules in effect on: Enter a valid date/);
+assert.match(message, /Person 2 — Age in years/);
+assert.match(message, /Correct these entries and try again/);
+assert.ok(!message.includes("PRIVATE_INPUT_MUST_NOT_APPEAR"));
+assert.ok(!message.includes(" > "));
+assert.ok(!message.includes("[object Object]"));
+assert.equal(ui.errorFromResponse(400, {detail: "Choose an active agency link."}),
+             "Choose an active agency link.");
+assert.match(ui.errorFromResponse(401, {}), /Sign in again/);
+assert.match(ui.errorFromResponse(403, {}), /assigned organization/);
+assert.match(ui.errorFromResponse(409, {}), /previous request succeeded/);
+assert.match(ui.errorFromResponse(429, {}), /Wait a moment/);
+assert.match(ui.errorFromResponse(503, {}), /Try again/);
+assert.match(ui.errorFromResponse(422, {detail: []}), /required information/);
+assert.match(ui.errorFromResponse(422, {detail: [null]}), /Check this entry/);
+assert.doesNotThrow(() => ui.errorFromResponse(422, {detail: [
+  {loc: ["body", "__proto__"], msg: "Check this entry"}
+]}));
+const target = {removeAttribute() {}, innerHTML: ""};
+ui.showError(target, "Check your entries", new Error(ui.errorFromResponse(422, {detail: [
+  {loc: ["body", "<img src=x onerror=alert(1)>"], msg: "<script>alert(1)</script>"}
+]})));
+assert.ok(!target.innerHTML.includes("<script>"));
+assert.ok(!target.innerHTML.includes("<img"));
+assert.ok(target.innerHTML.includes("&lt;script&gt;"));
+"""
+    subprocess.run(
+        [node, "-e", script, str(UI / "static/common.js")],
+        check=True,
+        capture_output=True,
+        text=True,
+    )
+
+
+def test_privacy_and_source_copy_distinguishes_actions_and_processing_location():
+    home = (UI / "index.html").read_text()
+    assert "They do not fetch source websites for each calculation." in home
+    assert "applicable source-evidence checks retrieve" in home
+    assert "Matching a quote does not establish" in home
+    partner = (UI / "static/partners.js").read_text()
+    assert "saved organization records were not deleted" in partner
+    assert "Organization data was cleared." not in partner
+    assert "Workspace data was cleared," not in partner
+    assert "on this service's server" in (UI / "static/public-documents.js").read_text()
+    staff = (UI / "staff.html").read_text()
+    assert "Signing out clears this page, not the shared organization workspace." in staff
+    assert "for this calculation only" in staff
+    assert "not on your device or an external AI provider" in staff

@@ -40,12 +40,13 @@ CAPABILITY_CARDS = [
          group="Find benefits and tax help",
          audience="Residents and professionals", access="No sign-in", access_type="public",
          description="Run the household rules and see calculations and source citations."),
-    dict(title="Scan a document and confirm pay", href="/document-scan",
+    dict(title="Scan and review documents", href="/document-scan",
          group="Check documents and income",
          audience="Anyone using their own or authorized documents",
           access="No sign-in", access_type="public",
-         description="Extract text locally, review pay candidates, and explicitly apply confirmed "
-                     "monthly pay to a person in the analysis form. Uploads are not retained."),
+         description="Read document text on this service's server without an external AI provider, "
+                     "and inspect the extracted text. Optional pay conversion can apply "
+                     "confirmed monthly wages to a calculation. Uploads are not retained."),
     dict(title="Ask a grounded policy question", href="/chat", group="Understand policy",
          audience="Residents and professionals", access="No sign-in; model availability is shown",
          access_type="public",
@@ -127,7 +128,8 @@ CAPABILITY_CARDS = [
          group="Partner certifications", audience="Approved community partners",
          access="Partner sign-in, approved organization and configured record storage required",
          access_type="protected",
-         description="Submit attested activity facts, track review and correct returned records."),
+         description="Submit activity facts you confirm are accurate, "
+                     "track review and correct returned records."),
     dict(title="Verify partners and review certifications", href="/partners#organization-section",
          group="Partner certifications", audience="Agency supervisors",
          access="Supervisor sign-in and configured partner-record storage required",

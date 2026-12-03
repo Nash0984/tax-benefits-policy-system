@@ -30,7 +30,7 @@
         <ul class="task-list home-goal-list" aria-labelledby="wayfinding-heading">
           <li>
             <a href="/benefits">Find benefits and tax help</a>
-            <p>Check household program rules, ask a policy question, and find official next steps.</p>
+            <p>Check household programs, explore income changes, and find official next steps.</p>
           </li>
           <li>
             <a href="/documents-and-income">Check documents and income</a>
@@ -42,7 +42,7 @@
           </li>
           <li>
             <a href="/case-review">Review cases and quality</a>
-            <p>Open review tools for assigned case and quality work.</p>
+            <p>Use public case checks, or sign in for staff reviews and quality-control exports.</p>
           </li>
           <li>
             <a href="/partner-certifications">Partner certifications</a>
@@ -104,7 +104,7 @@
           <li>
             <a href="/studio">Policy editors</a>
             <p>Research a source-linked rule, draft a revision, and run consistency checks.</p>
-            <p class="who">Publishing requires authorized Owner access.</p>
+            <p class="who">Publishing requires the Owner role in the configured policy-owner organization.</p>
           </li>
           <li>
             <a href="/staff">Staff workspace</a>
@@ -131,7 +131,7 @@
 
       <section class="home-assurance" aria-labelledby="about">
         <h2 id="about">Independent guidance, with sources you can check</h2>
-        <p>Every reported figure links to its source wording, applies to stated dates, and shows when a person last checked that wording against the source. The service checks that the stored quote still matches and contains the figure; it does not check source websites live.</p>
+        <p>Calculations use stored rules for the selected policy date, with source quotes and recorded check dates you can inspect. They do not fetch source websites for each calculation. When a policy revision proposes parameter changes, applicable source-evidence checks retrieve the linked approved source and check for the quoted excerpt. Matching a quote does not establish that a rule is legally correct, complete, or current.</p>
         <p>Use results as estimates for screening and research, not decisions. A person should review the facts and source before relying on a result. The agency that runs each program makes the final eligibility and benefit decision. If no stored rule covers a question, the tool says so rather than guessing.</p>
         <p><strong>This is an independent service, not a government website and not run by any agency.</strong> Do not enter names, Social Security numbers, or other personal details.</p>
         <p>Sources include federal and state law, regulations, tax publications, agency notices, and local program rules.</p>
@@ -160,7 +160,7 @@
       </dl>
 
       <h2 id="how-it-works">How this works</h2>
-      <p>This technical overview is for people who want more detail. A stored quote has a fingerprint [SHA-256 hash], checked against the exact source wording. Figures must appear in the quote. A person records when the quote was last checked; the tool does not read source websites live.</p>
+      <p>This technical overview is for people who want more detail. Stored quote checks compare a fingerprint [SHA-256 hash] and confirm that the quoted text contains the figure. Recorded check dates show when a person reported reviewing the source. Separate policy-revision checks retrieve approved source text for applicable parameter changes, and authorized source-monitoring checks can report changes. These checks do not establish legal correctness or replace a person's review of the authority.</p>
       <p id="quote-status" class="loading">Loading the quote check result.</p>
       <h3>Rule history and calculations</h3>
       <p>Each rule version has start and end dates. An edit adds a version rather than replacing the old one [bi-temporal records]. Household checks use written program formulas, not AI-generated amounts. A math solver [Z3, linear integer arithmetic, QF_LIA] checks limits and proposed changes.</p>

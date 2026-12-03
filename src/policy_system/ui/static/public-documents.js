@@ -24,7 +24,7 @@
   async function readResponse(response) {
     var body = await response.json();
     if (!response.ok) {
-      throw new Error(typeof body.detail === "string" ? body.detail : "Request not accepted (HTTP " + response.status + ").");
+      throw new Error(PolicyUI.errorFromResponse(response.status, body));
     }
     return body;
   }
@@ -42,7 +42,7 @@
     payForm.reset();
     var button = document.getElementById("public-scan-button");
     button.disabled = true;
-    scanResult.replaceChildren(node("p", "Extracting locally. Do not close this page until the request finishes."));
+    scanResult.replaceChildren(node("p", "Reading the document on this service's server, without sending it to an external AI provider. Keep this page open until it finishes."));
     scanResult.setAttribute("aria-busy", "true");
     try {
       var data = await readResponse(await fetch("/api/v1/documents/analyze", {
@@ -50,7 +50,8 @@
       }));
       if (current !== generation) return;
       scanResult.replaceChildren(node("h3", "Extraction ready for your review"),
-        node("p", "Document type: " + data.document_type + ". Method: " + data.extraction_method +
+        node("p", "Document type: " + PolicyUI.documentTypeLabel(data.document_type) +
+          ". Method: " + PolicyUI.documentMethodLabel(data.extraction_method) +
           ". Check the original; no facts have been applied."));
       var details = document.createElement("details");
       details.appendChild(node("summary", "Inspect extracted text — may include personal information"));
@@ -113,7 +114,7 @@
     }
     wages.value = (converted / 100).toFixed(2);
     wages.dispatchEvent(new Event("input", { bubbles: true }));
-    status.textContent = "Confirmed monthly pay replaced this person's wages in this page only. Run a tool below to evaluate the facts.";
+    status.textContent = "Confirmed monthly pay replaced this person's wages for this calculation only. Run a tool below to evaluate the facts. You can edit the wages in the household form.";
     wages.focus();
   });
   document.getElementById("public-scan-clear").addEventListener("click", function () {
@@ -123,6 +124,6 @@
     scanResult.replaceChildren();
     invalidatePay();
     document.getElementById("pay-application-status").textContent =
-      "Scan and pay fields cleared. Household wages you already applied have not been erased.";
+      "Scan and pay-conversion fields were cleared. Wages already applied to this calculation remain in the household form; edit them there if needed.";
   });
 })();

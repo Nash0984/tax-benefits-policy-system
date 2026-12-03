@@ -23,7 +23,7 @@ _UI_WORKSPACE_NAV_ITEMS = (
     ("/glossary", "Glossary"),
     ("/rule-map", "Compare versions"),
     ("/analysis", "Analysis tools"),
-    ("/document-scan", "Document evidence check"),
+    ("/document-scan", "Scan and review documents"),
     ("/pay-conversion", "Pay conversion"),
     ("/cliffs", "Income change comparison"),
     ("/notices", "Draft notices"),
@@ -189,9 +189,10 @@ def render_ui_page(
         "</head>", '<link rel="stylesheet" href="/static/brand-tokens.css" />'
         '<link rel="stylesheet" href="/static/branding.css" /></head>',
     )
+    area_label = "Brand administration" if active_path == "/admin/brand-options" else AREAS[area]
     context = (
         '<div class="brand-context container" aria-label="Product area">'
-        '<span>' + escape(identity.service_name) + "</span> / " + escape(AREAS[area]) + "</div>"
+        '<span>' + escape(identity.service_name) + "</span> / " + escape(area_label) + "</div>"
     )
     content = content.replace(placeholder, placeholder + context)
 

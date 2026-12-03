@@ -382,7 +382,7 @@
         body: JSON.stringify(payload),
       });
       var body = await response.json();
-      if (!response.ok) throw new Error(body.detail || "The request could not be completed.");
+      if (!response.ok) throw new Error(PolicyUI.errorFromResponse(response.status, body));
       return body;
     }
 

@@ -238,10 +238,10 @@
 
   var STATUS_LABELS = {
     ELIGIBLE: { text: "May qualify", cls: "status-yes" },
-    INELIGIBLE: { text: "Does not qualify", cls: "status-no" },
+    INELIGIBLE: { text: "Does not appear to qualify", cls: "status-no" },
     MISSING_FACTS: { text: "Needs more information", cls: "status-info" },
-    NO_VERIFIED_AUTHORITY: { text: "No rule on file", cls: "status-plain" },
-    CONSENT_REQUIRED: { text: "Needs more information", cls: "status-info" },
+    NO_VERIFIED_AUTHORITY: { text: "Applicable rule could not be verified", cls: "status-plain" },
+    CONSENT_REQUIRED: { text: "Tax-information consent needed", cls: "status-info" },
     OUT_OF_SCOPE: { text: "Outside free tax help scope", cls: "status-no" },
   };
 
@@ -254,21 +254,82 @@
     return '<span class="status ' + s.cls + '">' + escapeHtml(s.text) + "</span>";
   }
 
+  function documentTypeLabel(type) {
+    return type && type !== "unknown" ? String(type).replace(/_/g, " ") : "Not identified";
+  }
+
+  function documentMethodLabel(method) {
+    if (method === "local_ocr") return "Text recognition (OCR) on this server";
+    if (method === "pdf_text") return "PDF text extraction";
+    return "Method not identified";
+  }
+
   /* ---------- API calls with written error states ---------- */
 
-  function errorFromResponse(status, data) {
-    if (data && Array.isArray(data.detail)) {
-      var parts = data.detail.map(function (d) {
-        var where = (d.loc || [])
-          .filter(function (x) { return x !== "body" && x !== "query"; })
-          .join(" > ");
-        return (where ? where + ": " : "") + (d.msg || "not accepted");
-      });
-      return "Some details were not accepted. " + parts.join(". ") + ".";
+  var ERROR_FIELD_LABELS = {
+    as_of_date: "Rules in effect on",
+    as_of_recorded: "Rules recorded by",
+    jurisdiction: "Jurisdiction",
+    person_id: "Person reference",
+    age: "Age in years",
+    monthly_wages_cents: "Monthly wages",
+    monthly_unearned_income_cents: "Monthly unearned income",
+    annual_investment_income_cents: "Annual investment income",
+    schedule_c_net_profit_cents: "Annual self-employment net profit",
+    schedule_c_expenses_cents: "Annual self-employment expenses",
+    primary_applicant_id: "Primary applicant",
+    spouse_id: "Spouse in this roster",
+    parent_ids: "Parents in this roster",
+    claimed_as_dependent_by: "Claimed as a dependent by",
+    source_url: "Source link",
+    source_quote: "Source quote",
+    effective_from: "Rule start date",
+    effective_to: "Rule end date",
+    irc_7216_consent_signed: "Tax-information consent",
+    case_reference: "Case reference",
+    evidence_reference: "Evidence reference",
+    partner_org_id: "Partner organization",
+    agency_org_id: "Approved agency link",
+    attested: "Confirmation that the reported facts are accurate",
+    retention_months: "Retention period in months",
+    retention_basis: "Retention basis",
+  };
+
+  function validationMessage(issue) {
+    issue = issue && typeof issue === "object" ? issue : {};
+    var loc = Array.isArray(issue.loc) ? issue.loc : [];
+    var field = loc.filter(function (part) {
+      return typeof part === "string" && part !== "body" && part !== "query" && part !== "path";
+    }).pop();
+    var label = Object.prototype.hasOwnProperty.call(ERROR_FIELD_LABELS, field)
+      ? ERROR_FIELD_LABELS[field] : (field || "").replace(/_/g, " ");
+    var memberAt = loc.indexOf("members");
+    if (memberAt !== -1 && typeof loc[memberAt + 1] === "number") {
+      label = "Person " + (loc[memberAt + 1] + 1) + (label ? " — " + label : "");
     }
-    if (data && typeof data.detail === "string") return data.detail;
+    var message = issue.type === "missing"
+      ? "This information is required."
+      : String(issue.msg || "Check this entry and try again.").replace(/^Value error, /, "");
+    return (label ? label.charAt(0).toUpperCase() + label.slice(1) + ": " : "") +
+      message + (/[.!?]$/.test(message) ? "" : ".");
+  }
+
+  function errorFromResponse(status, data) {
+    if (data && Array.isArray(data.detail) && data.detail.length) {
+      return "Check the following information. " +
+        data.detail.map(validationMessage).join(" ") + " Correct these entries and try again.";
+    }
+    if (data && typeof data.detail === "string" && data.detail.trim()) return data.detail;
+    if (status === 401) return "Your sign-in could not be verified. Sign in again to continue.";
+    if (status === 403) return "This account does not have access. Choose your assigned organization or ask its administrator to check your role.";
+    if (status === 404) return "The requested item could not be found. Return to the task page and refresh the available choices.";
+    if (status === 409) return "The record or settings may have changed. Refresh them and check whether your previous request succeeded before trying again.";
+    if (status === 413) return "The file or request is too large. Check the size limit shown on this page and try a smaller request.";
+    if (status === 415) return "This file type is not supported. Choose one of the file types listed on this page.";
+    if (status === 422) return "Check the required information and field formats, then try again.";
+    if (status === 429) return "The service is handling too many requests. Wait a moment and try again.";
     if (status >= 500) return "The server had a problem (error " + status + "). Try again in a minute.";
-    return "The request was not accepted (error " + status + ").";
+    return "The request was not accepted (error " + status + "). Check your entries and try again.";
   }
 
   async function request(url, options) {
@@ -277,8 +338,7 @@
       res = await fetch(url, options);
     } catch (_err) {
       throw new Error(
-        "Could not reach the server. Check your internet connection and try again. " +
-          "The free hosting plan can take up to a minute to start after a quiet period."
+        "Could not reach the server. Check your internet connection and try again."
       );
     }
     var data = null;
@@ -722,6 +782,9 @@
     dimensionLabel: dimensionLabel,
     statusLabel: statusLabel,
     statusBadge: statusBadge,
+    documentTypeLabel: documentTypeLabel,
+    documentMethodLabel: documentMethodLabel,
+    errorFromResponse: errorFromResponse,
     apiGet: apiGet,
     apiPost: apiPost,
     getJurisdictions: getJurisdictions,

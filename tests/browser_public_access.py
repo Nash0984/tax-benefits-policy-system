@@ -93,7 +93,9 @@ def verify_public_access(origin: str) -> None:
                     )
                     page.locator("#st-url").fill("http://invalid.example.test")
                     page.locator("#btn-check").click()
-                    expect(page.locator("#error-summary")).to_contain_text("Use an HTTPS source link")
+                    expect(page.locator("#error-summary")).to_contain_text(
+                        "Use an HTTPS source link"
+                    )
                     page.locator("#st-url").fill("https://example.test/rule")
                     page.locator("#st-candidates").fill("[]")
                     page.locator("#btn-check").click()
@@ -158,7 +160,9 @@ def verify_public_access(origin: str) -> None:
                         )
                     page.locator("#ctx-audience").select_option("public")
                     expect(service).to_be_hidden()
-                    expect(page.get_by_role("region", name="Navigator assistance steps")).to_be_hidden()
+                    expect(
+                        page.get_by_role("region", name="Navigator assistance steps")
+                    ).to_be_hidden()
                     page.goto(origin + "/glossary")
                     expect(
                         page.get_by_role("heading", name="Plain-language program glossary")
@@ -201,7 +205,14 @@ def verify_public_access(origin: str) -> None:
                     for _ in range(3):
                         page.locator("#btn-step-next").click()
                     expect(page.locator("#screener-review")).to_contain_text("3,300")
-                    page.locator("#btn-run-screener").click()
+                    with page.expect_response(
+                        lambda response: "/api/v1/evaluate" in response.url
+                        and response.request.method == "POST"
+                    ) as calculation:
+                        page.locator("#btn-run-screener").click()
+                    assert calculation.value.url.endswith("/api/v1/evaluate/ephemeral")
+                    assert calculation.value.status == 200
+                    assert calculation.value.json()["audit_event_id"] is None
                     expect(page.locator("#results")).to_contain_text(
                         "Summary by program", timeout=60000,
                     )

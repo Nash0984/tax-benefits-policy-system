@@ -95,7 +95,7 @@
         clearEditor("This sign-in does not have access to brand settings. Choose the configured platform-owner organization or sign in with an authorized account.");
         setStatus("Brand editor access was not granted. Public product pages remain available.", "alert alert-warning");
       }
-      var detail = body && typeof body.detail === "string" ? body.detail : "The request was not accepted.";
+      var detail = PolicyUI.errorFromResponse(response.status, body);
       var failure = new Error(detail);
       failure.status = response.status;
       throw failure;
@@ -304,7 +304,7 @@
     if (!clerk || !clerk.user) {
       ++accessGeneration;
       authenticatedIdentity = "";
-      clearEditor("Sign in with the configured platform-owner organization. The editor appears only after the service confirms Owner access.");
+      clearEditor("Sign in with the Owner role in the configured platform-owner organization. Being an administrator of another organization does not grant access to brand settings.");
       signOutButton.hidden = true;
       signInMount.hidden = false;
       organizationMount.hidden = true;

@@ -26,7 +26,7 @@
       </div>
       <div class="alert alert-warning">
         <p class="alert-heading"><strong>Before you start</strong></p>
-        <p>Do not enter names, Social Security numbers, account numbers, or other direct identifiers. This page is not an official agency decision or notice. Results are not saved by these tools.</p>
+        <p>Do not type names, Social Security numbers, account numbers, or other direct identifiers into calculation fields. Authorized documents may contain sensitive information; read the upload-handling instructions before scanning. This page is not an official agency decision or notice. Results are not saved by these tools.</p>
       </div>
 
       <details id="analysis-overview" class="section" open>
@@ -34,7 +34,7 @@
         <div class="details-body">
           <p>Each task opens a focused view. Moving between tasks in this page keeps your unsaved household facts available until you close or reload it.</p>
           <ul class="analysis-task-list">
-            <li><a href="/document-scan" data-analysis-route>Scan a document and confirm pay</a></li>
+            <li><a href="/document-scan" data-analysis-route>Scan and review documents</a></li>
             <li><a href="/pay-conversion" data-analysis-route>Convert pay to monthly income</a></li>
             <li><a href="/cliffs" data-analysis-route>Analyze an income change</a></li>
             <li><a href="/notices" data-analysis-route>Prepare English or Spanish notice drafts</a></li>
@@ -51,12 +51,14 @@
       <section id="public-documents" class="section" data-analysis-views="document-scan" aria-labelledby="public-documents-heading">
         <h2 id="public-documents-heading">Scan your document</h2>
         <p>Public self-service; no staff account is needed. Only upload your own document or one
-          you are authorized to process. Processing uses this server's local extraction and OCR,
-          not an external AI service. Files and results are not saved to the database.</p>
+          you are authorized to process. Text recognition (OCR) runs on this service's server,
+          not on your device or an external AI provider. Files and results are not saved to the database.</p>
         <p>Documents can contain sensitive identity, financial or health information. Remove
           unrelated pages first. Redaction is limited and may miss personal details. Results
           remain on this page until cleared or the page is closed. Extraction is not verification:
-          inspect the original and confirm any pay before using it.</p>
+          inspect the original before using any extracted information in a policy tool.
+          Pay conversion below is optional. Other facts must be reviewed and entered into
+          the relevant policy tool; extracting text alone does not run a full policy review.</p>
         <form id="public-scan-form">
           <div class="field">
             <label for="public-document-file">PDF, PNG, JPEG or TIFF, up to 12 MiB and 12 PDF pages</label>
@@ -72,7 +74,7 @@
       </section>
 
       <section id="pay-conversion" class="section" data-analysis-views="document-scan pay-conversion" aria-labelledby="pay-conversion-heading">
-        <h2 id="pay-conversion-heading">Confirm and convert pay</h2>
+        <h2 id="pay-conversion-heading">Optional: confirm and convert pay</h2>
         <p>Enter pay directly or correct the scanner's suggested values. Use gross pay for one
           pay period. Conversion alone does not verify income or eligibility.</p>
         <form id="pay-conversion-form">
@@ -98,7 +100,7 @@
           <select id="pay-person"><option value="">Choose a person</option></select>
         </div>
         <button type="button" id="apply-pay" class="button-secondary" disabled>
-          Replace this person's wages with confirmed monthly pay
+          Replace this person's wages for this calculation
         </button>
         <p id="pay-application-status" role="status"></p>
       </section>
@@ -301,8 +303,8 @@
       var views = {
         "document-scan": {
           path: "/document-scan",
-          title: "Scan a document and confirm pay",
-          lead: "Extract text locally, inspect suggested pay, confirm both pay fields, and choose whose in-page wages it replaces."
+          title: "Scan and review documents",
+          lead: "Extract and review document text on this service's server, without sending it to an external AI provider. Check the original before using extracted information. Pay conversion is one optional use."
         },
         "pay-conversion": {
           path: "/pay-conversion",
@@ -632,7 +634,7 @@
           body: JSON.stringify(payload)
         });
         var data = await response.json();
-        if (!response.ok) throw new Error(data.detail || "The request could not be completed.");
+        if (!response.ok) throw new Error(PolicyUI.errorFromResponse(response.status, data));
         return data;
       }
 

@@ -126,7 +126,7 @@
             <input type="checkbox" id="sc-consent" aria-describedby="sc-consent-hint" />
             <div>
               <label for="sc-consent">I confirm the client signed the IRS consent form to use their tax information (IRC section 7216)</label>
-              <span class="field-hint" id="sc-consent-hint">For tax preparers. Tick this only after the client has signed the form. Benefit results do not need it. Without it, free tax help shows &ldquo;Needs more information&rdquo;.</span>
+              <span class="field-hint" id="sc-consent-hint">For tax preparers. Select this only after the client has signed the form. Benefit results do not need it. Without it, free tax help shows &ldquo;Tax-information consent needed&rdquo;.</span>
             </div>
           </div>
         </fieldset>
@@ -525,7 +525,7 @@
           }).catch(function (err) { return { error: err.message }; });
       try {
         var out = await Promise.all([
-          PolicyUI.apiPost("/api/v1/evaluate", {
+          PolicyUI.apiPost("/api/v1/evaluate/ephemeral", {
             audience: ctx.audience,
             service_area: ctx.audience === "navigator" ? ctx.service_area || null : null,
             members: members,

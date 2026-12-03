@@ -67,16 +67,6 @@
     return Number.isNaN(date.getTime()) ? String(value) : new Intl.DateTimeFormat("en-US", { dateStyle: "medium" }).format(date);
   }
 
-  function normalizeError(body, fallback) {
-    if (body && typeof body.detail === "string") return body.detail;
-    if (body && Array.isArray(body.detail)) {
-      return body.detail.map(function (item) {
-        return (item.loc || []).slice(-1)[0] + ": " + item.msg;
-      }).join(" ");
-    }
-    return fallback;
-  }
-
   function clearWorkspace() {
     identityGeneration += 1;
     principal = null;
@@ -124,7 +114,7 @@
         catch (_error) { body = { detail: text }; }
       }
     }
-    if (!response.ok) throw new Error(normalizeError(body, "The server returned HTTP " + response.status + "."));
+    if (!response.ok) throw new Error(PolicyUI.errorFromResponse(response.status, body));
     return body;
   }
 
@@ -523,7 +513,8 @@
     }
     signInPanel.hidden = true;
     workspace.hidden = false;
-    document.getElementById("partner-identity").textContent = "Signed in as " + identity.role + " for this organization.";
+    document.getElementById("partner-identity").textContent = "Signed in as " +
+      (identity.role === "partner" ? "Community Partner" : "Supervisor") + " for this organization.";
     document.getElementById("organization-section").hidden = false;
     document.getElementById("organization-intro").textContent = identity.role === "supervisor"
       ? "Manage partner links for your agency. Approval and suspension are recorded by the server."
@@ -645,9 +636,9 @@
       signInPanel.hidden = false;
       document.getElementById("clerk-sign-in").replaceChildren();
       if (clerk && clerk.mountSignIn) clerk.mountSignIn(document.getElementById("clerk-sign-in"));
-      showStatus("You have signed out. Sign in again to open an organization workspace.", "alert-info");
+      showStatus("You have signed out. Information was cleared from this page; saved organization records were not deleted. Sign in again to open your workspace.", "alert-info");
     } catch (error) {
-      showStatus("Workspace data was cleared, but sign-out could not be confirmed: " + error.message, "alert-error");
+      showStatus("Information was cleared from this page; saved organization records were not deleted. Sign-out could not be confirmed: " + error.message, "alert-error");
     }
   });
 
@@ -698,7 +689,7 @@
             clearWorkspace();
             identityKey = "";
             signInPanel.hidden = false;
-            showStatus("Your session ended. Organization data was cleared.", "alert-info");
+            showStatus("You are signed out. Information was cleared from this page; saved organization records were not deleted.", "alert-info");
             return;
           }
           if (nextIdentityKey !== identityKey) {

@@ -55,7 +55,7 @@
         publishButton.disabled = true;
         window.dispatchEvent(new Event("owner-access-changed"));
       }
-      throw new Error(typeof body.detail === "string" ? body.detail : "The request was not accepted.");
+      throw new Error(PolicyUI.errorFromResponse(response.status, body));
     }
     return body;
   }
@@ -88,7 +88,7 @@
       window.OwnerPublishing.authorized = me.can_publish_policy === true;
       status.textContent = window.OwnerPublishing.authorized
         ? "Signed in as Owner. You can publish policy revisions."
-        : "This role cannot publish. Public drafting and checks remain available.";
+        : "Public checks remain available. Model drafting and publishing require the Owner role in the configured policy-owner organization.";
     } catch (error) {
       if (generation !== accessGeneration) return;
       status.textContent = error.message + " Select your organization if needed.";

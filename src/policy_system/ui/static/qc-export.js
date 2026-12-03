@@ -252,7 +252,7 @@
     approvalInput.setAttribute("data-qc-prior-approval", "");
     var approvalLabel = el(
       "label",
-      "I confirm prior FNS approval is on file for this disposition or NSTR reason."
+      "I confirm prior Food and Nutrition Service (FNS) approval is on file for this review outcome (disposition) or reason the case is not subject to review (NSTR)."
     );
     approvalLabel.htmlFor = approvalInput.id;
     var approvalHint = el(
@@ -349,14 +349,10 @@
     };
   }
 
-  function errorText(body) {
+  function errorText(status, body) {
     var detail = body && body.detail;
     if (detail && Array.isArray(detail.issues)) return detail.issues.join(" ");
-    if (Array.isArray(detail)) return detail.map(function (issue) {
-      return issue.msg || "Correct the highlighted export fields.";
-    }).join(" ");
-    if (typeof detail === "string") return detail;
-    return "The export could not be validated. Check the required fields and try again.";
+    return PolicyUI.errorFromResponse(status, body);
   }
 
   async function download(event) {
@@ -385,7 +381,7 @@
       }
       if (!response.ok) {
         var errorBody = await response.json().catch(function () { return {}; });
-        throw new Error(errorText(errorBody));
+        throw new Error(errorText(response.status, errorBody));
       }
       var blob = await response.blob();
       var disposition = response.headers.get("Content-Disposition") || "";
