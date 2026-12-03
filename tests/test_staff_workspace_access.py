@@ -167,6 +167,51 @@ class StaffWorkspaceAccessTests(unittest.TestCase):
         self.assertEqual(owner.post("/api/v1/staff/workspace/clear").status_code, 200)
         self.assertEqual(len(self.repo.audit_log), 0)
 
+    def test_staff_reassessment_uses_transient_snap_recertification_facts(self) -> None:
+        worker = self.browser("caseworker", "worker")
+        self.start(worker)
+        uploaded = worker.post(
+            "/api/v1/staff/documents", content=self.document,
+            headers={"Content-Type": "image/png"},
+        )
+        self.assertEqual(uploaded.status_code, 200, uploaded.text)
+        document_id = uploaded.json()["document_id"]
+        transient_amount = 105_001
+
+        response = worker.post(
+            f"/api/v1/staff/documents/{document_id}/reassess",
+            json={
+                "program": "SNAP",
+                "jurisdiction": "pa",
+                "as_of_date": "2026-12-03",
+                "verification_purpose": "gross_nonexempt_income",
+                "case_stage": "recertification",
+                "document_type": "paystub",
+                "candidate_fields": {"gross_pay_cents": 25_000},
+                "pay_frequency": "weekly",
+                "case_facts": {
+                    "income_source_changed": False,
+                    "prior_income_cents": 100_000,
+                    "current_income_cents": transient_amount,
+                    "information_incomplete": False,
+                    "information_inaccurate": False,
+                    "information_inconsistent": False,
+                    "information_outdated": False,
+                },
+            },
+        )
+
+        self.assertEqual(response.status_code, 200, response.text)
+        body = response.json()
+        assessment = body["verification_assessment"]
+        self.assertEqual(
+            assessment["case_fact_assessments"][0]["status"],
+            "VERIFICATION_TRIGGERED",
+        )
+        self.assertNotIn("case_facts", body)
+        self.assertNotIn(str(transient_amount), response.text)
+        self.assertEqual(len(self.repo.audit_log), 0)
+
     def test_navigator_admin_and_public_cannot_open_staff_records(self) -> None:
         for role in (
             "navigator", "admin", "member", "org:owner", "org:caseworker",

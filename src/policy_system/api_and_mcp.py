@@ -1591,6 +1591,7 @@ def create_app_and_mcp(
                 req.document_type,
                 candidate_fields,
                 cast(ExtractionStatus, record.extraction_quality["status"]),
+                case_facts=req.case_facts,
             )
             record.document_type = req.document_type
             record.document_types = [req.document_type]

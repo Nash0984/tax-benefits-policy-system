@@ -34,6 +34,12 @@ FindingStatus = Literal[
     "NO_CANDIDATE_FOUND",
     "UNCERTAIN_EXTRACTION",
 ]
+CaseFactAssessmentStatus = Literal[
+    "VERIFICATION_TRIGGERED",
+    "NO_TRIGGER_FROM_THIS_RULE",
+    "NOT_APPLICABLE",
+    "UNDETERMINED",
+]
 DocumentTypeValue = Literal[
     "paystub",
     "award_notice",
@@ -224,6 +230,17 @@ class DocumentRequirementFinding(BaseModel):
     human_review_required: bool = True
 
 
+class CaseFactAssessment(BaseModel):
+    """A source-linked recertification condition checked against transient facts."""
+
+    rule_id: str
+    rule_key: str
+    status: CaseFactAssessmentStatus
+    summary: str
+    unresolved_facts: list[str] = Field(default_factory=list)
+    threshold_cents: int | None = None
+
+
 class DocumentEvidenceAssessment(BaseModel):
     program: str
     jurisdiction: str
@@ -242,6 +259,7 @@ class DocumentEvidenceAssessment(BaseModel):
     human_review_required: bool = True
     extraction_quality_status: ExtractionStatus | None = None
     requirements: list[DocumentRequirementFinding] = Field(default_factory=list)
+    case_fact_assessments: list[CaseFactAssessment] = Field(default_factory=list)
 
 
 class DocumentEvidenceRequest(BaseModel):
@@ -289,10 +307,31 @@ class DocumentVerificationContext(BaseModel):
     case_stage: str = Field(min_length=1, max_length=60)
 
 
+class SnapRecertificationCaseFacts(BaseModel):
+    """Non-identifying facts supplied for this request and never persisted."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    income_source_changed: bool | None = Field(default=None, strict=True)
+    prior_income_cents: int | None = Field(default=None, strict=True, ge=0)
+    current_income_cents: int | None = Field(default=None, strict=True, ge=0)
+    actual_utility_expense_applies: bool | None = Field(default=None, strict=True)
+    prior_utility_expense_cents: int | None = Field(default=None, strict=True, ge=0)
+    current_utility_expense_cents: int | None = Field(default=None, strict=True, ge=0)
+    medical_expenses_previously_reported: bool | None = Field(default=None, strict=True)
+    prior_medical_expense_cents: int | None = Field(default=None, strict=True, ge=0)
+    current_medical_expense_cents: int | None = Field(default=None, strict=True, ge=0)
+    information_incomplete: bool | None = Field(default=None, strict=True)
+    information_inaccurate: bool | None = Field(default=None, strict=True)
+    information_inconsistent: bool | None = Field(default=None, strict=True)
+    information_outdated: bool | None = Field(default=None, strict=True)
+
+
 class DocumentEvidenceRecheckRequest(DocumentVerificationContext, CandidateFacts):
     """Rechecks corrected, non-identifying candidate facts without document content."""
 
     document_type: DocumentTypeValue
+    case_facts: SnapRecertificationCaseFacts | None = None
 
 
 class StaffDocumentRecheckRequest(DocumentEvidenceRecheckRequest):
@@ -306,6 +345,7 @@ def assess_document_context(
     candidate_fields: Mapping[str, object],
     extraction_quality_status: ExtractionStatus | None = None,
     document_types: list[str] | None = None,
+    case_facts: SnapRecertificationCaseFacts | None = None,
 ) -> DocumentEvidenceAssessment:
     """Load active rules for one context and assess every integrity-checked rule."""
     rules = [
@@ -330,6 +370,7 @@ def assess_document_context(
         rules=rules,
         extraction_quality_status=extraction_quality_status,
         document_types=document_types,
+        case_facts=case_facts,
     )
 
 
@@ -357,6 +398,7 @@ def assess_document_evidence(
     rules: list[DocumentVerificationRuleRecord],
     extraction_quality_status: ExtractionStatus | None = None,
     document_types: list[str] | None = None,
+    case_facts: SnapRecertificationCaseFacts | None = None,
 ) -> DocumentEvidenceAssessment:
     """Check every active, integrity-checked rule against scan candidates.
 
@@ -514,6 +556,11 @@ def assess_document_evidence(
         human_review_required=True,
         extraction_quality_status=extraction_quality_status,
         requirements=findings,
+        case_fact_assessments=(
+            _assess_snap_recertification_facts(active_rules, case_facts)
+            if program == "SNAP" and case_stage == "recertification"
+            else []
+        ),
     )
 
 
@@ -534,6 +581,289 @@ def _candidate_definition(
 
 def _candidate_value_present(value: object) -> bool:
     return value is not None and (not isinstance(value, str) or bool(value.strip()))
+
+
+def _assess_snap_recertification_facts(
+    rules: list[DocumentVerificationRuleRecord],
+    facts: SnapRecertificationCaseFacts | None,
+) -> list[CaseFactAssessment]:
+    assessments: list[CaseFactAssessment] = []
+    for rule in rules:
+        if rule.program != "SNAP" or rule.case_stage != "recertification":
+            continue
+        if rule.verification_purpose not in {
+            "gross_nonexempt_income",
+            "medical_expense",
+            "utility_expense",
+        }:
+            continue
+        threshold_key = (
+            "income_change_threshold_cents"
+            if rule.verification_purpose == "gross_nonexempt_income"
+            else "expense_change_threshold_cents"
+        )
+        parameters = rule.rule_definition.get("policy_parameters")
+        threshold = parameters.get(threshold_key) if isinstance(parameters, dict) else None
+        if type(threshold) is not int or threshold < 0:
+            assessments.append(
+                CaseFactAssessment(
+                    rule_id=rule.rule_id,
+                    rule_key=rule.rule_key,
+                    status="UNDETERMINED",
+                    summary=(
+                        "The stored rule does not contain a usable threshold; "
+                        "policy review is required."
+                    ),
+                    unresolved_facts=[f"policy_parameters.{threshold_key}"],
+                )
+            )
+            continue
+        assessments.append(
+            _assess_snap_recertification_rule(rule, threshold, facts)
+        )
+    return assessments
+
+
+def _assess_snap_recertification_rule(
+    rule: DocumentVerificationRuleRecord,
+    threshold_cents: int,
+    facts: SnapRecertificationCaseFacts | None,
+) -> CaseFactAssessment:
+    purpose = rule.verification_purpose
+    if facts is None:
+        unresolved = _required_case_facts(purpose)
+        return CaseFactAssessment(
+            rule_id=rule.rule_id,
+            rule_key=rule.rule_key,
+            status="UNDETERMINED",
+            summary=(
+                "The recertification condition cannot be assessed because no case facts "
+                "were supplied. No missing facts were assumed."
+            ),
+            unresolved_facts=unresolved,
+            threshold_cents=threshold_cents,
+        )
+
+    if purpose == "utility_expense" and facts.actual_utility_expense_applies is False:
+        return CaseFactAssessment(
+            rule_id=rule.rule_id,
+            rule_key=rule.rule_key,
+            status="NOT_APPLICABLE",
+            summary=(
+                "The case uses a standard utility allowance, so this actual-utility-expense "
+                "condition does not apply."
+            ),
+            threshold_cents=threshold_cents,
+        )
+
+    information_flags = {
+        "information_incomplete": facts.information_incomplete,
+        "information_inaccurate": facts.information_inaccurate,
+        "information_inconsistent": facts.information_inconsistent,
+        "information_outdated": facts.information_outdated,
+    }
+    information_needs_verification = any(value is True for value in information_flags.values())
+    unresolved_information = [
+        name for name, value in information_flags.items() if value is None
+    ]
+
+    if purpose == "gross_nonexempt_income":
+        if facts.income_source_changed is True:
+            return _triggered_case_fact_assessment(
+                rule, threshold_cents,
+                "The income source changed; the stored recertification rule calls for "
+                "verification.",
+            )
+        difference = _known_difference(facts.prior_income_cents, facts.current_income_cents)
+        if difference is not None and difference > threshold_cents:
+            return _triggered_case_fact_assessment(
+                rule, threshold_cents,
+                "The reported income change exceeds the threshold in the stored "
+                "recertification rule.",
+            )
+        unresolved = []
+        if facts.income_source_changed is None:
+            unresolved.append("income_source_changed")
+        unresolved.extend(_missing_amounts(
+            facts.prior_income_cents, "prior_income_cents",
+            facts.current_income_cents, "current_income_cents",
+        ))
+        if information_needs_verification:
+            return _triggered_case_fact_assessment(
+                rule, threshold_cents,
+                "At least one information-quality condition was marked yes; the affected "
+                "information requires review.",
+            )
+        if unresolved_information:
+            unresolved.extend(unresolved_information)
+        if unresolved:
+            return _undetermined_case_fact_assessment(rule, threshold_cents, unresolved)
+        return _no_trigger_case_fact_assessment(rule, threshold_cents)
+
+    if purpose == "medical_expense":
+        if facts.medical_expenses_previously_reported is False:
+            return _triggered_case_fact_assessment(
+                rule, threshold_cents,
+                "The medical expenses were not previously reported; the stored "
+                "recertification rule calls for verification.",
+            )
+        difference = _known_difference(
+            facts.prior_medical_expense_cents, facts.current_medical_expense_cents
+        )
+        if difference is not None and difference > threshold_cents:
+            return _triggered_case_fact_assessment(
+                rule, threshold_cents,
+                "The recurring medical-expense change exceeds the threshold in the stored "
+                "recertification rule.",
+            )
+        unresolved = _missing_amounts(
+            facts.prior_medical_expense_cents, "prior_medical_expense_cents",
+            facts.current_medical_expense_cents, "current_medical_expense_cents",
+        )
+        if facts.medical_expenses_previously_reported is None:
+            unresolved.append("medical_expenses_previously_reported")
+        if information_needs_verification:
+            return _triggered_case_fact_assessment(
+                rule, threshold_cents,
+                "At least one information-quality condition was marked yes; the affected "
+                "information requires review.",
+            )
+        unresolved.extend(unresolved_information)
+        if unresolved:
+            return _undetermined_case_fact_assessment(rule, threshold_cents, unresolved)
+        return _no_trigger_case_fact_assessment(rule, threshold_cents)
+
+    if purpose == "utility_expense":
+        if facts.actual_utility_expense_applies is None:
+            return _undetermined_case_fact_assessment(
+                rule, threshold_cents,
+                ["actual_utility_expense_applies"],
+            )
+        difference = _known_difference(
+            facts.prior_utility_expense_cents, facts.current_utility_expense_cents
+        )
+        if difference is not None and difference > threshold_cents:
+            return _triggered_case_fact_assessment(
+                rule, threshold_cents,
+                "The actual utility-expense change exceeds the threshold in the stored "
+                "recertification rule.",
+            )
+        unresolved = _missing_amounts(
+            facts.prior_utility_expense_cents, "prior_utility_expense_cents",
+            facts.current_utility_expense_cents, "current_utility_expense_cents",
+        )
+        if information_needs_verification:
+            return _triggered_case_fact_assessment(
+                rule, threshold_cents,
+                "At least one information-quality condition was marked yes; the affected "
+                "information requires review.",
+            )
+        unresolved.extend(unresolved_information)
+        if unresolved:
+            return _undetermined_case_fact_assessment(rule, threshold_cents, unresolved)
+        return _no_trigger_case_fact_assessment(rule, threshold_cents)
+
+    raise ValueError(f"Unsupported SNAP recertification purpose: {purpose}")
+
+
+def _required_case_facts(purpose: str) -> list[str]:
+    common = [
+        "information_incomplete",
+        "information_inaccurate",
+        "information_inconsistent",
+        "information_outdated",
+    ]
+    if purpose == "gross_nonexempt_income":
+        return [
+            "income_source_changed",
+            "prior_income_cents",
+            "current_income_cents",
+            *common,
+        ]
+    if purpose == "medical_expense":
+        return [
+            "medical_expenses_previously_reported",
+            "prior_medical_expense_cents",
+            "current_medical_expense_cents",
+            *common,
+        ]
+    if purpose == "utility_expense":
+        return [
+            "actual_utility_expense_applies",
+            "prior_utility_expense_cents",
+            "current_utility_expense_cents",
+            *common,
+        ]
+    return []
+
+
+def _known_difference(prior: int | None, current: int | None) -> int | None:
+    if prior is None or current is None:
+        return None
+    return abs(current - prior)
+
+
+def _missing_amounts(
+    prior: int | None,
+    prior_name: str,
+    current: int | None,
+    current_name: str,
+) -> list[str]:
+    missing = []
+    if prior is None:
+        missing.append(prior_name)
+    if current is None:
+        missing.append(current_name)
+    return missing
+
+
+def _triggered_case_fact_assessment(
+    rule: DocumentVerificationRuleRecord,
+    threshold_cents: int,
+    summary: str,
+) -> CaseFactAssessment:
+    return CaseFactAssessment(
+        rule_id=rule.rule_id,
+        rule_key=rule.rule_key,
+        status="VERIFICATION_TRIGGERED",
+        summary=summary,
+        threshold_cents=threshold_cents,
+    )
+
+
+def _no_trigger_case_fact_assessment(
+    rule: DocumentVerificationRuleRecord,
+    threshold_cents: int,
+) -> CaseFactAssessment:
+    return CaseFactAssessment(
+        rule_id=rule.rule_id,
+        rule_key=rule.rule_key,
+        status="NO_TRIGGER_FROM_THIS_RULE",
+        summary=(
+            "The supplied facts do not trigger this recertification rule. "
+            "Other verification requirements may still apply, and this does not mean "
+            "a document is accepted."
+        ),
+        threshold_cents=threshold_cents,
+    )
+
+
+def _undetermined_case_fact_assessment(
+    rule: DocumentVerificationRuleRecord,
+    threshold_cents: int,
+    unresolved_facts: list[str],
+) -> CaseFactAssessment:
+    return CaseFactAssessment(
+        rule_id=rule.rule_id,
+        rule_key=rule.rule_key,
+        status="UNDETERMINED",
+        summary=(
+            "The recertification condition cannot be determined from the supplied facts. "
+            "No missing facts were assumed."
+        ),
+        unresolved_facts=list(dict.fromkeys(unresolved_facts)),
+        threshold_cents=threshold_cents,
+    )
 
 
 def _source_scope_for_rule(rule: DocumentVerificationRuleRecord) -> str | None:

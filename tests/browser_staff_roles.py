@@ -6,6 +6,7 @@ The operator must remove the temporary provider identities after the run.
 """
 from __future__ import annotations
 
+import base64
 import io
 import json
 import shutil
@@ -39,6 +40,68 @@ def document_png(amount: int) -> bytes:
     buffer = io.BytesIO()
     image.save(buffer, format="PNG")
     return buffer.getvalue()
+
+
+def verify_contextless_document_rechecks(worker, supervisor) -> None:
+    """Legacy/contextless API uploads must not stop the staff document list."""
+    ids = []
+    encoded = base64.b64encode(document_png(250)).decode()
+    for _ in range(2):
+        response = worker.evaluate(
+            """async (encoded) => {
+              const token = await window.Clerk.session.getToken();
+              const bytes = Uint8Array.from(atob(encoded), item => item.charCodeAt(0));
+              const response = await fetch('/api/v1/staff/documents', {
+                method: 'POST', headers: {
+                  Authorization: 'Bearer ' + token, 'Content-Type': 'image/png'
+                }, body: bytes
+              });
+              return {status: response.status, body: await response.json()};
+            }""",
+            encoded,
+        )
+        assert response["status"] == 200, response
+        assert response["body"]["verification_context"] is None
+        ids.append(response["body"]["document_id"])
+    worker.reload()
+    expect(worker.locator("#workspace")).to_be_visible(timeout=30000)
+    for document_id in ids:
+        card = worker.locator("#document-" + document_id)
+        expect(card.get_by_text("This document has no rule context.", exact=False)).to_be_visible(
+            timeout=30000,
+        )
+        expect(card.get_by_role("button", name="Rerun the source check")).to_be_visible()
+        expect(card.get_by_role("button", name="Confirm reviewed facts")).to_be_visible()
+    worker.locator("#staff-create-intake").click()
+    intake = worker.locator("#staff-document-intake")
+    expect(intake).not_to_have_value("")
+    intake_id = intake.input_value()
+    worker.locator("#staff-document-program").select_option("SNAP")
+    worker.locator("#staff-document-jurisdiction").select_option("pa")
+    worker.locator("#staff-document-date").fill("2026-12-03")
+    worker.locator("#staff-document-purpose").select_option("gross_nonexempt_income")
+    worker.locator("#staff-document-stage").select_option("recertification")
+    for document_id in ids:
+        card = worker.locator("#document-" + document_id)
+        card.get_by_label("Intake for this document", exact=True).select_option(intake_id)
+        card.get_by_label("Member number or household reference").fill("member-1")
+        card.get_by_label("Fact reference, such as job-1 or home-1").fill("job-1")
+        card.get_by_label("Evidence period starts").fill("2026-11-01")
+        card.get_by_label("Evidence period ends").fill("2026-11-30")
+        with worker.expect_response(
+            lambda response, document_id=document_id: response.url.endswith(
+                f"/{document_id}/reassess"
+            )
+        ) as checked:
+            card.get_by_role("button", name="Rerun the source check").click()
+        assert checked.value.status == 200, checked.value.text()
+        expect(card.get_by_label("Did the income source change?")).to_be_visible()
+    cleared = request(supervisor, "/api/v1/staff/workspace/clear", "POST")
+    assert cleared["status"] == 200, cleared
+    for page in (worker, supervisor):
+        page.reload()
+        expect(page.locator("#workspace")).to_be_visible(timeout=30000)
+    print("PASS: contextless and subsequent staff documents render and can be rechecked", flush=True)
 
 
 def verify_staff_roles(origin: str, fixture_path: Path) -> None:
@@ -114,6 +177,8 @@ def verify_staff_roles(origin: str, fixture_path: Path) -> None:
             )
             assert rejected_sample["status"] == 403
 
+            verify_contextless_document_rechecks(worker, supervisor)
+
             worker.locator("#document-file").set_input_files({
                 "name": "verification-pay.png", "mimeType": "image/png",
                 "buffer": document_png(250),
@@ -129,8 +194,24 @@ def verify_staff_roles(origin: str, fixture_path: Path) -> None:
             worker.locator("#staff-document-jurisdiction").select_option("pa")
             worker.locator("#staff-document-date").fill("2026-12-03")
             worker.locator("#staff-document-purpose").select_option("gross_nonexempt_income")
-            worker.locator("#staff-document-stage").select_option("initial_application")
+            worker.locator("#staff-document-stage").select_option("recertification")
             worker.locator("#upload-button").click()
+            source_changed = worker.get_by_label("Did the income source change?")
+            expect(source_changed).to_be_visible(timeout=30000)
+            source_changed.select_option("false")
+            worker.get_by_label("Prior income amount, dollars").fill("1000.00")
+            current_income = worker.get_by_label("Current income amount, dollars")
+            current_income.fill("1050.01")
+            for label in (
+                "Is the information incomplete?", "Is the information inaccurate?",
+                "Is the information inconsistent?", "Is the information outdated?",
+            ):
+                worker.get_by_label(label).select_option("false")
+            worker.get_by_role("button", name="Rerun the source check").click()
+            expect(worker.get_by_text("verification triggered", exact=False)).to_be_visible(
+                timeout=30000,
+            )
+            expect(current_income).to_have_value("1050.01")
             expect(worker.get_by_role("button", name="Confirm reviewed facts")).to_be_visible(
                 timeout=30000,
             )
@@ -171,6 +252,9 @@ def verify_staff_roles(origin: str, fixture_path: Path) -> None:
             assert own_records["status"] == 200 and len(own_records["body"]) == 1
             original = own_records["body"][0]
             first_id = original["document_id"]
+            staff_record_text = json.dumps(own_records["body"])
+            assert "case_facts" not in staff_record_text
+            assert "105001" not in staff_record_text
             assert request(other, "/api/v1/staff/documents") == {"status": 200, "body": []}
             assert request(reviewer, "/api/v1/staff/documents") == {"status": 200, "body": []}
 

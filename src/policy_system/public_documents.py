@@ -183,6 +183,7 @@ def reassess_public_document(
         payload.document_type,
         payload.candidate_fields,
         "LIMITED_TEXT",
+        case_facts=payload.case_facts,
     )
 
 

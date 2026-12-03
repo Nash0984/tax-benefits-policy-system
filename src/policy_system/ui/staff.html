@@ -302,6 +302,7 @@
       var identityKey = null;
       var authGeneration = 0;
       var evaluationGeneration = 0;
+      var recertificationCaseFacts = new Map();
       var organizationSwitcherMounted = false;
       var signInMounted = false;
 
@@ -320,6 +321,7 @@
         activeSession = false;
         principal = null;
         evaluationGeneration += 1;
+        recertificationCaseFacts.clear();
         if (window.PolicyQCExport) window.PolicyQCExport.clear();
         selectedDocumentId = null;
         workspace.hidden = true;
@@ -426,6 +428,149 @@
         if (hint) field.appendChild(el("span", hint, "field-hint"));
         parent.appendChild(field);
         return control;
+      }
+
+      function caseFactLabel(name) {
+        return ({
+          income_source_changed: "whether the income source changed",
+          prior_income_cents: "prior income amount",
+          current_income_cents: "current income amount",
+          actual_utility_expense_applies: "whether actual utility costs apply",
+          prior_utility_expense_cents: "prior actual utility expense",
+          current_utility_expense_cents: "current actual utility expense",
+          medical_expenses_previously_reported: "whether medical expenses were previously reported",
+          prior_medical_expense_cents: "prior recurring medical expense",
+          current_medical_expense_cents: "current recurring medical expense",
+          information_incomplete: "whether information is incomplete",
+          information_inaccurate: "whether information is inaccurate",
+          information_inconsistent: "whether information is inconsistent",
+          information_outdated: "whether information is outdated"
+        })[name] || name;
+      }
+
+      function addCaseFactChoice(parent, label, id, value, options) {
+        var control = addField(parent, label, id, "select", options, "Leave unknown when not known.");
+        if (value === true || value === false) control.value = String(value);
+        return control;
+      }
+
+      function addCaseFactAmount(parent, label, id, value, hint) {
+        var control = addField(parent, label, id, "input", {
+          type: "number", min: "0", step: "0.01"
+        }, hint || "Leave blank when unknown.");
+        control.autocomplete = "off";
+        if (value != null) control.value = (value / 100).toFixed(2);
+        control.addEventListener("input", function () {
+          control.setCustomValidity("");
+        });
+        return control;
+      }
+
+      function appendSnapRecertificationFacts(form, context, documentId, initialValues) {
+        if (!context || context.program !== "SNAP" || context.case_stage !== "recertification" ||
+            !["gross_nonexempt_income", "medical_expense", "utility_expense"]
+              .includes(context.verification_purpose)) {
+          return null;
+        }
+        var values = initialValues || {};
+        var fieldset = document.createElement("fieldset");
+        fieldset.className = "section";
+        fieldset.appendChild(el("legend", "Prior and current SNAP case facts"));
+        fieldset.appendChild(el(
+          "p",
+          "Leave unknown facts blank. Enter amounts only, not names or case identifiers. " +
+            "Facts are used for this check and stay in this page's memory."
+        ));
+        var controls = {};
+        var prefix = "recheck-" + documentId + "-case-";
+        var booleanOptions = [
+          { label: "Unknown", value: "" },
+          { label: "Yes", value: "true" },
+          { label: "No", value: "false" }
+        ];
+        if (context.verification_purpose === "gross_nonexempt_income") {
+          controls.income_source_changed = addCaseFactChoice(
+            fieldset, "Did the income source change?",
+            prefix + "income-source-changed", values.income_source_changed, booleanOptions
+          );
+          controls.prior_income_cents = addCaseFactAmount(
+            fieldset, "Prior income amount, dollars",
+            prefix + "prior-income", values.prior_income_cents,
+            "Use the same income period as the current amount."
+          );
+          controls.current_income_cents = addCaseFactAmount(
+            fieldset, "Current income amount, dollars",
+            prefix + "current-income", values.current_income_cents,
+            "Use the same income period as the prior amount."
+          );
+        } else if (context.verification_purpose === "medical_expense") {
+          controls.medical_expenses_previously_reported = addCaseFactChoice(
+            fieldset, "Were these medical expenses previously reported?",
+            prefix + "medical-reported", values.medical_expenses_previously_reported,
+            booleanOptions
+          );
+          controls.prior_medical_expense_cents = addCaseFactAmount(
+            fieldset, "Prior recurring medical expense, monthly dollars",
+            prefix + "prior-medical-expense", values.prior_medical_expense_cents
+          );
+          controls.current_medical_expense_cents = addCaseFactAmount(
+            fieldset, "Current recurring medical expense, monthly dollars",
+            prefix + "current-medical-expense", values.current_medical_expense_cents
+          );
+        } else {
+          controls.actual_utility_expense_applies = addCaseFactChoice(
+            fieldset, "Utility expense treatment",
+            prefix + "utility-treatment", values.actual_utility_expense_applies, [
+              { label: "Unknown", value: "" },
+              { label: "Actual utility expenses", value: "true" },
+              { label: "Standard utility allowance", value: "false" }
+            ]
+          );
+          controls.prior_utility_expense_cents = addCaseFactAmount(
+            fieldset, "Prior actual utility expense, monthly dollars",
+            prefix + "prior-utility-expense", values.prior_utility_expense_cents
+          );
+          controls.current_utility_expense_cents = addCaseFactAmount(
+            fieldset, "Current actual utility expense, monthly dollars",
+            prefix + "current-utility-expense", values.current_utility_expense_cents
+          );
+        }
+        var informationFieldset = document.createElement("fieldset");
+        informationFieldset.className = "section";
+        informationFieldset.appendChild(el("legend", "Information quality"));
+        [
+          ["information_incomplete", "Is the information incomplete?"],
+          ["information_inaccurate", "Is the information inaccurate?"],
+          ["information_inconsistent", "Is the information inconsistent?"],
+          ["information_outdated", "Is the information outdated?"]
+        ].forEach(function (item) {
+          controls[item[0]] = addCaseFactChoice(
+            informationFieldset, item[1], prefix + item[0], values[item[0]], booleanOptions
+          );
+        });
+        fieldset.appendChild(informationFieldset);
+        form.appendChild(fieldset);
+        return function () {
+          var facts = {};
+          Object.entries(controls).forEach(function (entry) {
+            var name = entry[0];
+            var control = entry[1];
+            if (control.tagName === "SELECT") {
+              facts[name] = control.value === "" ? null : control.value === "true";
+            } else if (control.value === "") {
+              facts[name] = null;
+            } else {
+              var cents = Math.round(Number(control.value) * 100);
+              if (!Number.isSafeInteger(cents) || cents < 0) {
+                control.setCustomValidity(
+                  "Enter a nonnegative amount with no more than two decimal places."
+                );
+              }
+              facts[name] = cents;
+            }
+          });
+          return facts;
+        };
       }
 
       function householdLabel(memberId) {
@@ -1095,6 +1240,42 @@
             });
             ruleCheck.appendChild(checkedRequirements);
           }
+          if (Array.isArray(assessment.case_fact_assessments) &&
+              assessment.case_fact_assessments.length) {
+            var caseChecks = document.createElement("section");
+            caseChecks.className = "section";
+            caseChecks.setAttribute("aria-label", "SNAP recertification case-fact checks");
+            caseChecks.appendChild(el("h5", "SNAP recertification case-fact check"));
+            caseChecks.appendChild(el(
+              "p",
+              "This checks only whether entered facts meet a stored verification condition. " +
+                "It does not decide whether a document is acceptable or whether anyone is eligible."
+            ));
+            assessment.case_fact_assessments.forEach(function (item) {
+              var check = document.createElement("section");
+              check.className = "section";
+              check.appendChild(el(
+                "h6",
+                item.rule_key + ": " +
+                  String(item.status || "").replaceAll("_", " ").toLowerCase()
+              ));
+              check.appendChild(el("p", item.summary));
+              if (item.threshold_cents != null) {
+                check.appendChild(el(
+                  "p", "Stored rule threshold: " + money(item.threshold_cents)
+                ));
+              }
+              if (item.unresolved_facts && item.unresolved_facts.length) {
+                check.appendChild(el(
+                  "p",
+                  "Facts still unknown: " +
+                    item.unresolved_facts.map(caseFactLabel).join(", ")
+                ));
+              }
+              caseChecks.appendChild(check);
+            });
+            ruleCheck.appendChild(caseChecks);
+          }
           card.appendChild(ruleCheck);
         }
         if (record.verification_context ||
@@ -1209,10 +1390,17 @@
             frequencyLabel.htmlFor = frequencySelect.id;
             frequencyWrap.append(frequencyLabel, frequencySelect);
             correctionForm.appendChild(frequencyWrap);
+            var readCaseFacts = appendSnapRecertificationFacts(
+              correctionForm,
+              context,
+              record.document_id,
+              recertificationCaseFacts.get(record.document_id)
+            );
             var recheckButton = el("button", "Rerun the source check");
             correctionForm.appendChild(recheckButton);
             correctionForm.addEventListener("submit", async function (event) {
               event.preventDefault();
+              if (!correctionForm.reportValidity()) return;
               var candidateFields;
               var evidenceScope;
               try {
@@ -1232,6 +1420,8 @@
                 }
                 candidateFields.gross_pay_cents = cents;
               }
+              var caseFacts = readCaseFacts ? readCaseFacts() : null;
+              if (!correctionForm.reportValidity()) return;
               recheckButton.disabled = true;
               try {
                 var recheckContext = context || {
@@ -1251,9 +1441,13 @@
                     document_type: typeSelect.value,
                     candidate_fields: candidateFields,
                     evidence_scope: evidenceScope,
-                    pay_frequency: frequencySelect.value || null
+                    pay_frequency: frequencySelect.value || null,
+                    case_facts: caseFacts
                   }))
                 });
+                if (caseFacts) {
+                  recertificationCaseFacts.set(record.document_id, caseFacts);
+                }
                 clearEvaluationResult(
                   "Corrected candidates were rechecked. Confirm the facts again before using them in a calculation."
                 );
