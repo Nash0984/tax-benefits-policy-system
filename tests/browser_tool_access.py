@@ -31,10 +31,9 @@ def verify_tool_access(origin: str) -> None:
                 errors: list[str] = []
                 page.on("pageerror", lambda error, errors=errors: errors.append(str(error)))
                 page.goto(origin + "/")
-                expect(page.get_by_role("link", name="Scan a document", exact=True)).to_be_visible()
-                expect(page.get_by_role("link", name="Find official next steps", exact=True)).to_be_visible()
-                expect(page.get_by_role("link", name="Platform owner", exact=True)).to_be_visible()
-                page.get_by_role("link", name="Browse all tools and workspaces").click()
+                expect(page.locator(".home-goal-list a[href='/documents-and-income']")).to_be_visible()
+                expect(page.get_by_role("link", name="Administration", exact=True)).to_be_visible()
+                page.locator(".home-supporting-links a[href='/tasks']").click()
                 expect(page.get_by_role("heading", name="All tools and workspaces")).to_be_visible()
                 expect(page.locator("#task-options .task-list > li")).to_have_count(23)
                 expect(page.locator("#referral-jurisdiction")).to_have_value("pa")

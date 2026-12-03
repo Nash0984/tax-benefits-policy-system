@@ -1454,6 +1454,7 @@ details > summary { background: var(--surface-muted); color: var(--primary-dark)
 }
 
 @media (min-width: 48em) and (max-width: 64em) {
+  .site-nav .primary-links { flex-wrap: wrap; }
   .site-nav .primary-links > li > a,
   .site-nav .workspace-nav > details > summary {
     padding-right: .42rem;
@@ -1703,6 +1704,31 @@ dl dd {
 }
 
 /* Homepage task-first entry and secondary workspace links. */
+.home-page .page-intro {
+  padding: 0;
+  margin-bottom: var(--space-5);
+  border: 0;
+  background: transparent;
+  box-shadow: none;
+}
+
+.home-goal-list {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+
+.home-rule-settings {
+  margin: var(--space-5) 0;
+  max-width: none;
+}
+
+.home-rule-settings > summary {
+  min-height: 3rem;
+}
+
+.home-rule-settings .settings {
+  padding: var(--space-4);
+}
+
 .home-wayfinding {
   margin-bottom: clamp(2rem, 5vw, 3.5rem);
 }
@@ -1757,6 +1783,7 @@ dl dd {
 }
 
 @media (max-width: 47.99em) {
+  .home-goal-list { grid-template-columns: minmax(0, 1fr); }
   .home-goal-list li,
   .home-audience-list li {
     min-height: 0;

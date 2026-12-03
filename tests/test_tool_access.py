@@ -80,6 +80,44 @@ def test_every_ui_template_has_a_live_route_and_primary_navigation_entry():
             assert response.text.count('aria-current="page"') == 1, (filename, route)
 
 
+def test_goal_sections_reach_all_workflows_and_shared_tasks_without_removing_tools():
+    grouped = set()
+    with client() as http:
+        home = http.get("/").text
+        assert home.index('class="task-list home-goal-list"') < home.index('id="settings-form"')
+        assert '<details class="home-rule-settings">' in home
+        for section in GOAL_SECTIONS:
+            assert f'href="{section["path"]}"' in home
+            page = http.get(section["path"])
+            assert page.status_code == 200
+            assert f'<h1>{section["title"]}</h1>' in page.text
+            assert page.text.count('aria-current="page"') == 1
+            assert "<!-- GOAL_" not in page.text
+            for card in cards_for_goal(section["title"]):
+                assert f'href="{card["href"]}"' in page.text
+                assert card["access_type"] in {"public", "protected", "mixed"}
+                grouped.add(card["href"])
+        expected = {
+            card["href"] for card in CAPABILITY_CARDS
+            if card["group"] not in {"Developer access", "Platform administration"}
+        }
+        assert grouped == expected
+        assert "/pay-conversion" in {
+            card["href"] for card in cards_for_goal("Find benefits and tax help")
+        }
+        for route, (title, view) in STAFF_PAGES.items():
+            page = http.get(route)
+            assert page.status_code == 200
+            assert f"<h1>{title}</h1>" in page.text
+            assert f'data-staff-view="{view}"' in page.text
+            assert 'id="workspace"' in page.text
+            assert 'id="sign-in-panel"' in page.text
+            assert 'href="/static/staff-task-views.css"' in page.text
+            assert page.headers["Cache-Control"] == "no-store, private"
+        assert http.get("/api/v1/staff/qc-exports/schema").status_code == 401
+        assert http.get("/api/v1/staff/documents").status_code == 401
+
+
 def test_every_capability_reaches_a_real_page_section_and_local_scripts():
     with client() as http:
         catalog = http.get("/api/v1/capabilities")

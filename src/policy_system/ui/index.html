@@ -9,7 +9,7 @@
   <link rel="stylesheet" href="/static/styles.css" />
   <script>document.documentElement.className += " js";</script>
 </head>
-<body>
+<body class="home-page">
   <a class="skip-link" href="#main-content">Skip to main content</a>
   <header class="site-header">
     <div class="container">
@@ -18,35 +18,6 @@
     </div>
   </header>
   <!-- PRIMARY_NAV -->
-  <section class="settings" aria-labelledby="settings-heading">
-    <div class="container">
-      <form id="settings-form" action="#" onsubmit="return false;">
-        <h2 id="settings-heading">Shared rule context</h2>
-        <p class="field-hint">Tools use these choices where relevant. The guidance choice tailors explanations and next steps; it does not change rules, sign you in, or grant access.</p>
-        <div class="field">
-          <label for="ctx-jurisdiction">Jurisdiction</label>
-          <select id="ctx-jurisdiction" name="jurisdiction">
-            <option value="pa">Pennsylvania</option>
-          </select>
-        </div>
-        <div class="field">
-          <label for="ctx-as-of">Rules in effect on</label>
-          <input type="date" id="ctx-as-of" name="as_of" />
-        </div>
-        <div class="field">
-          <label for="ctx-audience">Tailor explanations for</label>
-          <select id="ctx-audience" name="audience">
-            <option value="public">Public user, household or advocate</option>
-            <option value="caseworker">Caseworker</option>
-            <option value="navigator">Navigator</option>
-            <option value="vita_preparer">Tax preparer (VITA)</option>
-            <option value="policy_editor">Policy editor</option>
-          </select>
-        </div>
-      </form>
-    </div>
-  </section>
-
   <main id="main-content" tabindex="-1">
     <div class="container">
       <div class="page-intro">
@@ -84,6 +55,37 @@
         </ul>
         <p class="home-public-note">Public checks do not require sign-in. Results are estimates for screening and research, not decisions. Do not enter names, Social Security numbers, or other personal details.</p>
       </section>
+
+      <details class="home-rule-settings">
+        <summary>Change jurisdiction, policy date, or explanation style</summary>
+        <section class="settings" aria-labelledby="settings-heading">
+          <form id="settings-form" action="#" onsubmit="return false;">
+            <h2 id="settings-heading">Rule settings</h2>
+            <p class="field-hint">These choices apply where relevant. Explanation style does not
+              change the rules, sign you in, or grant access.</p>
+            <div class="field">
+              <label for="ctx-jurisdiction">Jurisdiction</label>
+              <select id="ctx-jurisdiction" name="jurisdiction">
+                <option value="pa">Pennsylvania</option>
+              </select>
+            </div>
+            <div class="field">
+              <label for="ctx-as-of">Rules in effect on</label>
+              <input type="date" id="ctx-as-of" name="as_of" />
+            </div>
+            <div class="field">
+              <label for="ctx-audience">Tailor explanations for</label>
+              <select id="ctx-audience" name="audience">
+                <option value="public">Public user, household or advocate</option>
+                <option value="caseworker">Caseworker</option>
+                <option value="navigator">Navigator</option>
+                <option value="vita_preparer">Tax preparer (VITA)</option>
+                <option value="policy_editor">Policy editor</option>
+              </select>
+            </div>
+          </form>
+        </section>
+      </details>
 
       <section class="home-role-shortcuts" aria-labelledby="role-shortcuts-heading">
         <h2 id="role-shortcuts-heading">Choose a workspace</h2>

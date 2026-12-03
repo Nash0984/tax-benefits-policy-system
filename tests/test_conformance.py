@@ -1111,9 +1111,9 @@ class TestPrimarySourcePolicySystem(unittest.TestCase):
         )
         client = TestClient(app)
 
-        # Verify all 6 multi-page UI routes, their shared shell and task-named navigation
+        # Verify the shared shell and goal-based navigation on working tool pages.
         page_headings = {
-            "/": "Check a rule. See where it came from.",
+            "/": "What do you need to do?",
             "/screener": "Check what a household may qualify for",
             "/chat": "Ask a policy question",
             "/navigator": "Look up a rule",
@@ -1122,7 +1122,7 @@ class TestPrimarySourcePolicySystem(unittest.TestCase):
         }
         nav_labels = (
             "Home",
-            "Task directory",
+            "All tools",
             "Household screener",
             "Policy questions",
             "Policy manual",

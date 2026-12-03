@@ -51,6 +51,7 @@ def verify_public_access(origin: str) -> None:
                 errors: list[str] = []
                 page.on("pageerror", lambda error, errors=errors: errors.append(str(error)))
                 page.goto(origin + "/")
+                page.locator(".home-rule-settings > summary").click()
                 expect(page.locator("#ctx-audience")).to_have_value("public")
                 if width == 390:
                     default_date = page.locator("#ctx-as-of").input_value()

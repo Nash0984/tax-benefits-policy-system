@@ -51,7 +51,6 @@ def _render_task_directory_fallback(
         groups.setdefault(card["group"] if cards is None else "Choose a task", []).append(card)
     rendered: list[str] = []
     for group, cards in groups.items():
-        heading_level = 3 if cards is TOOL_CARDS else 3
         # Section pages have no outer directory heading.
         heading_level = 2 if len(groups) == 1 and group == "Choose a task" else 3
         card_level = heading_level + 1
