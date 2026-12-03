@@ -21,9 +21,9 @@
   <!-- PRIMARY_NAV -->
   <main id="main-content" tabindex="-1">
     <div class="container">
-      <div class="page-intro">
+      <div class="page-intro task-intro">
         <h1>Protected staff workspace</h1>
-        <p class="lead">Review documents, sampled cases, and quality-control exports with your organization’s assigned staff access. Sign in to open the protected tools.</p>
+        <p class="lead">Sign in with your organization to review documents, sampled cases, and quality-control exports.</p>
       </div>
       <nav aria-label="Staff tasks" class="section">
         <ul class="footer-links">
@@ -34,11 +34,15 @@
           <li><a href="/case-review">Public checks and case-review tools</a></li>
         </ul>
       </nav>
-      <p class="field-hint">Moving between staff task pages uses the same organization session.
-        Unsubmitted form entries are not carried to another page.</p>
+      <p class="field-hint">Staff task pages share your organization session. Unsubmitted entries do not carry over.</p>
       <div class="alert alert-warning">
         <p class="alert-heading"><strong>Session-only handling</strong></p>
-        <p>Uploaded files are processed on this service's server, not on your device or an external AI provider, and are not saved to disk. Extracted text and review work stay in one organization workspace in server memory. A supervisor or Owner can clear it; otherwise it expires after 30 minutes without activity or when the process stops. Signing out clears this page, not the shared organization workspace. Only enter a name or identifier if it is required for your authorized document-review task.</p>
+        <ul aria-label="Session data handling">
+          <li><strong>Files:</strong> Processed on this service's server, not on your device or an external AI provider. They are not saved to disk.</li>
+          <li><strong>Shared workspace:</strong> Extracted text and review work stay in organization server memory. A supervisor or Owner can clear it; otherwise it expires after 30 minutes without activity or when the process stops.</li>
+          <li><strong>Sign out:</strong> Signing out clears this page, not the shared organization workspace.</li>
+          <li><strong>Identifiers:</strong> Enter a name or identifier only when required for your authorized document-review task.</li>
+        </ul>
       </div>
       <div id="staff-status" role="status" aria-live="polite" class="section">Checking staff sign-in setup.</div>
       <section id="sign-in-panel" class="section" aria-labelledby="sign-in-heading" hidden>
@@ -52,14 +56,18 @@
       <section id="workspace" class="section" aria-labelledby="workspace-heading" hidden>
         <h2 id="workspace-heading">Your session</h2>
         <p id="staff-identity"></p>
-        <p>Each organization has one in-memory review workspace shared by its approved staff. It expires after 30 minutes without activity. A supervisor or Owner can clear its documents, extracted text, review decisions, and corrective actions for everyone.</p>
+        <ul aria-label="Workspace retention and access">
+          <li>One in-memory review workspace is shared by each organization’s approved staff.</li>
+          <li>It expires after 30 minutes without activity.</li>
+          <li>A supervisor or Owner can clear its documents, extracted text, review decisions, and corrective actions for everyone.</li>
+        </ul>
         <div class="button-group">
           <button type="button" class="button-secondary" id="end-session" hidden>Clear the organization workspace</button>
         </div>
 
         <section id="document-work" class="section" aria-labelledby="documents-heading" hidden>
           <h3 id="documents-heading">Scan and review documents</h3>
-          <p>Accepted files: PDF, PNG, JPEG, and TIFF, up to 12 MiB and 12 PDF pages. Local text recognition checks the selected source rule for relevant facts. It does not decide whether an agency accepts the evidence or whether a household qualifies.</p>
+          <p><strong>Files:</strong> PDF, PNG, JPEG, or TIFF; up to 12 MiB and 12 PDF pages. Text recognition checks the selected source rule for relevant facts. It does not determine agency acceptance or household eligibility.</p>
           <form id="upload-form">
             <fieldset>
               <legend>Verification context</legend>
@@ -104,7 +112,7 @@
           <div id="document-list" class="section" aria-live="polite"></div>
           <section id="household-evaluation" class="section" aria-labelledby="evaluation-heading" hidden>
             <h4 id="evaluation-heading">Review a household using confirmed pay</h4>
-            <p>Enter one row for each household member. Use a non-identifying member number; leave unknown facts unanswered so the rules can flag what still needs review.</p>
+            <p>Enter one row per household member. Use a non-identifying member number; leave unknown facts unanswered for review.</p>
             <form id="evaluation-form">
               <div class="field">
                 <label for="staff-jurisdiction">Jurisdiction</label>
@@ -183,14 +191,9 @@
 
         <section id="quality-control-work" class="section" aria-labelledby="qc-export-heading" hidden>
           <h3 id="qc-export-heading">Prepare USDA SNAP-QCS export</h3>
-          <p>Create a variable-length file for the authorized agency process. FNS-380 and its
-            FNS-380-1 schedule use the Active file type; FNS-245 uses the Negative file type.
-            This app does not submit the file to USDA or decide the case finding.</p>
+          <p>Create a variable-length file for the authorized agency process. FNS-380 and FNS-380-1 use Active; FNS-245 uses Negative. This app does not submit files to USDA or decide case findings.</p>
           <div class="alert alert-warning">
-            <p><strong>Use only information required for your review.</strong> These fields may
-              contain household identifiers. Export input is processed in memory, is not saved
-              to the database or server files, and is not sent to a model. Downloaded files are
-              saved by your browser to your device.</p>
+            <p><strong>Use only information required for your review.</strong> These fields may contain household identifiers. Export input is processed in memory, not saved to the database or server files, and not sent to a model. Your browser saves downloaded files to your device.</p>
           </div>
           <form id="qc-export-form">
             <fieldset>
@@ -232,16 +235,10 @@
           <details>
             <summary>What the export validator checks</summary>
             <div class="details-body">
-              <p>The field catalog is USDA SNAP-QCS database version 10.18, generated December 2,
-                2026. This app checks field IDs, allowed form type, list-row numbering, lengths,
-              required identifiers, FNS-245 code choices and conditional requirements, notice and
-              timing consistency, variance pairs, and prior-approval acknowledgments. It does not verify that
-                case facts are true, reproduce the full agency QC review, or guarantee USDA
-                acceptance.</p>
-              <p>The USDA guide lists two different lengths for each of the FNS-380 ExpType fields.
-                This app uses the owner-selected 100-character limit. The guide's trailer example
-                omits a row count while its field list defines one; this app includes the
-                owner-selected row count.</p>
+              <p><strong>Catalog:</strong> USDA SNAP-QCS database version 10.18, generated December 2, 2026.</p>
+              <p><strong>Checks:</strong> Field IDs, allowed form type, list-row numbering, lengths, required identifiers, FNS-245 code choices and conditional requirements, notice and timing consistency, variance pairs, and prior-approval acknowledgments.</p>
+              <p><strong>Limits:</strong> The validator does not verify case facts, reproduce the full agency QC review, or guarantee USDA acceptance.</p>
+              <p><strong>Document differences:</strong> The USDA guide lists two lengths for each FNS-380 ExpType field; this app uses the owner-selected 100-character limit. The guide’s trailer example omits a row count, but its field list defines one; this app includes the owner-selected row count.</p>
               <p><a href="https://snapqcs.fns.usda.gov/Get380Schema.aspx" target="_blank"
                 rel="noopener noreferrer">Open the current USDA SNAP-QCS upload guide</a>.</p>
               <ul>
@@ -260,7 +257,12 @@
   </main>
   <footer class="site-footer">
     <div class="container">
-      <p>The service checks your organization and assigned role on every protected request. The Owner role includes staff household review; policy publishing and brand administration additionally require the configured owner organization. Partner records have separate access rules. A role displayed in the browser does not grant record access.</p>
+      <p>Every protected request checks your organization and assigned role.</p>
+      <ul aria-label="Protected access rules">
+        <li>The Owner role includes staff household review.</li>
+        <li>Policy publishing and brand administration also require the configured owner organization.</li>
+        <li>Partner records have separate access rules. A role shown in the browser does not grant record access.</li>
+      </ul>
       <ul class="footer-links">
         <li><a href="/developer">Read setup and data-handling guidance</a></li>
         <li><a href="/capabilities">Explore capabilities</a></li>

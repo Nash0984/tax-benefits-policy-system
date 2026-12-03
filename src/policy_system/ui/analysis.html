@@ -20,19 +20,19 @@
   <!-- PRIMARY_NAV -->
   <main id="main-content" tabindex="-1">
     <div class="container">
-      <div class="page-intro">
+      <div class="page-intro task-intro">
         <h1 id="analysis-title">Analysis and scanning</h1>
-        <p class="lead" id="analysis-lead">Choose one task. Household facts stay in this page while you move between tools and are not saved.</p>
+        <p class="lead" id="analysis-lead">Choose a task. Your household facts stay on this page and are not saved.</p>
       </div>
       <div class="alert alert-warning">
         <p class="alert-heading"><strong>Before you start</strong></p>
-        <p>Do not type names, Social Security numbers, account numbers, or other direct identifiers into calculation fields. Authorized documents may contain sensitive information; read the upload-handling instructions before scanning. This page is not an official agency decision or notice. Results are not saved by these tools.</p>
+        <p>Keep names, Social Security numbers, and account numbers out of calculation fields. For authorized document uploads, follow the instructions below. Results are unsaved—not official decisions or notices.</p>
       </div>
 
       <details id="analysis-overview" class="section" open>
         <summary id="analysis-overview-heading">Choose an analysis task</summary>
         <div class="details-body">
-          <p>Each task opens a focused view. Moving between tasks in this page keeps your unsaved household facts available until you close or reload it.</p>
+          <p>Switch tasks without losing unsaved facts on this page. Closing or reloading clears them.</p>
           <ul class="analysis-task-list">
             <li><a href="/document-scan" data-analysis-route>Scan and review documents</a></li>
             <li><a href="/pay-conversion" data-analysis-route>Convert pay to monthly income</a></li>
@@ -50,16 +50,19 @@
       </noscript>
       <section id="public-documents" class="section" data-analysis-views="document-scan" aria-labelledby="public-documents-heading">
         <h2 id="public-documents-heading">Scan your document</h2>
-        <p>Public self-service; no staff account is needed. Only upload your own document or one
-          you are authorized to process. Text recognition (OCR) runs on this service's server,
-          not on your device or an external AI provider. Files and results are not saved to the database.</p>
-        <p>Documents can contain sensitive identity, financial or health information. Remove
-          unrelated pages first. Redaction is limited and may miss personal details. Results
-          remain on this page until cleared or the page is closed. The source check below can find
-          information relevant to an encoded rule, but it cannot decide whether an agency has
-          accepted a document or whether anyone qualifies.
-          Pay conversion below is optional. Other facts must be reviewed and entered into
-          the relevant policy tool; the existing deterministic rules make the program assessment.</p>
+        <p>No sign-in needed. Upload only your own document or one you are authorized to process.</p>
+        <ul aria-label="Document handling and limits">
+          <li><strong>Privacy:</strong> Remove unrelated sensitive pages. Redaction may miss personal details.</li>
+          <li><strong>Processing:</strong> Text recognition (OCR) runs on this server—not your device or an external AI provider. Files and results are not saved to the database.</li>
+          <li><strong>Review:</strong> Results stay on this page until cleared or closed. Check the original; a scan cannot determine agency acceptance or eligibility.</li>
+        </ul>
+        <details>
+          <summary>How to use scan results</summary>
+          <div class="details-body">
+            <p>The check finds information relevant to an encoded rule. Documents may contain sensitive identity, financial, or health information.</p>
+            <p>Pay conversion is optional. Review and enter other facts in the relevant policy tool; its deterministic rules make the program assessment.</p>
+          </div>
+        </details>
         <form id="public-scan-form">
           <fieldset>
             <legend>What are you checking?</legend>
@@ -110,8 +113,7 @@
 
       <section id="pay-conversion" class="section" data-analysis-views="document-scan pay-conversion" aria-labelledby="pay-conversion-heading">
         <h2 id="pay-conversion-heading">Optional: confirm and convert pay</h2>
-        <p>Enter pay directly or correct the scanner's suggested values. Use gross pay for one
-          pay period. Conversion alone does not verify income or eligibility.</p>
+        <p>Enter or correct gross pay for one pay period. Conversion alone does not verify income or eligibility.</p>
         <form id="pay-conversion-form">
           <div class="field">
             <label for="confirmed-pay">Confirmed gross pay per period, in dollars</label>
@@ -180,7 +182,7 @@
 
         <section aria-labelledby="members-heading">
           <h2 id="members-heading">People in the household</h2>
-          <p>Use one row for each person included in the household facts. Select how each person is related to the first person; the rules engine uses these relationships to form separate program units.</p>
+          <p>Enter one row per person. Relationships to Person 1 help the rules engine form program units.</p>
           <div id="members"></div>
           <div class="button-group">
             <button type="button" class="button-secondary" id="add-member">Add a person</button>
@@ -296,8 +298,7 @@
         </fieldset>
         <fieldset id="property-relief" data-analysis-views="property-relief">
           <legend>Philadelphia property-relief comparison</legend>
-          <p>Select Philadelphia and complete the property facts above. Results use the existing
-            ten-year projection assumptions, not a promise of future savings.</p>
+          <p>Select Philadelphia and complete the property facts above. Uses existing ten-year projection assumptions; results do not promise future savings.</p>
           <div class="field">
             <label for="prior-assessed-value">Previous assessed property value, in dollars</label>
             <input id="prior-assessed-value" type="number" min="0" step="0.01" />
@@ -339,7 +340,7 @@
         "document-scan": {
           path: "/document-scan",
           title: "Scan and review documents",
-          lead: "Extract and review document text on this service's server, without sending it to an external AI provider. Check the original before using extracted information. Pay conversion is one optional use."
+          lead: "Check a document against program verification rules, then review the extracted information."
         },
         "pay-conversion": {
           path: "/pay-conversion",

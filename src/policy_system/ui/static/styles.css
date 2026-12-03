@@ -1186,6 +1186,16 @@ main { padding: clamp(1.5rem, 4vw, 3.25rem) 0 4.5rem; }
 .lead { max-width: 66ch; font-size: 1.0625rem; }
 .page-intro .lead { color: var(--ink); }
 
+.page-intro.task-intro {
+  padding: var(--space-4);
+  margin-bottom: var(--space-5);
+  box-shadow: none;
+}
+
+.page-intro.task-intro .lead {
+  margin-bottom: 0;
+}
+
 .task-list,
 .capability-list {
   display: grid;

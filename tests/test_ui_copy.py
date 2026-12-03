@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import shutil
 import subprocess
+from html.parser import HTMLParser
 from pathlib import Path
 
 import pytest
@@ -97,3 +98,40 @@ def test_rule_settings_headings_explain_the_user_choice_not_the_shared_implement
     assert "Shared rule context" not in pages
     assert "shared rule context" not in pages
     assert "The comparison choices changed." in rule_map
+
+
+def test_scan_privacy_instructions_stay_visible_outside_optional_explanation():
+    class VisibleInstructions(HTMLParser):
+        def __init__(self):
+            super().__init__()
+            self.details_depth = 0
+            self.visible_text = []
+
+        def handle_starttag(self, tag, attrs):
+            if tag == "details":
+                self.details_depth += 1
+
+        def handle_endtag(self, tag):
+            if tag == "details":
+                self.details_depth -= 1
+
+        def handle_data(self, data):
+            if not self.details_depth:
+                self.visible_text.append(data)
+
+    page = (UI / "analysis.html").read_text()
+    scanner = page.split('<section id="public-documents"', 1)[1].split("<form", 1)[0]
+    instructions = VisibleInstructions()
+    instructions.feed(scanner)
+    visible = " ".join(" ".join(instructions.visible_text).split())
+    for warning in (
+        "authorized to process",
+        "Redaction may miss personal details",
+        "not your device or an external AI provider",
+        "not saved to the database",
+        "until cleared or closed",
+        "cannot determine agency acceptance or eligibility",
+    ):
+        assert warning in visible.replace("—", " "), warning
+    assert len(visible.split()) < 100
+    assert "<summary>How to use scan results</summary>" in scanner
