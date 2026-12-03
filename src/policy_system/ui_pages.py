@@ -15,8 +15,8 @@ _UI_NAV_ITEMS = tuple((section["path"], section["nav"]) for section in GOAL_SECT
 
 _UI_WORKSPACE_NAV_ITEMS = (
     ("/", "Home"),
-    ("/tasks", "All tools"),
-    ("/capabilities", "Service overview"),
+    ("/tasks", "All tools and workspaces"),
+    ("/capabilities", "Service coverage and access"),
     ("/screener", "Household screener"),
     ("/chat", "Policy questions"),
     ("/navigator", "Policy manual"),
@@ -38,8 +38,8 @@ _UI_WORKSPACE_NAV_ITEMS = (
     ("/staff/case-reviews", "Sampled cases and corrections"),
     ("/staff/qc-exports", "USDA QC exports"),
     ("/partners", "Partner workspace"),
-    ("/developer", "Developer API"),
-    ("/admin/brand-options", "Brand options"),
+    ("/developer", "API and MCP access"),
+    ("/admin/brand-options", "Platform brand administration"),
 )
 
 

@@ -74,9 +74,9 @@ assert.ok(target.innerHTML.includes("&lt;script&gt;"));
 
 def test_privacy_and_source_copy_distinguishes_actions_and_processing_location():
     home = (UI / "index.html").read_text()
-    assert "They do not fetch source websites for each calculation." in home
-    assert "applicable source-evidence checks retrieve" in home
-    assert "Matching a quote does not establish" in home
+    assert "a calculation does not fetch government sites live" in home
+    assert "Policy editors can run applicable source-evidence checks" in home
+    assert "not proof that a rule is legally correct" in home
     partner = (UI / "static/partners.js").read_text()
     assert "saved organization records were not deleted" in partner
     assert "Organization data was cleared." not in partner
@@ -98,6 +98,19 @@ def test_rule_settings_headings_explain_the_user_choice_not_the_shared_implement
     assert "Shared rule context" not in pages
     assert "shared rule context" not in pages
     assert "The comparison choices changed." in rule_map
+
+
+def test_task_pages_explain_their_purpose_before_requesting_rule_settings():
+    for filename in ("screener.html", "navigator.html", "chat.html", "rule_map.html"):
+        page = (UI / filename).read_text()
+        assert page.index("<h1>") < page.index('id="settings-form"'), filename
+        assert page.index('<main id="main-content"') < page.index("<h1>"), filename
+    home = (UI / "index.html").read_text()
+    assert "Find help and know what to do next." in home
+    assert "programs are recorded" not in home
+    assert 'href="/capabilities#service-coverage"' in home
+    assert 'href="/developer"' in home and 'href="/admin/brand-options"' in home
+    assert "a confirmed pay amount" not in home
 
 
 def test_scan_privacy_instructions_stay_visible_outside_optional_explanation():

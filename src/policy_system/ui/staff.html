@@ -23,7 +23,7 @@
     <div class="container">
       <div class="page-intro task-intro">
         <h1>Protected staff workspace</h1>
-        <p class="lead">Sign in with your organization to review documents, sampled cases, and quality-control exports.</p>
+        <p class="lead">Use the assigned staff workflow for document review, sampled-case corrections, or SNAP quality-control exports. The service checks your organization and role.</p>
       </div>
       <nav aria-label="Staff tasks" class="section">
         <ul class="footer-links">
@@ -39,7 +39,7 @@
         <p class="alert-heading"><strong>Session-only handling</strong></p>
         <ul aria-label="Session data handling">
           <li><strong>Files:</strong> Processed on this service's server, not on your device or an external AI provider. They are not saved to disk.</li>
-          <li><strong>Shared workspace:</strong> Extracted text and review work stay in organization server memory. A supervisor or Owner can clear it; otherwise it expires after 30 minutes without activity or when the process stops.</li>
+          <li><strong>Shared workspace:</strong> Extracted text and review work stay in memory shared within your organization. An authorized supervisor or Owner can clear it; otherwise it expires after more than 30 minutes without activity or when the process stops.</li>
           <li><strong>Sign out:</strong> Signing out clears this page, not the shared organization workspace.</li>
           <li><strong>Identifiers:</strong> Enter a name or identifier only when required for your authorized document-review task.</li>
         </ul>
@@ -58,7 +58,7 @@
         <p id="staff-identity"></p>
         <ul aria-label="Workspace retention and access">
           <li>One in-memory review workspace is shared by each organization’s approved staff.</li>
-          <li>It expires after 30 minutes without activity.</li>
+          <li>It expires after more than 30 minutes without activity.</li>
           <li>A supervisor or Owner can clear its documents, extracted text, review decisions, and corrective actions for everyone.</li>
         </ul>
         <div class="button-group">
@@ -271,7 +271,7 @@
     <div class="container">
       <p>Every protected request checks your organization and assigned role.</p>
       <ul aria-label="Protected access rules">
-        <li>The Owner role includes staff household review.</li>
+        <li>Owners can use staff review tools within their organization. Record access checks still apply.</li>
         <li>Policy publishing and brand administration also require the configured owner organization.</li>
         <li>Partner records have separate access rules. A role shown in the browser does not grant record access.</li>
       </ul>

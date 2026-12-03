@@ -1069,7 +1069,7 @@ class TestPrimarySourcePolicySystem(unittest.TestCase):
         # Public drafting remains visible; saving starts disabled.
         page = off.get("/studio").text
         self.assertIn('id="btn-publish" disabled', page)
-        self.assertIn("Only the signed-in Owner", page)
+        self.assertIn("Publishing requires an authenticated Owner", page)
         self.assertIn('id="edits-on-notice"', page)
 
         # The check step never saves, so it stays available on a read-only copy.
@@ -1113,7 +1113,7 @@ class TestPrimarySourcePolicySystem(unittest.TestCase):
 
         # Verify the shared shell and goal-based navigation on working tool pages.
         page_headings = {
-            "/": "What do you need to do?",
+            "/": "Find help and know what to do next.",
             "/screener": "Check what a household may qualify for",
             "/chat": "Ask a policy question",
             "/navigator": "Look up a rule",
@@ -1122,7 +1122,7 @@ class TestPrimarySourcePolicySystem(unittest.TestCase):
         }
         nav_labels = (
             "Home",
-            "All tools",
+            "All tools and workspaces",
             "Household screener",
             "Policy questions",
             "Policy manual",
@@ -1131,7 +1131,7 @@ class TestPrimarySourcePolicySystem(unittest.TestCase):
             "Policy editor",
             "Staff workspace",
             "Partner workspace",
-            "Developer API",
+            "API and MCP access",
         )
         for route, heading in page_headings.items():
             res = client.get(route)

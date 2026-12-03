@@ -18,3 +18,5 @@
 - [Verification migration conflicts](verification-migration-conflicts.md) — Stop on differing target rules without overwriting; preserve approved warnings on unrelated earlier records.
 - [Verification coverage visibility](verification-coverage-visibility.md) — Owner chose stopping with incomplete coverage, not partial comparisons, when database visibility is restricted.
 - [Imported policy evidence](imported-policy-evidence.md) — Show unapproved updates as candidates; keep comparisons Owner-only and separate from rule activation.
+- [User groups and integrations](user-groups-and-integrations.md) — JAWN serves multiple audiences and workflows; make its API and MCP integrations first-class.
+- [Refactor oversized files](code-file-responsibilities.md) — Refactor God files as encountered in this project.

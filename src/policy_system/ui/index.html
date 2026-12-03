@@ -20,40 +20,42 @@
   <!-- PRIMARY_NAV -->
   <main id="main-content" tabindex="-1">
     <div class="container">
-      <div class="page-intro">
-        <h1>What do you need to do?</h1>
-        <p class="lead">Find tax and benefit help, check calculations, and inspect the rules and source wording behind each figure.</p>
+      <div class="page-intro home-intro">
+        <p class="eyebrow">Tools for people seeking tax and benefits help</p>
+        <h1>Find help and know what to do next.</h1>
+        <p class="lead">Explore what a household may qualify for, check documents against program requirements, and find practical next steps.</p>
+        <p class="home-outcome">For households and the people supporting them—including caseworkers, tax preparers, community partners, and policy editors. Software can connect through the API or MCP.</p>
       </div>
 
       <section class="home-wayfinding" aria-labelledby="wayfinding-heading">
-        <h2 id="wayfinding-heading" class="visually-hidden">Choose a task</h2>
+        <h2 id="wayfinding-heading">Start with one task</h2>
         <ul class="task-list home-goal-list" aria-labelledby="wayfinding-heading">
           <li>
             <a href="/benefits">Find benefits and tax help</a>
-            <p>Check household programs, explore income changes, and find official next steps.</p>
+            <p>Check stored program rules, compare an income change, or find an official place to continue.</p>
           </li>
           <li>
             <a href="/documents-and-income">Check documents and income</a>
-            <p>Review text from an authorized document and choose whether to apply a confirmed pay amount.</p>
+            <p>Scan a document, review extracted facts, correct and recheck a candidate, and inspect conflicting evidence. Pay conversion is optional.</p>
           </li>
           <li>
             <a href="/understand-policy">Understand policy</a>
-            <p>Look up rules, compare versions, and see the source wording for figures.</p>
+            <p>Ask a source-linked question, search the manual, compare dates, and check terminology.</p>
           </li>
           <li>
             <a href="/case-review">Review cases and quality</a>
-            <p>Use public case checks, or sign in for staff reviews and quality-control exports.</p>
+            <p>Run focused checks or, with assigned access, review sampled cases and prepare quality-control exports.</p>
           </li>
           <li>
             <a href="/partner-certifications">Partner certifications</a>
-            <p>Continue partner certification work when your organization has access.</p>
+            <p>Submit or review supported activity certifications when your organization is configured for the workflow.</p>
           </li>
           <li>
             <a href="/maintain-policy">Maintain policy</a>
-            <p>Research source-linked rules, draft revisions, and run consistency checks.</p>
+            <p>Check dates and source evidence, compare imported records, and draft reviewed rule changes.</p>
           </li>
         </ul>
-        <p class="home-public-note">Public checks do not require sign-in. Results are estimates for screening and research, not decisions. Do not enter names, Social Security numbers, or other personal details.</p>
+        <p class="home-public-note">Start with public tools—no sign-in required. Protected actions check your actual organization access. Estimates and review drafts are not agency decisions.</p>
       </section>
 
       <details class="home-rule-settings">
@@ -87,54 +89,45 @@
         </section>
       </details>
 
-      <section class="home-role-shortcuts" aria-labelledby="role-shortcuts-heading">
-        <h2 id="role-shortcuts-heading">Choose a workspace</h2>
-        <p>Some workspaces require sign-in and assigned permissions.</p>
-        <ul class="task-list home-audience-list">
-          <li>
-            <a href="/screener">People seeking help</a>
-            <p>Check program rules, scan an authorized document, and find official next steps.</p>
-            <p class="who">No sign-in for public tools. Results are estimates, not decisions.</p>
-          </li>
-          <li>
-            <a href="/navigator">Navigators and tax preparers</a>
-            <p>Look up rules, compare dates, and check how household assumptions affect a calculation.</p>
-            <p class="who">Use public checks without entering a person's identity.</p>
-          </li>
-          <li>
-            <a href="/studio">Policy editors</a>
-            <p>Research a source-linked rule, draft a revision, and run consistency checks.</p>
-            <p class="who">Publishing requires the Owner role in the configured policy-owner organization.</p>
-          </li>
-          <li>
-            <a href="/staff">Staff workspace</a>
-            <p>Open protected staff tools for assigned review and operational work.</p>
-            <p class="who">Sign-in and permissions are checked by the service.</p>
-          </li>
-          <li>
-            <a href="/partners">Partner workspace</a>
-            <p>Continue partner work in the protected workspace when your organization has access.</p>
-            <p class="who">Sign-in does not grant access by itself.</p>
-          </li>
-        </ul>
-        <nav class="home-supporting-links" aria-label="Supporting links">
-          <a href="/developer">Developers</a>
-          <a href="/admin/brand-options">Administration</a>
-          <a href="/tasks">All tools</a>
+      <section class="home-more" aria-labelledby="home-more-heading">
+        <div>
+          <p class="eyebrow">Beyond the starting points</p>
+          <h2 id="home-more-heading">Find a focused tool or workspace</h2>
+          <p>Search every public check, staff workflow, partner action, and policy-maintenance tool in one directory.</p>
+        </div>
+        <nav class="home-supporting-links" aria-label="More service areas">
+          <a href="/tasks">Browse all tools and workspaces</a>
+          <a href="/capabilities">Explore dated service coverage</a>
+          <a href="/developer">Connect software through the API or MCP</a>
+          <a href="/admin/brand-options">Platform brand administration</a>
         </nav>
       </section>
 
-      <h2 id="coverage-heading">What the tool covers</h2>
-      <div id="coverage" aria-labelledby="coverage-heading">
-        <p class="loading">Loading what the tool covers.</p>
-      </div>
+      <section class="home-coverage section" aria-labelledby="coverage-heading">
+        <div class="coverage-heading">
+          <div>
+            <p class="eyebrow">Dated policy inventory</p>
+            <h2 id="coverage-heading">Programs you can check</h2>
+            <p>Choose a date above to see listed programs and locations. Coverage details explain what is and is not available.</p>
+          </div>
+          <a href="/capabilities#service-coverage">Read coverage limits and location details</a>
+        </div>
+        <div id="coverage" aria-live="polite" aria-busy="true">
+          <p class="loading">Loading dated program scopes.</p>
+        </div>
+      </section>
 
       <section class="home-assurance" aria-labelledby="about">
-        <h2 id="about">Independent guidance, with sources you can check</h2>
-        <p>Calculations use stored rules for the selected policy date, with source quotes and recorded check dates you can inspect. They do not fetch source websites for each calculation. When a policy revision proposes parameter changes, applicable source-evidence checks retrieve the linked approved source and check for the quoted excerpt. Matching a quote does not establish that a rule is legally correct, complete, or current.</p>
-        <p>Use results as estimates for screening and research, not decisions. A person should review the facts and source before relying on a result. The agency that runs each program makes the final eligibility and benefit decision. If no stored rule covers a question, the tool says so rather than guessing.</p>
+        <h2 id="about">How to use your results</h2>
+        <p>Use estimates to explore options—not as an eligibility decision. Review your facts and the cited source before acting. The agency running each program makes the final decision.</p>
         <p><strong>This is an independent service, not a government website and not run by any agency.</strong> Do not enter names, Social Security numbers, or other personal details.</p>
-        <p>Sources include federal and state law, regulations, tax publications, agency notices, and local program rules.</p>
+        <details>
+          <summary>How sources and coverage limits are checked</summary>
+          <div class="details-body">
+            <p>Calculations use stored rules for the selected policy date. Inspect the cited wording and recorded check dates; a calculation does not fetch government sites live. Policy editors can run applicable source-evidence checks against approved linked sources. A matching excerpt is an integrity check—not proof that a rule is legally correct, complete, accepted by an agency, or current.</p>
+            <p>Sources include federal and state law, regulations, tax publications, agency notices, and local program rules. Check the dated, program-specific notes in <a href="/capabilities#service-coverage">service coverage</a> before relying on a check.</p>
+          </div>
+        </details>
       </section>
 
       <details class="deep-info" id="technical-details">
@@ -189,6 +182,7 @@
   </footer>
 
   <script src="/static/common.js"></script>
+  <script src="/static/service-coverage.js"></script>
   <script>
     var overviewGeneration = 0;
 
@@ -196,68 +190,25 @@
       var generation = ++overviewGeneration;
       var coverage = document.getElementById("coverage");
       var quoteStatus = document.getElementById("quote-status");
-      PolicyUI.showLoading(coverage, "Loading what the tool covers.");
+      PolicyUI.showLoading(coverage, "Loading dated program scopes.");
       quoteStatus.className = "loading";
       quoteStatus.textContent = "Checking stored figures for " +
         PolicyUI.formatDate(ctx.as_of_date) + ".";
       try {
-        var results = await Promise.all([
-          PolicyUI.apiGet("/api/v1/manual/provenance?as_of=" + encodeURIComponent(ctx.as_of_date)),
-          PolicyUI.getJurisdictions(),
-        ]);
-        if (generation !== overviewGeneration) return;
-        var prov = results[0];
-        var jurs = results[1];
-        var byCode = {};
-        jurs.forEach(function (j) { byCode[j.code] = j; });
-        var programs = prov.programs_covered.map(PolicyUI.programName);
-        var levels = { federal: "Federal", state: "State", municipal: "City", territory: "Territory" };
-        var rows = jurs
-          .slice()
-          .sort(function (a, b) { return a.name.localeCompare(b.name); })
-          .map(function (j) {
-            var parentRec = j.parent_code ? byCode[j.parent_code] : null;
-            var parent = !j.parent_code ? "None" : parentRec && parentRec.level === "federal" ? "Federal rules" : (parentRec || { name: j.parent_code }).name;
-            return (
-              "<tr><td data-label=\"Jurisdiction\">" + PolicyUI.escapeHtml(j.level === "federal" ? "Federal rules (" + j.name + ")" : j.name) + "</td>" +
-              "<td data-label=\"Type\">" + PolicyUI.escapeHtml(levels[j.level] || j.level) + "</td>" +
-              "<td data-label=\"Also uses rules from\">" + PolicyUI.escapeHtml(parent) + "</td></tr>"
-            );
-          })
-          .join("");
-        coverage.innerHTML =
-          '<dl class="facts">' +
-          "<div><dt>Jurisdictions</dt><dd>" + prov.jurisdiction_count + "</dd></div>" +
-          "<div><dt>Programs and rules</dt><dd>" + programs.length + "</dd></div>" +
-          "<div><dt>Rules in effect</dt><dd>" + prov.active_chapter_count + "</dd></div>" +
-          "<div><dt>Figures found in their source quote</dt><dd>" +
-          prov.quote_verified_parameter_count + " of " + prov.active_parameter_count + "</dd></div>" +
-          "</dl>" +
-          "<p>Counts are for rules in effect on " + PolicyUI.escapeHtml(PolicyUI.formatDate(prov.as_of_date)) + ".</p>" +
-          "<p><strong>Programs and rules:</strong> " + PolicyUI.escapeHtml(programs.join(", ")) + ".</p>" +
-          '<div class="table-wrap"><table class="stack"><caption>Jurisdictions in the tool</caption>' +
-          '<thead><tr><th scope="col">Jurisdiction</th><th scope="col">Type</th><th scope="col">Also uses rules from</th></tr></thead>' +
-          "<tbody>" + rows + "</tbody></table></div>";
-        PolicyUI.doneLoading(coverage);
-        quoteStatus.classList.remove("loading");
-        quoteStatus.textContent = prov.all_quotes_verified
-          ? "Result now: all " + prov.active_parameter_count + " figures in effect on " +
-            PolicyUI.formatDate(prov.as_of_date) + " pass both checks."
-          : "Result now: " + (prov.active_parameter_count - prov.quote_verified_parameter_count) +
-            " figures fail a check. Do not rely on them until they are fixed.";
-      } catch (err) {
-        if (generation !== overviewGeneration) return;
-        PolicyUI.showError(coverage, "Could not load what the tool covers.", err);
-        var retry = document.createElement("button");
-        retry.type = "button";
-        retry.className = "button-secondary";
-        retry.textContent = "Retry coverage check";
-        retry.addEventListener("click", function () {
+        await window.JAWNCoverage.render(coverage, ctx.as_of_date, function () {
           refreshOverview(PolicyUI.getStoredContext());
         });
-        coverage.appendChild(retry);
+        var prov = await PolicyUI.apiGet("/api/v1/manual/provenance?as_of=" + encodeURIComponent(ctx.as_of_date));
+        if (generation !== overviewGeneration) return;
         quoteStatus.classList.remove("loading");
-        quoteStatus.textContent = "The quote check result could not be loaded for this date.";
+        quoteStatus.textContent = "Technical integrity check for " + PolicyUI.formatDate(prov.as_of_date) +
+          ": " + prov.quote_verified_parameter_count + " of " + prov.active_parameter_count +
+          " active parameter quotes match their stored integrity checks. This is not a measure of program coverage or legal correctness." +
+          (prov.all_quotes_verified ? "" : " Do not rely on figures that fail these checks until they are corrected.");
+      } catch (err) {
+        if (generation !== overviewGeneration) return;
+        quoteStatus.classList.remove("loading");
+        quoteStatus.textContent = "The technical integrity check could not be loaded for this date.";
       }
     }
 

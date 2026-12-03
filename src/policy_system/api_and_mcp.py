@@ -11,7 +11,7 @@ from typing import Annotated, Any, Literal, cast
 from fastapi import Depends, FastAPI, Header, HTTPException, Query, Request, Response
 from fastapi.concurrency import run_in_threadpool
 from fastapi.encoders import jsonable_encoder
-from fastapi.responses import HTMLResponse, RedirectResponse, StreamingResponse
+from fastapi.responses import HTMLResponse, StreamingResponse
 from pydantic import BaseModel, Field, ValidationError
 
 from policy_system.chat import (
@@ -131,7 +131,7 @@ from policy_system.staleness import (
     check_regulatory_sources,
 )
 from policy_system.tool_directory import CAPABILITY_CARDS, TOOL_CARDS
-from policy_system.ui_pages import UI_DIR, render_ui_page
+from policy_system.ui_pages import render_ui_page
 from policy_system.units import PersonRoster
 from policy_system.verification import (
     BenefitCliffProof,
@@ -142,12 +142,6 @@ from policy_system.verification import (
     prove_snap_denial_unsat_core,
     solve_snap_gross_income_cliff,
 )
-
-_STATIC_MIME_TYPES: dict[str, str] = {
-    ".css": "text/css; charset=utf-8",
-    ".js": "application/javascript; charset=utf-8",
-    ".svg": "image/svg+xml",
-}
 
 _VERIFIED_REFERRALS = [
     {
@@ -900,13 +894,16 @@ def create_app_and_mcp(
     )
     app.state.service_provider = service_provider
     from policy_system.brand_routes import router as brand_router
-    from policy_system.partner_routes import router as partner_router
     from policy_system.imported_source_routes import router as imported_source_router
+    from policy_system.partner_routes import router as partner_router
+    from policy_system.service_coverage import router as coverage_router
+    from policy_system.web_routes import create_web_router
 
     app.include_router(brand_router)
     app.include_router(partner_router)
     app.include_router(imported_source_router)
     app.include_router(public_document_router)
+    app.include_router(coverage_router)
     from policy_system.mcp_tools import create_policy_mcp_server
 
     mcp = create_policy_mcp_server(service_provider)
@@ -941,96 +938,7 @@ def create_app_and_mcp(
             response.headers["Pragma"] = "no-cache"
         return response
 
-    @app.get("/", response_class=HTMLResponse)
-    def ui_overview() -> HTMLResponse:
-        return render_page("index.html")
-
-    @app.get("/capabilities", response_class=HTMLResponse)
-    def ui_capabilities() -> HTMLResponse:
-        return render_page("capabilities.html")
-
-    @app.get("/tasks", response_class=HTMLResponse)
-    def ui_tasks() -> HTMLResponse:
-        return render_page("tasks.html")
-
-    @app.get("/benefits", response_class=HTMLResponse)
-    @app.get("/documents-and-income", response_class=HTMLResponse)
-    @app.get("/understand-policy", response_class=HTMLResponse)
-    @app.get("/case-review", response_class=HTMLResponse)
-    @app.get("/partner-certifications", response_class=HTMLResponse)
-    @app.get("/maintain-policy", response_class=HTMLResponse)
-    def ui_goal_section(request: Request) -> HTMLResponse:
-        return render_page("goal.html", request.url.path)
-
-    @app.get("/glossary", response_class=HTMLResponse)
-    def ui_glossary() -> HTMLResponse:
-        return render_page("glossary.html")
-
-    @app.get("/analysis", response_class=HTMLResponse)
-    def ui_analysis() -> HTMLResponse:
-        return render_page("analysis.html", "/analysis")
-
-    @app.get("/document-scan", response_class=HTMLResponse)
-    @app.get("/pay-conversion", response_class=HTMLResponse)
-    @app.get("/cliffs", response_class=HTMLResponse)
-    @app.get("/notices", response_class=HTMLResponse)
-    @app.get("/proration", response_class=HTMLResponse)
-    @app.get("/denial-proof", response_class=HTMLResponse)
-    @app.get("/pre-issuance", response_class=HTMLResponse)
-    @app.get("/property-relief", response_class=HTMLResponse)
-    def ui_analysis_tool() -> HTMLResponse:
-        return render_page("analysis.html", "/analysis")
-
-    @app.get("/developer", response_class=HTMLResponse)
-    def ui_developer() -> HTMLResponse:
-        return render_page("developer.html")
-
-    @app.get("/staff", response_class=HTMLResponse)
-    def ui_staff_workspace() -> HTMLResponse:
-        return render_page("staff.html")
-
-    @app.get("/staff/documents", response_class=HTMLResponse)
-    @app.get("/staff/case-reviews", response_class=HTMLResponse)
-    @app.get("/staff/qc-exports", response_class=HTMLResponse)
-    def ui_staff_task(request: Request) -> HTMLResponse:
-        return render_page("staff.html", request.url.path)
-
-    @app.get("/documents")
-    def ui_documents() -> RedirectResponse:
-        return RedirectResponse("/staff#document-work")
-
-    @app.get("/review-queue")
-    def ui_review_queue() -> RedirectResponse:
-        return RedirectResponse("/staff#review-work")
-
-    @app.get("/chat", response_class=HTMLResponse)
-    def ui_chat() -> HTMLResponse:
-        return render_page("chat.html")
-
-    @app.get("/navigator", response_class=HTMLResponse)
-    def ui_navigator() -> HTMLResponse:
-        return render_page("navigator.html")
-
-    @app.get("/rule-map", response_class=HTMLResponse)
-    def ui_rule_map() -> HTMLResponse:
-        return render_page("rule_map.html")
-
-    @app.get("/screener", response_class=HTMLResponse)
-    def ui_screener() -> HTMLResponse:
-        return render_page("screener.html")
-
-    @app.get("/studio", response_class=HTMLResponse)
-    def ui_studio() -> HTMLResponse:
-        return render_page("studio.html")
-
-    @app.get("/static/{asset_name}")
-    def ui_static_asset(asset_name: str) -> Response:
-        static_root = (UI_DIR / "static").resolve()
-        asset_path = (static_root / asset_name).resolve()
-        if not asset_path.is_relative_to(static_root) or not asset_path.is_file():
-            raise HTTPException(status_code=404, detail=f"Asset not found: {asset_name}")
-        media_type = _STATIC_MIME_TYPES.get(asset_path.suffix.lower(), "text/plain; charset=utf-8")
-        return Response(content=asset_path.read_text(encoding="utf-8"), media_type=media_type)
+    app.include_router(create_web_router(render_page))
 
     @app.get("/api/v1/jurisdictions", response_model=list[JurisdictionRecord])
     def api_list_jurisdictions(

@@ -22,7 +22,7 @@
     <div class="container">
       <div class="page-intro">
         <h1>Connect to the policy service</h1>
-        <p class="lead">REST and MCP are separate connection methods. They call the same policy service, but their requests and setup are different.</p>
+        <p class="lead">Connect through the REST API or a local MCP process. Both expose registered policy-service operations, but have separate setup and access rules.</p>
       </div>
 
       <section aria-labelledby="rest-heading">
@@ -65,8 +65,18 @@
 
       <section class="section" aria-labelledby="staff-setup-heading">
         <h2 id="staff-setup-heading">Protected staff workspace</h2>
-        <p>Staff access uses external Clerk session tokens and server-side role checks. Configure <code>CLERK_ISSUER</code>, <code>CLERK_PUBLISHABLE_KEY</code>, and <code>CLERK_AUTHORIZED_PARTIES</code> as deployment environment settings. Case-record access accepts only the <code>caseworker</code>, <code>reviewer</code>, or <code>supervisor</code> roles. Policy publication requires the <code>owner</code> role in the organization configured by <code>CLERK_OWNER_ORGANIZATION_ID</code>; there is no separate operator edit switch. The owner role does not grant access to household records. The server does not accept client-supplied role labels.</p>
-        <p>Install Tesseract OCR 5 or later on the host and make the <code>tesseract</code> executable available on <code>PATH</code>. PDF text extraction and image OCR run locally in process memory. The uploaded file, extracted text, and review records are cleared when the staff session ends or expires.</p>
+        <ul>
+          <li><strong>Authentication:</strong> External Clerk session tokens; roles and organizations are checked by the server, not accepted from browser labels.</li>
+          <li><strong>Staff sessions:</strong> Available to <code>owner</code>, <code>caseworker</code>, <code>reviewer</code>, and <code>supervisor</code>. An Owner satisfies requested staff-role guards, but organization and record-access checks still apply.</li>
+          <li><strong>Policy publication:</strong> Requires an Owner in <code>CLERK_OWNER_ORGANIZATION_ID</code>.</li>
+          <li><strong>Shared data:</strong> Signing out clears browser access, not the organization's workspace. Authorized clearing, more than 30 minutes of inactivity, or a process stop removes the in-memory data.</li>
+        </ul>
+        <details>
+          <summary>Configure authentication and document processing</summary>
+          <div class="details-body">
+            <p>Configure <code>CLERK_ISSUER</code>, <code>CLERK_PUBLISHABLE_KEY</code>, and <code>CLERK_AUTHORIZED_PARTIES</code> in the host environment. Install Tesseract OCR 5 or later and make <code>tesseract</code> available on <code>PATH</code>. PDF text extraction and image OCR run on the host in process memory.</p>
+          </div>
+        </details>
         <p>The staff, partner and policy-editor pages load the configured, pinned Clerk browser
           packages for protected actions. Public scanning and calculation do not require Clerk.
           Partner records additionally require PostgreSQL migration <code>004_partner_certifications.sql</code>;
@@ -81,10 +91,12 @@
         <div id="catalog-output"></div>
       </section>
 
-      <section class="section" aria-labelledby="migration-heading">
-        <h2 id="migration-heading">Audit-chain schema change</h2>
-        <p>The additive SQL migration <code>003_audit_hash_chain.sql</code> backfills and verifies hashes for existing audit entries. It is not applied at startup. Review it with the existing schema and seed files, then apply it explicitly in a controlled environment before using persistent-store audit verification. No production migration was run as part of this change.</p>
-      </section>
+      <details class="section">
+        <summary id="migration-heading">Optional audit storage setup</summary>
+        <div class="details-body">
+          <p>General audit logging stays off unless explicitly enabled. If persistent audit verification is needed, review <code>003_audit_hash_chain.sql</code> alongside the schema and seeds before applying it through the operator-managed database process. Startup does not apply this migration.</p>
+        </div>
+      </details>
     </div>
   </main>
   <footer class="site-footer">

@@ -254,6 +254,10 @@ class PolicyRepositoryProtocol(Protocol):
 
     def list_chapter_versions(self) -> list[PolicyChapterRecord]: ...
 
+    def list_active_document_verification_rules(
+        self, as_of: date,
+    ) -> list[DocumentVerificationRuleRecord]: ...
+
     def list_document_verification_rules(
         self,
         program: str,
@@ -401,6 +405,27 @@ class PolicyRepository:
         with self._conn.cursor(row_factory=dict_row) as cur:
             cur.execute(sql, (now, now))
             return [ParameterRecord(**row) for row in cur.fetchall()]
+
+    def list_active_document_verification_rules(
+        self, as_of: date,
+    ) -> list[DocumentVerificationRuleRecord]:
+        """Load a dated inventory once, rather than querying each coverage scope."""
+        from psycopg.rows import dict_row
+
+        with self._conn.cursor(row_factory=dict_row) as cur:
+            cur.execute("""
+                SELECT rule_id::text AS rule_id, rule_key, program, jurisdiction_code,
+                       verification_purpose, case_stage,
+                       lower(effective_period) AS effective_from,
+                       upper(effective_period) AS effective_to,
+                       rule_definition, citation, source_quote, source_url, checked_date,
+                       quote_sha256
+                FROM document_verification_rules
+                WHERE effective_period @> %s::date
+                  AND recorded_period @> %s::timestamptz
+                ORDER BY program, jurisdiction_code, rule_key
+            """, (as_of, datetime.now(UTC)))
+            return [DocumentVerificationRuleRecord(**row) for row in cur.fetchall()]
 
     def list_document_verification_rules(
         self,

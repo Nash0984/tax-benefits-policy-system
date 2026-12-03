@@ -7,14 +7,15 @@ GOAL_SECTIONS = (
          related=("/documents-and-income", "/understand-policy")),
     dict(path="/documents-and-income", title="Check documents and income",
          nav="Documents and income",
-         description="Scan an authorized document, check extracted facts, and convert pay "
-                     "before using confirmed amounts in a household calculation.",
+         description="Check documents against program verification requirements, review and "
+                     "correct extracted facts, and compare conflicting evidence. "
+                     "Pay conversion is a separate optional step.",
          related=("/benefits", "/case-review")),
     dict(path="/understand-policy", title="Understand policy", nav="Understand policy",
          description="Ask a source-linked question, read the manual, understand terms, "
                      "and compare rules across dates.",
          related=("/benefits", "/maintain-policy")),
-    dict(path="/case-review", title="Review cases and quality", nav="Cases and quality",
+    dict(path="/case-review", title="Review cases and quality", nav="Review cases and quality",
          description="Inspect calculations, prepare review drafts, check cases, "
                      "and complete authorized quality-control work.",
          related=("/documents-and-income", "/understand-policy")),
@@ -44,9 +45,9 @@ CAPABILITY_CARDS = [
          group="Check documents and income",
          audience="Anyone using their own or authorized documents",
           access="No sign-in", access_type="public",
-         description="Read document text on this service's server without an external AI provider, "
-                     "and inspect the extracted text. Optional pay conversion can apply "
-                     "confirmed monthly wages to a calculation. Uploads are not retained."),
+         description="Check an authorized document against program verification requirements. "
+                     "Review extracted facts, correct errors, and recheck the evidence. "
+                     "Pay conversion is optional."),
     dict(title="Ask a grounded policy question", href="/chat", group="Understand policy",
          audience="Residents and professionals", access="No sign-in; model availability is shown",
          access_type="public",

@@ -329,6 +329,17 @@ class SeedSqlMemoryRepository:
             if self._in_recorded(now, start, end)
         ]
 
+    def list_active_document_verification_rules(
+        self, as_of: date,
+    ) -> list[DocumentVerificationRuleRecord]:
+        recorded_at = datetime.now(UTC)
+        return [
+            rule.model_copy()
+            for rule, start, end in self.document_verification_rules
+            if self._in_dates(as_of, rule.effective_from, rule.effective_to)
+            and self._in_recorded(recorded_at, start, end)
+        ]
+
     def jurisdiction_chain(self, code: str) -> list[str]:
         if code not in self.jurisdictions:
             return []

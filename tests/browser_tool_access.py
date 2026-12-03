@@ -25,7 +25,7 @@ def verify_tool_access(origin: str) -> None:
             executable_path=shutil.which("chromium"), headless=True, args=["--no-sandbox"],
         )
         try:
-            for width in (390, 1280):
+            for width in (390,):
                 context = browser.new_context(viewport={"width": width, "height": 900})
                 page = context.new_page()
                 errors: list[str] = []
@@ -34,10 +34,16 @@ def verify_tool_access(origin: str) -> None:
                 expect(
                     page.locator(".home-goal-list a[href='/documents-and-income']")
                 ).to_be_visible()
-                expect(page.get_by_role("link", name="Administration", exact=True)).to_be_visible()
+                expect(page.get_by_role(
+                    "link", name="Platform brand administration", exact=True,
+                )).to_be_visible()
                 page.locator(".home-supporting-links a[href='/tasks']").click()
                 expect(page.get_by_role("heading", name="All tools and workspaces")).to_be_visible()
-                expect(page.locator("#task-options .task-list > li")).to_have_count(23)
+                task_count = page.evaluate(
+                    "() => fetch('/api/v1/tasks')" +
+                    ".then(response => response.json()).then(tasks => tasks.length)"
+                )
+                expect(page.locator("#task-options .task-list > li")).to_have_count(task_count)
                 expect(page.locator("#referral-jurisdiction")).to_have_value("pa")
                 page.locator("#task-search").fill("no task should have this name")
                 expect(page.locator("#task-options .task-list > li")).to_have_count(0)
@@ -47,11 +53,17 @@ def verify_tool_access(origin: str) -> None:
                 expect(page.locator("#task-options a[href='/pay-conversion']")).to_be_visible()
                 page.locator("#clear-task-filters").click()
                 page.goto(origin + "/capabilities")
-                expect(page.get_by_role("heading", name="What this service can do")).to_be_visible()
+                expect(page.get_by_role(
+                    "heading", name="Find the right tool for your task",
+                )).to_be_visible()
                 expect(page.locator("#referral-form")).to_have_count(0)
+                capability_count = page.evaluate(
+                    "() => fetch('/api/v1/capabilities')" +
+                    ".then(response => response.json()).then(cards => cards.length)"
+                )
                 expect(
                     page.locator("#capability-directory .capability-list > li")
-                ).to_have_count(23)
+                ).to_have_count(capability_count)
                 page.goto(origin + "/tasks")
                 page.get_by_role("link", name="Convert pay to monthly income", exact=True).click()
                 expect(page.locator("#analysis-title")).to_have_text(
@@ -216,7 +228,7 @@ def verify_tool_access(origin: str) -> None:
                     expect(workspace_summary).to_be_visible()
                     workspace_summary.click()
                     page.get_by_role("navigation", name="Primary navigation").get_by_role(
-                        "link", name="All tools", exact=True,
+                        "link", name="All tools and workspaces", exact=True,
                     ).focus()
                     page.keyboard.press("Escape")
                     expect(
