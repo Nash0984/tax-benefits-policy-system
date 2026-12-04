@@ -11,7 +11,6 @@
   var records = [];
   var dataLoadSequence = 0;
   var pendingSubmission = null;
-  var identityKey = "";
   var identityGeneration = 0;
 
   function updateOrganizationControl() {
@@ -487,8 +486,6 @@
   async function activate(identity) {
     clearWorkspace();
     principal = identity;
-    identityKey = String(identity && identity.subject || "") + "|" +
-      String(identity && identity.organization_id || "");
     updateOrganizationControl();
     if (!identity || !["partner", "supervisor"].includes(identity.role)) {
       signInPanel.hidden = true;
@@ -615,6 +612,8 @@
   });
   document.getElementById("sign-out").addEventListener("click", function () {
     clearWorkspace();
+    updateOrganizationControl();
+    showStatus("Information was cleared from this page; saved organization records were not deleted. Signing out through Auth0.", "alert-info");
     window.location.assign(window.PolicyAuth.logoutUrl());
   });
 

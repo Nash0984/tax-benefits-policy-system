@@ -116,8 +116,9 @@ def test_only_platform_organization_owner_can_edit(connection):
     app = client_for(repo)
     client = TestClient(app)
     payload = BrandConfiguration().model_dump(mode="json")
-    assert client.get("/api/v1/admin/branding").status_code == 401
-    assert client.put("/api/v1/admin/branding", json=payload).status_code == 401
+    assert app.state.auth0_runtime is None
+    assert client.get("/api/v1/admin/branding").status_code == 503
+    assert client.put("/api/v1/admin/branding", json=payload).status_code == 503
     with patch.dict(os.environ, {"AUTH0_OWNER_ORGANIZATION_ID": "org_Platform"}):
         for role, org in [
             ("owner", "org_Other"), ("supervisor", "org_Platform"),
@@ -241,15 +242,15 @@ def test_actual_primary_and_dedicated_routes_receive_area_identity(connection):
             assert 'data-brand-typography="editorial"' in page.text
     assert client.get("/api/v1/capabilities").json() == TOOL_CARDS
     assert "This public check never authorizes issuance." in client.get("/tasks").text
-    assert client.post("/api/v1/staff/session").status_code == 401
+    assert client.post("/api/v1/staff/session").status_code == 503
     assert client.get("/static/qc-export.js").status_code == 200
-    assert client.get("/api/v1/staff/qc-exports/schema?case_type=Active").status_code == 401
-    assert client.post("/api/v1/staff/qc-exports/download", json={}).status_code == 401
+    assert client.get("/api/v1/staff/qc-exports/schema?case_type=Active").status_code == 503
+    assert client.post("/api/v1/staff/qc-exports/download", json={}).status_code == 503
     export_openapi = client.get("/openapi.json").json()["paths"][
         "/api/v1/staff/qc-exports/download"
     ]["post"]
     assert "text/plain" in export_openapi["responses"]["200"]["content"]
-    assert client.get("/api/v1/partners/certifications").status_code == 401
+    assert client.get("/api/v1/partners/certifications").status_code == 503
     assert client.get("/api/v1/branding").headers["cache-control"] == "no-store, private"
     page = render_ui_page("index.html", branding=config).body.decode()
     assert 'class="site-name" href="/">Living Policy Manual' in page

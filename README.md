@@ -347,6 +347,11 @@ An Auth0 access token must contain `org_id` and exactly one approved role permis
 6. Hosted MCP has its own exact `/mcp` audience and `policy:use` scope. Register its OAuth clients in Auth0; configuring browser login alone does not activate hosted MCP. Local stdio does not require hosted OAuth.
 7. Sign in genuinely as each approved role and verify organization isolation before declaring the migration operational. Local JWT-based authorization tests test the code contract only, not tenant configuration or real sign-in. Old provider sessions are not accepted or converted.
 
+The packaged server disables HTTP access logs so OAuth callback authorization
+codes are not written into URL logs. If starting Uvicorn directly, use
+`--no-access-log` and configure any upstream proxy not to retain callback queries.
+Auth0 error responses do not expose SDK exception details.
+
 The application does not store an identity-provider user directory or passwords.
 Policy and brand data do not need a schema change for this provider replacement.
 Existing partner links and certification actor IDs, if present, must be mapped using

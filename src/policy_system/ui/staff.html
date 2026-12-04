@@ -300,7 +300,6 @@
       var activeSession = false;
       var householdMemberIds = [];
       var nextHouseholdMemberNumber = 1;
-      var identityKey = null;
       var authGeneration = 0;
       var evaluationGeneration = 0;
       var recertificationCaseFacts = new Map();
@@ -346,7 +345,6 @@
         var generation = ++authGeneration;
         var signInLink = document.getElementById("staff-sign-in-link");
         signInLink.href = window.PolicyAuth.loginUrl();
-        identityKey = "";
         clearDisplayedCaseData();
         signInPanel.hidden = false;
         document.getElementById("staff-auth-controls").hidden = true;
@@ -354,7 +352,6 @@
           var me = await api("/api/v1/staff/me");
           if (generation !== authGeneration) return;
           principal = me;
-          identityKey = [me.subject, me.organization_id, me.role].join(":");
           signInPanel.hidden = true;
           document.getElementById("staff-auth-controls").hidden = false;
           await api("/api/v1/staff/session", { method: "POST" });
@@ -1820,7 +1817,6 @@
       if (window.PolicyQCExport) {
         window.PolicyQCExport.init({
           api: api,
-          token: token,
           getGeneration: function () { return authGeneration; }
         });
       }

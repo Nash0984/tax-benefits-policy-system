@@ -27,8 +27,6 @@
   var axiomActivation = null;
   var accessGeneration = 0;
   var corpusSequence = 0;
-  var identityKey = "";
-  var verifiedKey = "";
   var authorized = false;
   var requestBusy = false;
   var packagedData = null;
@@ -66,7 +64,6 @@
     packagedData = null;
     repositoriesInput.value = "";
     authorized = false;
-    verifiedKey = "";
     requestBusy = false;
     workspace.hidden = true;
     runButton.disabled = true;
@@ -111,6 +108,7 @@
     if (authFailure) {
       ++accessGeneration;
       clearProtectedData("Access could not be confirmed. Protected source data has been cleared.");
+      signInMount.hidden = false;
       showAuthMessage("Owner access was not confirmed. Choose the configured policy-owner organization or sign in with an authorized account.", "warning");
     }
     var body = null;
@@ -667,9 +665,7 @@
 
   async function updateAccess() {
     var generation = ++accessGeneration;
-    identityKey = "";
     authorized = false;
-    verifiedKey = "";
     signInMount.href = window.PolicyAuth.loginUrl();
     signInMount.hidden = false;
     signOutButton.hidden = true;
@@ -678,16 +674,13 @@
     try {
       var me = await authenticatedRequest("/api/v1/staff/me", "GET", generation);
       if (!me || generation !== accessGeneration) return;
-      identityKey = [me.subject, me.organization_id, me.role].join("::");
       signOutButton.hidden = false;
       if (me.can_publish_policy !== true) {
         clearProtectedData("Access is unavailable for this account. The protected comparison requires Owner authorization.");
         showAuthMessage("This Auth0 organization does not have policy-owner access.", "warning");
-        verifiedKey = identityKey;
         return;
       }
       authorized = true;
-      verifiedKey = identityKey;
       signInMount.hidden = true;
       workspace.hidden = false;
       runButton.disabled = true;
@@ -747,7 +740,6 @@
   axiomActivation.initialize();
   signOutButton.addEventListener("click", function () {
     ++accessGeneration;
-    identityKey = "";
     clearProtectedData("You are signed out. Sign in again to inspect imported sources.");
     showAuthMessage("Signing out. Protected data has been cleared.", "info");
     window.location.assign(window.PolicyAuth.logoutUrl());

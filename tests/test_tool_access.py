@@ -118,8 +118,8 @@ def test_goal_sections_reach_all_workflows_and_shared_tasks_without_removing_too
             assert 'id="sign-in-panel"' in page.text
             assert 'href="/static/staff-task-views.css"' in page.text
             assert page.headers["Cache-Control"] == "no-store, private"
-        assert http.get("/api/v1/staff/qc-exports/schema").status_code == 401
-        assert http.get("/api/v1/staff/documents").status_code == 401
+        assert http.get("/api/v1/staff/qc-exports/schema").status_code == 503
+        assert http.get("/api/v1/staff/documents").status_code == 503
 
 
 def test_every_capability_reaches_a_real_page_section_and_local_scripts():

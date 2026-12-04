@@ -205,6 +205,8 @@ def main(argv: list[str] | None = None) -> int:
         host=args.host,
         port=args.port,
         reload=args.reload,
+        # OAuth callbacks contain authorization codes in the URL query string.
+        access_log=False,
     )
     return 0
 

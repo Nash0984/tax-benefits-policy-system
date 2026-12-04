@@ -12,7 +12,7 @@ from typing import Annotated, Any, Literal, cast
 from fastapi import Depends, FastAPI, Header, HTTPException, Query, Request, Response
 from fastapi.concurrency import run_in_threadpool
 from fastapi.encoders import jsonable_encoder
-from fastapi.responses import HTMLResponse, StreamingResponse
+from fastapi.responses import HTMLResponse, JSONResponse, StreamingResponse
 from pydantic import BaseModel, Field, ValidationError
 
 from policy_system.axiom_contracts import AxiomEvaluation
@@ -955,6 +955,15 @@ def create_app_and_mcp(
     @app.middleware("http")
     async def protect_transient_staff_responses(request: Request, call_next):
         response = await call_next(request)
+        if (
+            request.url.path in {"/auth/callback", "/auth/logout", "/auth/backchannel-logout"}
+            and response.status_code >= 400
+        ):
+            response = JSONResponse(
+                status_code=response.status_code,
+                content={"detail": "Auth0 could not complete this request. "
+                         "Start sign-in again; if it fails, contact the service administrator."},
+            )
         response.headers["X-Content-Type-Options"] = "nosniff"
         if request.url.path.startswith(("/studio/imported-sources",
                                         "/api/v1/studio/imported-sources",

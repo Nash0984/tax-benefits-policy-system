@@ -28,7 +28,6 @@
   var publicBrandRetry = document.getElementById("public-brand-retry");
   var metadata = null;
   var currentConfiguration = null;
-  var authenticatedIdentity = "";
   var accessGeneration = 0;
   var saveInProgress = false;
   var directionLabels = { neutral: "Neutral public-service", jawn: "JAWN-led", agency: "Agency co-brand" };
@@ -64,7 +63,7 @@
   async function authorizedRequest(url, options, generation) {
     var requestOptions = Object.assign({ credentials: "same-origin" }, options || {});
     requestOptions.headers = Object.assign({ Accept: "application/json" }, requestOptions.headers || {});
-    var response = await fetch(url, requestOptions);
+    var response = await window.PolicyAuth.request(url, requestOptions);
     var body = null;
     try { body = await response.json(); } catch (error) { body = {}; }
     if (generation !== accessGeneration) return null;
@@ -72,6 +71,7 @@
       if (response.status === 401 || response.status === 403) {
         clearEditor("This sign-in does not have access to brand settings. Choose the configured platform-owner organization or sign in with an authorized account.");
         setStatus("Brand editor access was not granted. Public product pages remain available.", "alert alert-warning");
+        signInMount.hidden = false;
       }
       var detail = PolicyUI.errorFromResponse(response.status, body);
       var failure = new Error(detail);
@@ -297,12 +297,6 @@
     updatePreview();
   }
 
-  function identityKey(principal) {
-    return principal
-      ? [principal.subject, principal.organization_id, principal.role].join("::")
-      : "";
-  }
-
   async function loadPublicBranding() {
     publicBrandRetry.hidden = true;
     publicBrandStatus.textContent = "Loading public identity.";
@@ -335,13 +329,11 @@
     try {
       var principal = await authorizedRequest("/api/v1/staff/me", null, generation);
       if (!principal || generation !== accessGeneration) return;
-      var key = identityKey(principal);
       if (principal.role !== "owner" || !principal.can_publish_policy) {
         clearEditor("Brand settings require Owner access in the platform-owner organization.");
         setStatus("This Auth0 organization does not have platform-owner access.", "alert alert-warning");
         return;
       }
-      authenticatedIdentity = key;
       signInMount.hidden = true;
       signOutButton.hidden = false;
       var payload = await authorizedRequest("/api/v1/admin/branding", null, generation);
@@ -351,7 +343,6 @@
     } catch (error) {
       if (generation !== accessGeneration) return;
       if (error.status === 401) {
-        authenticatedIdentity = "";
         signInMount.hidden = false;
         signOutButton.hidden = true;
         clearEditor("Sign in through Auth0 with access to the platform-owner organization.");
@@ -467,7 +458,6 @@
   publicBrandRetry.addEventListener("click", loadPublicBranding);
   signOutButton.addEventListener("click", async function () {
     ++accessGeneration;
-    authenticatedIdentity = "";
     clearEditor("You are signed out. Sign in again to check platform-owner access.");
     setStatus("Signing out.", "alert alert-info");
     window.location.assign(window.PolicyAuth.logoutUrl());
