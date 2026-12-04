@@ -8,11 +8,14 @@ from typing import Annotated
 from urllib.parse import urlsplit
 
 import jwt
-from fastapi import Depends, HTTPException, Request
+from fastapi import Depends, HTTPException, Request, Response
 from jwt import PyJWKClient
+
+from policy_system.auth0_auth import Auth0Runtime
 
 StaffRole = str
 STAFF_ROLES = frozenset({"caseworker", "reviewer", "supervisor", "owner", "partner"})
+ROLE_PERMISSIONS = {role: f"staff:{role}" for role in STAFF_ROLES}
 
 
 @dataclass(frozen=True)
@@ -23,7 +26,7 @@ class StaffPrincipal:
 
 
 def can_publish_policy(principal: StaffPrincipal) -> bool:
-    owner_organization = os.environ.get("CLERK_OWNER_ORGANIZATION_ID", "").strip()
+    owner_organization = os.environ.get("AUTH0_OWNER_ORGANIZATION_ID", "").strip()
     return bool(
         owner_organization
         and principal.role == "owner"
@@ -31,37 +34,12 @@ def can_publish_policy(principal: StaffPrincipal) -> bool:
     )
 
 
-def clerk_browser_config() -> dict[str, str | bool]:
-    """Expose public Clerk browser settings without returning server credentials."""
-    issuer = os.environ.get("CLERK_ISSUER", "").strip().rstrip("/")
-    parties = os.environ.get("CLERK_AUTHORIZED_PARTIES", "").strip()
-    publishable_key = os.environ.get("CLERK_PUBLISHABLE_KEY", "").strip()
-    issuer_parts = urlsplit(issuer)
-    valid_issuer = (
-        issuer_parts.scheme == "https"
-        and bool(issuer_parts.hostname)
-        and not issuer_parts.username
-        and not issuer_parts.password
-        and issuer_parts.path in ("", "/")
-        and not issuer_parts.query
-        and not issuer_parts.fragment
-    )
-    issuer_origin = f"https://{issuer_parts.netloc}" if valid_issuer else ""
-    valid_publishable_key = publishable_key.startswith(("pk_test_", "pk_live_"))
-    configured = bool(issuer_origin and parties and valid_publishable_key)
+def auth0_browser_config(request: Request) -> dict[str, str | bool]:
+    """Expose only whether the server-side Auth0 client is configured."""
     return {
-        "configured": configured,
-        "publishable_key": publishable_key if configured else "",
-        "clerk_js_url": (
-            f"{issuer_origin}/npm/@clerk/clerk-js@6/dist/clerk.browser.js"
-            if configured
-            else ""
-        ),
-        "clerk_ui_url": (
-            f"{issuer_origin}/npm/@clerk/ui@1/dist/ui.browser.js"
-            if configured
-            else ""
-        ),
+        "configured": request.app.state.auth0_runtime is not None,
+        "provider": "Auth0",
+        "login_url": "/auth/login",
     }
 
 
@@ -75,44 +53,8 @@ def _jwks_client(issuer: str) -> PyJWKClient:
     )
 
 
-def _validated_issuer() -> str:
-    issuer = os.environ.get("CLERK_ISSUER", "").strip().rstrip("/")
-    parts = urlsplit(issuer)
-    if (
-        parts.scheme != "https"
-        or not parts.hostname
-        or parts.username
-        or parts.password
-        or parts.path not in ("", "/")
-        or parts.query
-        or parts.fragment
-    ):
-        raise HTTPException(
-            status_code=503,
-            detail="Staff sign-in is not configured with a valid Clerk issuer.",
-        )
-    return f"https://{parts.netloc}"
-
-
-def require_staff_principal(request: Request) -> StaffPrincipal:
-    issuer = _validated_issuer()
-    allowed_parties = {
-        value.strip().rstrip("/")
-        for value in os.environ.get("CLERK_AUTHORIZED_PARTIES", "").split(",")
-        if value.strip()
-    }
-    publishable_key = os.environ.get("CLERK_PUBLISHABLE_KEY", "").strip()
-    if not allowed_parties or not publishable_key.startswith(("pk_test_", "pk_live_")):
-        raise HTTPException(
-            status_code=503,
-            detail="Staff sign-in is not configured for this deployment.",
-        )
-
-    authorization = request.headers.get("authorization", "")
-    scheme, _, token = authorization.partition(" ")
-    if scheme.lower() != "bearer" or not token or len(token) > 16_384:
-        raise HTTPException(status_code=401, detail="A valid staff sign-in is required.")
-
+def _principal_from_token(token: str, runtime: Auth0Runtime) -> StaffPrincipal:
+    issuer = runtime.issuer
     try:
         signing_key = _jwks_client(issuer).get_signing_key_from_jwt(token)
         claims = jwt.decode(
@@ -120,49 +62,83 @@ def require_staff_principal(request: Request) -> StaffPrincipal:
             signing_key.key,
             algorithms=["RS256"],
             issuer=issuer,
+            audience=runtime.audience,
             leeway=60,
-            options={
-                "verify_aud": False,
-                "require": ["exp", "iss", "sub", "sid"],
-            },
+            options={"require": ["exp", "iss", "sub", "aud", "org_id"]},
         )
     except jwt.PyJWTError as exc:
-        raise HTTPException(status_code=401, detail="Staff sign-in could not be verified.") from exc
+        raise HTTPException(status_code=401, detail="Auth0 sign-in could not be verified.") from exc
     except Exception as exc:
-        # A JWKS service outage is not an authentication success and must not reveal details.
         raise HTTPException(
             status_code=503,
             detail="Staff sign-in verification is temporarily unavailable.",
         ) from exc
 
-    if claims.get("azp") not in allowed_parties:
-        raise HTTPException(status_code=401, detail="Staff sign-in origin is not authorized.")
-
     subject = claims.get("sub")
-    # Clerk session token v2: https://clerk.com/docs/guides/sessions/session-tokens
-    organization = claims.get("o")
-    organization_id = organization.get("id") if isinstance(organization, dict) else None
-    normalized_role = organization.get("rol") if isinstance(organization, dict) else None
-    if (
-        claims.get("v") != 2
-        or not isinstance(subject, str)
-        or not subject
-        or not isinstance(claims.get("sid"), str)
-        or not claims["sid"]
-        or not isinstance(organization_id, str)
-        or not organization_id
-        or not isinstance(normalized_role, str)
-        or normalized_role not in STAFF_ROLES
-    ):
+    organization_id = claims.get("org_id")
+    permissions = claims.get("permissions")
+    if not isinstance(permissions, list) or any(not isinstance(value, str) for value in permissions):
+        permissions = []
+    assigned_roles = [
+        role for role, permission in ROLE_PERMISSIONS.items() if permission in permissions
+    ]
+    if not isinstance(subject, str) or not subject or not isinstance(organization_id, str) or not organization_id:
         raise HTTPException(
             status_code=403,
-            detail="This account does not have an approved staff role.",
+            detail="This Auth0 account is not signed in through an organization.",
+        )
+    if len(assigned_roles) != 1:
+        raise HTTPException(
+            status_code=403,
+            detail="This organization does not have one approved staff role assigned.",
         )
     return StaffPrincipal(
         subject=subject,
-        role=normalized_role,
+        role=assigned_roles[0],
         organization_id=organization_id,
     )
+
+
+async def require_staff_principal(request: Request, response: Response) -> StaffPrincipal:
+    runtime = request.app.state.auth0_runtime
+    if runtime is None:
+        raise HTTPException(status_code=503, detail="Auth0 sign-in is not configured.")
+
+    authorization = request.headers.get("authorization", "")
+    scheme, _, token = authorization.partition(" ")
+    if scheme.lower() == "bearer" and token:
+        if len(token) > 16_384:
+            raise HTTPException(status_code=401, detail="A valid Auth0 access token is required.")
+        return _principal_from_token(token, runtime)
+
+    if request.method not in {"GET", "HEAD", "OPTIONS"}:
+        origin = request.headers.get("origin")
+        if not origin:
+            referer = urlsplit(request.headers.get("referer", ""))
+            origin = f"{referer.scheme}://{referer.netloc}" if referer.scheme and referer.netloc else ""
+        if origin.rstrip("/") != str(runtime.client.config.app_base_url).rstrip("/"):
+            raise HTTPException(status_code=403, detail="This request origin is not authorized.")
+
+    try:
+        session = await runtime.client.require_session(request, response)
+        token = await runtime.client.client.get_access_token(
+            store_options={"request": request, "response": response},
+            audience=runtime.audience,
+        )
+    except HTTPException:
+        raise
+    except Exception as exc:
+        raise HTTPException(
+            status_code=503,
+            detail="Auth0 sign-in is temporarily unavailable.",
+        ) from exc
+    if not session or not token:
+        raise HTTPException(status_code=401, detail="Sign in with Auth0 to continue.")
+    principal = _principal_from_token(token, runtime)
+    session_user = session.get("user")
+    if isinstance(session_user, dict) and session_user.get("sub") != principal.subject:
+        raise HTTPException(status_code=401, detail="Auth0 session identity did not match.")
+    return principal
 
 
 def require_roles(*roles: StaffRole) -> Callable[..., StaffPrincipal]:

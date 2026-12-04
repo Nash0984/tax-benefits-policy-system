@@ -17,7 +17,7 @@ MCP_REQUIRED_SCOPE = "policy:use"
 
 @dataclass(frozen=True)
 class MCPHTTPConfig:
-    """Explicit production URL and Clerk issuer required to expose remote MCP."""
+    """Explicit production URL and Auth0 issuer required to expose remote MCP."""
 
     resource_url: str
     issuer_url: str
@@ -36,7 +36,7 @@ class MCPHTTPConfig:
         )
 
     def verifier(self) -> TokenVerifier:
-        return self.token_verifier or ClerkOAuthTokenVerifier(
+        return self.token_verifier or Auth0OAuthTokenVerifier(
             issuer_url=self.issuer_url.rstrip("/"),
             resource_url=self.resource_url,
         )
@@ -57,16 +57,17 @@ def load_mcp_http_config() -> MCPHTTPConfig | None:
     resource_url = os.environ.get(MCP_RESOURCE_URL_ENV, "").strip()
     if not resource_url:
         return None
-    issuer_url = os.environ.get("CLERK_ISSUER", "").strip()
-    if not issuer_url:
+    domain = os.environ.get("AUTH0_DOMAIN", "").strip()
+    if not domain:
         raise RuntimeError(
-            f"CLERK_ISSUER is required when {MCP_RESOURCE_URL_ENV} enables remote MCP."
+            f"AUTH0_DOMAIN is required when {MCP_RESOURCE_URL_ENV} enables remote MCP."
         )
+    issuer_url = f"https://{domain}/"
     return MCPHTTPConfig(resource_url=resource_url, issuer_url=issuer_url)
 
 
-class ClerkOAuthTokenVerifier(TokenVerifier):
-    """Verifies Clerk OAuth JWTs for this MCP resource without storing token data."""
+class Auth0OAuthTokenVerifier(TokenVerifier):
+    """Verifies Auth0 OAuth JWTs for this MCP resource without storing token data."""
 
     def __init__(
         self,

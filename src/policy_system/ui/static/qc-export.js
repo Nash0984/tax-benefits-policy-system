@@ -364,14 +364,11 @@
     button.disabled = true;
     setStatus("Checking the export and preparing a download.", "alert alert-info");
     try {
-      var bearer = await access.token();
-      if (!bearer) throw new Error("Sign in again to continue.");
-      var response = await fetch("/api/v1/staff/qc-exports/download", {
+      var response = await window.PolicyAuth.request("/api/v1/staff/qc-exports/download", {
         method: "POST",
         credentials: "same-origin",
         cache: "no-store",
         headers: {
-          Authorization: "Bearer " + bearer,
           "Content-Type": "application/json",
           Accept: "text/plain, application/json"
         },

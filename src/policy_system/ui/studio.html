@@ -39,8 +39,7 @@
         </div>
         <p>Public checks are available without sign-in. Publishing requires an authenticated Owner in the configured policy-owner organization; sign-in alone is not enough.</p>
         <div id="owner-auth-status" role="status" aria-live="polite">Checking sign-in…</div>
-        <div id="owner-sign-in"></div>
-        <div id="owner-organization"></div>
+        <a id="owner-sign-in" class="button-secondary" href="/auth/login">Sign in with Auth0</a>
         <button type="button" id="owner-sign-out" hidden>Sign out</button>
       </section>
 
@@ -202,6 +201,7 @@
   </footer>
 
   <script src="/static/common.js"></script>
+  <script src="/static/auth.js"></script>
   <script src="/static/owner-publishing.js"></script>
   <script src="/static/policy-monitor.js"></script>
   <script>

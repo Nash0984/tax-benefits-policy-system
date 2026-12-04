@@ -3,7 +3,6 @@
 
   var status = document.getElementById("brand-auth-status");
   var signInMount = document.getElementById("brand-sign-in");
-  var organizationMount = document.getElementById("brand-organization");
   var signOutButton = document.getElementById("brand-sign-out");
   var editor = document.getElementById("brand-editor");
   var accessMessage = document.getElementById("brand-access-message");
@@ -27,7 +26,6 @@
   var publicBrandTagline = document.getElementById("public-brand-tagline");
   var publicBrandAgency = document.getElementById("public-brand-agency");
   var publicBrandRetry = document.getElementById("public-brand-retry");
-  var clerk;
   var metadata = null;
   var currentConfiguration = null;
   var authenticatedIdentity = "";
@@ -63,29 +61,9 @@
     if (message) accessMessage.querySelector("p").textContent = message;
   }
 
-  function loadScript(url, attributes) {
-    return new Promise(function (resolve, reject) {
-      var script = document.createElement("script");
-      script.src = url;
-      script.crossOrigin = "anonymous";
-      Object.entries(attributes || {}).forEach(function (entry) {
-        script.setAttribute(entry[0], entry[1]);
-      });
-      script.onload = resolve;
-      script.onerror = function () { reject(new Error("Clerk sign-in could not be loaded.")); };
-      document.head.appendChild(script);
-    });
-  }
-
   async function authorizedRequest(url, options, generation) {
-    if (!clerk || !clerk.session) throw new Error("Sign in before opening brand settings.");
-    var token = await clerk.session.getToken();
-    if (!token) throw new Error("Your sign-in session expired. Sign in again.");
-    var requestOptions = options || {};
-    requestOptions.headers = Object.assign(
-      { Accept: "application/json", Authorization: "Bearer " + token },
-      requestOptions.headers || {},
-    );
+    var requestOptions = Object.assign({ credentials: "same-origin" }, options || {});
+    requestOptions.headers = Object.assign({ Accept: "application/json" }, requestOptions.headers || {});
     var response = await fetch(url, requestOptions);
     var body = null;
     try { body = await response.json(); } catch (error) { body = {}; }
@@ -319,23 +297,10 @@
     updatePreview();
   }
 
-  function identityKey(state) {
-    var userId = clerk && clerk.user ? clerk.user.id || "" : "";
-    var organizationId = "";
-    if (state && Object.prototype.hasOwnProperty.call(state, "organization")) {
-      organizationId = state.organization && state.organization.id || "";
-    } else if (clerk && clerk.organization) {
-      organizationId = clerk.organization.id || "";
-    } else if (clerk && clerk.session) {
-      organizationId = clerk.session.lastActiveOrganizationId || "";
-    }
-    var membership = clerk && clerk.user && clerk.user.organizationMemberships
-      ? clerk.user.organizationMemberships.find(function (item) {
-        return item.organization.id === organizationId;
-      }) : null;
-    var sessionId = clerk && clerk.session ? clerk.session.id : "";
-    return userId + "::" + sessionId + "::" + organizationId + "::" +
-      (membership ? membership.role : "");
+  function identityKey(principal) {
+    return principal
+      ? [principal.subject, principal.organization_id, principal.role].join("::")
+      : "";
   }
 
   async function loadPublicBranding() {
@@ -360,44 +325,39 @@
     }
   }
 
-  async function updateAccess(state) {
-    var key = identityKey(state);
-    if (!clerk || !clerk.user) {
-      ++accessGeneration;
-      authenticatedIdentity = "";
-      clearEditor("Sign in with the Owner role in the configured platform-owner organization. Being an administrator of another organization does not grant access to brand settings.");
-      signOutButton.hidden = true;
-      signInMount.hidden = false;
-      organizationMount.hidden = true;
-      setStatus("Sign in to check platform-owner access.", "alert alert-info");
-      if (!signInMount.dataset.mounted) {
-        clerk.mountSignIn(signInMount);
-        signInMount.dataset.mounted = "true";
-      }
-      return;
-    }
-
-    signInMount.hidden = true;
-    organizationMount.hidden = false;
-    signOutButton.hidden = false;
-    if (!organizationMount.dataset.mounted) {
-      clerk.mountOrganizationSwitcher(organizationMount, { hidePersonal: true });
-      organizationMount.dataset.mounted = "true";
-    }
-    if (key === authenticatedIdentity && !editor.hidden) return;
-
-    authenticatedIdentity = key;
+  async function updateAccess() {
     var generation = ++accessGeneration;
     clearEditor("Checking access with the protected brand settings service.");
-    setStatus("Checking access with the protected service.", "alert alert-info");
+    signInMount.href = window.PolicyAuth.loginUrl();
+    signInMount.hidden = false;
+    signOutButton.hidden = true;
+    setStatus("Checking Auth0 sign-in and organization access.", "alert alert-info");
     try {
+      var principal = await authorizedRequest("/api/v1/staff/me", null, generation);
+      if (!principal || generation !== accessGeneration) return;
+      var key = identityKey(principal);
+      if (principal.role !== "owner" || !principal.can_publish_policy) {
+        clearEditor("Brand settings require Owner access in the platform-owner organization.");
+        setStatus("This Auth0 organization does not have platform-owner access.", "alert alert-warning");
+        return;
+      }
+      authenticatedIdentity = key;
+      signInMount.hidden = true;
+      signOutButton.hidden = false;
       var payload = await authorizedRequest("/api/v1/admin/branding", null, generation);
       if (!payload || generation !== accessGeneration) return;
       renderEditor(payload);
       setStatus("Owner access confirmed. Brand settings are available for this shared product.", "alert alert-success");
     } catch (error) {
       if (generation !== accessGeneration) return;
-      clearEditor(error.message + " Select the configured platform-owner organization if your account has that access.");
+      if (error.status === 401) {
+        authenticatedIdentity = "";
+        signInMount.hidden = false;
+        signOutButton.hidden = true;
+        clearEditor("Sign in through Auth0 with access to the platform-owner organization.");
+      } else {
+        clearEditor(error.message);
+      }
       setStatus(error.message, error.status === 403 ? "alert alert-warning" : "alert alert-error");
     }
   }
@@ -510,7 +470,7 @@
     authenticatedIdentity = "";
     clearEditor("You are signed out. Sign in again to check platform-owner access.");
     setStatus("Signing out.", "alert alert-info");
-    try { await clerk.signOut(); } catch (error) { setStatus(error.message, "alert alert-error"); }
+    window.location.assign(window.PolicyAuth.logoutUrl());
   });
 
   (async function initialize() {
@@ -520,14 +480,6 @@
       if (!response.ok) throw new Error("Sign-in configuration could not be checked.");
       var config = await response.json();
       if (!config.configured) throw new Error("Owner sign-in is not configured. Public product pages remain available.");
-      await loadScript(config.clerk_ui_url);
-      await loadScript(config.clerk_js_url, {
-        "data-clerk-js-script": "true",
-        "data-clerk-publishable-key": config.publishable_key,
-      });
-      clerk = window.Clerk;
-      await clerk.load({ ui: { ClerkUI: window.__internal_ClerkUICtor } });
-      clerk.addListener(updateAccess);
       await updateAccess();
     } catch (error) {
       clearEditor("The protected editor could not be opened. Public product pages remain available.");

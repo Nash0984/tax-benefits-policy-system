@@ -120,10 +120,11 @@ from policy_system.repository import (
 )
 from policy_system.settings import PolicySystemSettings, load_settings
 from policy_system.source_evidence import SourceTextRetriever
+from policy_system.auth0_auth import create_auth0_runtime
 from policy_system.staff_auth import (
     StaffPrincipal,
+    auth0_browser_config,
     can_publish_policy,
-    clerk_browser_config,
     require_roles,
     require_staff_principal,
 )
@@ -925,6 +926,16 @@ def create_app_and_mcp(
         lifespan=lifespan,
     )
     app.state.service_provider = service_provider
+    auth0_runtime = create_auth0_runtime()
+    app.state.auth0_runtime = auth0_runtime
+    app.state.auth_client = auth0_runtime.client if auth0_runtime else None
+    if auth0_runtime:
+        from auth0_fastapi.server.routes import register_auth_routes
+        from fastapi import APIRouter
+
+        auth_router = APIRouter()
+        register_auth_routes(auth_router, auth0_runtime.client.config)
+        app.include_router(auth_router)
     from policy_system.axiom_corpus_routes import router as axiom_corpus_router
     from policy_system.brand_routes import router as brand_router
     from policy_system.imported_source_routes import router as imported_source_router
@@ -1065,9 +1076,9 @@ def create_app_and_mcp(
             if path == "/api/v1/staff/config":
                 return "Public setup information"
             if path.startswith("/api/v1/staff/"):
-                return "Clerk sign-in and an assigned staff role"
+                return "Auth0 sign-in and an assigned staff role"
             if path.startswith("/api/v1/partners/"):
-                return "Clerk sign-in and partner or agency access"
+                return "Auth0 sign-in and partner or agency access"
             if path in {
                 "/api/v1/admin/branding",
                 "/api/v1/studio/draft",
@@ -1076,7 +1087,7 @@ def create_app_and_mcp(
                 "/api/v1/studio/axiom-corpus",
                 "/api/v1/studio/axiom-corpus/source-file",
             } or (path == "/api/v1/staleness/sources" and method == "POST"):
-                return "Clerk sign-in as Owner in the platform-owner organization"
+                return "Auth0 sign-in as Owner in the platform-owner organization"
             return "Public"
 
         rest = [
@@ -1114,7 +1125,7 @@ def create_app_and_mcp(
                 mcp_http_config.resource_url if mcp_http_config else None
             ),
             "mcp_http_status": (
-                "Clerk OAuth required" if mcp_http_config else "Not configured"
+                "Auth0 OAuth required" if mcp_http_config else "Not configured"
             ),
             "mcp_http_required_scope": (
                 "policy:use" if mcp_http_config else None
@@ -1124,16 +1135,19 @@ def create_app_and_mcp(
         }
 
     @app.get("/api/v1/staff/config")
-    def api_staff_browser_config() -> dict[str, str | bool]:
-        return clerk_browser_config()
+    def api_staff_browser_config(request: Request) -> dict[str, str | bool]:
+        return auth0_browser_config(request)
 
     @app.get("/api/v1/staff/me")
-    def api_staff_identity(
+    async def api_staff_identity(
+        request: Request,
+        response: Response,
         principal: Annotated[StaffPrincipal, Depends(require_staff_principal)],
-    ) -> dict[str, str | bool]:
+    ) -> dict[str, str | bool | None]:
         return {
             "subject": principal.subject,
             "role": principal.role,
+            "organization_id": principal.organization_id,
             "can_publish_policy": can_publish_policy(principal),
         }
 

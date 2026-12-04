@@ -3,7 +3,6 @@
 
   var authStatus = document.getElementById("comparison-auth-status");
   var signInMount = document.getElementById("comparison-sign-in");
-  var organizationMount = document.getElementById("comparison-organization");
   var signOutButton = document.getElementById("comparison-sign-out");
   var accessMessage = document.getElementById("comparison-access-message");
   var workspace = document.getElementById("comparison-workspace");
@@ -26,7 +25,6 @@
   var corpusPrevious = document.getElementById("axiom-corpus-previous");
   var corpusNext = document.getElementById("axiom-corpus-next");
   var axiomActivation = null;
-  var clerk = null;
   var accessGeneration = 0;
   var corpusSequence = 0;
   var identityKey = "";
@@ -96,58 +94,16 @@
       "The protected request could not be completed (HTTP " + response.status + ").";
   }
 
-  function loadScript(url, attributes) {
-    return new Promise(function (resolve, reject) {
-      var script = document.createElement("script");
-      script.src = url;
-      script.crossOrigin = "anonymous";
-      Object.keys(attributes || {}).forEach(function (key) {
-        script.setAttribute(key, attributes[key]);
-      });
-      script.onload = resolve;
-      script.onerror = function () { reject(new Error("Clerk sign-in could not be loaded.")); };
-      document.head.appendChild(script);
-    });
-  }
-
-  function currentIdentityKey(state) {
-    var userId = clerk && clerk.user ? clerk.user.id || "" : "";
-    var organizationId = "";
-    if (state && Object.prototype.hasOwnProperty.call(state, "organization")) {
-      organizationId = state.organization && state.organization.id || "";
-    } else if (clerk && clerk.organization) {
-      organizationId = clerk.organization.id || "";
-    } else if (clerk && clerk.session) {
-      organizationId = clerk.session.lastActiveOrganizationId || "";
-    }
-    var membership = clerk && clerk.user && clerk.user.organizationMemberships
-      ? clerk.user.organizationMemberships.find(function (item) {
-        return item.organization && item.organization.id === organizationId;
-      }) : null;
-    return userId + "::" + (clerk && clerk.session ? clerk.session.id || "" : "") +
-      "::" + organizationId + "::" + (membership ? membership.role || "" : "");
-  }
-
-  async function bearerToken(expectedGeneration) {
-    if (!clerk || !clerk.session) throw new Error("Sign in with the configured Owner account to continue.");
-    var token = await clerk.session.getToken();
-    if (expectedGeneration !== accessGeneration) throw new Error("Your sign-in context changed. Check access again.");
-    if (!token) throw new Error("Your sign-in session expired. Sign in again.");
-    return token;
-  }
-
   async function authenticatedRequest(url, method, expectedGeneration, requestBody) {
-    var token = await bearerToken(expectedGeneration);
-    if (expectedGeneration !== accessGeneration) return null;
-    var headers = { Accept: "application/json", Authorization: "Bearer " + token };
-    var options = { method: method || "GET", headers: headers };
+    var headers = { Accept: "application/json" };
+    var options = { method: method || "GET", headers: headers, credentials: "same-origin" };
     if (requestBody !== undefined) {
       headers["Content-Type"] = "application/json";
       options.body = JSON.stringify(requestBody);
     }
     var response;
     try {
-      response = await fetch(url, options);
+      response = await window.PolicyAuth.request(url, options);
     } catch (error) {
       throw new Error(error && error.message ? error.message : "The protected service could not be reached.");
     }
@@ -294,8 +250,7 @@
       card.appendChild(window.PolicySourceReplacements.render(
         finding, element, recordDetails, changesTable,
         function () {
-          return authorized && !requestBusy && generation === accessGeneration &&
-            currentIdentityKey() === identityKey;
+          return authorized && !requestBusy && generation === accessGeneration;
         }
       ));
     }
@@ -710,51 +665,30 @@
     }
   }
 
-  async function updateAccess(state) {
-    var nextKey = currentIdentityKey(state);
-    if (nextKey !== identityKey) {
-      identityKey = nextKey;
-      ++accessGeneration;
-      clearProtectedData(nextKey ? "Checking Owner access…" : "Owner access is required.");
-    }
-    if (!clerk || !clerk.user) {
-      ++accessGeneration;
-      identityKey = "";
-      clearProtectedData("Sign in with the Owner role to access imported source records.");
-      signOutButton.hidden = true;
-      signInMount.hidden = false;
-      organizationMount.hidden = true;
-      showAuthMessage("Sign in to check policy-owner access.", "info");
-      if (!signInMount.dataset.mounted) {
-        clerk.mountSignIn(signInMount);
-        signInMount.dataset.mounted = "true";
-      }
-      return;
-    }
-    signInMount.hidden = true;
-    organizationMount.hidden = false;
-    signOutButton.hidden = false;
-    if (!organizationMount.dataset.mounted) {
-      clerk.mountOrganizationSwitcher(organizationMount, { hidePersonal: true });
-      organizationMount.dataset.mounted = "true";
-    }
-    if (verifiedKey === nextKey && authorized) return;
-    var generation = accessGeneration;
+  async function updateAccess() {
+    var generation = ++accessGeneration;
+    identityKey = "";
     authorized = false;
     verifiedKey = "";
+    signInMount.href = window.PolicyAuth.loginUrl();
+    signInMount.hidden = false;
+    signOutButton.hidden = true;
     clearProtectedData("Checking Owner access. No imported records are currently displayed.");
     showAuthMessage("Checking role and organization access…", "info");
     try {
       var me = await authenticatedRequest("/api/v1/staff/me", "GET", generation);
-      if (!me || generation !== accessGeneration || currentIdentityKey(state) !== identityKey) return;
+      if (!me || generation !== accessGeneration) return;
+      identityKey = [me.subject, me.organization_id, me.role].join("::");
+      signOutButton.hidden = false;
       if (me.can_publish_policy !== true) {
         clearProtectedData("Access is unavailable for this account. The protected comparison requires Owner authorization.");
-        showAuthMessage("Owner access was not granted. Choose the configured policy-owner organization or sign in with an authorized account.", "warning");
-        verifiedKey = nextKey;
+        showAuthMessage("This Auth0 organization does not have policy-owner access.", "warning");
+        verifiedKey = identityKey;
         return;
       }
       authorized = true;
-      verifiedKey = nextKey;
+      verifiedKey = identityKey;
+      signInMount.hidden = true;
       workspace.hidden = false;
       runButton.disabled = true;
       corpusCollection.disabled = false;
@@ -773,7 +707,10 @@
     } catch (error) {
       if (generation !== accessGeneration) return;
       clearProtectedData("Protected source data is unavailable until Owner access is confirmed.");
-      showAuthMessage(error.message + " Select the configured policy-owner organization if needed.", error.status === 403 ? "warning" : "error");
+      signInMount.hidden = error.status !== 401;
+      showAuthMessage(error.status === 401
+        ? "Sign in with Auth0 through the policy-owner organization."
+        : error.message, error.status === 403 ? "warning" : "error");
     }
   }
 
@@ -808,14 +745,12 @@
     }
   });
   axiomActivation.initialize();
-  signOutButton.addEventListener("click", async function () {
+  signOutButton.addEventListener("click", function () {
     ++accessGeneration;
     identityKey = "";
     clearProtectedData("You are signed out. Sign in again to inspect imported sources.");
     showAuthMessage("Signing out. Protected data has been cleared.", "info");
-    try { await clerk.signOut(); } catch (error) {
-      showAuthMessage(error.message + " Protected source data remains cleared.", "error");
-    }
+    window.location.assign(window.PolicyAuth.logoutUrl());
   });
 
   (async function initialize() {
@@ -824,14 +759,6 @@
       if (!response.ok) throw new Error("Sign-in configuration could not be checked.");
       var config = await response.json();
       if (!config.configured) throw new Error("Owner sign-in is not configured.");
-      await loadScript(config.clerk_ui_url);
-      await loadScript(config.clerk_js_url, {
-        "data-clerk-js-script": "true",
-        "data-clerk-publishable-key": config.publishable_key
-      });
-      clerk = window.Clerk;
-      await clerk.load({ ui: { ClerkUI: window.__internal_ClerkUICtor } });
-      clerk.addListener(updateAccess);
       await updateAccess();
     } catch (error) {
       clearProtectedData("Protected source data is unavailable. Sign-in setup must be restored before continuing.");

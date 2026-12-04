@@ -34,8 +34,7 @@
           <p id="comparison-auth-status" class="alert alert-info" role="status" aria-live="polite">Checking sign-in setup.</p>
         </div>
         <div class="comparison-auth-controls">
-          <div id="comparison-sign-in" class="clerk-mount" hidden></div>
-          <div id="comparison-organization" class="clerk-mount" hidden></div>
+          <a id="comparison-sign-in" class="button-secondary" href="/auth/login" hidden>Sign in with Auth0</a>
           <button type="button" class="button-secondary" id="comparison-sign-out" hidden>Sign out</button>
         </div>
       </section>
@@ -205,6 +204,7 @@
     </div>
   </footer>
   <script src="/static/common.js"></script>
+  <script src="/static/auth.js"></script>
   <script src="/static/source-replacements.js"></script>
   <script src="/static/axiom-activation.js"></script>
   <script src="/static/source-comparison.js"></script>

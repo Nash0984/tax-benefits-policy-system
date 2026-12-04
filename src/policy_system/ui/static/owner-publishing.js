@@ -1,13 +1,9 @@
 (function () {
   "use strict";
-  var clerk;
   var status = document.getElementById("owner-auth-status");
   var publishButton = document.getElementById("btn-publish");
   var signOutButton = document.getElementById("owner-sign-out");
   var signIn = document.getElementById("owner-sign-in");
-  var organization = document.getElementById("owner-organization");
-  var organizationMounted = false;
-  var signInMounted = false;
   var accessGeneration = 0;
 
   function showSignInSetupFailure(error) {
@@ -22,32 +18,15 @@
     status.appendChild(retry);
   }
 
-  function loadScript(url, attributes) {
-    return new Promise(function (resolve, reject) {
-      var script = document.createElement("script");
-      script.src = url;
-      script.crossOrigin = "anonymous";
-      Object.entries(attributes || {}).forEach(function (entry) {
-        script.setAttribute(entry[0], entry[1]);
-      });
-      script.onload = resolve;
-      script.onerror = function () { reject(new Error("Clerk sign-in could not be loaded.")); };
-      document.head.appendChild(script);
-    });
-  }
-
   async function authenticatedRequest(url, payload) {
-    if (!clerk || !clerk.session) throw new Error("Sign in as Owner before publishing.");
-    var token = await clerk.session.getToken();
-    if (!token) throw new Error("Your sign-in expired. Sign in again.");
-    var options = { headers: { Accept: "application/json", Authorization: "Bearer " + token } };
+    var options = { credentials: "same-origin", headers: { Accept: "application/json" } };
     if (payload !== undefined) {
       options.method = "POST";
       options.headers["Content-Type"] = "application/json";
       options.body = JSON.stringify(payload);
     }
-    var response = await fetch(url, options);
-    var body = await response.json();
+    var response = await window.PolicyAuth.request(url, options);
+    var body = await response.json().catch(function () { return {}; });
     if (!response.ok) {
       if (response.status === 401 || response.status === 403) {
         window.OwnerPublishing.authorized = false;
@@ -65,33 +44,24 @@
     window.OwnerPublishing.authorized = false;
     window.OwnerPublishing.identity = null;
     publishButton.disabled = true;
-    signOutButton.hidden = !clerk.user;
-    signIn.hidden = Boolean(clerk.user);
-    organization.hidden = !clerk.user;
-    if (clerk.user && !organizationMounted) {
-      clerk.mountOrganizationSwitcher(organization, { hidePersonal: true });
-      organizationMounted = true;
-    }
-    if (!clerk.user) {
-      if (!signInMounted) {
-        clerk.mountSignIn(signIn);
-        signInMounted = true;
-      }
-      status.textContent = "Public consistency checks are available without signing in. Model drafting requires Owner access.";
-      window.dispatchEvent(new Event("owner-access-changed"));
-      return;
-    }
+    signIn.href = window.PolicyAuth.loginUrl();
+    signIn.hidden = false;
+    signOutButton.hidden = true;
     try {
       var me = await authenticatedRequest("/api/v1/staff/me");
       if (generation !== accessGeneration) return;
       window.OwnerPublishing.identity = me;
       window.OwnerPublishing.authorized = me.can_publish_policy === true;
+      signIn.hidden = true;
+      signOutButton.hidden = false;
       status.textContent = window.OwnerPublishing.authorized
         ? "Signed in as Owner. You can publish policy revisions."
         : "Public checks remain available. Model drafting and publishing require the Owner role in the configured policy-owner organization.";
     } catch (error) {
       if (generation !== accessGeneration) return;
-      status.textContent = error.message + " Select your organization if needed.";
+      status.textContent = error.status === 401
+        ? "Public checks remain available. Sign in with Auth0 to check Owner access."
+        : error.message;
     }
     window.dispatchEvent(new Event("owner-access-changed"));
   }
@@ -110,7 +80,7 @@
     window.OwnerPublishing.identity = null;
     publishButton.disabled = true;
     window.dispatchEvent(new Event("owner-access-changed"));
-    try { await clerk.signOut(); } catch (error) { status.textContent = error.message; }
+    window.location.assign(window.PolicyAuth.logoutUrl());
   });
 
   (async function () {
@@ -119,14 +89,6 @@
       if (!response.ok) throw new Error("Sign-in configuration could not be checked.");
       var config = await response.json();
       if (!config.configured) throw new Error("Owner sign-in is not configured. Public checks remain available.");
-      await loadScript(config.clerk_ui_url);
-      await loadScript(config.clerk_js_url, {
-        "data-clerk-js-script": "true",
-        "data-clerk-publishable-key": config.publishable_key
-      });
-      clerk = window.Clerk;
-      await clerk.load({ ui: { ClerkUI: window.__internal_ClerkUICtor } });
-      clerk.addListener(updateAccess);
       await updateAccess();
     } catch (error) {
       showSignInSetupFailure(error);

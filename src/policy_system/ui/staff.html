@@ -48,11 +48,10 @@
       <div id="staff-status" role="status" aria-live="polite" class="section">Checking staff sign-in setup.</div>
       <section id="sign-in-panel" class="section" aria-labelledby="sign-in-heading" hidden>
         <h2 id="sign-in-heading">Sign in</h2>
-        <div id="clerk-sign-in"></div>
+        <a id="staff-sign-in-link" class="button-secondary" href="/auth/login">Sign in with Auth0</a>
       </section>
       <div id="staff-auth-controls" hidden>
-        <div id="staff-organization"></div>
-        <button type="button" class="button-secondary" id="sign-out">Sign out of Clerk</button>
+        <button type="button" class="button-secondary" id="sign-out">Sign out</button>
       </div>
       <section id="workspace" class="section" aria-labelledby="workspace-heading" hidden>
         <h2 id="workspace-heading">Your session</h2>
@@ -283,6 +282,7 @@
     </div>
   </footer>
   <script src="/static/common.js"></script>
+  <script src="/static/auth.js"></script>
   <script src="/static/axiom-evaluation.js"></script>
   <script src="/static/evidence-review.js"></script>
   <script src="/static/qc-export.js"></script>
@@ -296,7 +296,6 @@
       var documentList = document.getElementById("document-list");
       var reviewQueue = document.getElementById("review-queue-items");
       var selectedDocumentId = null;
-      var clerk = null;
       var principal = null;
       var activeSession = false;
       var householdMemberIds = [];
@@ -305,8 +304,6 @@
       var authGeneration = 0;
       var evaluationGeneration = 0;
       var recertificationCaseFacts = new Map();
-      var organizationSwitcherMounted = false;
-      var signInMounted = false;
 
       function clearEvaluationResult(message) {
         evaluationGeneration += 1;
@@ -346,46 +343,31 @@
       }
 
       async function synchronizeIdentity() {
-        var membership = clerk.user && clerk.organization
-          ? clerk.user.organizationMemberships.find(function (item) {
-              return item.organization.id === clerk.organization.id;
-            })
-          : null;
-        var key = clerk.session
-          ? clerk.session.id + ":" + (clerk.organization ? clerk.organization.id : "") +
-            ":" + (membership ? membership.role : "")
-          : "";
-        if (key === identityKey) return;
-        identityKey = key;
         var generation = ++authGeneration;
+        var signInLink = document.getElementById("staff-sign-in-link");
+        signInLink.href = window.PolicyAuth.loginUrl();
+        identityKey = "";
         clearDisplayedCaseData();
-        signInPanel.hidden = Boolean(clerk.user);
-        document.getElementById("staff-auth-controls").hidden = !clerk.user;
-        if (clerk.user && !organizationSwitcherMounted) {
-          clerk.mountOrganizationSwitcher(document.getElementById("staff-organization"), {
-            hidePersonal: true
-          });
-          organizationSwitcherMounted = true;
-        }
-        if (!clerk.user) {
-          if (!signInMounted) {
-            clerk.mountSignIn(document.getElementById("clerk-sign-in"));
-            signInMounted = true;
-          }
-          showMessage("Sign in through the configured Clerk organization.", "alert-info");
-          return;
-        }
+        signInPanel.hidden = false;
+        document.getElementById("staff-auth-controls").hidden = true;
         try {
           var me = await api("/api/v1/staff/me");
           if (generation !== authGeneration) return;
           principal = me;
+          identityKey = [me.subject, me.organization_id, me.role].join(":");
+          signInPanel.hidden = true;
+          document.getElementById("staff-auth-controls").hidden = false;
           await api("/api/v1/staff/session", { method: "POST" });
           if (generation !== authGeneration) return;
           await loadWorkspaces();
         } catch (error) {
           if (generation !== authGeneration) return;
           clearDisplayedCaseData();
-          showMessage(error.message + " Select your organization if needed.", "alert-error");
+          signInPanel.hidden = error.status !== 401;
+          document.getElementById("staff-auth-controls").hidden = true;
+          showMessage(error.status === 401
+            ? "Sign in with Auth0 to open your organization’s staff workspace."
+            : error.message, error.status === 403 ? "alert-warning" : "alert-error");
         }
       }
 
@@ -916,25 +898,22 @@
         return view;
       }
 
-      async function token() {
-        if (!clerk || !clerk.session) throw new Error("Sign in again to continue.");
-        return clerk.session.getToken();
-      }
-
       async function api(path, options) {
         var generation = authGeneration;
-        var bearer = await token();
-        if (!bearer) throw new Error("Your sign-in expired. Sign in again.");
         var settings = Object.assign({
           credentials: "same-origin",
-          headers: { Authorization: "Bearer " + bearer, Accept: "application/json" }
+          headers: { Accept: "application/json" }
         }, options || {});
-        settings.headers = Object.assign({}, settings.headers || {}, { Authorization: "Bearer " + bearer, Accept: "application/json" });
-        var response = await fetch(path, settings);
+        settings.headers = Object.assign({}, settings.headers || {}, { Accept: "application/json" });
+        var response = await window.PolicyAuth.request(path, settings);
         var body = response.status === 204 ? {} : await response.json();
         if (generation !== authGeneration) throw new Error("Your signed-in identity changed. The previous request was discarded.");
         if (response.status === 401) clearDisplayedCaseData();
-        if (!response.ok) throw new Error(PolicyUI.errorFromResponse(response.status, body));
+        if (!response.ok) {
+          var failure = new Error(PolicyUI.errorFromResponse(response.status, body));
+          failure.status = response.status;
+          throw failure;
+        }
         return body;
       }
 
@@ -1056,22 +1035,6 @@
         status.appendChild(retry);
       }
 
-      function loadClerkScript(source, attributes) {
-        return new Promise(function (resolve, reject) {
-          var script = document.createElement("script");
-          script.src = source;
-          script.crossOrigin = "anonymous";
-          Object.entries(attributes || {}).forEach(function (entry) {
-            script.setAttribute(entry[0], entry[1]);
-          });
-          script.onload = resolve;
-          script.onerror = function () {
-            reject(new Error("Clerk sign-in resources could not be loaded."));
-          };
-          document.head.appendChild(script);
-        });
-      }
-
       async function loadWorkspaces() {
         var session = await api("/api/v1/staff/session");
         activeSession = true;
@@ -1086,7 +1049,6 @@
         if (canExportQC && window.PolicyQCExport) {
           await window.PolicyQCExport.load({
             api: api,
-            token: token,
             getGeneration: function () { return authGeneration; }
           });
         }
@@ -1107,29 +1069,15 @@
           });
           if (!data.configured) {
             showSignInSetupFailure(
-              "External Clerk is not configured. Set CLERK_ISSUER, CLERK_PUBLISHABLE_KEY, and CLERK_AUTHORIZED_PARTIES in the deployment environment before staff sign-in can be used.",
+              "Auth0 sign-in is not configured for this deployment. Staff records remain unavailable until the Auth0 application and API settings are configured.",
               "alert-warning"
             );
             return;
           }
-          await loadClerkScript(data.clerk_ui_url);
-          await loadClerkScript(data.clerk_js_url, {
-            "data-clerk-js-script": "true",
-            "data-clerk-publishable-key": data.publishable_key
-          });
-          clerk = window.Clerk;
-          if (!clerk) throw new Error("Clerk did not initialize.");
-          if (!window.__internal_ClerkUICtor) {
-            throw new Error("Clerk sign-in components did not initialize.");
-          }
-          await clerk.load({
-            ui: { ClerkUI: window.__internal_ClerkUICtor }
-          });
-          clerk.addListener(synchronizeIdentity);
           await synchronizeIdentity();
         } catch (error) {
           showSignInSetupFailure(error.message, "alert-error");
-          signInPanel.hidden = !clerk || Boolean(clerk.user);
+          signInPanel.hidden = false;
         }
       }
 
@@ -1840,8 +1788,6 @@
             await api("/api/v1/staff/session", { method: "DELETE" });
           }
           clearDisplayedCaseData();
-          signInPanel.hidden = true;
-          if (signOut && clerk) await clerk.signOut();
           showMessage(
             clearWorkspace
               ? "The organization workspace and its in-memory records have been cleared."
@@ -1853,6 +1799,7 @@
         } catch (error) {
           showMessage(error.message, "alert-error");
         }
+        if (signOut) window.location.assign(window.PolicyAuth.logoutUrl());
       }
 
       document.getElementById("end-session").addEventListener("click", async function () {
