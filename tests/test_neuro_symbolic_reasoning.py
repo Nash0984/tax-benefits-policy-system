@@ -259,7 +259,7 @@ class TestNeuroSymbolicReasoning(unittest.TestCase):
                 "source_quote": changed_source,
             }
         )
-        owner_org = patch.dict(os.environ, {"CLERK_OWNER_ORGANIZATION_ID": "org-test"})
+        owner_org = patch.dict(os.environ, {"AUTH0_OWNER_ORGANIZATION_ID": "org-test"})
         owner_org.start()
         self.addCleanup(owner_org.stop)
         source_retriever = FakeSourceRetriever(changed_source)
@@ -328,7 +328,7 @@ class TestNeuroSymbolicReasoning(unittest.TestCase):
             "parameter_candidates": [jsonable_encoder(candidate)],
         }
         client = TestClient(app)
-        with patch.dict(os.environ, {"CLERK_OWNER_ORGANIZATION_ID": "org-test"}):
+        with patch.dict(os.environ, {"AUTH0_OWNER_ORGANIZATION_ID": "org-test"}):
             checked = client.post("/api/v1/studio/check", json=payload)
             self.assertEqual(checked.status_code, 200, checked.text)
             self.assertTrue(checked.json()["is_consistent"], checked.json()["violations"])

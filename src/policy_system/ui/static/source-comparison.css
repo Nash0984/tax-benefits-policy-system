@@ -41,14 +41,11 @@
   margin-bottom: 0;
 }
 
-.comparison-auth-controls,
-.clerk-mount {
+.comparison-auth-controls {
   min-width: 0;
 }
 
-#comparison-sign-in .cl-rootBox,
-#comparison-sign-in .cl-cardBox,
-#comparison-sign-in .cl-card {
+#comparison-sign-in {
   box-sizing: border-box;
   width: 100%;
   min-width: 0;

@@ -4,9 +4,9 @@
 
 `/admin/brand-options` is the sign-in entry point. The page shell and the identities
 shown elsewhere in the product are public. The editor is hidden and cleared until
-`GET /api/v1/admin/branding` verifies the real Clerk session. Reading editor metadata
+`GET /api/v1/admin/branding` verifies the Auth0 session and access token. Reading editor metadata
 and saving settings both require role `owner` **and** membership in the organization
-configured by `CLERK_OWNER_ORGANIZATION_ID`. An Owner in another organization is not
+configured by `AUTH0_OWNER_ORGANIZATION_ID`. An Owner in another organization is not
 a platform administrator.
 
 The administrator maintains exactly three saved directions: neutral public-service,
@@ -105,6 +105,8 @@ or replace rendered-page, keyboard, zoom or assistive-technology testing.
 
 Verified against the implemented application:
 
+The following results predate the Auth0 migration and do not verify current sign-in.
+
 - **92 automated tests and 287 subtests passed**, including real PostgreSQL storage,
   reconnect, reapplying the additive migration, stale-revision rejection, invalid
   input, every capability route and organization-bound access.
@@ -142,12 +144,13 @@ PLAYWRIGHT_NODEJS_PATH="$(command -v node)" python tests/browser_brand_layouts.p
 PLAYWRIGHT_NODEJS_PATH="$(command -v node)" python tests/browser_brand_options.py PRIVATE_FIXTURE
 ```
 
-`APP_ORIGIN` means the running app's origin. `PRIVATE_FIXTURE` is a mode-0600 file
-of approved, temporary, provider-issued sign-in tickets, with the schema documented
-in the runner. The signed-in runner refuses production Clerk keys, creates and
-removes its own isolated local PostgreSQL instance, and never saves browser state.
-Provider test identities must be provisioned and removed separately; the runner
-does not require or store a Clerk server credential.
+`APP_ORIGIN` means the running app's origin. `PRIVATE_FIXTURE` is a mode-0600
+manifest of approved Auth0 test identities and private browser-state paths from
+genuine logins; see README.md. The branding runner requires an approved
+`AUTH0_BROWSER_TEST_ORIGIN` HTTPS origin proxied to its local port 5001, creates
+and removes an isolated PostgreSQL instance, and does not capture browser state.
+Provider test identities and state files must be provisioned and removed separately.
+Historical Clerk results above must not be treated as verification of Auth0.
 
 The configured application database has the additive table but no saved configuration
 row after verification: tests did not change its active identity. No production

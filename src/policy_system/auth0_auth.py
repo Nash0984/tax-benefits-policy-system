@@ -7,6 +7,8 @@ from urllib.parse import urlsplit
 
 from auth0_fastapi.auth.auth_client import AuthClient
 from auth0_fastapi.config import Auth0Config
+from auth0_fastapi.server.routes import register_auth_routes
+from fastapi import APIRouter, Depends, HTTPException, Request
 
 
 @dataclass(frozen=True)
@@ -84,3 +86,42 @@ def create_auth0_runtime() -> Auth0Runtime | None:
         client_id=client_id,
         owner_organization_id=owner_organization_id,
     )
+
+
+def create_auth0_router(runtime: Auth0Runtime | None) -> APIRouter:
+    async def validate_auth_request(request: Request) -> None:
+        if runtime is None:
+            raise HTTPException(status_code=503, detail="Auth0 sign-in is not configured.")
+        if request.url.path not in {"/auth/login", "/auth/logout"}:
+            return
+        allowed = (
+            {"returnTo", "organization", "prompt"}
+            if request.url.path.endswith("/login") else set()
+        )
+        if any(key not in allowed for key in request.query_params):
+            raise HTTPException(status_code=400, detail="Unsupported sign-in parameter.")
+        if any(len(request.query_params.getlist(key)) != 1 for key in request.query_params):
+            raise HTTPException(status_code=400, detail="Duplicate sign-in parameter.")
+        return_to = request.query_params.get("returnTo", "/")
+        if (
+            not return_to.startswith("/") or return_to.startswith("//")
+            or "\\" in return_to or any(ord(char) < 32 for char in return_to)
+        ):
+            raise HTTPException(
+                status_code=400, detail="Return address must be an application path.",
+            )
+        organization = request.query_params.get("organization")
+        if organization and not re.fullmatch(r"org_[A-Za-z0-9]{1,100}", organization):
+            raise HTTPException(status_code=400, detail="Invalid Auth0 organization.")
+        prompt = request.query_params.get("prompt")
+        if prompt and prompt not in {"login", "select_account"}:
+            raise HTTPException(status_code=400, detail="Unsupported sign-in prompt.")
+
+    router = APIRouter(dependencies=[Depends(validate_auth_request)])
+    if runtime:
+        register_auth_routes(router, runtime.client.config)
+    else:
+        @router.get("/auth/{action}")
+        async def unconfigured_auth(action: str) -> None:
+            raise HTTPException(status_code=503, detail="Auth0 sign-in is not configured.")
+    return router

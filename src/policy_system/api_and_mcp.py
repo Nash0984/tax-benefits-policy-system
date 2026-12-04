@@ -120,7 +120,7 @@ from policy_system.repository import (
 )
 from policy_system.settings import PolicySystemSettings, load_settings
 from policy_system.source_evidence import SourceTextRetriever
-from policy_system.auth0_auth import create_auth0_runtime
+from policy_system.auth0_auth import create_auth0_router, create_auth0_runtime
 from policy_system.staff_auth import (
     StaffPrincipal,
     auth0_browser_config,
@@ -929,13 +929,7 @@ def create_app_and_mcp(
     auth0_runtime = create_auth0_runtime()
     app.state.auth0_runtime = auth0_runtime
     app.state.auth_client = auth0_runtime.client if auth0_runtime else None
-    if auth0_runtime:
-        from auth0_fastapi.server.routes import register_auth_routes
-        from fastapi import APIRouter
-
-        auth_router = APIRouter()
-        register_auth_routes(auth_router, auth0_runtime.client.config)
-        app.include_router(auth_router)
+    app.include_router(create_auth0_router(auth0_runtime))
     from policy_system.axiom_corpus_routes import router as axiom_corpus_router
     from policy_system.brand_routes import router as brand_router
     from policy_system.imported_source_routes import router as imported_source_router
@@ -966,8 +960,10 @@ def create_app_and_mcp(
                                         "/api/v1/studio/imported-sources",
                                         "/api/v1/studio/axiom-corpus",
                                         "/admin/brand-options", "/api/v1/admin/branding",
-                                        "/api/v1/branding")):
+                                        "/api/v1/branding", "/auth/")):
             response.headers["Cache-Control"] = "no-store, private"
+        if request.url.path.startswith("/auth/"):
+            response.headers["Referrer-Policy"] = "no-referrer"
         if request.url.path.startswith(
             ("/staff", "/documents", "/review-queue", "/api/v1/staff",
              "/api/v1/staff/qc-exports",

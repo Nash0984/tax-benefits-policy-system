@@ -118,7 +118,7 @@ def test_only_platform_organization_owner_can_edit(connection):
     payload = BrandConfiguration().model_dump(mode="json")
     assert client.get("/api/v1/admin/branding").status_code == 401
     assert client.put("/api/v1/admin/branding", json=payload).status_code == 401
-    with patch.dict(os.environ, {"CLERK_OWNER_ORGANIZATION_ID": "org_Platform"}):
+    with patch.dict(os.environ, {"AUTH0_OWNER_ORGANIZATION_ID": "org_Platform"}):
         for role, org in [
             ("owner", "org_Other"), ("supervisor", "org_Platform"),
             ("caseworker", "org_Platform"), ("reviewer", "org_Platform"),
@@ -136,7 +136,7 @@ def test_only_platform_organization_owner_can_edit(connection):
         result = client.put("/api/v1/admin/branding", json=payload)
         assert result.status_code == 200 and result.json()["revision"] == 1
         assert client.put("/api/v1/admin/branding", json=payload).status_code == 409
-        with patch.dict(os.environ, {"CLERK_OWNER_ORGANIZATION_ID": ""}):
+        with patch.dict(os.environ, {"AUTH0_OWNER_ORGANIZATION_ID": ""}):
             assert client.get("/api/v1/admin/branding").status_code == 403
     assert connection.execute("SELECT count(*) FROM product_brand_settings").fetchone() == (1,)
 
@@ -147,7 +147,7 @@ def test_seed_mode_never_claims_persistence():
     app.dependency_overrides[require_staff_principal] = lambda: StaffPrincipal(
         "test_principal", "owner", "org_Platform",
     )
-    with patch.dict(os.environ, {"CLERK_OWNER_ORGANIZATION_ID": "org_Platform"}):
+    with patch.dict(os.environ, {"AUTH0_OWNER_ORGANIZATION_ID": "org_Platform"}):
         client = TestClient(app)
         assert client.get("/api/v1/admin/branding").json()["persistent"] is False
         result = client.put(

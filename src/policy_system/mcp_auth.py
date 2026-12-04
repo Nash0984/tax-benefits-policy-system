@@ -37,7 +37,7 @@ class MCPHTTPConfig:
 
     def verifier(self) -> TokenVerifier:
         return self.token_verifier or Auth0OAuthTokenVerifier(
-            issuer_url=self.issuer_url.rstrip("/"),
+            issuer_url=self.issuer_url,
             resource_url=self.resource_url,
         )
 
@@ -75,10 +75,10 @@ class Auth0OAuthTokenVerifier(TokenVerifier):
         resource_url: str,
         jwks_client: PyJWKClient | None = None,
     ) -> None:
-        self.issuer_url = issuer_url.rstrip("/")
+        self.issuer_url = issuer_url.rstrip("/") + "/"
         self.resource_url = resource_url
         self.jwks_client = jwks_client or PyJWKClient(
-            f"{self.issuer_url}/.well-known/jwks.json",
+            f"{self.issuer_url}.well-known/jwks.json",
             cache_keys=True,
             timeout=5,
             lifespan=3600,

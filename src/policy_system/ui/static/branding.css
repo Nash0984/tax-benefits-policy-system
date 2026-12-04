@@ -329,7 +329,6 @@ html[data-brand-treatment="roles"] .brand-context {
 .brand-auth-panel p:last-child,
 .brand-boundary p:last-child { margin-bottom: 0; }
 .brand-auth-controls { display: flex; flex-wrap: wrap; gap: .75rem; align-items: center; }
-.brand-clerk-mount { min-width: min(100%, 18rem); }
 
 .brand-editor { border-top-width: 6px; }
 .brand-editor-heading,

@@ -1,11 +1,12 @@
-"""Real Clerk sign-in and branding checks against disposable local PostgreSQL.
+"""Real Auth0 session and branding checks against disposable local PostgreSQL.
 
 Usage: set PLAYWRIGHT_NODEJS_PATH to the existing node executable, then run:
 python tests/browser_brand_options.py PRIVATE_FIXTURE
 
-The mode-0600 fixture must contain provider-issued one-use tickets for three
+The mode-0600 fixture must contain private browser-state paths from real logins for three
 approved temporary identities: platform_owner, other_owner and caseworker.
 It also supplies platform_organization and other_organization IDs, both temporary.
+AUTH0_BROWSER_TEST_ORIGIN must be an approved HTTPS origin proxied to local port 5001.
 No authentication is mocked, no real database is used, and no browser state is saved.
 Provider resources must be removed by the operator after this runner exits.
 """
@@ -27,17 +28,18 @@ from urllib.request import urlopen
 import psycopg
 from playwright.sync_api import expect, sync_playwright
 
-ORIGIN = "http://127.0.0.1:5001"
+from auth0_browser_session import authenticated_context
+
+ORIGIN = os.environ.get("AUTH0_BROWSER_TEST_ORIGIN", "").rstrip("/")
+LOCAL_ORIGIN = "http://127.0.0.1:5001"
 
 
 def request(page, path: str, method: str = "GET", body=None):
     return page.evaluate(
         """async ({path, method, body}) => {
-          const token = await window.Clerk.session.getToken();
           const response = await fetch(path, {
-            method, headers: {
-              Authorization: 'Bearer ' + token, 'Content-Type': 'application/json'
-            }, ...(body === null ? {} : {body: JSON.stringify(body)})
+            method, credentials: 'same-origin', headers: {'Content-Type': 'application/json'},
+            ...(body === null ? {} : {body: JSON.stringify(body)})
           });
           return {status: response.status, body: await response.json()};
         }""", {"path": path, "method": method, "body": body},
@@ -55,7 +57,7 @@ def start_app(env: dict[str, str], log):
         if app.poll() is not None:
             raise AssertionError("The isolated app failed to start; inspect its private test log.")
         try:
-            with urlopen(ORIGIN + "/api/v1/branding", timeout=2) as response:
+            with urlopen(LOCAL_ORIGIN + "/api/v1/branding", timeout=2) as response:
                 if response.status == 200:
                     return app
         except (URLError, TimeoutError):
@@ -81,24 +83,14 @@ def exercise(fixture: dict, env: dict[str, str], log, conn) -> None:
         pages = {}
         try:
             for user in fixture["users"]:
-                context = browser.new_context(viewport={"width": 1280, "height": 900})
+                # Start the app first, then validate a real Auth0 session for this HTTPS origin.
+                context = authenticated_context(
+                    browser, user, ORIGIN, viewport={"width": 1280, "height": 900},
+                )
                 contexts.append(context)
                 page = context.new_page()
                 page.on("pageerror", lambda error: errors.append(str(error)))
                 page.goto(ORIGIN + "/admin/brand-options")
-                expect(page.locator("#brand-editor")).to_be_hidden()
-                page.wait_for_function("window.Clerk && window.Clerk.loaded", timeout=30000)
-                page.evaluate(
-                    """async ({ticket, organization}) => {
-                      const attempt = await window.Clerk.client.signIn.create({
-                        strategy: 'ticket', ticket
-                      });
-                      if (attempt.status !== 'complete') throw new Error('Sign-in incomplete');
-                      await window.Clerk.setActive({
-                        session: attempt.createdSessionId, organization
-                      });
-                    }""", {"ticket": user["ticket"], "organization": user["organization"]},
-                )
                 pages[user["label"]] = page
                 if user["label"] == "platform_owner":
                     expect(page.locator("#brand-editor")).to_be_visible(timeout=30000)
@@ -110,7 +102,7 @@ def exercise(fixture: dict, env: dict[str, str], log, conn) -> None:
                     assert request(page, "/api/v1/admin/branding")["status"] == 403
                     assert request(page, "/api/v1/admin/branding", "PUT", {})["status"] == 403
                 assert request(page, "/api/v1/staff/me")["status"] == 200
-            print("PASS: real Clerk sessions accept only the platform-organization Owner",
+            print("PASS: real Auth0 sessions accept only the platform-organization Owner",
                   flush=True)
 
             owner = pages["platform_owner"]
@@ -187,19 +179,21 @@ def exercise(fixture: dict, env: dict[str, str], log, conn) -> None:
             print("PASS: process restart preserves settings and stale saves retain unsaved edits",
                   flush=True)
 
-            owner.evaluate(
-                "organization => window.Clerk.setActive({organization})",
-                fixture["other_organization"],
-            )
+            other_identity = next(user for user in fixture["users"] if user["label"] == "other_owner")
+            owner.context.clear_cookies()
+            owner.context.add_cookies(json.loads(Path(other_identity["storage_state"]).read_text())["cookies"])
+            owner.reload()
             expect(owner.locator("#brand-editor")).to_be_hidden(timeout=30000)
             assert request(owner, "/api/v1/admin/branding")["status"] == 403
             assert owner.locator('[name="directions.jawn.tagline"]').count() == 0
-            owner.evaluate(
-                "organization => window.Clerk.setActive({organization})",
-                fixture["platform_organization"],
-            )
+            owner_identity = next(user for user in fixture["users"] if user["label"] == "platform_owner")
+            owner.context.clear_cookies()
+            owner.context.add_cookies(json.loads(Path(owner_identity["storage_state"]).read_text())["cookies"])
+            owner.reload()
             expect(owner.locator("#brand-editor")).to_be_visible(timeout=30000)
             owner.locator("#brand-sign-out").click()
+            owner.wait_for_url(lambda url: not url.startswith(ORIGIN + "/admin/brand-options"))
+            owner.goto(ORIGIN + "/admin/brand-options")
             expect(owner.locator("#brand-editor")).to_be_hidden()
             print("PASS: organization switching and sign-out clear the protected editor",
                   flush=True)
@@ -225,9 +219,8 @@ def exercise(fixture: dict, env: dict[str, str], log, conn) -> None:
 
 def main(fixture_path: Path) -> None:
     assert fixture_path.stat().st_mode & 0o077 == 0, "Fixture must be private"
-    assert os.environ.get("CLERK_PUBLISHABLE_KEY", "").startswith("pk_test_"), (
-        "This runner requires a Clerk development instance"
-    )
+    assert ORIGIN.startswith("https://"), "Set AUTH0_BROWSER_TEST_ORIGIN to an approved HTTPS test origin."
+    assert os.environ.get("APP_BASE_URL", "").rstrip("/") == ORIGIN
     fixture = json.loads(fixture_path.read_text())
     with TemporaryDirectory(prefix="brand-browser-pg.") as root:
         data, socket = Path(root) / "data", Path(root) / "socket"
@@ -254,8 +247,7 @@ def main(fixture_path: Path) -> None:
                     env.pop(key, None)
                 env.update({
                     "POLICY_SYSTEM_DATABASE_URL": dsn,
-                    "CLERK_OWNER_ORGANIZATION_ID": fixture["platform_organization"],
-                    "CLERK_AUTHORIZED_PARTIES": ORIGIN,
+                    "AUTH0_OWNER_ORGANIZATION_ID": fixture["platform_organization"],
                     "POLICY_SYSTEM_AUDIT_LOGGING": "0",
                 })
                 with (Path(root) / "app.log").open("w") as log:

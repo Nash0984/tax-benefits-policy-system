@@ -3,15 +3,15 @@ name: Staff access and case data
 description: The owner's approved staff identity and role model, plus the unresolved case-data lifecycle.
 ---
 
-The owner withdrew the earlier choice of Clerk and approved Auth0 conditionally as its replacement. Do not use Clerk or Replit-managed authentication as the selected provider. Do not migrate protected access until Auth0 organization-specific roles are verified as available for the account. The approved caseworker, independent reviewer, supervisor, Owner, and Navigator roles remain. Owner is the application administrator and may publish policy revisions; enforce permissions on the server.
+The owner withdrew the earlier choice of Clerk, selected Auth0, and repeatedly requested implementing the migration. Do not return to Clerk or Replit-managed authentication. Implementing the code is authorized; opening protected access still requires verified Auth0 organization-specific role assignments and genuine sign-in. The approved caseworker, independent reviewer, supervisor, Owner, and Navigator roles remain. Owner is the application administrator and may publish policy revisions; enforce permissions on the server.
 
 SNAP outreach providers, ACA navigators, benefits-access workers, and VITA navigators are models for the single Navigator role, not a request to build a provider directory or four separate account roles. Public service options should tailor guidance. Every service should retain a public option; public access does not include protected household documents, review work, or administrative publishing.
 
 Session-only in-memory processing is approved. Do not persist real household documents, OCR text, extracted facts, or review results to databases, files, browser storage, or logs, except for the explicitly approved limited partner-portal records described in [Policy-data persistence](policy-data-persistence.md). That exception does not authorize raw-document retention or persistent general household workspaces.
 
-**Why:** The owner approved Auth0 only after verifying the account's access to its Early Access organization-role feature. Replit-managed authentication was rejected. The role and data-access decisions remain separate from provider choice.
+**Why:** The owner approved Auth0 subject to verifying organization roles, then explicitly instructed completing the migration rather than continuing to defer implementation. That does not establish that the tenant supports or has configured those assignments.
 
-**How to apply:** First verify organization-role availability in the actual Auth0 account. Until it is confirmed, do not change protected sign-in, role checks, or provider configuration. Afterward, verify actual Auth0 token claims and role assignments before relying on them. Keep case data transient in memory for the active session and provide explicit session clearing. Do not add a persistent household-record store without a separate decision.
+**How to apply:** Complete the provider replacement without claiming it operational until tenant organization roles, actual token claims, and genuine login are verified. Do not invent identity or organization mappings. Keep case data transient in memory and retain explicit session clearing. Do not add a persistent household-record store without a separate decision.
 
 Do not carry Clerk-specific token or organization-role assumptions into the replacement provider. A passing test with locally generated claims does not prove real sign-in or authorization.
 

@@ -1,7 +1,7 @@
-"""Verify real Clerk sessions and staff workflows using approved temporary test users.
+"""Verify real Auth0 sessions and staff workflows using approved temporary test users.
 
 Pass the app origin and a mode-0600 fixture containing provider-issued sign-in
-tickets. This runner does not create users, forge tokens, or save browser state.
+browser-state paths. This runner does not create users, forge tokens, or save browser state.
 The operator must remove the temporary provider identities after the run.
 """
 from __future__ import annotations
@@ -17,14 +17,16 @@ from urllib.parse import urlsplit
 from PIL import Image, ImageDraw, ImageFont
 from playwright.sync_api import expect, sync_playwright
 
+from auth0_browser_session import authenticated_context
+
 
 def request(page, path: str, method: str = "GET", body=None):
     return page.evaluate(
         """async ({path, method, body}) => {
-          const token = await window.Clerk.session.getToken();
           const response = await fetch(path, {
             method,
-            headers: {Authorization: 'Bearer ' + token, 'Content-Type': 'application/json'},
+            credentials: 'same-origin',
+            headers: {'Content-Type': 'application/json'},
             ...(body === null ? {} : {body: JSON.stringify(body)})
           });
           return {status: response.status, body: await response.json()};
@@ -49,11 +51,10 @@ def verify_contextless_document_rechecks(worker, supervisor) -> None:
     for _ in range(2):
         response = worker.evaluate(
             """async (encoded) => {
-              const token = await window.Clerk.session.getToken();
               const bytes = Uint8Array.from(atob(encoded), item => item.charCodeAt(0));
               const response = await fetch('/api/v1/staff/documents', {
                 method: 'POST', headers: {
-                  Authorization: 'Bearer ' + token, 'Content-Type': 'image/png'
+                  'Content-Type': 'image/png'
                 }, body: bytes
               });
               return {status: response.status, body: await response.json()};
@@ -117,24 +118,12 @@ def verify_staff_roles(origin: str, fixture_path: Path) -> None:
         workspace_cleared = False
         try:
             for user in fixture["users"]:
-                context = browser.new_context(viewport={"width": 390, "height": 900})
+                context = authenticated_context(
+                    browser, user, origin, viewport={"width": 390, "height": 900},
+                )
                 contexts.append(context)
                 page = context.new_page()
                 page.goto(origin + "/staff")
-                page.wait_for_function("window.Clerk && window.Clerk.loaded")
-                page.evaluate(
-                    """async ({ticket, organization}) => {
-                      const attempt = await window.Clerk.client.signIn.create({
-                        strategy: 'ticket', ticket
-                      });
-                      if (attempt.status !== 'complete') {
-                        throw new Error('Clerk sign-in is incomplete');
-                      }
-                      await window.Clerk.setActive({
-                        session: attempt.createdSessionId, organization
-                      });
-                    }""", {"ticket": user["ticket"], "organization": user["organization"]},
-                )
                 expect(page.locator("#workspace")).to_be_visible(timeout=30000)
                 me = request(page, "/api/v1/staff/me")
                 assert me["status"] == 200 and me["body"]["role"] == user["role"], me
@@ -153,7 +142,7 @@ def verify_staff_roles(origin: str, fixture_path: Path) -> None:
                 assert page.evaluate("document.documentElement.scrollWidth <= innerWidth")
                 pages[(user["role"], user["label"])] = page
                 print(
-                    "PASS: genuine Clerk sign-in and server workspace for",
+                    "PASS: genuine Auth0 sign-in and server workspace for",
                     user["role"], user["label"], flush=True,
                 )
 

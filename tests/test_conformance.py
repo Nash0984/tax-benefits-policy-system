@@ -1087,18 +1087,18 @@ class TestPrimarySourcePolicySystem(unittest.TestCase):
             any("publish" in name or "revision" in name for name in off_mcp.registered_tool_names)
         )
 
-        # Isolated authorization test, not proof of a real Clerk login.
+        # Isolated authorization test, not proof of a real Auth0 login.
         on_svc = PolicyService(self.repo, settings=PolicySystemSettings())
         on_app, _ = create_app_and_mcp(lambda: on_svc)
         owner = StaffPrincipal(subject="owner", role="owner", organization_id="org-a")
         on_app.dependency_overrides[require_staff_principal] = lambda: owner
-        with patch.dict(os.environ, {"CLERK_OWNER_ORGANIZATION_ID": "org-a"}):
+        with patch.dict(os.environ, {"AUTH0_OWNER_ORGANIZATION_ID": "org-a"}):
             saved = TestClient(on_app).post("/api/v1/studio/chapters", json=jsonable_encoder(draft))
         self.assertEqual(saved.status_code, 200)
         self.assertEqual(saved.json()["citation"], "55 Pa. Code § 501.7 (Read-only gate test)")
 
     def test_multipage_ui_mcp_jsonrpc_and_bitemporal_revisions(self) -> None:
-        env = patch.dict(os.environ, {"CLERK_OWNER_ORGANIZATION_ID": "org-a"})
+        env = patch.dict(os.environ, {"AUTH0_OWNER_ORGANIZATION_ID": "org-a"})
         env.start()
         self.addCleanup(env.stop)
         service = PolicyService(self.repo, settings=PolicySystemSettings())

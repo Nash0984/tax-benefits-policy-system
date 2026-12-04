@@ -4,16 +4,16 @@ A standalone bi-temporal **Living Policy Manual**, **Quote-Verified Policy Chat*
 
 ## Multi-Page Web Application & MCP Server
 
-The FastAPI application (`policy-system serve`) serves task-focused public pages, rule-analysis tools, and an externally authenticated staff workspace. Public pages use self-hosted CSS; the Clerk browser SDK is loaded on the staff and policy-publishing pages. REST routes and MCP tools are separate adapters over the same policy service, repository, and deterministic evaluator:
+The FastAPI application (`policy-system serve`) serves task-focused public pages, rule-analysis tools, and an externally authenticated staff workspace. Public pages use self-hosted CSS; protected pages use Auth0 Universal Login and server-verified encrypted session cookies, without a provider browser SDK. REST routes and MCP tools are separate adapters over the same policy service, repository, and deterministic evaluator:
 
 1. **Start page and capabilities directory (`/`, `/capabilities`):** Resident and practitioner capability links, verified official referral links, program/jurisdiction selection, and coverage information.
 2. **Ask a policy question (`/chat`, `/api/v1/chat`, `/api/v1/chat/stream`):** Searches stored chapter text and parameter quotes directly without hardcoded keyword lists. Every emitted dollar figure and percentage is checked against SHA-256 verified primary-source quotes or deterministic case worksheets before display.
 3. **Look up a rule (`/navigator`, `/api/v1/manual/*`):** Inspects verbatim eCFR, IRS Revenue Procedure, USDA FNS COLA, and state/municipal authorities across program-specific effective periods (Oct 1 to Sep 30 for SNAP/Medicaid/CHIP/LIHEAP; Jan 1 to Dec 31 for tax and property relief).
 4. **Compare years (`/rule-map`, `/api/v1/manual/rule-map`):** Renders worksheet dependency graphs, FY2026 vs FY2027 parameter diffs, and formal `QF_LIA` cliff and `unsat_core` proofs.
 5. **Check a household (`/screener`, `/api/v1/evaluate`, `/api/v1/qc/*`):** Partitions one roster into SNAP (`7 CFR § 273.1`), IRS Tax (`26 U.S.C. § 152`), and Medicaid MAGI (`42 CFR § 435.603`) units, evaluates IRS EIC Table whole-dollar credits, checks fiscal-year USDA FNS QC error tolerances (`$58` in FY2026, `$59` in FY2027), and compares 10-year Philadelphia Homestead vs LOOP savings.
-6. **Propose a rule change (`/studio`, `/api/v1/studio/chapters`):** Public drafting and checks; only a Clerk-authenticated Owner can publish. Verifies candidate parameter edits with `QF_LIA` consistency constraints before recording non-destructive bi-temporal chapter revisions.
+6. **Propose a rule change (`/studio`, `/api/v1/studio/chapters`):** Public drafting and checks; only an Auth0-authenticated Owner in the configured owner organization can publish. Verifies candidate parameter edits with `QF_LIA` consistency constraints before recording non-destructive bi-temporal chapter revisions.
 7. **Rule analysis (`/analysis`, `/api/v1/cliffs`, `/api/v1/notices/draft`, `/api/v1/qc/prorate-initial`, `/api/v1/proofs/denial`, `/api/v1/audit/verify`):** Uses the existing rules engine for wage sweeps, review-only notice drafts, SNAP first-month proration, formal SNAP denial proofs, and audit hash-chain verification. These new public analysis routes do not write household inputs or results to the audit ledger.
-8. **Protected document review (`/staff`, `/api/v1/staff/*`):** External Clerk session tokens are checked server-side for organization ID and caseworker/reviewer/supervisor/owner role. Owner is the application administrator, including case review and policy publication. Local PDF text extraction and Tesseract OCR feed worker-confirmed facts into the existing evaluator. Files and review records remain in process memory and are cleared by a supervisor or Owner, or on 30-minute idle expiry.
+8. **Protected document review (`/staff`, `/api/v1/staff/*`):** Auth0 access tokens are checked server-side for issuer, audience, expiration, organization and approved role permissions. Owner is the application administrator, including case review and policy publication. Local PDF text extraction and Tesseract OCR feed worker-confirmed facts into the existing evaluator. Files and review records remain in process memory and are cleared by a supervisor or Owner, or on 30-minute idle expiry.
 9. **Developer onboarding (`/developer`, `/api/v1/integration-catalog`):** Shows the live REST route catalog, OpenAPI docs, registered MCP tools and resource, and setup guidance.
 
 ## Repository Layout
@@ -37,7 +37,7 @@ tax-benefits-policy-system/
 │   ├── qc.py                            # 7 CFR 273.10(c)(2) pay conversion & fiscal-year FNS QC check
 │   ├── chat.py                          # Corpus-indexed search & quote-attested entailment verifier
 │   ├── mcp_server.py                    # Official MCP SDK server, stdio and Streamable HTTP adapters
-│   ├── mcp_auth.py                      # Clerk OAuth token validation for hosted MCP
+│   ├── mcp_auth.py                      # Auth0 OAuth token validation for hosted MCP
 │   ├── api_and_mcp.py                   # FastAPI routes and shared policy application service
 │   ├── mcp_tools.py                      # Separate MCP tools/resources over the shared service
 │   ├── conformance.py                   # Float-rejecting YAML vector loader & auditor
@@ -103,15 +103,15 @@ tax-benefits-policy-system/
    ```
 
    Hosted MCP uses Streamable HTTP at the exact production URL configured by
-   `POLICY_SYSTEM_MCP_RESOURCE_URL` (ending in `/mcp`) and requires `CLERK_ISSUER`.
-   Clerk must issue OAuth access tokens for that URL with the `policy:use` scope.
+   `POLICY_SYSTEM_MCP_RESOURCE_URL` (ending in `/mcp`) and requires `AUTH0_DOMAIN`.
+   Auth0 must issue OAuth access tokens for that URL with the `policy:use` scope.
    The endpoint stays disabled until both settings are configured; local `stdio`
    remains available. The server does not provide open client registration.
 
 ## Document review and data handling
 
 - Install Tesseract OCR 5 or later on the host and ensure `tesseract` is on `PATH`; PDF text extraction, OCR, and fact extraction run locally without a document AI provider.
-- Set `CLERK_ISSUER`, `CLERK_PUBLISHABLE_KEY`, and `CLERK_AUTHORIZED_PARTIES` in the deployment environment. Clerk v2 session tokens must include the active organization and an approved role: `caseworker`, `reviewer`, `supervisor`, or `owner`. Owner includes staff access; publishing additionally requires the trusted organization set by `CLERK_OWNER_ORGANIZATION_ID`. No Replit authentication or runtime service is used.
+- Configure Auth0 using the steps below. Owner includes staff access; publishing additionally requires the organization set by `AUTH0_OWNER_ORGANIZATION_ID`. No Replit authentication or runtime service is used.
 - Documents and review work remain in process memory only. Staff in the same organization share one active workspace; it is cleared by a supervisor or after 30 minutes without activity or when the process stops.
 - Caseworkers can see and change only their own uploads, reviewers see only assigned or unassigned sampled cases, and supervisors can access the organization workspace. This session-only store is single-process; do not run multiple workers or replicas because they do not share memory.
 - Use `POST /api/v1/evaluate/ephemeral` for calculations that must not write to the audit ledger. MCP tools suppress audit writes for their request context, even when the separate application audit setting is enabled.
@@ -191,7 +191,7 @@ collection and the full source-to-runtime binding work are not complete.
 
 Open `/studio/imported-sources` or follow **Compare imported policy source records**
 from the policy editor. The sign-in shell is public; both report endpoints require
-the Owner role in `CLERK_OWNER_ORGANIZATION_ID`. `GET /api/v1/studio/imported-sources`
+the Owner role in `AUTH0_OWNER_ORGANIZATION_ID`. `GET /api/v1/studio/imported-sources`
 reads packaged import scope only. An explicit `POST` compares repository records.
 Neither endpoint publishes, writes audit events, runs migrations, or edits policy.
 
@@ -225,7 +225,7 @@ Reports are request-local and marked `no-store`; there is no polling or saved sc
 
 Open `/admin/brand-options` to maintain the neutral public-service, JAWN-led and
 agency co-brand directions and combine them across six shared product areas.
-Only an Owner in `CLERK_OWNER_ORGANIZATION_ID` can load the editor or save settings;
+Only an Owner in `AUTH0_OWNER_ORGANIZATION_ID` can load the editor or save settings;
 other organization owners do not receive platform-wide branding access.
 
 For an existing PostgreSQL installation, apply only
@@ -266,13 +266,13 @@ for configuration boundaries and verification results.
 ## Partner certifications and retention
 
 `/partners` is the real organization-scoped SNAP activity-certification workspace.
-It uses the same configured PostgreSQL database and external Clerk issuer as the
+It uses the same configured PostgreSQL database and external Auth0 tenant as the
 policy service, not a new database or Replit account service. Apply
 `src/policy_system/migrations/004_partner_certifications.sql` explicitly after
 schema/seed setup. No live database is migrated automatically. Seed mode does not
 store partner records; protected data requests return a clear storage-configuration error.
 
-The signed Clerk organization and role determine access. A `supervisor` registers
+The verified Auth0 organization and role permission determine access. A `supervisor` registers
 a partner's external organization ID, records a verification basis, approves or
 suspends the link, and independently reviews certifications. A `partner` submits
 attested activity facts and an internal evidence reference, checks status, and
@@ -331,11 +331,37 @@ or hearing-right determinations. Missing authority is never converted into denia
 
 The server reads the PORT and HOST environment variables that hosts such as Render set. Build with `pip install .` and start with `policy-system serve --seed-sql-dev --host 0.0.0.0`.
 
-Public drafting and checks remain available without sign-in. Publishing through `POST /api/v1/studio/chapters` requires a verified Clerk session with the active organization role `org:owner`. The former `POLICY_SYSTEM_ALLOW_EDITS` setting and `--allow-edits` flag no longer grant publishing access. `GET /api/v1/studio/status` describes public access, and `POST /api/v1/studio/check` runs the check without saving. Neither MCP transport exposes a publishing tool.
+Public drafting and checks remain available without sign-in. Publishing through `POST /api/v1/studio/chapters` requires verified Auth0 access with the `staff:owner` permission and the configured owner organization. The former `POLICY_SYSTEM_ALLOW_EDITS` setting and `--allow-edits` flag no longer grant publishing access. `GET /api/v1/studio/status` describes public access, and `POST /api/v1/studio/check` runs the check without saving. Neither MCP transport exposes a publishing tool.
 
 Audit logging is off by default. Setting `POLICY_SYSTEM_AUDIT_LOGGING=1` explicitly enables the existing audit records, which include request and response contents; do not enable it for household or chat data without a separate data-handling decision.
 
-The external Clerk organization roles are `org:owner`, `org:navigator`, `org:caseworker`, `org:reviewer`, and `org:supervisor`. Owner is the application administrator and can perform every staff action. Global policy publishing additionally requires membership in the trusted organization configured by `CLERK_OWNER_ORGANIZATION_ID`; an Owner in another organization cannot publish. The default Clerk `org:admin` is not an application Owner. Navigator does not grant case-document access. Public Navigator service choices tailor assistance steps for SNAP outreach, ACA navigation, benefits access, and VITA without changing eligibility calculations or conferring certification. See `GET /api/v1/navigator/services` for the steps and primary-source references.
+An Auth0 access token must contain `org_id` and exactly one approved role permission: `staff:owner`, `staff:caseworker`, `staff:reviewer`, `staff:supervisor`, or `staff:partner`. Owner is the application administrator for staff actions; organization and record-level restrictions still apply, and Owner does not grant partner-record access. Global policy publishing requires membership in `AUTH0_OWNER_ORGANIZATION_ID`. No role is inferred from an email address, display label, browser state, or an arbitrary administrator role. Public Navigator service choices tailor assistance steps for SNAP outreach, ACA navigation, benefits access, and VITA without changing eligibility calculations or conferring certification. See `GET /api/v1/navigator/services` for the steps and primary-source references.
+
+### Auth0 configuration and migration
+
+1. Use the existing Auth0 Regular Web Application. Set `AUTH0_DOMAIN` to its tenant hostname and `AUTH0_CLIENT_ID` to its client ID. Store `AUTH0_CLIENT_SECRET` and an existing strong `SESSION_SECRET` (at least 32 characters) in the host's secret store.
+2. Set `APP_BASE_URL` to the application's approved HTTPS origin. Add `APP_BASE_URL/auth/callback` to the Auth0 application's Allowed Callback URLs and the origin to Allowed Logout URLs. These are descriptions of values to configure, not literal environment-variable expansion in Auth0's dashboard.
+3. Create or select an Auth0 API and set `AUTH0_AUDIENCE` to its exact HTTPS identifier. Enable RBAC and **Add Permissions in the Access Token**. Define the five `staff:*` permissions above. Verify organization-specific role support in the actual Auth0 tenant; assign each approved member exactly one corresponding organization role. Do not substitute globally assigned roles for organization-scoped access.
+4. Configure the application's organization login experience so users sign in through their organization. Set `AUTH0_OWNER_ORGANIZATION_ID` to the verified platform-owner organization ID. No automatic owner assignment is performed.
+5. Browser entry points are `/auth/login`, `/auth/callback`, and `/auth/logout`; the official Auth0 SDK handles state, PKCE, token exchange and encrypted HttpOnly/Secure cookies. The SDK currently sets a 60-second login-transaction cookie; a slow login must be started again. Browser mutations require a matching Origin or Referer. API clients may send a signed Auth0 access token with the configured API audience; cookies and bearer tokens are not interchangeable.
+6. Hosted MCP has its own exact `/mcp` audience and `policy:use` scope. Register its OAuth clients in Auth0; configuring browser login alone does not activate hosted MCP. Local stdio does not require hosted OAuth.
+7. Sign in genuinely as each approved role and verify organization isolation before declaring the migration operational. Local JWT-based authorization tests test the code contract only, not tenant configuration or real sign-in. Old provider sessions are not accepted or converted.
+
+The application does not store an identity-provider user directory or passwords.
+Policy and brand data do not need a schema change for this provider replacement.
+Existing partner links and certification actor IDs, if present, must be mapped using
+verified old/new provider identities in one controlled database transaction; never
+guess mappings or create links based on display names. The connected database had
+zero partner-link and certification rows when checked during the migration, so no
+partner identity rewrite was performed. No policy records were modified.
+
+Signed-in browser runners accept a private mode-0600 JSON manifest with a `users`
+array. Each entry supplies `user_id`, `organization`, `role`, and `storage_state`
+(a private mode-0600 Playwright state file captured after a genuine Auth0 login).
+Do not commit these files or use household data. The server verifies every
+session before the runner proceeds. Remove temporary identities and state files
+afterward. The branding runner additionally needs its documented disposable
+database and explicitly configured HTTPS test origin.
 
 Existing PostgreSQL databases require explicit application of `004_navigator_audit_role.sql` before enabling audit logging for the Navigator audience. Fresh schemas include this role. The migration does not enable logging or alter existing records; no database migration is run at startup.
 

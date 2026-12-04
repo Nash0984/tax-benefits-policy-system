@@ -1,4 +1,4 @@
-"""Isolated server authorization tests; these do not establish a real Clerk login."""
+"""Isolated server authorization tests; these do not establish a real Auth0 login."""
 from __future__ import annotations
 
 import io
@@ -45,10 +45,13 @@ class StaffWorkspaceAccessTests(unittest.TestCase):
 
     def setUp(self) -> None:
         env = patch.dict(os.environ, {
-            "CLERK_ISSUER": "https://identity.example.test",
-            "CLERK_PUBLISHABLE_KEY": "pk_test_unit",
-            "CLERK_AUTHORIZED_PARTIES": "https://testserver",
-            "CLERK_OWNER_ORGANIZATION_ID": "org-a",
+            "AUTH0_DOMAIN": "identity.auth0.com",
+            "AUTH0_CLIENT_ID": "unit-client",
+            "AUTH0_CLIENT_SECRET": "unit-client-secret",
+            "SESSION_SECRET": "test-session-secret-not-for-deployment",
+            "APP_BASE_URL": "https://testserver",
+            "AUTH0_AUDIENCE": "https://testserver/api",
+            "AUTH0_OWNER_ORGANIZATION_ID": "org-a",
             "POLICY_SYSTEM_AUDIT_LOGGING": "0",
         })
         env.start()
@@ -78,9 +81,9 @@ class StaffWorkspaceAccessTests(unittest.TestCase):
     def browser(self, role: str, subject: str, organization: str = "org-a") -> TestClient:
         now = datetime.now(UTC)
         claims = {
-            "iss": "https://identity.example.test", "azp": "https://testserver",
+            "iss": "https://identity.auth0.com/", "aud": "https://testserver/api",
             "sub": subject, "sid": "session-" + subject, "exp": now + timedelta(minutes=5),
-            "iat": now, "v": 2, "o": {"id": organization, "rol": role},
+            "iat": now, "org_id": organization, "permissions": ["staff:" + role],
         }
         token = jwt.encode(claims, self.key, algorithm="RS256")
         client = TestClient(
@@ -241,22 +244,22 @@ class StaffWorkspaceAccessTests(unittest.TestCase):
             self.assertEqual(worker.get("/api/v1/staff/session").status_code, 401)
         now = datetime.now(UTC)
         claims = {
-            "iss": "https://identity.example.test", "azp": "https://testserver",
+            "iss": "https://identity.auth0.com/", "aud": "https://testserver/api",
             "sub": "worker", "sid": "session-worker", "exp": now - timedelta(minutes=2),
-            "v": 2, "o": {"id": "org-a", "rol": "owner"},
+            "org_id": "org-a", "permissions": ["staff:owner"],
         }
         expired = jwt.encode(claims, self.key, algorithm="RS256")
         self.assertEqual(worker.get(
             "/api/v1/staff/me", headers={"Authorization": "Bearer " + expired},
         ).status_code, 401)
         claims["exp"] = now + timedelta(minutes=2)
-        claims["azp"] = "https://unapproved.example.test"
+        claims["aud"] = "https://unapproved.example.test"
         wrong_origin = jwt.encode(claims, self.key, algorithm="RS256")
         self.assertEqual(worker.get(
             "/api/v1/staff/me", headers={"Authorization": "Bearer " + wrong_origin},
         ).status_code, 401)
-        claims["azp"] = "https://testserver"
-        claims.pop("o")
+        claims["aud"] = "https://testserver/api"
+        claims.pop("permissions")
         claims["role"] = "owner"
         claims["org"] = {"id": "org-a", "rol": "owner"}
         unsupported = jwt.encode(claims, self.key, algorithm="RS256")
@@ -272,7 +275,9 @@ class StaffWorkspaceAccessTests(unittest.TestCase):
         fields = chapter.model_dump(mode="json")
         draft = {name: fields[name] for name in ChapterRevisionDraft.model_fields}
         parameter = next(
-            item for item in self.repo.list_chapter_parameters(chapter.chapter_id, date(2026, 11, 29))
+            item for item in self.repo.list_chapter_parameters(
+                chapter.chapter_id, date(2026, 11, 29),
+            )
             if item.param_key == "snap_gross_limit_bps" and item.dimension == "default"
         )
         payload = {"draft": draft, "parameter_candidates": [{

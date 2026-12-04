@@ -6,7 +6,6 @@
   var statusRegion = document.getElementById("partner-status");
   var signInPanel = document.getElementById("sign-in-panel");
   var workspace = document.getElementById("workspace");
-  var clerk = null;
   var principal = null;
   var organizations = [];
   var records = [];
@@ -14,28 +13,9 @@
   var pendingSubmission = null;
   var identityKey = "";
   var identityGeneration = 0;
-  var organizationMounted = false;
 
   function updateOrganizationControl() {
-    document.getElementById("partner-auth-controls").hidden = !clerk || !clerk.user;
-    if (clerk && clerk.user && !organizationMounted) {
-      clerk.mountOrganizationSwitcher(document.getElementById("partner-organization"), { hidePersonal: true });
-      organizationMounted = true;
-    }
-  }
-
-  function loadClerkScript(url, attributes) {
-    return new Promise(function (resolve, reject) {
-      var script = document.createElement("script");
-      script.src = url;
-      script.crossOrigin = "anonymous";
-      Object.entries(attributes || {}).forEach(function (entry) {
-        script.setAttribute(entry[0], entry[1]);
-      });
-      script.onload = resolve;
-      script.onerror = function () { reject(new Error("The configured Clerk library could not be loaded.")); };
-      document.head.appendChild(script);
-    });
+    document.getElementById("partner-auth-controls").hidden = !principal;
   }
 
   function el(tag, text, className) {
@@ -94,18 +74,11 @@
     document.getElementById("registration-form").reset();
   }
 
-  async function token() {
-    if (!clerk || !clerk.session) throw new Error("Your Clerk session is no longer available. Sign in again.");
-    var value = await clerk.session.getToken();
-    if (!value) throw new Error("Your session token could not be obtained. Sign in again.");
-    return value;
-  }
-
   async function api(path, options) {
-    var bearer = await token();
+    var generation = identityGeneration;
     var settings = Object.assign({ credentials: "same-origin", headers: {} }, options || {});
-    settings.headers = Object.assign({ Accept: "application/json", Authorization: "Bearer " + bearer }, settings.headers || {});
-    var response = await fetch(path, settings);
+    settings.headers = Object.assign({ Accept: "application/json" }, settings.headers || {});
+    var response = await window.PolicyAuth.request(path, settings);
     var body = {};
     if (response.status !== 204) {
       var text = await response.text();
@@ -114,7 +87,17 @@
         catch (_error) { body = { detail: text }; }
       }
     }
-    if (!response.ok) throw new Error(PolicyUI.errorFromResponse(response.status, body));
+    if (generation !== identityGeneration) throw new Error("Your sign-in changed. The previous response was discarded.");
+    if (!response.ok) {
+      if (response.status === 401 || response.status === 403) {
+        clearWorkspace();
+        updateOrganizationControl();
+        signInPanel.hidden = false;
+      }
+      var error = new Error(PolicyUI.errorFromResponse(response.status, body));
+      error.status = response.status;
+      throw error;
+    }
     return body;
   }
 
@@ -505,7 +488,8 @@
     clearWorkspace();
     principal = identity;
     identityKey = String(identity && identity.subject || "") + "|" +
-      String(clerk && clerk.organization && clerk.organization.id || "");
+      String(identity && identity.organization_id || "");
+    updateOrganizationControl();
     if (!identity || !["partner", "supervisor"].includes(identity.role)) {
       signInPanel.hidden = true;
       showStatus("This account does not have a partner or supervisor role. Policy-owner accounts do not receive access to partner case records.", "alert-warning");
@@ -629,87 +613,43 @@
     await loadData();
     setBusy(event.currentTarget, false);
   });
-  document.getElementById("sign-out").addEventListener("click", async function () {
+  document.getElementById("sign-out").addEventListener("click", function () {
     clearWorkspace();
-    try {
-      if (clerk && clerk.signOut) await clerk.signOut();
-      signInPanel.hidden = false;
-      document.getElementById("clerk-sign-in").replaceChildren();
-      if (clerk && clerk.mountSignIn) clerk.mountSignIn(document.getElementById("clerk-sign-in"));
-      showStatus("You have signed out. Information was cleared from this page; saved organization records were not deleted. Sign in again to open your workspace.", "alert-info");
-    } catch (error) {
-      showStatus("Information was cleared from this page; saved organization records were not deleted. Sign-out could not be confirmed: " + error.message, "alert-error");
-    }
+    window.location.assign(window.PolicyAuth.logoutUrl());
   });
 
   async function refreshIdentity() {
     clearWorkspace();
     var generation = identityGeneration;
-    if (!clerk || !clerk.user) {
-      signInPanel.hidden = false;
-      showStatus("Sign in through the configured Clerk organization.", "alert-info");
-      return;
-    }
+    signInPanel.hidden = false;
     try {
       var me = await api("/api/v1/staff/me");
       if (generation !== identityGeneration) return;
       await activate(me);
     } catch (error) {
-      if (generation !== identityGeneration) return;
+      if (generation !== identityGeneration && error.status !== 401 && error.status !== 403) return;
       showStatus("Your organization identity could not be confirmed: " + error.message, "alert-error");
     }
   }
 
   async function initialize() {
+    document.getElementById("partner-sign-in").href = window.PolicyAuth.loginUrl();
     try {
       var response = await fetch("/api/v1/staff/config", { headers: { Accept: "application/json" } });
       if (!response.ok) throw new Error("Partner sign-in configuration could not be checked (HTTP " + response.status + ").");
       var config = await response.json();
       if (!config.configured) {
         showSignInSetupFailure(
-          "External Clerk sign-in is not configured for this deployment.",
+          "Auth0 sign-in is not configured for this deployment.",
           "alert-warning"
         );
-        return;
-      }
-      await loadClerkScript(config.clerk_ui_url);
-      await loadClerkScript(config.clerk_js_url, {
-        "data-clerk-js-script": "true", "data-clerk-publishable-key": config.publishable_key
-      });
-      clerk = window.Clerk;
-      if (!clerk) throw new Error("The pinned Clerk library did not initialize.");
-      await clerk.load({ ui: { ClerkUI: window.__internal_ClerkUICtor } });
-      if (clerk.addListener) {
-        clerk.addListener(function (state) {
-          updateOrganizationControl();
-          var nextUser = state && state.user;
-          var nextIdentityKey = String(nextUser && nextUser.id || "") + "|" +
-            String(state && state.organization && state.organization.id || "");
-          if (!nextUser) {
-            clearWorkspace();
-            identityKey = "";
-            signInPanel.hidden = false;
-            showStatus("You are signed out. Information was cleared from this page; saved organization records were not deleted.", "alert-info");
-            return;
-          }
-          if (nextIdentityKey !== identityKey) {
-            identityKey = nextIdentityKey;
-            refreshIdentity();
-          }
-        });
-      }
-      updateOrganizationControl();
-      if (!clerk.user) {
-        signInPanel.hidden = false;
-        clerk.mountSignIn(document.getElementById("clerk-sign-in"));
-        showStatus("Sign in through the configured Clerk organization.", "alert-info");
         return;
       }
       await refreshIdentity();
     } catch (error) {
       clearWorkspace();
       updateOrganizationControl();
-      signInPanel.hidden = !clerk || Boolean(clerk.user);
+      signInPanel.hidden = false;
       showSignInSetupFailure(error.message, "alert-error");
     }
   }

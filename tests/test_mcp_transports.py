@@ -24,7 +24,7 @@ from pytest import MonkeyPatch
 from policy_system.api_and_mcp import PolicyService, create_app_and_mcp
 from policy_system.mcp_auth import (
     MCP_RESOURCE_URL_ENV,
-    ClerkOAuthTokenVerifier,
+    Auth0OAuthTokenVerifier,
     MCPHTTPConfig,
     load_mcp_http_config,
 )
@@ -32,7 +32,7 @@ from policy_system.seed_repository import SeedSqlMemoryRepository
 
 ROOT = Path(__file__).resolve().parents[1]
 RESOURCE_URL = "https://testserver/mcp"
-ISSUER_URL = "https://clerk.example"
+ISSUER_URL = "https://identity.auth0.com/"
 
 
 class FakeAccessTokenVerifier(TokenVerifier):
@@ -75,15 +75,15 @@ def test_remote_mcp_is_disabled_until_its_public_resource_is_configured(
     monkeypatch: MonkeyPatch,
 ) -> None:
     monkeypatch.delenv(MCP_RESOURCE_URL_ENV, raising=False)
-    monkeypatch.setenv("CLERK_ISSUER", ISSUER_URL)
+    monkeypatch.setenv("AUTH0_DOMAIN", "identity.auth0.com")
     assert load_mcp_http_config() is None
 
     monkeypatch.setenv(MCP_RESOURCE_URL_ENV, RESOURCE_URL)
-    monkeypatch.delenv("CLERK_ISSUER", raising=False)
+    monkeypatch.delenv("AUTH0_DOMAIN", raising=False)
     try:
         load_mcp_http_config()
     except RuntimeError as exc:
-        assert "CLERK_ISSUER is required" in str(exc)
+        assert "AUTH0_DOMAIN is required" in str(exc)
     else:
         raise AssertionError("An endpoint without its issuer must fail closed.")
 
@@ -145,7 +145,7 @@ def test_remote_resource_metadata_and_scope_checks() -> None:
         ).status_code == 421
 
 
-def test_clerk_oauth_verifier_checks_signature_issuer_and_resource() -> None:
+def test_auth0_oauth_verifier_checks_signature_issuer_and_resource() -> None:
     private_key = rsa.generate_private_key(public_exponent=65537, key_size=2048)
     public_key = private_key.public_key()
 
@@ -153,7 +153,7 @@ def test_clerk_oauth_verifier_checks_signature_issuer_and_resource() -> None:
         def get_signing_key_from_jwt(self, token: str) -> SimpleNamespace:
             return SimpleNamespace(key=public_key)
 
-    verifier = ClerkOAuthTokenVerifier(
+    verifier = Auth0OAuthTokenVerifier(
         ISSUER_URL,
         RESOURCE_URL,
         jwks_client=StubJwksClient(),  # type: ignore[arg-type]

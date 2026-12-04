@@ -1,6 +1,6 @@
-"""Inspect protected UI wording through genuine, temporary Clerk sessions.
+"""Inspect protected UI wording through genuine, temporary Auth0 sessions.
 
-Supply the application origin and a mode-0600 file of provider-issued tickets.
+Supply the application origin and a mode-0600 file of private browser-state paths.
 This check never overrides authentication or saves branding or policy revisions.
 Remove the temporary provider accounts and organizations after running it.
 """
@@ -17,6 +17,8 @@ from pathlib import Path
 from PIL import Image, ImageDraw, ImageFont
 from playwright.sync_api import expect, sync_playwright
 
+from auth0_browser_session import authenticated_context
+
 
 def inspect_protected_copy(origin: str, fixture_path: Path) -> None:
     assert fixture_path.stat().st_mode & 0o077 == 0
@@ -30,7 +32,9 @@ def inspect_protected_copy(origin: str, fixture_path: Path) -> None:
         try:
             for identity in fixture["users"]:
                 role = identity["role"]
-                context = browser.new_context(viewport={"width": 1280, "height": 900})
+                context = authenticated_context(
+                    browser, identity, origin, viewport={"width": 1280, "height": 900},
+                )
                 page = context.new_page()
                 errors = []
                 page.on("pageerror", lambda error, errors=errors: errors.append(str(error)))
@@ -38,29 +42,13 @@ def inspect_protected_copy(origin: str, fixture_path: Path) -> None:
                     "/partners" if role == "partner" else "/staff/documents"
                 )
                 page.goto(origin + entry)
-                page.wait_for_function("window.Clerk && window.Clerk.loaded")
-                page.evaluate(
-                    """async ({ticket, organization}) => {
-                        const result = await Clerk.client.signIn.create({
-                            strategy: "ticket", ticket
-                        });
-                        if (result.status !== "complete") throw new Error("Sign-in incomplete");
-                        await Clerk.setActive({
-                            session: result.createdSessionId, organization
-                        });
-                    }""",
-                    {"ticket": identity["ticket"], "organization": identity["organization"]},
-                )
                 me = page.evaluate(
                     """async () => {
-                        const token = await Clerk.session.getToken();
-                        const response = await fetch("/api/v1/staff/me", {
-                            headers: {Authorization: "Bearer " + token}
-                        });
+                        const response = await fetch("/api/v1/staff/me", {credentials: "same-origin"});
                         const body = await response.json();
                         return {
                             status: response.status, role: body.role,
-                            activeOrganization: Clerk.organization && Clerk.organization.id,
+                            activeOrganization: body.organization_id,
                             subject: body.subject, detail: body.detail
                         };
                     }"""
@@ -127,9 +115,8 @@ def inspect_protected_copy(origin: str, fixture_path: Path) -> None:
                             )
                     cleared = page.evaluate(
                         """async () => {
-                            const token = await Clerk.session.getToken();
                             return (await fetch("/api/v1/staff/workspace/clear", {
-                                method: "POST", headers: {Authorization: "Bearer " + token}
+                                method: "POST", credentials: "same-origin"
                             })).status;
                         }"""
                     )

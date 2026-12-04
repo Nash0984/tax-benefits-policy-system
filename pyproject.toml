@@ -74,5 +74,8 @@ strict = true
 mypy_path = "src"
 
 [[tool.mypy.overrides]]
-module = ["mcp", "mcp.*", "ortools", "ortools.*", "uvicorn", "uvicorn.*", "z3", "z3.*"]
+module = [
+    "auth0_fastapi", "auth0_fastapi.*", "auth0_server_python", "auth0_server_python.*",
+    "mcp", "mcp.*", "ortools", "ortools.*", "uvicorn", "uvicorn.*", "z3", "z3.*",
+]
 ignore_missing_imports = true

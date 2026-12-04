@@ -56,8 +56,8 @@
         <h3>Hosted connection</h3>
         <p id="mcp-http-status">Checking whether this server has a hosted MCP endpoint.</p>
         <ol>
-          <li>Set <code>POLICY_SYSTEM_MCP_RESOURCE_URL</code> to the public HTTPS production address ending in <code>/mcp</code>, and set <code>CLERK_ISSUER</code>.</li>
-          <li>Configure Clerk OAuth for that exact audience and the <code>policy:use</code> scope.</li>
+          <li>Set <code>POLICY_SYSTEM_MCP_RESOURCE_URL</code> to the public HTTPS production address ending in <code>/mcp</code>, and set <code>AUTH0_DOMAIN</code>.</li>
+          <li>Configure an Auth0 API with that exact identifier and the <code>policy:use</code> permission. Use an OAuth access token whose audience is that identifier.</li>
           <li>Register MCP clients through the OAuth provider; this app does not offer open client registration.</li>
         </ol>
         <p>Remote MCP exposes its registered tools, not document uploads or the staff review queue; use the signed-in workspace for those. MCP tool calls do not write request data or results to the audit ledger.</p>
@@ -72,19 +72,21 @@
       <section class="section" aria-labelledby="staff-setup-heading">
         <h2 id="staff-setup-heading">Protected staff workspace</h2>
         <ul>
-          <li><strong>Authentication:</strong> External Clerk session tokens; roles and organizations are checked by the server, not accepted from browser labels.</li>
+          <li><strong>Authentication:</strong> Auth0 Universal Login and encrypted, HttpOnly session cookies. API clients may supply Auth0 access tokens. Roles and organizations are checked by the server, not accepted from browser labels.</li>
           <li><strong>Staff sessions:</strong> Available to <code>owner</code>, <code>caseworker</code>, <code>reviewer</code>, and <code>supervisor</code>. An Owner satisfies requested staff-role guards, but organization and record-access checks still apply.</li>
-          <li><strong>Policy publication:</strong> Requires an Owner in <code>CLERK_OWNER_ORGANIZATION_ID</code>.</li>
+          <li><strong>Policy publication:</strong> Requires an Owner in <code>AUTH0_OWNER_ORGANIZATION_ID</code>.</li>
           <li><strong>Shared data:</strong> Signing out clears browser access, not the organization's workspace. Authorized clearing, more than 30 minutes of inactivity, or a process stop removes the in-memory data.</li>
         </ul>
         <details>
           <summary>Configure authentication and document processing</summary>
           <div class="details-body">
-            <p>Configure <code>CLERK_ISSUER</code>, <code>CLERK_PUBLISHABLE_KEY</code>, and <code>CLERK_AUTHORIZED_PARTIES</code> in the host environment. Install Tesseract OCR 5 or later and make <code>tesseract</code> available on <code>PATH</code>. PDF text extraction and image OCR run on the host in process memory.</p>
+            <p>Configure <code>AUTH0_DOMAIN</code>, <code>AUTH0_CLIENT_ID</code>, <code>AUTH0_CLIENT_SECRET</code>, <code>SESSION_SECRET</code>, <code>APP_BASE_URL</code>, <code>AUTH0_AUDIENCE</code>, and <code>AUTH0_OWNER_ORGANIZATION_ID</code> on the host. Keep secrets server-side. Register the published origin followed by <code>/auth/callback</code> as the Auth0 callback URL and the origin as an allowed logout URL.</p>
+            <p>Enable Auth0 API role-based access control and its access-token permissions claim. Organization-scoped roles must grant exactly one of <code>staff:owner</code>, <code>staff:caseworker</code>, <code>staff:reviewer</code>, <code>staff:supervisor</code>, or <code>staff:partner</code>. Configure the application's organization login experience. Verify these assignments with genuine logins before opening protected access.</p>
+            <p>Install Tesseract OCR 5 or later and make <code>tesseract</code> available on <code>PATH</code>. PDF text extraction and image OCR run on the host in process memory.</p>
           </div>
         </details>
-        <p>The staff, partner and policy-editor pages load the configured, pinned Clerk browser
-          packages for protected actions. Public scanning and calculation do not require Clerk.
+        <p>The staff, partner and policy-editor pages use server-managed Auth0 sign-in;
+          no identity-provider browser package or browser-accessible token is needed. Public scanning and calculation do not require sign-in.
           Partner records additionally require PostgreSQL migration <code>004_partner_certifications.sql</code>;
           a connected rules database alone does not create those tables.</p>
       </section>
@@ -159,7 +161,7 @@
           output.appendChild(transport);
           var httpStatus = document.getElementById("mcp-http-status");
           if (catalog.mcp_http_endpoint) {
-            httpStatus.textContent = "Hosted Streamable HTTP is enabled at " + catalog.mcp_http_endpoint + ". Sign in through Clerk OAuth and request the policy:use scope.";
+            httpStatus.textContent = "Hosted Streamable HTTP is enabled at " + catalog.mcp_http_endpoint + ". Sign in through Auth0 OAuth and request the policy:use scope.";
           } else {
             httpStatus.textContent = "Hosted Streamable HTTP is not configured on this server. Local standard input/output remains available.";
           }

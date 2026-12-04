@@ -8,6 +8,7 @@ from typing import Annotated
 from urllib.parse import urlsplit
 
 import jwt
+from auth0_server_python.error import AccessTokenError, SessionExpiredError
 from fastapi import Depends, HTTPException, Request, Response
 from jwt import PyJWKClient
 
@@ -46,7 +47,7 @@ def auth0_browser_config(request: Request) -> dict[str, str | bool]:
 @lru_cache(maxsize=8)
 def _jwks_client(issuer: str) -> PyJWKClient:
     return PyJWKClient(
-        f"{issuer}/.well-known/jwks.json",
+        f"{issuer.rstrip('/')}/.well-known/jwks.json",
         cache_keys=True,
         timeout=5,
         lifespan=3600,
@@ -77,12 +78,17 @@ def _principal_from_token(token: str, runtime: Auth0Runtime) -> StaffPrincipal:
     subject = claims.get("sub")
     organization_id = claims.get("org_id")
     permissions = claims.get("permissions")
-    if not isinstance(permissions, list) or any(not isinstance(value, str) for value in permissions):
+    if not isinstance(permissions, list) or any(
+        not isinstance(value, str) for value in permissions
+    ):
         permissions = []
     assigned_roles = [
         role for role, permission in ROLE_PERMISSIONS.items() if permission in permissions
     ]
-    if not isinstance(subject, str) or not subject or not isinstance(organization_id, str) or not organization_id:
+    if (
+        not isinstance(subject, str) or not subject
+        or not isinstance(organization_id, str) or not organization_id
+    ):
         raise HTTPException(
             status_code=403,
             detail="This Auth0 account is not signed in through an organization.",
@@ -106,27 +112,37 @@ async def require_staff_principal(request: Request, response: Response) -> Staff
 
     authorization = request.headers.get("authorization", "")
     scheme, _, token = authorization.partition(" ")
+    if authorization and (scheme.lower() != "bearer" or not token):
+        raise HTTPException(status_code=401, detail="A valid Auth0 access token is required.")
     if scheme.lower() == "bearer" and token:
         if len(token) > 16_384:
             raise HTTPException(status_code=401, detail="A valid Auth0 access token is required.")
         return _principal_from_token(token, runtime)
 
-    if request.method not in {"GET", "HEAD", "OPTIONS"}:
-        origin = request.headers.get("origin")
-        if not origin:
-            referer = urlsplit(request.headers.get("referer", ""))
-            origin = f"{referer.scheme}://{referer.netloc}" if referer.scheme and referer.netloc else ""
-        if origin.rstrip("/") != str(runtime.client.config.app_base_url).rstrip("/"):
-            raise HTTPException(status_code=403, detail="This request origin is not authorized.")
-
     try:
         session = await runtime.client.require_session(request, response)
+        if request.method not in {"GET", "HEAD", "OPTIONS"}:
+            origin = request.headers.get("origin")
+            if not origin:
+                referer = urlsplit(request.headers.get("referer", ""))
+                origin = (
+                    f"{referer.scheme}://{referer.netloc}"
+                    if referer.scheme and referer.netloc else ""
+                )
+            if origin.rstrip("/") != str(runtime.client.config.app_base_url).rstrip("/"):
+                raise HTTPException(
+                    status_code=403, detail="This request origin is not authorized.",
+                )
         token = await runtime.client.client.get_access_token(
             store_options={"request": request, "response": response},
             audience=runtime.audience,
         )
     except HTTPException:
         raise
+    except (AccessTokenError, SessionExpiredError) as exc:
+        raise HTTPException(
+            status_code=401, detail="Sign in with Auth0 again to continue.",
+        ) from exc
     except Exception as exc:
         raise HTTPException(
             status_code=503,
@@ -136,8 +152,10 @@ async def require_staff_principal(request: Request, response: Response) -> Staff
         raise HTTPException(status_code=401, detail="Sign in with Auth0 to continue.")
     principal = _principal_from_token(token, runtime)
     session_user = session.get("user")
-    if isinstance(session_user, dict) and session_user.get("sub") != principal.subject:
+    if not isinstance(session_user, dict) or session_user.get("sub") != principal.subject:
         raise HTTPException(status_code=401, detail="Auth0 session identity did not match.")
+    if session_user.get("org_id") != principal.organization_id:
+        raise HTTPException(status_code=401, detail="Auth0 session organization did not match.")
     return principal
 
 

@@ -1068,6 +1068,7 @@
             return response.json();
           });
           if (!data.configured) {
+            document.getElementById("staff-sign-in-link").hidden = true;
             showSignInSetupFailure(
               "Auth0 sign-in is not configured for this deployment. Staff records remain unavailable until the Auth0 application and API settings are configured.",
               "alert-warning"

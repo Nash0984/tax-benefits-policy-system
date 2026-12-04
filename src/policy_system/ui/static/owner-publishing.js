@@ -34,7 +34,9 @@
         publishButton.disabled = true;
         window.dispatchEvent(new Event("owner-access-changed"));
       }
-      throw new Error(PolicyUI.errorFromResponse(response.status, body));
+      var error = new Error(PolicyUI.errorFromResponse(response.status, body));
+      error.status = response.status;
+      throw error;
     }
     return body;
   }
@@ -91,6 +93,7 @@
       if (!config.configured) throw new Error("Owner sign-in is not configured. Public checks remain available.");
       await updateAccess();
     } catch (error) {
+      signIn.hidden = true;
       showSignInSetupFailure(error);
     }
   })();

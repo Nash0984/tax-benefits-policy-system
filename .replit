@@ -41,3 +41,7 @@ externalPort = 80
 CLERK_AUTHORIZED_PARTIES = "https://34ff58e1-1295-43b1-960b-221d3f7b75e6-00-c6c6ekhpap9n-q2icxo4r.sisko.replit.dev,https://34ff58e1-1295-43b1-960b-221d3f7b75e6-00-c6c6ekhpap9n.sisko.replit.dev"
 CLERK_ISSUER = "https://lasting-flea-7771.clerk.accounts.dev"
 CLERK_OWNER_ORGANIZATION_ID = "org_3Mt4UvdgmG7yQGiS2s90ISCRDRE"
+
+[userenv.shared]
+AUTH0_CLIENT_ID = "wKVUSf7v2DmyriJ1gZ5ywNnl7nPUDWl5"
+AUTH0_DOMAIN = "aplllc.us.auth0.com"

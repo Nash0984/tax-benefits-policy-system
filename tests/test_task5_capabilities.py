@@ -660,9 +660,9 @@ class TestTask5Capabilities(unittest.TestCase):
         with patch.dict(
             os.environ,
             {
-                "CLERK_ISSUER": "",
-                "CLERK_PUBLISHABLE_KEY": "",
-                "CLERK_AUTHORIZED_PARTIES": "",
+                "AUTH0_DOMAIN": "",
+                "AUTH0_CLIENT_ID": "",
+                "AUTH0_CLIENT_SECRET": "",
             },
         ):
             with TestClient(app) as client:
