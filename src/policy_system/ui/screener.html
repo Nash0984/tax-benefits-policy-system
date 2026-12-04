@@ -7,6 +7,7 @@
   <meta name="description" content="Estimate what a household may qualify for across 14 tax and benefit programs, with the rule behind each amount." />
   <link rel="icon" href="data:," />
   <link rel="stylesheet" href="/static/styles.css" />
+  <link rel="stylesheet" href="/static/axiom-evaluation.css" />
   <script>document.documentElement.className += " js";</script>
 </head>
 <body>
@@ -197,6 +198,7 @@
   </footer>
 
   <script src="/static/common.js"></script>
+  <script src="/static/axiom-evaluation.js"></script>
   <script>
     var lastRun = null;
     var activeRun = false;
@@ -538,6 +540,7 @@
         if (generation !== runGeneration) return;
         PolicyUI.doneLoading(results);
         results.innerHTML = render(out[0], out[1], ctx, out[2], exampleFacts);
+        results.appendChild(PolicyAxiomEvaluation.render(out[0].axiom_evaluation));
         lastRun = ctx;
         results.querySelectorAll("details.sources").forEach(function (d) {
           d.addEventListener("toggle", function () {

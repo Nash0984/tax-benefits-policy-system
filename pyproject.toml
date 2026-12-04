@@ -50,6 +50,7 @@ policy_system = [
     "ui/static/*",
     "migrations/*.sql",
     "data/*.json",
+    "data/*.json.gz",
     "data/*.txt",
 ]
 

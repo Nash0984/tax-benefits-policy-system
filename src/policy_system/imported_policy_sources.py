@@ -82,7 +82,7 @@ def compare_imports(
     corpora: dict[tuple[str, str], dict[str, str] | RepositoryAccessError] = {}
     parsed_corpora: dict[
         tuple[str, str],
-        list[tuple[str, str, list[dict[str, Any]], str | None]]
+        list[tuple[str, str, Any, list[dict[str, Any]], str | None]]
         | RepositoryAccessError,
     ] = {}
     authority_reader = authority_reader or ApprovedSourceRetriever()
@@ -182,7 +182,7 @@ def compare_imports(
                 search["gaps"].append({"repository": search_repo, "detail": str(corpus)})
                 continue
             if key not in parsed_corpora:
-                parsed: list[tuple[str, str, list[dict[str, Any]], str | None]] = []
+                parsed: list[tuple[str, str, Any, list[dict[str, Any]], str | None]] = []
                 for source_path, source_text in sorted(corpus.items()):
                     document = None
                     error = None
@@ -194,7 +194,7 @@ def compare_imports(
                             "leads can be shown for this file."
                         )
                     parsed.append((
-                        source_path, source_text, source_records(document), error,
+                        source_path, source_text, document, source_records(document), error,
                     ))
                 parsed_corpora[key] = parsed
             parsed_sources = parsed_corpora[key]
@@ -202,7 +202,7 @@ def compare_imports(
                 search["status"] = "INCOMPLETE"
                 search["gaps"].append({"repository": search_repo, "detail": str(parsed_sources)})
                 continue
-            for path, text, rules, parse_error in parsed_sources:
+            for path, text, document, rules, parse_error in parsed_sources:
                 search["files_examined"] += 1
                 suffix = path.rsplit(".", 1)[-1].lower() if "." in path else "no extension"
                 search["file_types_examined"][suffix] = (

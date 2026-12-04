@@ -11,19 +11,57 @@
   var resultsRoot = document.getElementById("comparison-results");
   var runButton = document.getElementById("comparison-run");
   var repositoriesInput = document.getElementById("comparison-repositories");
+  var corpusPanel = document.getElementById("axiom-corpus-panel");
+  var corpusStatus = document.getElementById("axiom-corpus-status");
+  var corpusResults = document.getElementById("axiom-corpus-results");
+  var corpusSummary = document.getElementById("axiom-corpus-summary");
+  var corpusCoverageNote = document.getElementById("axiom-corpus-coverage-note");
+  var corpusSummaryDetails = document.getElementById("axiom-corpus-summary-details");
+  var corpusItems = document.getElementById("axiom-corpus-items");
+  var corpusForm = document.getElementById("axiom-corpus-filters");
+  var corpusCollection = document.getElementById("axiom-corpus-collection");
+  var corpusQuery = document.getElementById("axiom-corpus-query");
+  var corpusSearch = document.getElementById("axiom-corpus-search");
+  var corpusCount = document.getElementById("axiom-corpus-count");
+  var corpusPrevious = document.getElementById("axiom-corpus-previous");
+  var corpusNext = document.getElementById("axiom-corpus-next");
+  var axiomActivation = null;
   var clerk = null;
   var accessGeneration = 0;
+  var corpusSequence = 0;
   var identityKey = "";
   var verifiedKey = "";
   var authorized = false;
   var requestBusy = false;
   var packagedData = null;
+  var corpusPage = null;
+  var corpusBusy = false;
 
   function element(tag, text, className) {
     var node = document.createElement(tag);
     if (text !== undefined && text !== null) node.textContent = String(text);
     if (className) node.className = className;
     return node;
+  }
+
+  function clearCorpusData(message) {
+    corpusPage = null;
+    corpusBusy = false;
+    ++corpusSequence;
+    corpusResults.hidden = true;
+    corpusSummary.replaceChildren();
+    corpusCoverageNote.textContent = "";
+    corpusSummaryDetails.replaceChildren();
+    corpusItems.replaceChildren();
+    corpusCount.textContent = "";
+    corpusPrevious.disabled = true;
+    corpusNext.disabled = true;
+    corpusCollection.value = "registered";
+    corpusQuery.value = "";
+    corpusCollection.disabled = true;
+    corpusQuery.disabled = true;
+    corpusSearch.disabled = true;
+    corpusStatus.replaceChildren(element("p", message || "Owner access is required."));
   }
 
   function clearProtectedData(message) {
@@ -36,6 +74,8 @@
     runButton.disabled = true;
     resultsRoot.replaceChildren();
     resultsRoot.hidden = true;
+    clearCorpusData(message || "Owner access is required.");
+    if (axiomActivation) axiomActivation.clear(message || "Owner access is required.");
     workspaceStatus.replaceChildren(element("p", message || "Owner access is required."));
   }
 
@@ -46,9 +86,13 @@
 
   function apiError(response, body) {
     if (window.PolicyUI && typeof window.PolicyUI.errorFromResponse === "function") {
-      return window.PolicyUI.errorFromResponse(response.status, body);
+      var normalized = body && typeof body.detail === "object"
+        ? Object.assign({}, body, { detail: JSON.stringify(body.detail) }) : body;
+      return window.PolicyUI.errorFromResponse(response.status, normalized);
     }
-    return body && (body.detail || body.message) ? String(body.detail || body.message) :
+    return body && (body.detail || body.message)
+      ? typeof (body.detail || body.message) === "object"
+        ? JSON.stringify(body.detail || body.message) : String(body.detail || body.message) :
       "The protected request could not be completed (HTTP " + response.status + ").";
   }
 
@@ -92,16 +136,18 @@
     return token;
   }
 
-  async function authenticatedRequest(url, method, expectedGeneration, payload) {
+  async function authenticatedRequest(url, method, expectedGeneration, requestBody) {
     var token = await bearerToken(expectedGeneration);
+    if (expectedGeneration !== accessGeneration) return null;
+    var headers = { Accept: "application/json", Authorization: "Bearer " + token };
+    var options = { method: method || "GET", headers: headers };
+    if (requestBody !== undefined) {
+      headers["Content-Type"] = "application/json";
+      options.body = JSON.stringify(requestBody);
+    }
     var response;
     try {
-      response = await fetch(url, {
-        method: method || "GET",
-        headers: { Accept: "application/json", Authorization: "Bearer " + token,
-          ...(payload ? { "Content-Type": "application/json" } : {}) },
-        ...(payload ? { body: JSON.stringify(payload) } : {})
-      });
+      response = await fetch(url, options);
     } catch (error) {
       throw new Error(error && error.message ? error.message : "The protected service could not be reached.");
     }
@@ -156,11 +202,8 @@
       body.appendChild(element("p", "Record unavailable."));
     } else {
       var pre = element("pre", null, "record-json");
-      try {
-        pre.textContent = JSON.stringify(record, null, 2);
-      } catch (_error) {
-        pre.textContent = "Record could not be displayed.";
-      }
+      try { pre.textContent = JSON.stringify(record, null, 2); }
+      catch (_error) { pre.textContent = "Record could not be displayed."; }
       body.appendChild(pre);
     }
     details.appendChild(body);
@@ -177,8 +220,7 @@
     var wrap = element("div", null, "table-wrap change-table-wrap");
     var table = document.createElement("table");
     table.className = "stack comparison-change-table";
-    var caption = element("caption", "Every reported difference");
-    table.appendChild(caption);
+    table.appendChild(element("caption", "Every reported difference"));
     var thead = document.createElement("thead");
     var headingRow = document.createElement("tr");
     ["Field", "Before", "After", "Category"].forEach(function (name) {
@@ -206,14 +248,13 @@
 
   function renderCandidate(candidate, index) {
     var item = element("article", null, "candidate-card");
-    var record = candidate && candidate.record;
     item.appendChild(element("h4", "Candidate " + (index + 1) + " · " +
       displayStatus(candidate && candidate.approval_status), "candidate-heading"));
     item.appendChild(element("p", displayStatus(candidate && candidate.period_relationship)));
     item.appendChild(recordDetails("Primary authority consultation", candidate && candidate.authority_check));
     item.appendChild(changesTable(candidate && candidate.changes));
     item.appendChild(listSection("Evidence gaps", candidate && candidate.gaps, "No candidate gaps reported."));
-    item.appendChild(recordDetails("Full candidate record · source quotes, dates, amounts, units, conditions, periods and approval evidence", record));
+    item.appendChild(recordDetails("Full candidate record · source quotes, dates, amounts, units, conditions, periods and approval evidence", candidate && candidate.record));
     return item;
   }
 
@@ -280,10 +321,9 @@
           return sum + (Array.isArray(candidate && candidate.gaps) ? candidate.gaps.length : 0);
         }, 0) : 0);
     }, 0);
-
     var summary = element("section", null, "comparison-summary");
     summary.setAttribute("aria-labelledby", "comparison-summary-heading");
-    summary.appendChild(element("h3", live ? "Live comparison" : "Packaged import scope", null));
+    summary.appendChild(element("h3", live ? "Live comparison" : "Packaged import scope"));
     summary.querySelector("h3").id = "comparison-summary-heading";
     summary.appendChild(element("p", live
       ? "The comparison request finished. Check findings for unavailable access or source gaps. No benefit rules were changed."
@@ -300,7 +340,6 @@
     resultsRoot.appendChild(summary);
     resultsRoot.appendChild(element("h3", "Scope"));
     resultsRoot.appendChild(recordDetails("Scope details", data && data.scope));
-
     var importSection = element("section", null, "comparison-data-section");
     importSection.appendChild(element("h3", "Configured imports (" + imports.length + ")"));
     if (!imports.length) importSection.appendChild(element("p", "No packaged imports are available.", "page-note"));
@@ -308,7 +347,6 @@
       importSection.appendChild(recordDetails("Import · " + displayStatus(item && item.import_key), item));
     });
     resultsRoot.appendChild(importSection);
-
     var repoSection = element("section", null, "comparison-data-section");
     repoSection.appendChild(element("h3", "Repositories (" + repositories.length + ")"));
     if (!repositories.length) repoSection.appendChild(element("p", "No repositories are reported.", "page-note"));
@@ -327,7 +365,6 @@
       repoSection.appendChild(row);
     });
     resultsRoot.appendChild(repoSection);
-
     var findingSection = element("section", null, "comparison-data-section");
     findingSection.appendChild(element("h3", "Source findings (" + findings.length + ")"));
     if (!findings.length) findingSection.appendChild(element("p", "No source findings are reported.", "page-note"));
@@ -409,6 +446,270 @@
     }
   }
 
+  function corpusDisplay(value) {
+    if (value === null || value === undefined || value === "") return "Not reported";
+    return typeof value === "object" ? JSON.stringify(value, null, 2) : String(value);
+  }
+
+  function corpusPairList(root, pairs, className) {
+    var dl = element("dl", null, className || "corpus-record-meta");
+    pairs.forEach(function (pair) {
+      if (pair[1] === null || pair[1] === undefined || pair[1] === "") return;
+      dl.appendChild(element("dt", pair[0]));
+      dl.appendChild(element("dd", corpusDisplay(pair[1])));
+    });
+    root.appendChild(dl);
+  }
+
+  function corpusDetails(label, value) {
+    var details = document.createElement("details");
+    details.className = "corpus-record-details";
+    details.appendChild(element("summary", label));
+    details.appendChild(element("pre", corpusDisplay(value), "corpus-record-json"));
+    return details;
+  }
+
+  function renderSummaryGroup(root, title, values) {
+    if (!values || typeof values !== "object") return;
+    var section = element("section", null, "axiom-summary-group");
+    section.appendChild(element("h4", title));
+    var list = document.createElement("dl");
+    list.className = "corpus-record-meta";
+    Object.keys(values).forEach(function (key) {
+      list.appendChild(element("dt", key.replace(/_/g, " ")));
+      list.appendChild(element("dd", corpusDisplay(values[key])));
+    });
+    section.appendChild(list);
+    root.appendChild(section);
+  }
+
+  function renderRelatedSources(card, item) {
+    if (!Array.isArray(item.related_items) || item.related_items.length < 2) return;
+    var details = document.createElement("details");
+    details.className = "corpus-record-details";
+    details.appendChild(element(
+      "summary",
+      "Related source records (" + item.related_items.length + ")"
+    ));
+    var list = document.createElement("ul");
+    item.related_items.forEach(function (related) {
+      var entry = element(
+        "li",
+        related.item_id + " · " + related.collection + " · " +
+          related.source_path + " · " + related.export_name
+      );
+      list.appendChild(entry);
+    });
+    details.appendChild(list);
+    card.appendChild(details);
+  }
+
+  function findUpstreamClaims(record) {
+    var claims = [];
+    function walk(value, path, depth) {
+      if (!value || typeof value !== "object" || depth > 4) return;
+      Object.keys(value).forEach(function (key) {
+        var fullPath = path ? path + "." + key : key;
+        if (key !== "local_status" && /status|approval|approved|tier.?zero/i.test(key)) {
+          claims.push([fullPath, value[key]]);
+        } else if (value[key] && typeof value[key] === "object") {
+          walk(value[key], fullPath, depth + 1);
+        }
+      });
+    }
+    walk(record, "", 0);
+    return claims;
+  }
+
+  function renderCorpusItem(item, generation) {
+    var card = element("article", null, "axiom-card");
+    var title = item.rule_name ||
+      (item.collection === "source_files" || item.collection === "parameter_files"
+        ? item.source_path : null) ||
+      item.export_name || item.source_record_id || item.item_id || "Source record";
+    card.appendChild(element("h3", title));
+    var localDisposition = element("p", null, "axiom-local-status");
+    localDisposition.appendChild(element("span", "Local status"));
+    var publication = axiomActivation.currentPublicationFor(item);
+    localDisposition.appendChild(element("strong", publication
+      ? "Locally activated · version " + corpusDisplay(publication.version)
+      : corpusDisplay(item.local_status)));
+    card.appendChild(localDisposition);
+    if (publication) {
+      card.appendChild(element("p", "Current local revision: " +
+        corpusDisplay(publication.local_revision_id) + ". Source evidence remains available below."));
+    }
+    corpusPairList(card, [
+      ["Collection", item.collection], ["Source path", item.source_path], ["Export", item.export_name],
+      ["Ordinal", item.ordinal], ["Source record ID", item.source_record_id],
+      ["Source record digest", item.source_record_digest], ["Source ID", item.source_id],
+      ["Owner product", item.owner_product], ["Representation", item.representation],
+      ["Program", item.program_code], ["Jurisdiction", item.jurisdiction_code],
+      ["Rule type", item.rule_type], ["Citation", item.citation], ["Period", item.period],
+      ["Source classification", item.source_classification],
+      ["Evaluation status", item.evaluation_status],
+      ["Fact binding", item.fact_binding_status],
+      ["Parameter binding", item.parameter_binding_status],
+      ["Expression status", item.expression_status],
+      ["Solver outcome", item.solver_outcome],
+      ["Solver timeout status", item.solver_timeout_status],
+      ["Eligibility status", item.eligibility_status],
+      ["Duplicate group", item.duplicate_group_id]
+    ], "axiom-record-meta");
+    renderRelatedSources(card, item);
+    var activationAction = axiomActivation.renderItemAction(item);
+    if (activationAction) {
+      card.appendChild(activationAction);
+    } else if (item.collection === "registered" || item.collection === "alternate_rules") {
+      card.appendChild(element("p",
+        "This source representation cannot be selected for activation because its item identity or digest is unavailable."));
+    }
+
+    var claims = findUpstreamClaims(item.raw_record);
+    var claimSection = element("section", null, "axiom-upstream-claims");
+    claimSection.appendChild(element("h4", "Upstream source claims · not local approval"));
+    if (claims.length) corpusPairList(claimSection, claims, "corpus-record-meta");
+    else claimSection.appendChild(element("p", "No status or approval claim was identified in the returned source record.", "page-note"));
+    card.appendChild(claimSection);
+
+    if (item.z3_logic !== null && item.z3_logic !== undefined && item.z3_logic !== "") {
+      card.appendChild(corpusDetails("Source representation · logic", item.z3_logic));
+    }
+    if (item.source_evidence !== null && item.source_evidence !== undefined) {
+      card.appendChild(corpusDetails("Source evidence", item.source_evidence));
+    }
+    if (Array.isArray(item.review_reasons) && item.review_reasons.length) {
+      var reasons = element("section", null, "axiom-review-reasons");
+      reasons.appendChild(element("h4", "Why this item remains pending"));
+      var list = document.createElement("ul");
+      item.review_reasons.forEach(function (reason) { list.appendChild(element("li", reason)); });
+      reasons.appendChild(list);
+      card.appendChild(reasons);
+    }
+    card.appendChild(corpusDetails("Full returned source record", item.raw_record));
+    if (item.source_path) {
+      var fileWrap = element("div", null, "axiom-source-file");
+      var fileButton = element("button", "Read exact pinned source file", "button-secondary");
+      fileButton.type = "button";
+      fileButton.setAttribute("aria-expanded", "false");
+      var fileOutput = element("div", null, "axiom-source-file-output");
+      fileOutput.hidden = true;
+      fileOutput.setAttribute("aria-live", "polite");
+      fileButton.addEventListener("click", async function () {
+        if (!authorized || generation !== accessGeneration) return;
+        if (!fileOutput.hidden) {
+          fileOutput.hidden = true;
+          fileButton.setAttribute("aria-expanded", "false");
+          fileButton.textContent = "Read exact pinned source file";
+          return;
+        }
+        fileButton.disabled = true;
+        fileButton.textContent = "Loading pinned file…";
+        try {
+          var url = "/api/v1/studio/axiom-corpus/source-file?source_path=" +
+            encodeURIComponent(String(item.source_path));
+          var file = await authenticatedRequest(url, "GET", generation);
+          if (!file || !authorized || generation !== accessGeneration) return;
+          fileOutput.replaceChildren(element("h5", "Pinned file integrity details"));
+          corpusPairList(fileOutput, [["Exact path", file.source_path], ["Bytes", file.bytes], ["SHA-256", file.sha256]], "corpus-record-meta");
+          fileOutput.appendChild(element("h5", "Full file content"));
+          fileOutput.appendChild(element("pre", file.content, "axiom-file-content"));
+          fileOutput.hidden = false;
+          fileButton.setAttribute("aria-expanded", "true");
+          fileButton.textContent = "Hide pinned source file";
+        } catch (error) {
+          if (generation !== accessGeneration || !authorized) return;
+          fileOutput.replaceChildren(element("p", "Pinned file content could not be loaded. " + error.message));
+          fileOutput.hidden = false;
+          fileButton.setAttribute("aria-expanded", "true");
+          fileButton.textContent = "Hide pinned source file";
+        } finally {
+          if (generation === accessGeneration) fileButton.disabled = false;
+        }
+      });
+      fileWrap.appendChild(fileButton);
+      fileWrap.appendChild(fileOutput);
+      card.appendChild(fileWrap);
+    }
+    return card;
+  }
+
+  function renderCorpusPage(data, generation) {
+    if (!Array.isArray(data.items)) throw new Error("The inventory response did not contain a records list.");
+    corpusPage = data;
+    corpusSummary.replaceChildren();
+    var source = data.summary && data.summary.source || {};
+    var completeness = data.summary && data.summary.import_completeness || {};
+    var coverage = data.summary && data.summary.working_eligibility_coverage || {};
+    var runtimeGaps = data.summary && data.summary.source_runtime_gaps || {};
+    [
+      ["Pinned revision", source.revision],
+      ["Pinned source files", completeness.pinned_repository_source_files],
+      ["Registered source records", completeness.registered_records],
+      ["Locally approved rules", coverage.locally_approved_rules],
+      ["Corpus rules executed", coverage.corpus_rules_executed_by_this_application]
+    ].forEach(function (pair) {
+      if (pair[1] === null || pair[1] === undefined || pair[1] === "") return;
+      var fact = element("div", null, "axiom-fact");
+      fact.appendChild(element("dt", pair[0]));
+      fact.appendChild(element("dd", corpusDisplay(pair[1])));
+      corpusSummary.appendChild(fact);
+    });
+    corpusCoverageNote.textContent = coverage.reason
+      ? "Working coverage: " + corpusDisplay(coverage.reason)
+      : "";
+    corpusSummaryDetails.replaceChildren();
+    renderSummaryGroup(corpusSummaryDetails, "Source snapshot", source);
+    renderSummaryGroup(corpusSummaryDetails, "Import accounting", completeness);
+    renderSummaryGroup(corpusSummaryDetails, "Working eligibility coverage", coverage);
+    renderSummaryGroup(corpusSummaryDetails, "Source and runtime gaps", runtimeGaps);
+
+    corpusItems.replaceChildren();
+    data.items.forEach(function (item) { corpusItems.appendChild(renderCorpusItem(item, generation)); });
+    var first = data.total ? data.offset + 1 : 0;
+    var last = data.offset + data.items.length;
+    corpusCount.textContent = data.total
+      ? "Showing " + first + "–" + last + " of " + data.total + " matching records."
+      : "No returned records match this collection and search.";
+    corpusPrevious.disabled = data.offset <= 0;
+    corpusNext.disabled = data.offset + data.items.length >= data.total;
+    corpusResults.hidden = false;
+  }
+
+  async function loadAxiomCorpus(offset) {
+    if (!authorized || corpusBusy) return;
+    var generation = accessGeneration;
+    var sequence = ++corpusSequence;
+    var params = new URLSearchParams({
+      collection: corpusCollection.value,
+      offset: String(Math.max(0, offset || 0)),
+      limit: "50"
+    });
+    var query = corpusQuery.value.trim();
+    if (query) params.set("query", query);
+    corpusBusy = true;
+    corpusItems.replaceChildren();
+    corpusResults.hidden = true;
+    corpusStatus.replaceChildren(element("p", "Loading pinned source inventory…", "loading"));
+    try {
+      var data = await authenticatedRequest("/api/v1/studio/axiom-corpus?" + params.toString(), "GET", generation);
+      if (!data || generation !== accessGeneration || sequence !== corpusSequence || !authorized) return;
+      renderCorpusPage(data, generation);
+      corpusStatus.replaceChildren(element("p", "Pinned inventory loaded. Inventory presence is not local activation; current local publications are listed separately in storage status. Source evidence remains available whether or not a local rule exists."));
+    } catch (error) {
+      if (generation !== accessGeneration || sequence !== corpusSequence) return;
+      corpusResults.hidden = true;
+      corpusItems.replaceChildren();
+      corpusStatus.replaceChildren(element("p", "The source inventory could not be loaded. " + error.message));
+      var retry = element("button", "Retry inventory", "button-secondary");
+      retry.type = "button";
+      retry.addEventListener("click", function () { loadAxiomCorpus(offset); });
+      corpusStatus.appendChild(retry);
+    } finally {
+      if (generation === accessGeneration && sequence === corpusSequence) corpusBusy = false;
+    }
+  }
+
   async function updateAccess(state) {
     var nextKey = currentIdentityKey(state);
     if (nextKey !== identityKey) {
@@ -456,9 +757,19 @@
       verifiedKey = nextKey;
       workspace.hidden = false;
       runButton.disabled = true;
+      corpusCollection.disabled = false;
+      corpusQuery.disabled = false;
+      corpusSearch.disabled = false;
       workspaceStatus.replaceChildren(element("p", "Owner access confirmed. Loading packaged import scope…"));
+      corpusPanel.hidden = false;
+      corpusStatus.replaceChildren(element("p", "Owner access confirmed. Loading the pinned source inventory…"));
       showAuthMessage("Owner access confirmed for this sign-in and organization.", "success");
-      await loadPackagedScope();
+      axiomActivation.enableStorageControls();
+      await Promise.all([
+        loadPackagedScope(),
+        loadAxiomCorpus(0),
+        axiomActivation.refreshStorageStatus(false)
+      ]);
     } catch (error) {
       if (generation !== accessGeneration) return;
       clearProtectedData("Protected source data is unavailable until Owner access is confirmed.");
@@ -467,6 +778,36 @@
   }
 
   runButton.addEventListener("click", runLiveComparison);
+  corpusForm.addEventListener("submit", function (event) {
+    event.preventDefault();
+    loadAxiomCorpus(0);
+  });
+  corpusPrevious.addEventListener("click", function () {
+    if (corpusPage) loadAxiomCorpus(Math.max(0, corpusPage.offset - corpusPage.limit));
+  });
+  corpusNext.addEventListener("click", function () {
+    if (corpusPage) loadAxiomCorpus(corpusPage.offset + corpusPage.limit);
+  });
+
+  axiomActivation = window.AxiomActivation.create({
+    authenticatedRequest: authenticatedRequest,
+    getAccessContext: function () {
+      return { authorized: authorized, generation: accessGeneration };
+    },
+    element: element,
+    display: corpusDisplay,
+    getInventoryOffset: function () { return corpusPage ? corpusPage.offset : 0; },
+    onInventoryRefresh: function (offset) { loadAxiomCorpus(offset); },
+    renderItemAction: function (item, onPrepare, publication) {
+      var button = element("button",
+        publication ? "Prepare another revision" : "Prepare individual rule activation",
+        "button-secondary");
+      button.type = "button";
+      button.addEventListener("click", onPrepare);
+      return button;
+    }
+  });
+  axiomActivation.initialize();
   signOutButton.addEventListener("click", async function () {
     ++accessGeneration;
     identityKey = "";

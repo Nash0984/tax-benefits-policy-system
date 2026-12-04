@@ -86,6 +86,9 @@ tax-benefits-policy-system/
       psql "$POLICY_SYSTEM_DATABASE_URL" -f src/policy_system/migrations/007_expanded_document_verification_rules.sql
       psql "$POLICY_SYSTEM_DATABASE_URL" -f src/policy_system/migrations/008_all_program_document_review_rules.sql
       psql "$POLICY_SYSTEM_DATABASE_URL" -f src/policy_system/migrations/009_recovered_document_verification_rules.sql
+     psql "$POLICY_SYSTEM_DATABASE_URL" -f src/policy_system/migrations/010_published_axiom_rules.sql
+     psql "$POLICY_SYSTEM_DATABASE_URL" -f src/policy_system/migrations/011_imported_axiom_records.sql
+     psql "$POLICY_SYSTEM_DATABASE_URL" -f src/policy_system/migrations/012_axiom_source_collection.sql
      policy-system serve
      ```
      Set `POLICY_SYSTEM_DATABASE_URL` for a custom provider such as Neon, or use the standard
@@ -153,6 +156,38 @@ was added. A changed CFR title does not automatically disable calculations or pr
 the cited section changed; a policy owner must review the actual source.
 
 ## Imported policy source comparison
+
+### Full axiom corpus storage and activation
+
+The same Python evaluator used by the website, API, staff tools, chat tools and MCP
+also checks locally activated axiom revisions using Z3. There is no second runtime
+or calculator. Applying migrations `010` and `011` creates policy storage only;
+it does not activate upstream rule strings.
+
+In the Owner workspace at `/studio/imported-sources`, **Load all source
+representations** imports the integrity-checked pinned corpus into the existing
+database. Counts include alternate exports, historical representations, parameters,
+catalog metadata and raw evidence files; they are not a count of distinct executable
+rules. Imports are atomic and repeatable. Differing stored source content stops the
+whole import without replacing it. No household or case records are imported.
+
+Owners can prepare individual source-backed revisions with explicit effective
+dates, typed fact/parameter bindings, an executable expression, transformation
+explanation and exact authority quotations. The service retrieves the approved
+HTTPS authorities, checks the quotations, parses the assertions with Z3, validates
+parameter coverage across the effective interval and checks overlapping/inherited
+rules. It repeats validation while serializing publication in a database transaction.
+Replacements require the exact reviewed prior revision, preserve its effective
+interval and retain recorded-time history. Actor, version and timestamps are set by
+the server, not the request. These mutation routes are not exposed as MCP tools.
+
+Corpus inspection and activation use `/api/v1/studio/axiom-corpus`, with protected
+`/storage`, `/load`, `/check` and `/activate` endpoints. Loading source records is
+not proof of working program coverage. Activated checks distinguish missing facts,
+missing parameters, unsupported expressions, inconsistent rules, unmet conditions,
+solver limits and operational failures; a satisfied rule subset is never reported
+as complete program eligibility or a benefit amount. Program-specific fact
+collection and the full source-to-runtime binding work are not complete.
 
 Open `/studio/imported-sources` or follow **Compare imported policy source records**
 from the policy editor. The sign-in shell is public; both report endpoints require

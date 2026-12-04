@@ -15,6 +15,7 @@ from fastapi.encoders import jsonable_encoder
 from fastapi.responses import HTMLResponse, StreamingResponse
 from pydantic import BaseModel, Field, ValidationError
 
+from policy_system.axiom_contracts import AxiomEvaluation
 from policy_system.chat import (
     ChatRequest,
     ChatTurnResponse,
@@ -301,6 +302,7 @@ class HumanCenteredEvaluationResponse(BaseModel):
     copy_ready_case_narrative: str | None = None
     audit_event_id: str | None = None
     navigator_guidance: NavigatorGuidance | None = None
+    axiom_evaluation: AxiomEvaluation | None = None
 
 
 class EvaluationRequest(BaseModel):
@@ -563,7 +565,8 @@ class PolicyService:
 
     def evaluate_household(self, req: EvaluationRequest) -> HumanCenteredEvaluationResponse:
         recorded_ts = req.case.as_of_recorded or datetime.now(UTC)
-        raw_eval = self._evaluator.evaluate_all(req.members, req.case)
+        evaluation_case = req.case.model_copy(update={"as_of_recorded": recorded_ts})
+        raw_eval = self._evaluator.evaluate_all(req.members, evaluation_case)
         active_chapters = self._repo.list_chapters(
             as_of=req.case.as_of_date,
             jurisdiction=req.case.jurisdiction,
@@ -575,9 +578,11 @@ class PolicyService:
 
         response = self._compose_view(req.audience, raw_eval, chapters_by_program)
         response.navigator_guidance = navigator_guidance(req.service_area)
-        response.snap_z3_proof = prove_snap_denial_unsat_core(self._repo, req.members, req.case)
+        response.snap_z3_proof = prove_snap_denial_unsat_core(
+            self._repo, req.members, evaluation_case,
+        )
         response.snap_cliff_proof = solve_snap_gross_income_cliff(
-            self._repo, req.members, req.case
+            self._repo, req.members, evaluation_case,
         )
 
         all_citations = sorted({cite for det in raw_eval.results for cite in det.citations})
@@ -586,7 +591,9 @@ class PolicyService:
             jurisdiction=req.case.jurisdiction,
             as_of_date=req.case.as_of_date,
             as_of_recorded=recorded_ts,
-            input_payload=cast(dict[str, Any], jsonable_encoder(req)),
+            input_payload=cast(dict[str, Any], jsonable_encoder(
+                req, exclude={"case": {"axiom_facts"}},
+            )),
             decision_output=cast(dict[str, Any], jsonable_encoder(response)),
             citations_used=all_citations,
         )
@@ -599,7 +606,9 @@ class PolicyService:
     ) -> HumanCenteredEvaluationResponse:
         """Runs the existing evaluator without writing household inputs or outputs to audit storage."""
         recorded_ts = req.case.as_of_recorded or datetime.now(UTC)
-        raw_eval = self._evaluator.evaluate_all(req.members, req.case)
+        raw_eval = self._evaluator.evaluate_all(
+            req.members, req.case.model_copy(update={"as_of_recorded": recorded_ts}),
+        )
         chapters = self._repo.list_chapters(
             as_of=req.case.as_of_date,
             jurisdiction=req.case.jurisdiction,
@@ -854,6 +863,7 @@ class PolicyService:
             application_qc=run_application_qc_checks(ev, chapters_by_program),
             household_units=units_explainer,
             copy_ready_case_narrative=narrative,
+            axiom_evaluation=ev.axiom_evaluation,
         )
 
 
@@ -915,6 +925,7 @@ def create_app_and_mcp(
         lifespan=lifespan,
     )
     app.state.service_provider = service_provider
+    from policy_system.axiom_corpus_routes import router as axiom_corpus_router
     from policy_system.brand_routes import router as brand_router
     from policy_system.imported_source_routes import router as imported_source_router
     from policy_system.partner_routes import router as partner_router
@@ -924,6 +935,7 @@ def create_app_and_mcp(
     app.include_router(brand_router)
     app.include_router(partner_router)
     app.include_router(imported_source_router)
+    app.include_router(axiom_corpus_router)
     app.include_router(public_document_router)
     app.include_router(coverage_router)
 
@@ -941,6 +953,7 @@ def create_app_and_mcp(
         response.headers["X-Content-Type-Options"] = "nosniff"
         if request.url.path.startswith(("/studio/imported-sources",
                                         "/api/v1/studio/imported-sources",
+                                        "/api/v1/studio/axiom-corpus",
                                         "/admin/brand-options", "/api/v1/admin/branding",
                                         "/api/v1/branding")):
             response.headers["Cache-Control"] = "no-store, private"
@@ -1060,6 +1073,8 @@ def create_app_and_mcp(
                 "/api/v1/studio/draft",
                 "/api/v1/studio/chapters",
                 "/api/v1/studio/imported-sources",
+                "/api/v1/studio/axiom-corpus",
+                "/api/v1/studio/axiom-corpus/source-file",
             } or (path == "/api/v1/staleness/sources" and method == "POST"):
                 return "Clerk sign-in as Owner in the platform-owner organization"
             return "Public"

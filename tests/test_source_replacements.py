@@ -175,7 +175,7 @@ def test_partial_quotation_is_not_matched_by_substring_or_identifier(pair):
     assert finding["replacement_candidates"] == []
 
 
-def test_unreadable_json_is_an_evidence_lead_and_marks_search_incomplete(pair):
+def test_unreadable_json_without_quotation_is_not_a_lead_and_search_is_incomplete(pair):
     imported, original = pair
     finding = discover(imported, original, {
         "settings/rules/missing.json": "{not complete JSON",
@@ -183,12 +183,33 @@ def test_unreadable_json_is_an_evidence_lead_and_marks_search_incomplete(pair):
     })
     assert finding["replacement_search"]["status"] == "INCOMPLETE"
     assert finding["replacement_search"]["gaps"][0]["path"] == "settings/rules/missing.json"
-    assert len(finding["replacement_candidates"]) == 2
-    assert finding["replacement_candidates"][0]["candidate_kind"] == "EVIDENCE_FILE_LEAD"
-    assert finding["replacement_candidates"][1]["candidate_kind"] == (
-        "STRUCTURED_RECORD_COMPARISON"
-    )
+    replacement, = finding["replacement_candidates"]
+    assert replacement["candidate_kind"] == "STRUCTURED_RECORD_COMPARISON"
+    assert replacement["path"] == "settings/rules/new.json"
     assert finding["status"] == "SOURCE_GAP"
+
+
+def test_each_file_keeps_its_own_quotation_evidence_when_repository_is_reused(pair):
+    imported, original = pair
+    # The last parsed document contains the quotation, but unrelated earlier files do not.
+    files = {
+        "settings/rules/a-unrelated.json": json.dumps({"text": "Entirely unrelated."}),
+        "settings/rules/b-unreadable.json": "{not complete JSON",
+        "settings/rules/c-evidence.json": json.dumps({"text": original["source"]["snippet"]}),
+    }
+    reader = FileReader(original, files)
+    second = imported.model_copy(deep=True, update={"rule_key": imported.rule_key + "_second"})
+    findings = compare_imports([imported, second], reader, Authority(None))["findings"]
+    assert len(findings) == 2
+    assert len([call for call in reader.calls if call[0] == "inventory"]) == 1
+    for finding in findings:
+        lead, = finding["replacement_candidates"]
+        assert lead["path"] == "settings/rules/c-evidence.json"
+        assert lead["candidate_kind"] == "EVIDENCE_FILE_LEAD"
+        assert lead["record"]["file_text"] == files[lead["path"]]
+        assert lead["export_eligible"] is True
+        assert finding["replacement_search"]["files_examined"] == 3
+        assert finding["replacement_search"]["status"] == "INCOMPLETE"
 
 
 def test_unavailable_inventory_retains_gap_and_baseline(pair):

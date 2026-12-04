@@ -7,6 +7,7 @@ from datetime import UTC, date, datetime
 from pathlib import Path
 from typing import TYPE_CHECKING, Any, cast
 
+from policy_system.axiom_contracts import AxiomRuleRecord
 from policy_system.repository import (
     AuditChainVerificationReport,
     ChapterRevisionDraft,
@@ -22,6 +23,7 @@ from policy_system.repository import (
 from policy_system.settings import audit_logging_enabled_from_env
 
 if TYPE_CHECKING:
+    from policy_system.axiom_publication import AxiomPolicyStoreProtocol
     from policy_system.branding import PostgresBrandStore
 
 
@@ -158,6 +160,9 @@ class SeedSqlMemoryRepository:
     def brand_store(self) -> PostgresBrandStore | None:
         return None
 
+    def axiom_policy_store(self) -> AxiomPolicyStoreProtocol:
+        return self._axiom_policy_store
+
     def __init__(
         self, sql_path: Path | None = None, *, include_document_rules: bool = True
     ) -> None:
@@ -173,6 +178,10 @@ class SeedSqlMemoryRepository:
             tuple[DocumentVerificationRuleRecord, datetime, datetime | None]
         ] = []
         self.audit_log: list[dict[str, Any]] = []
+        self.published_axiom_rules: list[AxiomRuleRecord] = []
+        from policy_system.axiom_policy_store import MemoryAxiomPolicyStore
+
+        self._axiom_policy_store = MemoryAxiomPolicyStore(self.published_axiom_rules)
         self._load_seed_sql(target_path.read_text(encoding="utf-8"))
         if not include_document_rules:
             return
@@ -186,6 +195,19 @@ class SeedSqlMemoryRepository:
         for document_rules_path in document_rule_paths:
             if target_path.name != document_rules_path.name:
                 self._load_seed_sql(document_rules_path.read_text(encoding="utf-8"))
+
+    def list_published_axiom_rules(
+        self, jurisdiction: str, as_of: date, as_of_recorded: datetime,
+    ) -> list[AxiomRuleRecord]:
+        chain = self.jurisdiction_chain(jurisdiction)
+        return [
+            rule for rule in self.published_axiom_rules
+            if rule.jurisdiction_code in chain
+            and rule.effective_from <= as_of
+            and (rule.effective_to is None or as_of < rule.effective_to)
+            and rule.recorded_from <= as_of_recorded
+            and (rule.recorded_to is None or as_of_recorded < rule.recorded_to)
+        ]
 
     def _load_seed_sql(self, sql_text: str) -> None:
         recorded_start = datetime(2026, 1, 1, tzinfo=UTC)

@@ -1,10 +1,12 @@
 from __future__ import annotations
 
-from datetime import date, datetime
-from typing import Literal
+from datetime import UTC, date, datetime
+from typing import Annotated, Literal
 
-from pydantic import BaseModel, Field
+from pydantic import AwareDatetime, BaseModel, Field
 
+from policy_system.axiom_contracts import AxiomEvaluation, AxiomFact
+from policy_system.axiom_evaluation import evaluate_published_axioms
 from policy_system.repository import ParameterRecord, PolicyRepositoryProtocol
 from policy_system.units import LegalUnitPartition, PersonFact, partition_household_units
 
@@ -12,7 +14,7 @@ from policy_system.units import LegalUnitPartition, PersonFact, partition_househ
 class DwellingAndCaseFacts(BaseModel):
     jurisdiction: str
     as_of_date: date
-    as_of_recorded: datetime | None = None
+    as_of_recorded: AwareDatetime | None = None
     monthly_rent_or_mortgage_cents: int | None = None
     has_heating_cooling_or_liheap_gt_20: bool | None = None
     countable_resources_cents: int | None = None
@@ -27,6 +29,13 @@ class DwellingAndCaseFacts(BaseModel):
     federal_tax_refund_cents: int | None = None
     months_since_tax_refund_receipt: int | None = None
     irc_7216_consent_signed: bool = False
+    axiom_facts: dict[
+        Annotated[str, Field(min_length=1, max_length=120)],
+        Annotated[
+            dict[Annotated[str, Field(min_length=1, max_length=120)], AxiomFact],
+            Field(max_length=128),
+        ],
+    ] = Field(default_factory=dict, max_length=128)
 
 
 class WorksheetLine(BaseModel):
@@ -45,6 +54,7 @@ class ProgramDetermination(BaseModel):
         "NO_VERIFIED_AUTHORITY",
         "CONSENT_REQUIRED",
         "OUT_OF_SCOPE",
+        "RULE_REVIEW_REQUIRED",
     ]
     monthly_amount_cents: int = 0
     annual_amount_cents: int = 0
@@ -60,6 +70,7 @@ class MultiProgramEvaluation(BaseModel):
     as_of_date: date
     units: LegalUnitPartition
     results: list[ProgramDetermination]
+    axiom_evaluation: AxiomEvaluation | None = None
 
 
 def _require_params(
@@ -248,14 +259,28 @@ class MultiProgramEvaluator:
         members: list[PersonFact],
         case: DwellingAndCaseFacts,
     ) -> MultiProgramEvaluation:
+        if case.as_of_recorded is None:
+            case = case.model_copy(update={"as_of_recorded": datetime.now(UTC)})
         units = partition_household_units(members)
         chain = self._repo.jurisdiction_chain(case.jurisdiction)
+        axiom_evaluation = evaluate_published_axioms(
+            self._repo,
+            jurisdiction=case.jurisdiction,
+            policy_date=case.as_of_date,
+            recorded_at=case.as_of_recorded or datetime.now(UTC),
+            case_fields=case.model_dump(
+                include=case.model_fields_set, exclude={"axiom_facts"},
+            ),
+            program_facts=case.axiom_facts,
+            member_ids={member.person_id for member in members},
+        )
         if not chain:
             return MultiProgramEvaluation(
                 jurisdiction=case.jurisdiction,
                 jurisdiction_chain=[],
                 as_of_date=case.as_of_date,
                 units=units,
+                axiom_evaluation=axiom_evaluation,
                 results=[
                     ProgramDetermination(
                         program="Cross Program",
@@ -294,12 +319,40 @@ class MultiProgramEvaluator:
             results.append(self._eval_phl_loop(by_id, case))
             results.append(self._eval_phl_wage_tax_refund(case))
 
+        for determination in results:
+            checks = [
+                check for check in axiom_evaluation.checks
+                if check.calculation_program == determination.program
+            ]
+            blocked = [check for check in checks if check.status != "SAT"]
+            if not blocked:
+                continue
+            # Do not issue an amount when a published rule check disagrees or is incomplete.
+            determination.status = (
+                "MISSING_FACTS"
+                if all(check.status == "MISSING_FACT" for check in blocked)
+                else "RULE_REVIEW_REQUIRED"
+            )
+            determination.monthly_amount_cents = 0
+            determination.annual_amount_cents = 0
+            determination.missing_fields.extend(
+                fact for check in blocked for fact in check.missing_facts
+            )
+            determination.reason = (
+                "Published imported-rule checks require resolution before this calculation "
+                "can be used. " + " ".join(check.explanation for check in blocked)
+            )
+            determination.citations = sorted(set(
+                determination.citations + [cite for check in checks for cite in check.citations]
+            ))
+
         return MultiProgramEvaluation(
             jurisdiction=case.jurisdiction,
             jurisdiction_chain=chain,
             as_of_date=case.as_of_date,
             units=units,
             results=results,
+            axiom_evaluation=axiom_evaluation,
         )
 
     def _eval_snap(

@@ -8,6 +8,7 @@
   <link rel="icon" href="data:," />
   <link rel="stylesheet" href="/static/styles.css" />
   <link rel="stylesheet" href="/static/staff-task-views.css" />
+  <link rel="stylesheet" href="/static/axiom-evaluation.css" />
   <script>document.documentElement.className += " js";</script>
 </head>
 <body>
@@ -282,6 +283,7 @@
     </div>
   </footer>
   <script src="/static/common.js"></script>
+  <script src="/static/axiom-evaluation.js"></script>
   <script src="/static/evidence-review.js"></script>
   <script src="/static/qc-export.js"></script>
   <script>
@@ -910,6 +912,7 @@
           }
           view.appendChild(article);
         });
+        view.appendChild(PolicyAxiomEvaluation.render(response.axiom_evaluation));
         return view;
       }
 

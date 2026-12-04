@@ -9,11 +9,13 @@ from typing import TYPE_CHECKING, Any, Literal, Protocol, cast
 
 from pydantic import BaseModel, ConfigDict, Field
 
+from policy_system.axiom_contracts import AxiomRuleRecord
 from policy_system.settings import audit_logging_enabled_from_env
 
 if TYPE_CHECKING:
     import psycopg
 
+    from policy_system.axiom_publication import AxiomPolicyStoreProtocol
     from policy_system.branding import PostgresBrandStore
     from policy_system.partners import PostgresPartnerStore
 
@@ -248,11 +250,17 @@ class PolicyRepositoryProtocol(Protocol):
 
     def brand_store(self) -> PostgresBrandStore | None: ...
 
+    def axiom_policy_store(self) -> AxiomPolicyStoreProtocol: ...
+
     def list_jurisdictions(self) -> list[JurisdictionRecord]: ...
 
     def list_parameter_versions(self) -> list[ParameterRecord]: ...
 
     def list_chapter_versions(self) -> list[PolicyChapterRecord]: ...
+
+    def list_published_axiom_rules(
+        self, jurisdiction: str, as_of: date, as_of_recorded: datetime,
+    ) -> list[AxiomRuleRecord]: ...
 
     def list_active_document_verification_rules(
         self, as_of: date,
@@ -336,6 +344,32 @@ class PolicyRepository:
 
     def __init__(self, conn: psycopg.Connection[Any]) -> None:
         self._conn = conn
+
+    def axiom_policy_store(self) -> AxiomPolicyStoreProtocol:
+        from policy_system.axiom_policy_store import PostgresAxiomPolicyStore
+
+        return PostgresAxiomPolicyStore(self._conn)
+
+    def list_published_axiom_rules(
+        self, jurisdiction: str, as_of: date, as_of_recorded: datetime,
+    ) -> list[AxiomRuleRecord]:
+        from psycopg.rows import dict_row
+
+        chain = self.jurisdiction_chain(jurisdiction)
+        if not chain:
+            return []
+        with self._conn.cursor(row_factory=dict_row) as cur:
+            cur.execute("""
+                SELECT rule_record
+                FROM published_axiom_rules
+                WHERE jurisdiction_code = ANY(%s)
+                  AND effective_period @> %s::date
+                  AND recorded_period @> %s::timestamptz
+                ORDER BY program_code, rule_id, version
+            """, (chain, as_of, as_of_recorded))
+            return [
+                AxiomRuleRecord.model_validate(row["rule_record"]) for row in cur.fetchall()
+            ]
 
     def brand_store(self) -> PostgresBrandStore:
         from policy_system.branding import PostgresBrandStore
