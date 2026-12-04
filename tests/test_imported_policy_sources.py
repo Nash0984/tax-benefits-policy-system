@@ -13,13 +13,13 @@ from fastapi.testclient import TestClient
 
 from policy_system.api_and_mcp import PolicyService, create_app_and_mcp
 from policy_system.imported_policy_sources import (
-    GitHubRepositoryReader,
     RepositoryAccessError,
     compare_imports,
     comparison_scope,
     imported_rules,
     source_period,
 )
+from policy_system.policy_source_repository import GitHubRepositoryReader
 from policy_system.seed_repository import SeedSqlMemoryRepository
 from policy_system.source_evidence import SourceEvidenceError
 from policy_system.staff_auth import StaffPrincipal, require_staff_principal
@@ -41,6 +41,9 @@ class Reader:
     def read_rules(self, repository, revision, path):
         self.calls.append((repository, revision, path))
         return self.target if revision == "b" * 40 else self.pinned
+
+    def read_sources(self, repository, revision):
+        return {"settings/rules/rules.json": json.dumps({"rules": self.target})}
 
 
 class Authority:
@@ -248,7 +251,7 @@ def test_packaged_import_inventory_includes_all_historical_windows():
 
 def test_repository_reader_rejects_unsafe_references_and_missing_auth_without_network():
     reader = GitHubRepositoryReader()
-    with patch("policy_system.imported_policy_sources.build_opener") as network:
+    with patch("policy_system.policy_source_repository.build_opener") as network:
         for repository, revision, path in (
             ("https://bad.test/x", "a" * 40, "settings/rules/rules.json"),
             ("owner/repo", "main", "settings/rules/rules.json"),
@@ -298,3 +301,17 @@ def test_owner_gate_no_network_scope_no_store_and_no_policy_writes(pair):
             assert not svc._repo.audit_log
             assert client.get("/studio/imported-sources").status_code == 200
             assert json.loads(json.dumps(response.json()))["findings"][0]["pinned_record"] == source
+            for repositories in (
+                ["https://evil.test/repo"], ["../.."], ["owner/repo/extra"],
+                ["owner/repo"] * 11,
+            ):
+                assert client.post(
+                    path, json={"replacement_repositories": repositories},
+                ).status_code == 422
+            with patch("policy_system.imported_source_routes.compare_imports") as compare:
+                compare.return_value = {"counts": {}, "findings": []}
+                response = client.post(path, json={
+                    "replacement_repositories": ["owner/axioms", "owner/axioms"],
+                })
+                assert response.status_code == 200
+                assert compare.call_args.kwargs["replacement_repositories"] == ["owner/axioms"]

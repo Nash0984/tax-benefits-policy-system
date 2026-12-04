@@ -6,16 +6,17 @@ import logging
 from threading import Lock
 from typing import Annotated, Any
 
-from fastapi import APIRouter, Depends, HTTPException, Request
+from fastapi import APIRouter, Body, Depends, HTTPException, Request
 from fastapi.responses import HTMLResponse
+from pydantic import BaseModel, ConfigDict, Field, StringConstraints, field_validator
 
 from policy_system.branding import read_brand_configuration
 from policy_system.imported_policy_sources import (
-    GitHubRepositoryReader,
     compare_imports,
     comparison_scope,
     imported_rules,
 )
+from policy_system.policy_source_repository import GitHubRepositoryReader
 from policy_system.staff_auth import (
     StaffPrincipal,
     can_publish_policy,
@@ -26,6 +27,22 @@ from policy_system.ui_pages import render_ui_page
 router = APIRouter()
 logger = logging.getLogger(__name__)
 _comparison_lock = Lock()
+
+RepositoryName = Annotated[
+    str, StringConstraints(pattern=r"^[A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+$", max_length=201),
+]
+
+
+class SourceComparisonRequest(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    replacement_repositories: list[RepositoryName] = Field(default_factory=list, max_length=10)
+
+    @field_validator("replacement_repositories")
+    @classmethod
+    def validate_repositories(cls, values: list[str]) -> list[str]:
+        if any(part in {".", ".."} for value in values for part in value.split("/")):
+            raise ValueError("Use repository names in owner/repository form.")
+        return list(dict.fromkeys(values))
 
 
 def require_source_owner(
@@ -57,16 +74,20 @@ def source_comparison_scope(
 @router.post("/api/v1/studio/imported-sources")
 def run_source_comparison(
     principal: Annotated[StaffPrincipal, Depends(require_source_owner)],
+    options: Annotated[SourceComparisonRequest | None, Body()] = None,
 ) -> dict[str, Any]:
     if not _comparison_lock.acquire(blocking=False):
         raise HTTPException(
             429, "A source comparison is already running. Try again after it finishes.",
         )
     try:
-        report = compare_imports(imported_rules(), GitHubRepositoryReader())
+        report = compare_imports(
+            imported_rules(), GitHubRepositoryReader(),
+            replacement_repositories=options.replacement_repositories if options else None,
+        )
         logger.info("imported_policy_comparison_completed", extra={"counts": report["counts"]})
         return report
-    except (ValueError, TypeError, KeyError):
+    except (ValueError, TypeError, KeyError, RecursionError):
         logger.error("imported_policy_comparison_invalid_packaged_records")
         raise HTTPException(503, "Packaged import metadata could not be read completely.") from None
     finally:

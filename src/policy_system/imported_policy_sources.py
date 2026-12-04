@@ -2,19 +2,15 @@
 
 from __future__ import annotations
 
-import base64
-import binascii
-import hashlib
 import json
-import os
-import re
 from collections import Counter
-from datetime import date, timedelta
-from typing import Any, Protocol
-from urllib.error import HTTPError, URLError
-from urllib.parse import quote
-from urllib.request import HTTPRedirectHandler, Request, build_opener
+from typing import Any
 
+from policy_system.policy_source_repository import (
+    MAX_SOURCE_CORPUS_BYTES,
+    RepositoryAccessError,
+    RepositoryReader,
+)
 from policy_system.repository import DocumentVerificationRuleRecord
 from policy_system.seed_repository import SeedSqlMemoryRepository
 from policy_system.source_evidence import (
@@ -23,126 +19,19 @@ from policy_system.source_evidence import (
     SourceTextRetriever,
     source_contains_exact_excerpt,
 )
-
-
-class RepositoryAccessError(Exception):
-    """A safe, non-secret repository failure suitable for the comparison report."""
-
-
-class RepositoryReader(Protocol):
-    def resolve_revision(self, repository: str) -> str: ...
-
-    def revision_relationship(self, repository: str, pinned: str, target: str) -> str: ...
-
-    def read_rules(self, repository: str, revision: str, path: str) -> list[dict[str, Any]]: ...
-
-
-class _NoRedirect(HTTPRedirectHandler):
-    def redirect_request(self, req, fp, code, msg, headers, newurl):  # type: ignore[no-untyped-def]
-        return None
-
-
-class GitHubRepositoryReader:
-    """Only GETs validated repository metadata, commits and referenced JSON files."""
-
-    def _get(self, path: str) -> Any:
-        token = os.environ.get("POLICY_SOURCE_GITHUB_TOKEN", "").strip()
-        if not token:
-            raise RepositoryAccessError("Repository read access is not configured.")
-        request = Request(
-            "https://api.github.com" + path,
-            headers={
-                "Authorization": f"Bearer {token}",
-                "Accept": "application/vnd.github+json",
-                "User-Agent": "policy-source-comparison",
-            },
-            method="GET",
-        )
-        try:
-            with build_opener(_NoRedirect()).open(request, timeout=15) as response:
-                # Reject over-limit files explicitly, never compare partial JSON.
-                raw = response.read(8_000_001)
-                if len(raw) > 8_000_000:
-                    raise RepositoryAccessError(
-                        "Repository response exceeded the comparison limit."
-                    )
-                return json.loads(raw)
-        except HTTPError as exc:
-            messages = {
-                401: "Repository authentication was rejected.",
-                403: "Repository access was denied or the API rate limit was reached.",
-                404: "Repository, revision, or referenced file is unavailable to this credential.",
-                429: "Repository API rate limit was reached.",
-            }
-            raise RepositoryAccessError(
-                messages.get(exc.code, "Repository request did not complete.")
-            ) from None
-        except (URLError, TimeoutError, OSError, ValueError) as exc:
-            raise RepositoryAccessError(
-                "Repository response could not be retrieved or read."
-            ) from exc
-
-    @staticmethod
-    def _repository(repository: str) -> str:
-        if not re.fullmatch(r"[A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+", repository):
-            raise RepositoryAccessError("The imported repository reference is invalid.")
-        return repository
-
-    def resolve_revision(self, repository: str) -> str:
-        repository = self._repository(repository)
-        metadata = self._get(f"/repos/{repository}")
-        branch = metadata.get("default_branch") if isinstance(metadata, dict) else None
-        if not isinstance(branch, str) or not branch:
-            raise RepositoryAccessError("Repository default branch was not reported.")
-        commit = self._get(f"/repos/{repository}/commits/{quote(branch, safe='')}")
-        revision = commit.get("sha") if isinstance(commit, dict) else None
-        if not isinstance(revision, str) or not re.fullmatch(r"[0-9a-f]{40}", revision):
-            raise RepositoryAccessError("Repository revision could not be pinned.")
-        return revision
-
-    def revision_relationship(self, repository: str, pinned: str, target: str) -> str:
-        repository = self._repository(repository)
-        if not all(re.fullmatch(r"[0-9a-f]{40}", ref) for ref in (pinned, target)):
-            raise RepositoryAccessError("Repository comparison revisions are invalid.")
-        if pinned == target:
-            return "identical"
-        comparison = self._get(f"/repos/{repository}/compare/{pinned}...{target}")
-        status = comparison.get("status") if isinstance(comparison, dict) else None
-        if status not in {"ahead", "behind", "diverged", "identical"}:
-            raise RepositoryAccessError("Repository revision ancestry could not be established.")
-        return str(status)
-
-    def read_rules(self, repository: str, revision: str, path: str) -> list[dict[str, Any]]:
-        repository = self._repository(repository)
-        if not re.fullmatch(r"[0-9a-f]{40}", revision):
-            raise RepositoryAccessError("The imported revision must be a full commit hash.")
-        if (
-            not path.startswith("settings/rules/")
-            or not path.endswith(".json")
-            or any(part in {"", ".", ".."} for part in path.split("/"))
-            or "\\" in path
-        ):
-            raise RepositoryAccessError("The imported rule-file path is invalid.")
-        payload = self._get(
-            f"/repos/{repository}/contents/{quote(path, safe='/')}?ref={revision}"
-        )
-        if not isinstance(payload, dict) or payload.get("encoding") != "base64":
-            raise RepositoryAccessError("The complete referenced rule file was not returned.")
-        content = payload.get("content")
-        if not isinstance(content, str):
-            raise RepositoryAccessError("The referenced rule file has no readable content.")
-        try:
-            document = json.loads(base64.b64decode("".join(content.split()), validate=True))
-        except (ValueError, binascii.Error, UnicodeError) as exc:
-            raise RepositoryAccessError(
-                "The referenced rule file is not valid complete JSON."
-            ) from exc
-        rules = document.get("rules") if isinstance(document, dict) else None
-        if not isinstance(rules, list) or not all(isinstance(rule, dict) for rule in rules):
-            raise RepositoryAccessError(
-                "The referenced file does not contain a complete rule list."
-            )
-        return rules
+from policy_system.source_record_evidence import (
+    approval_evidence,
+    compare_fields,
+    record_gaps,
+    source_period,
+)
+from policy_system.source_replacements import (
+    evidence_file_lead,
+    parse_source_document,
+    proposed_reference,
+    replacement_evidence,
+    source_records,
+)
 
 
 def imported_rules() -> list[DocumentVerificationRuleRecord]:
@@ -153,105 +42,6 @@ def imported_rules() -> list[DocumentVerificationRuleRecord]:
         for record, _, _ in repo.document_verification_rules
         if "project_reference" in record.rule_definition
     ]
-
-
-def source_period(record: dict[str, Any]) -> tuple[date, date | None]:
-    effective = record.get("effective")
-    if not isinstance(effective, dict) or not isinstance(effective.get("from"), str):
-        raise ValueError("Source effective start is missing.")
-    start = date.fromisoformat(effective["from"])
-    end = effective.get("to")
-    if end is not None and not isinstance(end, str):
-        raise ValueError("Source effective end is invalid.")
-    inclusive_end = date.fromisoformat(end) if end else None
-    if inclusive_end and inclusive_end < start:
-        raise ValueError("Source effective end precedes its start.")
-    return start, inclusive_end + timedelta(days=1) if inclusive_end else None
-
-
-def record_gaps(record: dict[str, Any]) -> list[str]:
-    gaps: list[str] = []
-    try:
-        source_period(record)
-    except (ValueError, OverflowError):
-        gaps.append("The source effective period is missing or invalid.")
-    source = record.get("source")
-    if not isinstance(source, dict):
-        return [*gaps, "Source evidence is missing."]
-    snippet = source.get("snippet")
-    if not isinstance(snippet, str) or not snippet.strip():
-        gaps.append("Source quotation is missing.")
-    elif source.get("snippetHash") != hashlib.sha256(snippet.encode()).hexdigest():
-        gaps.append("Source quotation hash is missing or does not match.")
-    if not source.get("verifiedBy") or not source.get("verifiedAt"):
-        gaps.append("Recorded approval/review evidence is incomplete.")
-    governing = source.get("governing")
-    if not isinstance(governing, list) or not governing:
-        gaps.append("Primary authority references are missing.")
-    else:
-        for authority in governing:
-            if not isinstance(authority, dict) or not all(
-                authority.get(key) for key in ("url", "sha256", "reviewedBy", "retrievedAt")
-            ):
-                gaps.append("A primary authority reference lacks its stored evidence or review.")
-    if not record.get("unit"):
-        gaps.append("The source unit is missing.")
-    if not record.get("program") or not record.get("jurisdiction"):
-        gaps.append("The source program or jurisdiction is missing.")
-    if record.get("kind") == "parameter" and "value" not in record:
-        gaps.append("The source parameter value is missing.")
-    if record.get("kind") == "test" and "expr" not in record:
-        gaps.append("The source conditions are missing.")
-    return gaps
-
-
-def _category(field: str) -> str:
-    root = field.split(".")[0]
-    if field.endswith(("verifiedBy", "reviewedBy", "verifiedAt", "retrievedAt")):
-        return "approval_and_review_dates"
-    if root == "effective":
-        return "effective_period"
-    if root == "source":
-        return "source_evidence"
-    if root in {"notes", "expr", "inputs", "conditions", "status", "program", "jurisdiction"}:
-        return "conditions_and_limitations"
-    if root in {"unit", "value", "kind"}:
-        return "value_and_unit"
-    return "record_metadata" if root in {"id", "title"} else "other_record_content"
-
-
-def compare_fields(before: Any, after: Any, prefix: str = "") -> list[dict[str, Any]]:
-    """Compare every field, including unfamiliar additions, not only identifiers."""
-    changes: list[dict[str, Any]] = []
-    if isinstance(before, dict) and isinstance(after, dict):
-        for key in sorted(before.keys() | after.keys()):
-            field = f"{prefix}.{key}" if prefix else key
-            if key not in before or key not in after:
-                changes.append({
-                    "field": field, "before": before.get(key), "after": after.get(key),
-                    "category": _category(field),
-                })
-            else:
-                changes.extend(compare_fields(before[key], after[key], field))
-    elif type(before) is not type(after) or before != after:
-        changes.append({
-            "field": prefix, "before": before, "after": after, "category": _category(prefix),
-        })
-    return changes
-
-
-def _approval_evidence(record: dict[str, Any]) -> dict[str, Any]:
-    source = record.get("source")
-    if not isinstance(source, dict):
-        return {}
-    return {
-        "verifiedBy": source.get("verifiedBy"),
-        "verifiedAt": source.get("verifiedAt"),
-        "governing": [
-            {key: item.get(key) for key in ("reviewedBy", "retrievedAt")}
-            for item in source.get("governing", []) if isinstance(item, dict)
-        ] if isinstance(source.get("governing", []), list) else [],
-    }
 
 
 def comparison_scope(records: list[DocumentVerificationRuleRecord]) -> dict[str, Any]:
@@ -282,11 +72,19 @@ def compare_imports(
     records: list[DocumentVerificationRuleRecord],
     reader: RepositoryReader,
     authority_reader: SourceTextRetriever | None = None,
+    replacement_repositories: list[str] | None = None,
 ) -> dict[str, Any]:
     report = comparison_scope(records)
+    report["replacement_repositories"] = list(dict.fromkeys(replacement_repositories or []))
     targets: dict[str, str | RepositoryAccessError] = {}
     files: dict[tuple[str, str, str], list[dict[str, Any]] | RepositoryAccessError] = {}
     relationships: dict[tuple[str, str, str], str] = {}
+    corpora: dict[tuple[str, str], dict[str, str] | RepositoryAccessError] = {}
+    parsed_corpora: dict[
+        tuple[str, str],
+        list[tuple[str, str, list[dict[str, Any]], str | None]]
+        | RepositoryAccessError,
+    ] = {}
     authority_reader = authority_reader or ApprovedSourceRetriever()
     authority_text: dict[str, str | None] = {}
 
@@ -335,6 +133,136 @@ def compare_imports(
             raise result
         return result
 
+    def find_replacements(
+        finding: dict[str, Any], baseline: dict[str, Any], ref: dict[str, Any],
+        repository: str, target: str,
+    ) -> None:
+        """Search complete source archives at fixed revisions, never execute their code."""
+        search: dict[str, Any] = {
+            "status": "COMPLETE", "repositories": [],
+            "scope": "All repository JSON, SQL, TypeScript and SMT/axiom text files.",
+            "limitations": "Other file formats are outside this search. File leads are not "
+            "interpreted as equivalent rules or verified legal authority.",
+            "files_examined": 0, "file_types_examined": {}, "gaps": [],
+        }
+        finding["replacement_search"] = search
+        for search_repo in dict.fromkeys([repository, *report["replacement_repositories"]]):
+            if search_repo not in targets:
+                try:
+                    targets[search_repo] = reader.resolve_revision(search_repo)
+                except RepositoryAccessError as exc:
+                    targets[search_repo] = exc
+            revision = targets[search_repo]
+            if isinstance(revision, RepositoryAccessError):
+                search["status"] = "INCOMPLETE"
+                search["gaps"].append({"repository": search_repo, "detail": str(revision)})
+                continue
+            search["repositories"].append({"repository": search_repo, "revision": revision})
+            key = search_repo, revision
+            if key not in corpora:
+                try:
+                    loaded = reader.read_sources(*key)
+                    existing_bytes = sum(
+                        len(text.encode("utf-8"))
+                        for corpus in corpora.values() if isinstance(corpus, dict)
+                        for text in corpus.values()
+                    )
+                    if existing_bytes + sum(
+                        len(text.encode("utf-8")) for text in loaded.values()
+                    ) > MAX_SOURCE_CORPUS_BYTES:
+                        raise RepositoryAccessError(
+                            "The complete multi-repository source corpus exceeds the memory limit."
+                        )
+                    corpora[key] = loaded
+                except RepositoryAccessError as exc:
+                    corpora[key] = exc
+            corpus = corpora[key]
+            if isinstance(corpus, RepositoryAccessError):
+                search["status"] = "INCOMPLETE"
+                search["gaps"].append({"repository": search_repo, "detail": str(corpus)})
+                continue
+            if key not in parsed_corpora:
+                parsed: list[tuple[str, str, list[dict[str, Any]], str | None]] = []
+                for source_path, source_text in sorted(corpus.items()):
+                    document = None
+                    error = None
+                    try:
+                        document = parse_source_document(source_path, source_text)
+                    except (json.JSONDecodeError, RecursionError):
+                        error = (
+                            "Complete JSON could not be interpreted; only file evidence "
+                            "leads can be shown for this file."
+                        )
+                    parsed.append((
+                        source_path, source_text, source_records(document), error,
+                    ))
+                parsed_corpora[key] = parsed
+            parsed_sources = parsed_corpora[key]
+            if isinstance(parsed_sources, RepositoryAccessError):
+                search["status"] = "INCOMPLETE"
+                search["gaps"].append({"repository": search_repo, "detail": str(parsed_sources)})
+                continue
+            for path, text, rules, parse_error in parsed_sources:
+                search["files_examined"] += 1
+                suffix = path.rsplit(".", 1)[-1].lower() if "." in path else "no extension"
+                search["file_types_examined"][suffix] = (
+                    search["file_types_examined"].get(suffix, 0) + 1
+                )
+                if parse_error:
+                    search["status"] = "INCOMPLETE"
+                    search["gaps"].append({
+                        "repository": search_repo, "path": path, "detail": parse_error,
+                    })
+                matched = False
+                for candidate in rules:
+                    evidence = replacement_evidence(baseline, candidate)
+                    if evidence is None:
+                        continue
+                    matched = True
+                    add_replacement(finding, baseline, ref, search_repo, revision,
+                                    path, candidate, evidence, rules)
+                if not matched:
+                    lead = evidence_file_lead(baseline, search_repo, revision, path, text, document)
+                    if lead:
+                        finding["replacement_candidates"].append(lead)
+        finding["replacement_ambiguity"] = len(finding["replacement_candidates"]) > 1
+
+    def add_replacement(
+        finding: dict[str, Any], baseline: dict[str, Any], ref: dict[str, Any],
+        repository: str, target: str, path: str, candidate: dict[str, Any],
+        evidence: dict[str, str], rules: list[dict[str, Any]],
+    ) -> None:
+        gaps = record_gaps(candidate)
+        identity = candidate.get("id")
+        if not isinstance(identity, str) or not identity.strip():
+            gaps.append("The replacement record identifier is missing or invalid.")
+        try:
+            period = source_period(candidate)
+            identities = 0
+            for record in rules:
+                try:
+                    if record.get("id") == identity and source_period(record) == period:
+                        identities += 1
+                except (ValueError, OverflowError):
+                    continue
+            if identities != 1:
+                gaps.append(
+                    "The proposed file, identifier and period do not identify one record."
+                )
+        except (ValueError, OverflowError):
+            pass  # record_gaps already reports the invalid period.
+        finding["replacement_candidates"].append({
+            "repository": repository, "path": path, "record": candidate, "evidence": evidence,
+            "candidate_kind": "STRUCTURED_RECORD_COMPARISON",
+            "changes": compare_fields(baseline, candidate), "gaps": gaps,
+            "approval_status": "OWNER_CONFIRMATION_REQUIRED",
+            "authority_check": authority_check(candidate),
+            "proposed_reference": {
+                **proposed_reference(ref, target, path, candidate), "repository": repository,
+            },
+            "export_eligible": not gaps,
+        })
+
     for rule in records:
         ref = rule.rule_definition.get("project_reference")
         finding: dict[str, Any] = {
@@ -342,6 +270,7 @@ def compare_imports(
             "path": None, "pinned_revision": None, "target_revision": None,
             "status": "SOURCE_GAP", "import_gaps": [], "limitations": [],
             "pinned_record": None, "candidates": [],
+            "replacement_candidates": [],
         }
         report["findings"].append(finding)
         scope = rule.rule_definition.get("source_scope")
@@ -357,7 +286,7 @@ def compare_imports(
             ref[key] for key in ("repository", "revision", "path", "rule_id")
         )
         finding.update(repository=repository, path=path, pinned_revision=revision,
-                       source_rule_id=source_id)
+                       source_rule_id=source_id, original_reference=dict(ref))
         try:
             pinned = [
                 record for record in read(repository, revision, path)
@@ -436,15 +365,20 @@ def compare_imports(
                     "The default branch is not a later descendant of the pinned revision. "
                     "Differences are candidates, not established later policy versions."
                 )
-            current = [
-                record for record in read(repository, target, path)
-                if record.get("id") == source_id
-            ]
+            try:
+                current = [
+                    record for record in read(repository, target, path)
+                    if record.get("id") == source_id
+                ]
+            except RepositoryAccessError as exc:
+                current = []
+                finding["import_gaps"].append(str(exc))
             if not current:
                 finding["import_gaps"].append(
                     "The referenced record is absent at the target revision; a rename or "
                     "removal is unresolved, not proof the requirement was repealed."
                 )
+                find_replacements(finding, baseline, ref, repository, target)
                 continue
             unchanged = 0
             for candidate in current:
@@ -463,7 +397,7 @@ def compare_imports(
                 comparison_base = old_period[0] if len(old_period) == 1 else baseline
                 changes = compare_fields(comparison_base, candidate)
                 gaps = record_gaps(candidate)
-                evidence = _approval_evidence(candidate)
+                evidence = approval_evidence(candidate)
                 reviewed = bool(evidence.get("verifiedBy") and evidence.get("verifiedAt"))
                 substantive = any(
                     change["category"] not in {"record_metadata", "approval_and_review_dates"}
@@ -471,7 +405,7 @@ def compare_imports(
                 )
                 if not changes:
                     approval = "RECORDED_REVIEW_UNCHANGED" if reviewed else "UNAPPROVED_CANDIDATE"
-                elif reviewed and _approval_evidence(comparison_base) != evidence:
+                elif reviewed and approval_evidence(comparison_base) != evidence:
                     approval = "RECORDED_REVIEW_CHANGED_REQUIRES_CONFIRMATION"
                 else:
                     approval = "UNAPPROVED_CANDIDATE" if substantive else "REVIEW_NOT_RECONFIRMED"
@@ -502,6 +436,15 @@ def compare_imports(
             )
             if relationship not in {"ahead", "identical"}:
                 finding["status"] = "SOURCE_GAP"
+            if not finding["import_gaps"] and not any(
+                replacement_evidence(baseline, candidate) for candidate in current
+            ):
+                finding["import_gaps"].append(
+                    "The identifier matches but the complete quotation and policy content "
+                    "differ; identifier matching alone does not establish record continuity."
+                )
+                finding["status"] = "SOURCE_GAP"
+                find_replacements(finding, baseline, ref, repository, target)
             if not any(
                 source_period(candidate) == source_period(baseline)
                 for candidate in current if not record_gaps(candidate)

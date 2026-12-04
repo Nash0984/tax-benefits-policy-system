@@ -50,7 +50,10 @@
           <div>
             <p class="eyebrow">Source evidence review</p>
             <h2 id="workspace-heading">Comparison workspace</h2>
-            <p class="page-note">The initial view reads the packaged import scope only. Run comparison to request a live source check.</p>
+            <p class="page-note">The initial view reads the packaged import scope only. Run comparison to request a live source check. Unresolved references are searched across JSON, SQL, and axiom source files without executing them.</p>
+            <label for="comparison-repositories">Additional source repositories for unresolved references</label>
+            <input type="text" id="comparison-repositories" aria-describedby="comparison-repositories-help" autocomplete="off" maxlength="2020" />
+            <p id="comparison-repositories-help" class="page-note">Enter owner/repository names separated by commas. Leave blank to search only each import’s original repository. These repositories are read only when you run the comparison, and are not saved.</p>
           </div>
           <button type="button" id="comparison-run" disabled>Run live comparison</button>
         </div>
@@ -73,6 +76,7 @@
     </div>
   </footer>
   <script src="/static/common.js"></script>
+  <script src="/static/source-replacements.js"></script>
   <script src="/static/source-comparison.js"></script>
   <script>PolicyUI.initGlobalHeader("/studio/imported-sources");</script>
 </body>

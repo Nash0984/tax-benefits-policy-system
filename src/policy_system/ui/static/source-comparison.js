@@ -10,6 +10,7 @@
   var workspaceStatus = document.getElementById("comparison-status");
   var resultsRoot = document.getElementById("comparison-results");
   var runButton = document.getElementById("comparison-run");
+  var repositoriesInput = document.getElementById("comparison-repositories");
   var clerk = null;
   var accessGeneration = 0;
   var identityKey = "";
@@ -27,6 +28,7 @@
 
   function clearProtectedData(message) {
     packagedData = null;
+    repositoriesInput.value = "";
     authorized = false;
     verifiedKey = "";
     requestBusy = false;
@@ -90,13 +92,15 @@
     return token;
   }
 
-  async function authenticatedRequest(url, method, expectedGeneration) {
+  async function authenticatedRequest(url, method, expectedGeneration, payload) {
     var token = await bearerToken(expectedGeneration);
     var response;
     try {
       response = await fetch(url, {
         method: method || "GET",
-        headers: { Accept: "application/json", Authorization: "Bearer " + token }
+        headers: { Accept: "application/json", Authorization: "Bearer " + token,
+          ...(payload ? { "Content-Type": "application/json" } : {}) },
+        ...(payload ? { body: JSON.stringify(payload) } : {})
       });
     } catch (error) {
       throw new Error(error && error.message ? error.message : "The protected service could not be reached.");
@@ -244,6 +248,16 @@
       candidateSection.appendChild(renderCandidate(candidate, candidateIndex));
     });
     card.appendChild(candidateSection);
+    if (finding && finding.replacement_search) {
+      var generation = accessGeneration;
+      card.appendChild(window.PolicySourceReplacements.render(
+        finding, element, recordDetails, changesTable,
+        function () {
+          return authorized && !requestBusy && generation === accessGeneration &&
+            currentIdentityKey() === identityKey;
+        }
+      ));
+    }
     return card;
   }
 
@@ -369,7 +383,12 @@
     resultsRoot.replaceChildren();
     resultsRoot.hidden = true;
     try {
-      var data = await authenticatedRequest("/api/v1/studio/imported-sources", "POST", generation);
+      var repositories = repositoriesInput.value.split(",").map(function (name) {
+        return name.trim();
+      }).filter(Boolean);
+      var data = await authenticatedRequest("/api/v1/studio/imported-sources", "POST", generation, {
+        replacement_repositories: repositories
+      });
       if (!data || generation !== accessGeneration || !authorized) return;
       packagedData = data;
       renderData(data, true);
