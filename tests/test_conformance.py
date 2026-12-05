@@ -250,7 +250,7 @@ class TestPrimarySourcePolicySystem(unittest.TestCase):
 
     def test_hand_worked_conformance_vectors(self) -> None:
         vectors = load_conformance_vectors(VECTORS_YAML_PATH)
-        self.assertEqual(len(vectors), 13)
+        self.assertEqual(len(vectors), 14)
 
         for vec in vectors:
             inp = vec.inputs
@@ -913,7 +913,12 @@ class TestPrimarySourcePolicySystem(unittest.TestCase):
             members[1],
             members[2],
         ]
-        proof = prove_snap_denial_unsat_core(self.repo, tx_high_members, tx_case)
+        # Texas gross limit is 165% FPL ($3,757.05 for 3 persons), so denial needs wages above it.
+        tx_denied_members = [
+            tx_high_members[0].model_copy(update={"monthly_wages_cents": 380000}),
+            *tx_high_members[1:],
+        ]
+        proof = prove_snap_denial_unsat_core(self.repo, tx_denied_members, tx_case)
         self.assertEqual(proof.solver_status, "UNSAT")
         self.assertIn("SNAP_GROSS_INCOME_LIMIT", proof.violated_rule_ids)
 

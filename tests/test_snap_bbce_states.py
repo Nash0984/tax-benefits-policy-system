@@ -22,7 +22,10 @@ def _limit(jurisdiction: str, as_of: date = date(2026, 12, 5)):
 
 @pytest.mark.parametrize(
     ("state", "bps"),
-    [("ak", 20000), ("co", 20000), ("ia", 16000), ("il", 16500), ("nj", 18500), ("vt", 18500)],
+    [
+        ("ak", 20000), ("co", 20000), ("ia", 16000), ("il", 16500), ("nj", 18500),
+        ("tx", 16500), ("vt", 18500),
+    ],
 )
 def test_state_limit_comes_from_its_own_fns_row(state: str, bps: int) -> None:
     limit = _limit(state)
@@ -42,7 +45,7 @@ def test_every_seeded_state_limit_is_attested_by_its_quote() -> None:
 
 
 def test_states_without_a_usable_single_fns_row_keep_the_federal_default() -> None:
-    # Texas conflicts with a hand-worked conformance vector; Arkansas has two tiers.
-    for state in ("tx", "ar", "al"):
+    # Arkansas has two tiers; Alabama's row equals the 130 percent federal default.
+    for state in ("ar", "al"):
         if state in REPO.jurisdictions:
             assert _limit(state).jurisdiction_code == "us"

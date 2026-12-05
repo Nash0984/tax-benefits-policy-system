@@ -18,7 +18,7 @@ EXPECTED_JURISDICTIONS = {
     "SNAP": {
         "ak", "az", "ca", "co", "ct", "dc", "de", "fl", "hi", "ia", "il", "ky", "la",
         "ma", "md", "me", "mi", "mn", "mt", "nc", "nd", "ne", "nh", "nj", "nm", "nv",
-        "ny", "nyc", "or", "pa", "ri", "us", "va", "vt", "wa", "wi", "wv",
+        "ny", "nyc", "or", "pa", "ri", "tx", "us", "va", "vt", "wa", "wi", "wv",
     },
     "Medicaid": {"us", "dc", "me", "tx"},
     "CHIP": {"us", "ca", "dc", "me", "nm", "ny", "pa"},
@@ -85,7 +85,7 @@ def test_supported_scope_inventory_is_reconciled_not_merely_nonempty(
         for program, jurisdictions in EXPECTED_JURISDICTIONS.items()
         for jurisdiction in jurisdictions
     }
-    assert len(expected) == 66
+    assert len(expected) == 67
     assert actual == expected
     assert set(INITIAL_PURPOSES) | set(TAX_PURPOSES) == set(EXPECTED_JURISDICTIONS)
     for program, jurisdiction in sorted(expected):

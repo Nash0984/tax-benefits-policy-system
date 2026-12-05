@@ -68,15 +68,22 @@ vectors:
       net_income_cents: 112700
       missing_fields: []
 
-  # Vector 3: Texas 3-person SNAP 130% FPL gross denial in FY2027
-  # Hand arithmetic: FY2027 3p 100% FPL = $2,277.00; 130% = floor(227700 * 13000 / 10000) = $2,960.10.
-  # $3,200.00 (320000c) > $2,960.10 (296010c) -> INELIGIBLE at gross income test.
-  - id: snap_tx_130fpl_gross_denial_3p
+  # Vector 3: Texas 3-person SNAP passes the 165% FPL broad-based categorical eligibility gross test
+  # Source: USDA FNS BBCE state table (page updated 2026-11-18), Texas row: 165%.
+  # Hand arithmetic (FY2027, 3 persons): 100% FPL = $2,277.00; 165% = floor(227700 * 16500 / 10000)
+  # = $3,757.05. Gross $3,200.00 <= $3,757.05, so the gross test passes.
+  # Earned income deduction 20% = $640.00; standard deduction (3p) = $217.00;
+  # adjusted income = 320000 - 64000 - 21700 = $2,343.00.
+  # Shelter = rent $1,100.00 + heating/cooling allowance $464.00 = $1,564.00; half of adjusted income
+  # = $1,171.50; excess shelter = $392.50 (cap $769.00 not reached).
+  # Net income = 234300 - 39250 = $1,950.50 <= 100% FPL $2,277.00.
+  # Allotment = 80800 - floor-free 30% of 195050 (58515) = 22285, rounded down to whole dollars = $222.00.
+  - id: snap_tx_165fpl_bbce_gross_pass_3p
     program: SNAP
     jurisdiction: tx
     as_of_date: 2026-11-27
-    citation: "7 CFR § 273.9(a)(1)(i)"
-    description: "3-person Texas household at $3,200/mo wages exceeds the 130% FPL ($2,960.10) federal gross income ceiling."
+    citation: "7 CFR § 273.2(j)(2); USDA FNS BBCE state table (Texas, 165%)"
+    description: "3-person Texas household at $3,200/mo wages passes the 165% FPL ($3,757.05) BBCE gross income test."
     inputs:
       household_size: 3
       has_elderly_or_disabled_member: false
@@ -85,9 +92,31 @@ vectors:
       monthly_rent_or_mortgage_cents: 110000
       has_heating_cooling_or_liheap_gt_20: true
     expected:
+      status: ELIGIBLE
+      monthly_allotment_cents: 22200
+      gross_income_cents: 320000
+      net_income_cents: 195050
+      missing_fields: []
+
+  # Vector 3b: Texas 3-person SNAP gross denial above the 165% FPL limit
+  # Hand arithmetic: 165% limit = $3,757.05 (375705c). $3,800.00 (380000c) > 375705c -> INELIGIBLE.
+  - id: snap_tx_165fpl_bbce_gross_denial_3p
+    program: SNAP
+    jurisdiction: tx
+    as_of_date: 2026-11-27
+    citation: "7 CFR § 273.2(j)(2); USDA FNS BBCE state table (Texas, 165%)"
+    description: "3-person Texas household at $3,800/mo wages exceeds the 165% FPL ($3,757.05) gross income limit."
+    inputs:
+      household_size: 3
+      has_elderly_or_disabled_member: false
+      monthly_wages_cents: 380000
+      monthly_unearned_income_cents: 0
+      monthly_rent_or_mortgage_cents: 110000
+      has_heating_cooling_or_liheap_gt_20: true
+    expected:
       status: INELIGIBLE
       monthly_allotment_cents: 0
-      gross_income_cents: 320000
+      gross_income_cents: 380000
       net_income_cents: null
       missing_fields: []
 
