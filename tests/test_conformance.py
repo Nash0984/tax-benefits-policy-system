@@ -71,7 +71,9 @@ class TestPrimarySourcePolicySystem(unittest.TestCase):
         prev_policy_db = os.environ.pop("POLICY_SYSTEM_DATABASE_URL", None)
         prev_dev = os.environ.pop("POLICY_SYSTEM_ALLOW_SEED_SQL_DEV", None)
         try:
-            with self.assertRaisesRegex(RuntimeError, "POLICY_SYSTEM_DATABASE_URL and DATABASE_URL are not set"):
+            with self.assertRaisesRegex(
+                RuntimeError, "POLICY_SYSTEM_DATABASE_URL and DATABASE_URL are not set",
+            ):
                 cli_main(["info"])
             self.assertEqual(cli_main(["info", "--seed-sql-dev"]), 0)
         finally:
@@ -1046,7 +1048,11 @@ class TestPrimarySourcePolicySystem(unittest.TestCase):
         off = TestClient(off_app)
         self.assertEqual(
             off.get("/api/v1/studio/status").json(),
-            {"edits_allowed": False, "owner_required": True, "message": "Public checks are available. Publishing requires Owner sign-in."},
+            {
+                "edits_allowed": False,
+                "owner_required": True,
+                "message": "Public checks are available. Publishing requires Owner sign-in.",
+            },
         )
         res = off.post(
             "/api/v1/studio/chapters",

@@ -138,7 +138,10 @@ def compute_joint_cliff_schedule(
     repo: PolicyRepositoryProtocol,
     request: JointCliffRequest,
 ) -> JointCliffSchedule:
-    member = next((person for person in request.members if person.person_id == request.member_id), None)
+    member = next(
+        (person for person in request.members if person.person_id == request.member_id),
+        None,
+    )
     if member is None:
         raise ValueError("member_id must identify one member in the submitted household.")
     if member.monthly_wages_cents is None:
@@ -147,13 +150,17 @@ def compute_joint_cliff_schedule(
         person.person_id != request.member_id and person.monthly_wages_cents is None
         for person in request.members
     ):
-        raise ValueError("All other household members need confirmed wage amounts for this analysis.")
+        raise ValueError(
+            "All other household members need confirmed wage amounts for this analysis."
+        )
     sample_count = (
         (request.max_monthly_wages_cents + request.coarse_step_cents - 1)
         // request.coarse_step_cents
     ) + 1
     if sample_count > 300:
-        raise ValueError("Choose a coarser wage step so the analysis uses no more than 300 samples.")
+        raise ValueError(
+            "Choose a coarser wage step so the analysis uses no more than 300 samples."
+        )
 
     evaluator = MultiProgramEvaluator(repo)
     wages = list(range(0, request.max_monthly_wages_cents, request.coarse_step_cents))
@@ -180,7 +187,11 @@ def compute_joint_cliff_schedule(
         after = states[index + 1]["determinations"]
         for program, old_result in before.items():
             new_result = after.get(program)
-            if new_result is None or old_result.status != "ELIGIBLE" or new_result.status != "INELIGIBLE":
+            if (
+                new_result is None
+                or old_result.status != "ELIGIBLE"
+                or new_result.status != "INELIGIBLE"
+            ):
                 continue
             low, high = lower, upper
             while low + 1 < high:

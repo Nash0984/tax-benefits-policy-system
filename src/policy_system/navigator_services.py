@@ -21,9 +21,11 @@ NAVIGATOR_SERVICES: dict[NavigatorServiceArea, NavigatorGuidance] = {
         service_area="snap_outreach",
         title="SNAP outreach",
         steps=[
-            "Explain SNAP availability, application procedures, and household rights and responsibilities.",
+            "Explain SNAP availability, application procedures, and household rights and "
+            "responsibilities.",
             "Use the selected jurisdiction and effective date to look up source-backed rules.",
-            "Help the household identify missing application information; the administering agency decides eligibility.",
+            "Help the household identify missing application information; the administering "
+            "agency decides eligibility.",
         ],
         source_title="7 CFR § 272.5 — Program informational activities",
         source_url="https://www.govinfo.gov/content/pkg/CFR-2025-title7-vol4/xml/CFR-2025-title7-vol4-sec272-5.xml",
@@ -32,9 +34,12 @@ NAVIGATOR_SERVICES: dict[NavigatorServiceArea, NavigatorGuidance] = {
         service_area="aca_navigation",
         title="ACA navigation",
         steps=[
-            "Provide unbiased help understanding Marketplace coverage options and enrollment forms.",
-            "Use official Marketplace assistance for plan selection and enrollment; this app does not compare Marketplace plans or enroll anyone.",
-            "Do not treat this account role as Navigator training or certification. Navigator services are free to consumers.",
+            "Provide unbiased help understanding Marketplace coverage options and enrollment "
+            "forms.",
+            "Use official Marketplace assistance for plan selection and enrollment; this app does "
+            "not compare Marketplace plans or enroll anyone.",
+            "Do not treat this account role as Navigator training or certification. Navigator "
+            "services are free to consumers.",
         ],
         source_title="HealthCare.gov — Navigator",
         source_url="https://www.healthcare.gov/glossary/navigator/",
@@ -43,9 +48,12 @@ NAVIGATOR_SERVICES: dict[NavigatorServiceArea, NavigatorGuidance] = {
         service_area="benefits_access",
         title="Benefits access",
         steps=[
-            "Explore the household's needs across food, health coverage, housing, and financial assistance.",
-            "Review missing facts and each program's source-backed screening result without promising approval.",
-            "Use official program application channels and confirm requirements with the administering agency.",
+            "Explore the household's needs across food, health coverage, housing, and financial "
+            "assistance.",
+            "Review missing facts and each program's source-backed screening result without "
+            "promising approval.",
+            "Use official program application channels and confirm requirements with the "
+            "administering agency.",
         ],
         source_title="USAGov — Government benefits",
         source_url="https://www.usa.gov/benefits",
@@ -55,8 +63,10 @@ NAVIGATOR_SERVICES: dict[NavigatorServiceArea, NavigatorGuidance] = {
         title="VITA assistance",
         steps=[
             "Help the taxpayer identify documents needed for a tax-preparation appointment.",
-            "Confirm the site's available services and the volunteer's certification before preparation; this account role is not IRS certification.",
-            "Protect taxpayer confidentiality and ensure a quality review before filing. This app does not file tax returns.",
+            "Confirm the site's available services and the volunteer's certification before "
+            "preparation; this account role is not IRS certification.",
+            "Protect taxpayer confidentiality and ensure a quality review before filing. This app "
+            "does not file tax returns.",
         ],
         source_title="IRS — Free tax return preparation for qualifying taxpayers",
         source_url="https://www.irs.gov/individuals/free-tax-return-preparation-for-qualifying-taxpayers",

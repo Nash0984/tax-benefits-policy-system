@@ -26,9 +26,8 @@ from urllib.error import URLError
 from urllib.request import urlopen
 
 import psycopg
-from playwright.sync_api import expect, sync_playwright
-
 from auth0_browser_session import authenticated_context
+from playwright.sync_api import expect, sync_playwright
 
 ORIGIN = os.environ.get("AUTH0_BROWSER_TEST_ORIGIN", "").rstrip("/")
 LOCAL_ORIGIN = "http://127.0.0.1:5001"
@@ -179,14 +178,18 @@ def exercise(fixture: dict, env: dict[str, str], log, conn) -> None:
             print("PASS: process restart preserves settings and stale saves retain unsaved edits",
                   flush=True)
 
-            other_identity = next(user for user in fixture["users"] if user["label"] == "other_owner")
+            other_identity = next(
+                user for user in fixture["users"] if user["label"] == "other_owner"
+            )
             owner.context.clear_cookies()
             owner.context.add_cookies(json.loads(Path(other_identity["storage_state"]).read_text())["cookies"])
             owner.reload()
             expect(owner.locator("#brand-editor")).to_be_hidden(timeout=30000)
             assert request(owner, "/api/v1/admin/branding")["status"] == 403
             assert owner.locator('[name="directions.jawn.tagline"]').count() == 0
-            owner_identity = next(user for user in fixture["users"] if user["label"] == "platform_owner")
+            owner_identity = next(
+                user for user in fixture["users"] if user["label"] == "platform_owner"
+            )
             owner.context.clear_cookies()
             owner.context.add_cookies(json.loads(Path(owner_identity["storage_state"]).read_text())["cookies"])
             owner.reload()
@@ -219,7 +222,9 @@ def exercise(fixture: dict, env: dict[str, str], log, conn) -> None:
 
 def main(fixture_path: Path) -> None:
     assert fixture_path.stat().st_mode & 0o077 == 0, "Fixture must be private"
-    assert ORIGIN.startswith("https://"), "Set AUTH0_BROWSER_TEST_ORIGIN to an approved HTTPS test origin."
+    assert ORIGIN.startswith("https://"), (
+        "Set AUTH0_BROWSER_TEST_ORIGIN to an approved HTTPS test origin."
+    )
     assert os.environ.get("APP_BASE_URL", "").rstrip("/") == ORIGIN
     fixture = json.loads(fixture_path.read_text())
     with TemporaryDirectory(prefix="brand-browser-pg.") as root:
