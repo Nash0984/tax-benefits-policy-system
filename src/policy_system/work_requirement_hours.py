@@ -24,13 +24,27 @@ MEDICAID_ACTIVITIES: frozenset[str] = frozenset(get_args(MedicaidActivity))
 
 MONTHLY_HOURS_REQUIRED = 80
 
-# 7 CFR 273.24(a)(2): working includes paid, in-kind and verified unpaid work.
-_SNAP_WORKING = frozenset({"employment", "community_service"})
-# 7 CFR 273.24(a)(3)(iii): a SNAP E&T program under 273.7(e) is a work program; its
-# components include education, vocational training and work experience (273.7(e)(2)).
-_SNAP_WORK_PROGRAM = frozenset({"education", "training", "work_experience"})
-# 42 CFR 435.552(a)(1)-(3): hours of work, community service and work programs combine.
-_MEDICAID_HOURS = frozenset({"work", "community_service", "work_program"})
+# Activities whose hours count toward both programs' 80 hours, keyed by the record's own
+# program. The two rules define these activities the same way, so one record counts for both.
+#
+# SNAP (7 CFR 273.24(a)(1)-(3)): working is paid, in-kind or verified unpaid work, and a
+# work program includes a SNAP E&T program, whose components include education,
+# vocational training and work experience (273.7(e)(2)). Medicaid work and community
+# service are work under 273.24(a)(2); a Medicaid work program under 42 CFR 435.552(b)
+# names the same programs as 273.24(a)(3). Medicaid school enrollment is not a SNAP
+# qualifying activity on its own.
+#
+# Medicaid (42 CFR 435.552(a)(1)-(3), (b)): work includes paid, in-kind and unpaid work,
+# matching 273.24(a)(2); a work program includes a SNAP E&T program under 7 U.S.C.
+# 2015(d)(4), other than job search. SNAP workfare is left out: it counts as a Medicaid
+# work program only when the State runs it inside E&T (273.7(e)(2)(iii)), and a record
+# does not say which.
+_HOURS_COUNTED: dict[str, frozenset[str]] = {
+    "SNAP": frozenset(
+        {"employment", "community_service", "education", "training", "work_experience"}
+    ),
+    "Medicaid": frozenset({"work", "community_service", "work_program"}),
+}
 
 SNAP_REQUIREMENT = "SNAP work requirement for able-bodied adults without dependents"
 MEDICAID_REQUIREMENT = "Medicaid community engagement"
@@ -41,12 +55,15 @@ SNAP_CITATIONS = (
     "7 CFR 273.24(a)(3)",
     "7 CFR 273.24(a)(4)",
     "7 CFR 273.7(e)(2)",
+    "42 CFR 435.552(b)",
 )
 MEDICAID_CITATIONS = (
     "42 CFR 435.552(a)",
     "42 CFR 435.552(c)",
     "42 CFR 435.552(d)",
     "42 CFR 435.552(e)",
+    "7 CFR 273.24(a)(2)",
+    "7 CFR 273.24(a)(3)",
 )
 
 
@@ -99,7 +116,7 @@ def assess_work_requirement_hours(
             ),
             citations=["42 CFR 435.550"],
         )
-    relevant = [r for r in records if r.program == program and r.month == month]
+    relevant = [r for r in records if r.month == month]
     if program == "SNAP":
         return _assess_snap(month, relevant, requirement, citations)
     return _assess_medicaid(month, relevant, requirement, citations)
@@ -116,7 +133,7 @@ def _not_shown_reason(counted: int, requirement: str) -> str:
 def _assess_snap(
     month: str, records: list[ApprovedActivityRecord], requirement: str, citations: list[str]
 ) -> WorkRequirementResult:
-    workfare = [r for r in records if r.activity == "workfare"]
+    workfare = [r for r in records if r.program == "SNAP" and r.activity == "workfare"]
     if workfare:
         return WorkRequirementResult(
             program="SNAP", requirement=requirement, month=month, status="MET",
@@ -129,9 +146,7 @@ def _assess_snap(
             ),
             citations=citations,
         )
-    counted = [
-        r for r in records if r.activity in _SNAP_WORKING | _SNAP_WORK_PROGRAM and r.hours
-    ]
+    counted = [r for r in records if r.hours and r.activity in _HOURS_COUNTED[r.program]]
     hours = sum(r.hours or 0 for r in counted)
     met = hours >= MONTHLY_HOURS_REQUIRED
     return WorkRequirementResult(
@@ -139,8 +154,8 @@ def _assess_snap(
         status="MET" if met else "NOT_SHOWN", counted_hours=hours,
         counted_certification_ids=[r.certification_id for r in counted],
         reason=(
-            "Approved records show at least 80 hours of working, work program participation, "
-            "or both combined (7 CFR 273.24(a)(1)(i)-(iii))."
+            "Approved SNAP and Medicaid records show at least 80 hours of working, work "
+            "program participation, or both combined (7 CFR 273.24(a)(1)(i)-(iii))."
             if met else _not_shown_reason(hours, requirement)
         ),
         citations=citations,
@@ -152,7 +167,8 @@ def _assess_medicaid(
 ) -> WorkRequirementResult:
     half_time = [
         r for r in records
-        if r.activity == "educational_program" and r.enrollment_status == "at_least_half_time"
+        if r.program == "Medicaid" and r.activity == "educational_program"
+        and r.enrollment_status == "at_least_half_time"
     ]
     if half_time:
         return WorkRequirementResult(
@@ -169,9 +185,9 @@ def _assess_medicaid(
     counted = [
         r for r in records
         if r.hours and (
-            r.activity in _MEDICAID_HOURS
+            r.activity in _HOURS_COUNTED[r.program]
             or (
-                r.activity == "educational_program"
+                r.program == "Medicaid" and r.activity == "educational_program"
                 and r.enrollment_status == "less_than_half_time"
             )
         )
@@ -183,10 +199,12 @@ def _assess_medicaid(
         status="MET" if met else "NOT_SHOWN", counted_hours=hours,
         counted_certification_ids=[r.certification_id for r in counted],
         reason=(
-            "Approved records show at least 80 hours of work, community service, work "
-            "program participation and less than half-time education, added together "
-            "(42 CFR 435.552(a)(5), (e))."
+            "Approved SNAP and Medicaid records show at least 80 hours of work, community "
+            "service, work program participation and less than half-time education, added "
+            "together (42 CFR 435.552(a)(5), (e))."
             if met else _not_shown_reason(hours, requirement)
+            + " A member of a SNAP household who is not exempt from a SNAP work requirement "
+            "is excluded from this rule (42 CFR 435.554(c)(7))."
         ),
         citations=citations,
     )

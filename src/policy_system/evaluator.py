@@ -369,8 +369,8 @@ class MultiProgramEvaluator:
     ) -> WorkRequirementResult:
         """Count approved partner hours toward the monthly work requirement.
 
-        Medicaid records from a partner in a territory do not count: community engagement
-        applies to the 50 States and the District of Columbia (42 CFR 435.550).
+        Records from a partner in a territory do not count toward Medicaid: community
+        engagement applies to the 50 States and the District of Columbia (42 CFR 435.550).
         """
         levels = {j.code: j.level for j in self._repo.list_jurisdictions()}
 
@@ -378,7 +378,7 @@ class MultiProgramEvaluator:
             return any(levels.get(c) == "territory" for c in self._repo.jurisdiction_chain(code))
 
         if program == "Medicaid":
-            relevant = [r for r in records if r.program == "Medicaid" and r.month == month]
+            relevant = [r for r in records if r.month == month]
             reachable = [r for r in relevant if not in_territory(r.jurisdiction)]
             if relevant and not reachable:
                 return assess_work_requirement_hours(

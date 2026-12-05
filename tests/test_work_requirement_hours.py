@@ -3,7 +3,6 @@
 from __future__ import annotations
 
 import unittest
-from datetime import date
 from pathlib import Path
 from typing import Any
 
@@ -106,10 +105,25 @@ class WorkRequirementHoursTests(unittest.TestCase):
         result = assess_work_requirement_hours("Medicaid", "2026-11", [
             record("a", "Medicaid", "educational_program", 26, "less_than_half_time"),
             record("b", "Medicaid", "work", 30), record("c", "Medicaid", "work_program", 24),
-            record("d", "SNAP", "employment", 40),
         ])
         self.assertEqual((result.status, result.counted_hours), ("MET", 80))
-        self.assertNotIn("d", result.counted_certification_ids)
+
+    def test_one_snap_record_counts_toward_medicaid(self) -> None:
+        result = assess_work_requirement_hours("Medicaid", "2026-11", [
+            record("a", "SNAP", "employment", 50), record("b", "SNAP", "training", 30),
+            record("c", "SNAP", "workfare", 40),
+        ])
+        self.assertEqual((result.status, result.counted_hours), ("MET", 80))
+        self.assertEqual(result.counted_certification_ids, ["a", "b"])
+
+    def test_one_medicaid_record_counts_toward_snap_except_school(self) -> None:
+        result = assess_work_requirement_hours("SNAP", "2026-11", [
+            record("a", "Medicaid", "work", 40), record("b", "Medicaid", "work_program", 30),
+            record("c", "Medicaid", "educational_program", 20, "less_than_half_time"),
+            record("d", "Medicaid", "educational_program", None, "at_least_half_time"),
+        ])
+        self.assertEqual((result.status, result.counted_hours), ("NOT_SHOWN", 70))
+        self.assertEqual(result.counted_certification_ids, ["a", "b"])
 
 
 class EvaluatorConnectionTests(unittest.TestCase):
@@ -128,8 +142,10 @@ class EvaluatorConnectionTests(unittest.TestCase):
             record("a", "Medicaid", "work", 40, jurisdiction="phl"),
             record("b", "Medicaid", "community_service", 40, jurisdiction="pa"),
             record("c", "Medicaid", "work", 40, jurisdiction="pr"),
+            record("d", "SNAP", "employment", 40, jurisdiction="pr"),
         ])
         self.assertEqual((result.status, result.counted_hours), ("MET", 80))
+        self.assertEqual(result.counted_certification_ids, ["a", "b"])
 
 
 class FakeStore:
@@ -163,7 +179,8 @@ class WorkRequirementRouteTests(unittest.TestCase):
         self.assertEqual(response.status_code, 200, response.text)
         results = {r["program"]: r for r in response.json()["results"]}
         self.assertEqual(results["Medicaid"]["status"], "MET")
-        self.assertEqual(results["SNAP"]["status"], "NOT_SHOWN")
+        self.assertEqual((results["SNAP"]["status"], results["SNAP"]["counted_hours"]),
+                         ("MET", 100))
         self.assertEqual(self.store.calls, [("org_TestAgency", "case_A")])
 
     def test_bad_month_and_partner_role_are_refused(self) -> None:

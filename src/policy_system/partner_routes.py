@@ -21,8 +21,8 @@ from policy_system.partners import (
     UnsupportedPartnerJurisdiction,
 )
 from policy_system.staff_auth import StaffPrincipal, require_staff_principal
-from policy_system.work_requirement_hours import Program
 from policy_system.ui_pages import render_ui_page
+from policy_system.work_requirement_hours import Program
 
 router = APIRouter()
 WORK_REQUIREMENT_PROGRAMS: tuple[Program, ...] = ("SNAP", "Medicaid")

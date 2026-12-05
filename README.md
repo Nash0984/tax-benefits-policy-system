@@ -298,7 +298,12 @@ Only approved certifications reach the rules. A supervisor asks
 `GET /api/v1/partners/cases/{case_reference}/work-requirement?month=YYYY-MM`, or uses
 the "Count approved hours for a case" panel, and `MultiProgramEvaluator` adds the
 approved hours for that agency's case and month against each program's 80-hour
-monthly rule. The answer is "met by approved records", "not shown by approved
+monthly rule. One record counts toward both programs where the two rules
+define the activity the same way: paid, in-kind and unpaid work, community service,
+and work programs, which include SNAP E&T (7 CFR 273.24(a)(2)-(3), 273.7(e)(2);
+42 CFR 435.552(b)). Medicaid school enrollment counts only for Medicaid, and SNAP
+workfare only for SNAP, because a record does not show whether the workfare runs
+inside E&T. Partners submit each set of hours once. The answer is "met by approved records", "not shown by approved
 records" or "does not apply here". It is not an eligibility decision: exemptions,
 exclusions, income-based compliance and other data sources stay with the agency.
 No exclusion under 42 CFR 435.554, including medical frailty, is assessed here.
