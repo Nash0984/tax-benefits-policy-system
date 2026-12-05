@@ -43,8 +43,11 @@ missing, and additional field paths without printing arbitrary stored field valu
 Database records with other IDs are reported separately, not silently ignored.
 
 Only the six exact ID/`source_scope`/value combinations documented below are approved
-additions. The reviewed approval data is packaged in
-`src/policy_system/data/verification_rule_approved_additions.json`.
+additions. The reviewed approval data is stored in the
+`verification_rule_approved_additions` table (migration 015), which the select-only
+reconciliation role must be able to read. Approvals stored in the audited database are
+only as trustworthy as who can write that table, so restrict writes to the same operators
+who apply migrations.
 Other changes on those same records still require review. This approval is a
 reporting classification, not a runtime rule substitution or a database update.
 The extra scope note changes the displayed note because `source_scope` takes
