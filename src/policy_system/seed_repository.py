@@ -376,7 +376,8 @@ class SeedSqlMemoryRepository:
                         entry_id=_unquote_sql_str(row[0]), citation=_unquote_sql_str(row[1]),
                         url=_unquote_sql_str(row[2]),
                     )))
-            elif table == "partner_snap_jurisdictions":
+            # Migration 014 named this table partner_snap_jurisdictions; 016 renamed it.
+            elif table in ("partner_snap_jurisdictions", "partner_certification_jurisdictions"):
                 for row in tuples:
                     self.ref_partner_jurisdictions.add(_unquote_sql_str(row[0]))
             elif table in (

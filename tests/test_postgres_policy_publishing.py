@@ -153,11 +153,16 @@ class PostgresPolicyPublishingTests(unittest.TestCase):
                 )
 
     def test_app_reference_data_in_postgres_matches_the_seed_and_is_repeatable(self) -> None:
-        migration = (
+        migration_path = (
             Path(__file__).resolve().parents[1]
             / "src/policy_system/migrations/014_app_reference_data.sql"
-        ).read_text()
+        )
+        migration = migration_path.read_text()
         self.connection.execute(migration, prepare=False)
+        rename = migration_path.with_name("016_partner_certification_jurisdictions.sql")
+        self.connection.execute(rename.read_text(), prepare=False)
+        # The rename runs once; a second run leaves the renamed table as it is.
+        self.connection.execute(rename.read_text(), prepare=False)
         seed = SeedSqlMemoryRepository().read_app_reference_data()
         stored = self.repo.read_app_reference_data()
         self.assertEqual(stored, seed)

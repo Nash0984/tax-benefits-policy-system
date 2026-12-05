@@ -153,7 +153,7 @@ class PostgresPartnerStore:
         if principal.role != "supervisor":
             raise PermissionError("Only a supervisor can register a partner organization.")
         if not self._rows(
-            "SELECT 1 FROM partner_snap_jurisdictions WHERE jurisdiction_code = %s",
+            "SELECT 1 FROM partner_certification_jurisdictions WHERE jurisdiction_code = %s",
             (request.jurisdiction,),
         ):
             raise UnsupportedPartnerJurisdiction(

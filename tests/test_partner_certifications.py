@@ -57,7 +57,7 @@ class PartnerPostgresTests(unittest.TestCase):
         migrations = Path("src/policy_system/migrations")
         for name in (
             "001_schema.sql", "002_seed_programs.sql", "004_partner_certifications.sql",
-            "014_app_reference_data.sql",
+            "014_app_reference_data.sql", "016_partner_certification_jurisdictions.sql",
         ):
             cls.connection.execute((migrations / name).read_text())
 
