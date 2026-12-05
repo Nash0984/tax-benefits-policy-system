@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import argparse
+import logging
 import os
 import sys
 from datetime import date
@@ -52,6 +53,24 @@ def create_default_service() -> PolicyService:
         partner_store=repo.partner_store() if isinstance(repo, PolicyRepository) else None,
     )
 
+
+class _RedactAuthQueryFilter(logging.Filter):
+    """Drop the query string from access-log lines for /auth/ paths.
+
+    OAuth callbacks carry authorization codes in the query string. Redacting only those
+    lines keeps the rest of the access log, and applies however Uvicorn is started.
+    """
+
+    def filter(self, record: logging.LogRecord) -> bool:
+        args = record.args
+        if isinstance(args, tuple) and len(args) >= 3 and isinstance(args[2], str):
+            path, separator, _ = args[2].partition("?")
+            if separator and path.startswith("/auth/"):
+                record.args = (*args[:2], path + "?[redacted]", *args[3:])
+        return True
+
+
+logging.getLogger("uvicorn.access").addFilter(_RedactAuthQueryFilter())
 
 app, mcp_server = create_app_and_mcp(create_default_service)
 
@@ -205,8 +224,6 @@ def main(argv: list[str] | None = None) -> int:
         host=args.host,
         port=args.port,
         reload=args.reload,
-        # OAuth callbacks contain authorization codes in the URL query string.
-        access_log=False,
     )
     return 0
 
