@@ -5,7 +5,7 @@ build-backend = "setuptools.build_meta"
 [project]
 name = "tax-benefits-policy-system"
 version = "2.0.0"
-description = "Bi-temporal Living Policy Manual, multi-page web UI, and deterministic multi-program Rules-as-Code engine across VITA tax and public benefits."
+description = "Tax and Benefits Policy System: bi-temporal policy manual, multi-page web UI, and deterministic multi-program Rules-as-Code engine across VITA tax and public benefits."
 readme = "README.md"
 requires-python = ">=3.11"
 license = { text = "MIT" }

@@ -1,6 +1,6 @@
-# Living Policy Manual, Grounded Policy Navigator, and Multi-Program Rules Engine
+# Tax and Benefits Policy System
 
-A standalone bi-temporal **Living Policy Manual**, **Quote-Verified Policy Chat**, **Interactive Rule Map**, and deterministic **Rules-as-Code** platform spanning **40 hierarchical jurisdictions** (the federal baseline, `pa`, `phl`, `ny`, `nyc`, `ca`, `va`, `dc`, `nm`, `tx`, `me`, `pr`, and 28 more states with USDA-sourced SNAP gross income limits) and **14 explicit programs** (`SNAP`, `Medicaid`, `CHIP`, `LIHEAP`, `EITC`, `Child Tax Credit`, `Additional Child Tax Credit`, `VITA`, `State Earned Income Tax Credit`, `Pennsylvania Property Tax Rent Rebate Program`, `Philadelphia Homestead Exemption`, `Philadelphia Longtime Owner Occupants Program`, `Philadelphia Wage Tax Refund`, and `Cross Program`).
+The **Tax and Benefits Policy System** is a standalone bi-temporal **policy manual**, **Quote-Verified Policy Chat**, **Interactive Rule Map**, and deterministic **Rules-as-Code** platform spanning **40 hierarchical jurisdictions** (the federal baseline, `pa`, `phl`, `ny`, `nyc`, `ca`, `va`, `dc`, `nm`, `tx`, `me`, `pr`, and 28 more states with USDA-sourced SNAP gross income limits) and **14 explicit programs** (`SNAP`, `Medicaid`, `CHIP`, `LIHEAP`, `EITC`, `Child Tax Credit`, `Additional Child Tax Credit`, `VITA`, `State Earned Income Tax Credit`, `Pennsylvania Property Tax Rent Rebate Program`, `Philadelphia Homestead Exemption`, `Philadelphia Longtime Owner Occupants Program`, `Philadelphia Wage Tax Refund`, and `Cross Program`).
 
 ## Multi-Page Web Application & MCP Server
 
@@ -93,6 +93,7 @@ tax-benefits-policy-system/
      psql "$POLICY_SYSTEM_DATABASE_URL" -f src/policy_system/migrations/014_app_reference_data.sql
      psql "$POLICY_SYSTEM_DATABASE_URL" -f src/policy_system/migrations/015_reference_data_files.sql
      psql "$POLICY_SYSTEM_DATABASE_URL" -f src/policy_system/migrations/016_partner_certification_jurisdictions.sql
+     psql "$POLICY_SYSTEM_DATABASE_URL" -f src/policy_system/migrations/017_rename_to_tax_and_benefits_policy_system.sql
      policy-system serve
      ```
      Set `POLICY_SYSTEM_DATABASE_URL` for a custom provider such as Neon, or use the standard

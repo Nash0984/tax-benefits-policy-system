@@ -128,9 +128,9 @@ def exercise(fixture: dict, env: dict[str, str], log, conn) -> None:
             assert saved["revision"] == 1
             assert saved["composition"]["analysis"]["direction"] == "jawn"
             for path, name, palette in (
-                ("/", "Living Policy Manual", "current"),
+                ("/", "Tax and Benefits Policy System", "current"),
                 ("/pre-issuance", "JAWN", "qc_navy"),
-                ("/staff", "Living Policy Manual", "harbor"),
+                ("/staff", "Tax and Benefits Policy System", "harbor"),
             ):
                 owner.goto(ORIGIN + path)
                 expect(owner.locator(".site-name")).to_contain_text(name)
