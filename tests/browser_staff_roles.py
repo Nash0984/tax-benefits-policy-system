@@ -14,10 +14,9 @@ import sys
 from pathlib import Path
 from urllib.parse import urlsplit
 
+from auth0_browser_session import authenticated_context
 from PIL import Image, ImageDraw, ImageFont
 from playwright.sync_api import expect, sync_playwright
-
-from auth0_browser_session import authenticated_context
 
 
 def request(page, path: str, method: str = "GET", body=None):
@@ -102,7 +101,10 @@ def verify_contextless_document_rechecks(worker, supervisor) -> None:
     for page in (worker, supervisor):
         page.reload()
         expect(page.locator("#workspace")).to_be_visible(timeout=30000)
-    print("PASS: contextless and subsequent staff documents render and can be rechecked", flush=True)
+    print(
+        "PASS: contextless and subsequent staff documents render and can be rechecked",
+        flush=True,
+    )
 
 
 def verify_staff_roles(origin: str, fixture_path: Path) -> None:

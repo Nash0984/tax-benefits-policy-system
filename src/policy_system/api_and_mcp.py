@@ -16,6 +16,11 @@ from fastapi.encoders import jsonable_encoder
 from fastapi.responses import HTMLResponse, JSONResponse, StreamingResponse
 from pydantic import BaseModel, Field, ValidationError
 
+from policy_system.auth0_auth import (
+    APP_AUTH_ERROR_DETAILS,
+    create_auth0_router,
+    create_auth0_runtime,
+)
 from policy_system.axiom_contracts import AxiomEvaluation
 from policy_system.chat import (
     ChatRequest,
@@ -121,11 +126,6 @@ from policy_system.repository import (
 )
 from policy_system.settings import PolicySystemSettings, load_settings
 from policy_system.source_evidence import SourceTextRetriever
-from policy_system.auth0_auth import (
-    APP_AUTH_ERROR_DETAILS,
-    create_auth0_router,
-    create_auth0_runtime,
-)
 from policy_system.staff_auth import (
     StaffPrincipal,
     auth0_browser_config,
@@ -157,7 +157,8 @@ _VERIFIED_REFERRALS = [
         "jurisdiction": "us",
         "program": "*",
         "title": "USA.gov benefits finder",
-        "description": "Use the federal benefits finder to locate official program and agency information.",
+        "description": "Use the federal benefits finder to locate official program and agency "
+        "information.",
         "url": "https://www.usa.gov/benefit-finder",
         "source_label": "USA.gov",
         "scope": "general",
@@ -238,7 +239,8 @@ _VERIFIED_REFERRALS = [
         "jurisdiction": "phl",
         "program": "philadelphia longtime owner occupants program",
         "title": "Philadelphia LOOP",
-        "description": "Read Philadelphia's official Longtime Owner Occupants Program instructions.",
+        "description": "Read Philadelphia's official Longtime Owner Occupants Program "
+        "instructions.",
         "url": "https://www.phila.gov/services/payments-assistance-taxes/payment-plans-and-assistance-programs/income-based-programs-for-residents/apply-for-the-longtime-owner-occupants-program-loop/",
         "source_label": "City of Philadelphia",
         "scope": "program",
@@ -610,7 +612,7 @@ class PolicyService:
         self,
         req: EvaluationRequest,
     ) -> HumanCenteredEvaluationResponse:
-        """Runs the existing evaluator without writing household inputs or outputs to audit storage."""
+        """Run the existing evaluator without writing household data to audit storage."""
         recorded_ts = req.case.as_of_recorded or datetime.now(UTC)
         raw_eval = self._evaluator.evaluate_all(
             req.members, req.case.model_copy(update={"as_of_recorded": recorded_ts}),
@@ -1053,7 +1055,10 @@ def create_app_and_mcp(
         known_jurisdictions = {item.code for item in svc._repo.list_jurisdictions()}
         code = jurisdiction.strip().lower()
         if code not in known_jurisdictions:
-            raise HTTPException(status_code=404, detail="Jurisdiction is not in the verified rule set.")
+            raise HTTPException(
+                status_code=404,
+                detail="Jurisdiction is not in the verified rule set.",
+            )
         normalized_program = re.sub(r"\s+", " ", program.strip().lower())
         exact = [
             item
@@ -1085,7 +1090,8 @@ def create_app_and_mcp(
             message=(
                 "Official next step verified for this program and jurisdiction."
                 if exact
-                else "No program-specific link is verified here. These official sources can help locate the right agency."
+                else "No program-specific link is verified here. These official sources can help "
+                     "locate the right agency."
             ),
         )
 
@@ -1114,7 +1120,9 @@ def create_app_and_mcp(
         rest = [
             {
                 "path": path,
-                "methods": sorted(method.upper() for method in path_item if method.upper() in operations),
+                "methods": sorted(
+                    method.upper() for method in path_item if method.upper() in operations
+                ),
                 "operations": [
                     {"method": method.upper(), "access": access_for(path, method.upper())}
                     for method in sorted(path_item)
@@ -1693,7 +1701,10 @@ def create_app_and_mcp(
                     detail="A case selected for independent review cannot be changed here.",
                 )
             if not req.confirmed:
-                raise HTTPException(status_code=400, detail="A worker must confirm the extracted facts.")
+                raise HTTPException(
+                    status_code=400,
+                    detail="A worker must confirm the extracted facts.",
+                )
             if (req.gross_pay_cents is None) != (req.pay_frequency is None):
                 raise HTTPException(
                     status_code=422,
@@ -1759,7 +1770,8 @@ def create_app_and_mcp(
                 )
             if record.evidence_scope is None:
                 raise HTTPException(
-                    409, "Associate the document with an intake, member, and evidence period first.",
+                    409,
+                    "Associate the document with an intake, member, and evidence period first.",
                 )
             if record.evidence_scope.member_id != req.member_id:
                 raise HTTPException(
@@ -1771,13 +1783,22 @@ def create_app_and_mcp(
                     detail="A case selected for independent review cannot be changed here.",
                 )
             if record.worker_confirmed_by is None or record.confirmed_pay is None:
-                raise HTTPException(status_code=409, detail="Confirm gross pay and frequency before evaluation.")
+                raise HTTPException(
+                    status_code=409,
+                    detail="Confirm gross pay and frequency before evaluation.",
+                )
             if not req.confirm_replace_monthly_wages:
                 raise HTTPException(
                     status_code=400,
-                    detail="Confirm that this document replaces the selected member's monthly wage amount.",
+                    detail=(
+                        "Confirm that this document replaces the selected member's "
+                        "monthly wage amount."
+                    ),
                 )
-            if record.confirmed_pay.gross_pay_cents is None or record.confirmed_pay.pay_frequency is None:
+            if (
+                record.confirmed_pay.gross_pay_cents is None
+                or record.confirmed_pay.pay_frequency is None
+            ):
                 raise HTTPException(status_code=409, detail="Confirmed pay facts are incomplete.")
             try:
                 converted = convert_pay_to_monthly_cents(
@@ -1785,12 +1806,18 @@ def create_app_and_mcp(
                     record.confirmed_pay.pay_frequency,
                 )
             except ValueError as exc:
-                raise HTTPException(status_code=422, detail="Confirmed pay could not be converted.") from exc
+                raise HTTPException(
+                    status_code=422,
+                    detail="Confirmed pay could not be converted.",
+                ) from exc
             person_ids = [member.person_id for member in req.members]
             if len(person_ids) != len(set(person_ids)):
                 raise HTTPException(status_code=422, detail="Household member IDs must be unique.")
             if not any(member_id == req.member_id for member_id in person_ids):
-                raise HTTPException(status_code=422, detail="member_id must identify a submitted member.")
+                raise HTTPException(
+                    status_code=422,
+                    detail="member_id must identify a submitted member.",
+                )
             members = [
                 member.model_copy(update={"monthly_wages_cents": converted.monthly_converted_cents})
                 if member.person_id == req.member_id
@@ -1866,10 +1893,16 @@ def create_app_and_mcp(
                     "Request correction or another review.",
                 )
             if not record.sampled_for_review:
-                raise HTTPException(status_code=409, detail="Only supervisor-selected review samples can be decided.")
+                raise HTTPException(
+                    status_code=409,
+                    detail="Only supervisor-selected review samples can be decided.",
+                )
             if record.assigned_reviewer and principal.role == "reviewer":
                 if record.assigned_reviewer != principal.subject:
-                    raise HTTPException(status_code=403, detail="This review item is assigned to another reviewer.")
+                    raise HTTPException(
+                        status_code=403,
+                        detail="This review item is assigned to another reviewer.",
+                    )
             if principal.role == "reviewer" and req.decision == "accepted":
                 accessible = {
                     item.document_id for item in visible_documents(session, principal)
@@ -1961,7 +1994,9 @@ def create_app_and_mcp(
         except PermissionError as exc:
             raise HTTPException(status_code=403, detail=str(exc)) from exc
         with session.lock:
-            actions = [item for item in session.corrective_actions if item.document_id == document_id]
+            actions = [
+                item for item in session.corrective_actions if item.document_id == document_id
+            ]
             if not actions:
                 raise HTTPException(status_code=404, detail="Corrective action was not found.")
             for action in actions:
@@ -2145,7 +2180,10 @@ def create_app_and_mcp(
         principal: Annotated[StaffPrincipal, Depends(require_staff_principal)],
     ) -> StudioDraftResponse:
         if principal.role != "owner":
-            raise HTTPException(status_code=403, detail="Only the owner may draft policy revisions.")
+            raise HTTPException(
+                status_code=403,
+                detail="Only the owner may draft policy revisions.",
+            )
         try:
             return svc.draft_revision_proposal(req)
         except ValueError as exc:

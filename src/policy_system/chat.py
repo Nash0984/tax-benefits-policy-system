@@ -669,7 +669,9 @@ class GroundedPolicyChatOrchestrator:
             )
         llm = discover_env_llm_client(provider, self._settings, model)
         if llm is None:
-            raise RuntimeError("LLM_PROVIDER_UNCONFIGURED: The selected model provider is unavailable.")
+            raise RuntimeError(
+                "LLM_PROVIDER_UNCONFIGURED: The selected model provider is unavailable."
+            )
 
         source_chapter = self._repo.get_chapter_by_slug(
             slug=draft.slug,
@@ -1037,7 +1039,8 @@ class GroundedPolicyChatOrchestrator:
                 raw_dt = str(args.get("as_of_date") or req.as_of_date.isoformat())
                 if jur != req.jurisdiction or raw_dt != req.as_of_date.isoformat():
                     return {
-                        "error": "Search scope is fixed to the jurisdiction and date selected by the user."
+                        "error": "Search scope is fixed to the jurisdiction and date selected by "
+                        "the user."
                     }
                 dt_val = date.fromisoformat(raw_dt)
                 prog = args.get("program")
@@ -1072,7 +1075,8 @@ class GroundedPolicyChatOrchestrator:
                 raw_dt = str(args.get("as_of_date") or req.as_of_date.isoformat())
                 if jur != req.jurisdiction or raw_dt != req.as_of_date.isoformat():
                     return {
-                        "error": "Chapter scope is fixed to the jurisdiction and date selected by the user."
+                        "error": "Chapter scope is fixed to the jurisdiction and date selected by "
+                        "the user."
                     }
                 dt_val = date.fromisoformat(raw_dt)
                 ch = self._repo.get_chapter_by_slug(slug=slug, as_of=dt_val, jurisdiction=jur)

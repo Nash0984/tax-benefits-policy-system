@@ -14,10 +14,9 @@ import sys
 import tempfile
 from pathlib import Path
 
+from auth0_browser_session import authenticated_context
 from PIL import Image, ImageDraw, ImageFont
 from playwright.sync_api import expect, sync_playwright
-
-from auth0_browser_session import authenticated_context
 
 
 def inspect_protected_copy(origin: str, fixture_path: Path) -> None:
@@ -44,7 +43,8 @@ def inspect_protected_copy(origin: str, fixture_path: Path) -> None:
                 page.goto(origin + entry)
                 me = page.evaluate(
                     """async () => {
-                        const response = await fetch("/api/v1/staff/me", {credentials: "same-origin"});
+                        const response = await fetch(
+                            "/api/v1/staff/me", {credentials: "same-origin"});
                         const body = await response.json();
                         return {
                             status: response.status, role: body.role,
