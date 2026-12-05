@@ -32,11 +32,22 @@ def test_every_maine_parameter_is_attested_by_its_quote() -> None:
         assert ok, message
 
 
-def test_maine_snap_gross_limit_is_200_percent_and_not_back_dated() -> None:
-    fy27 = _param("snap_gross_limit_bps", "default", date(2026, 12, 5))
-    assert (fy27.jurisdiction_code, fy27.value_int) == ("me", 20000)
-    before = _param("snap_gross_limit_bps", "default", date(2026, 3, 1))
-    assert before.jurisdiction_code == "us"
+def test_maine_snap_gross_limit_is_200_percent_in_both_fiscal_years() -> None:
+    for as_of in (date(2026, 3, 1), date(2026, 12, 5)):
+        gross = _param("snap_gross_limit_bps", "default", as_of)
+        assert (gross.jurisdiction_code, gross.value_int) == ("me", 20000)
+    earlier = REPO.resolve_parameters(
+        jurisdiction="me", as_of=date(2025, 3, 1),
+        keys_and_dimensions=[("snap_gross_limit_bps", "default")], as_of_recorded=RECORDED,
+    )
+    assert ("snap_gross_limit_bps", "default") not in earlier
+
+
+def test_maine_heating_allowance_is_the_adopted_fy2026_figure_only() -> None:
+    fy26 = _param("hcsua_cents", "default", date(2026, 3, 1))
+    assert (fy26.jurisdiction_code, fy26.value_int) == ("me", 109600)
+    # FFY 2027 ($1,183) is only in proposed Rule #248P, so it stays on the federal default.
+    assert _param("hcsua_cents", "default", date(2026, 12, 5)).jurisdiction_code == "us"
 
 
 def test_maine_children_limit_is_300_percent_in_both_fiscal_years() -> None:
