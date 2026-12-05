@@ -54,7 +54,10 @@ class PartnerPostgresTests(unittest.TestCase):
             host=SOCKET, port=55439, user="runner", dbname="postgres", autocommit=True,
         )
         migrations = Path("src/policy_system/migrations")
-        for name in ("001_schema.sql", "002_seed_programs.sql", "004_partner_certifications.sql"):
+        for name in (
+            "001_schema.sql", "002_seed_programs.sql", "004_partner_certifications.sql",
+            "014_app_reference_data.sql",
+        ):
             cls.connection.execute((migrations / name).read_text())
 
     @classmethod

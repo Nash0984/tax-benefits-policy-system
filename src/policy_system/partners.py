@@ -14,7 +14,8 @@ from policy_system.staff_auth import StaffPrincipal
 if TYPE_CHECKING:
     import psycopg
 
-SNAP_JURISDICTIONS = frozenset({"pa", "phl", "ny", "nyc", "ca", "va", "dc", "nm", "tx", "me"})
+class UnsupportedPartnerJurisdiction(ValueError):
+    """The jurisdiction is not listed in partner_snap_jurisdictions."""
 
 
 class PartnerOrganizationRequest(BaseModel):
@@ -26,12 +27,6 @@ class PartnerOrganizationRequest(BaseModel):
     retention_basis: str = Field(min_length=1, max_length=2000)
     retention_confirmed: Literal[True]
 
-    @field_validator("jurisdiction")
-    @classmethod
-    def snap_jurisdiction(cls, value: str) -> str:
-        if value not in SNAP_JURISDICTIONS:
-            raise ValueError("This certification workflow covers the supported SNAP jurisdictions.")
-        return value
 
 
 class CertificationFacts(BaseModel):
@@ -126,6 +121,13 @@ class PostgresPartnerStore:
     ) -> dict[str, Any]:
         if principal.role != "supervisor":
             raise PermissionError("Only a supervisor can register a partner organization.")
+        if not self._rows(
+            "SELECT 1 FROM partner_snap_jurisdictions WHERE jurisdiction_code = %s",
+            (request.jurisdiction,),
+        ):
+            raise UnsupportedPartnerJurisdiction(
+                "This certification workflow covers the supported SNAP jurisdictions."
+            )
         rows = self._rows(
             """INSERT INTO partner_organizations
                (agency_org_id, partner_org_id, display_name, jurisdiction,

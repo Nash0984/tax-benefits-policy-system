@@ -30,8 +30,10 @@ from policy_system.branding import (
 )
 from policy_system.seed_repository import SeedSqlMemoryRepository
 from policy_system.staff_auth import StaffPrincipal, require_staff_principal
-from policy_system.tool_directory import TOOL_CARDS
+from policy_system.tool_directory import load_tool_directory
 from policy_system.ui_pages import render_ui_page
+
+TOOL_CARDS = list(load_tool_directory(SeedSqlMemoryRepository()).cards)
 
 MIGRATION = Path("src/policy_system/migrations/005_product_brand_settings.sql")
 
@@ -207,7 +209,9 @@ def test_configured_acronym_has_a_separate_home_link_and_escaped_explanation():
         acronym="JAWN", expanded_name="Joint Access Welfare Net",
         description="Understand rules & review documents.",
     )
-    page = render_ui_page("index.html", branding=config).body.decode()
+    page = render_ui_page(
+        "index.html", branding=config, repo=SeedSqlMemoryRepository(),
+    ).body.decode()
     assert '<a class="site-name" href="/">Tax and Benefits </a>' in page
     assert 'aria-describedby="brand-explanation-public">JAWN</summary>' in page
     assert "<strong>Joint Access Welfare Net</strong>" in page
@@ -216,7 +220,9 @@ def test_configured_acronym_has_a_separate_home_link_and_escaped_explanation():
     assert "<title>Tax and benefit rules with sources | Tax and Benefits JAWN</title>" in page
     # Changing brand direction must remove the old identity's explanation.
     config.composition.public.direction = "neutral"
-    neutral = render_ui_page("index.html", branding=config).body.decode()
+    neutral = render_ui_page(
+        "index.html", branding=config, repo=SeedSqlMemoryRepository(),
+    ).body.decode()
     assert "data-brand-explainer" not in neutral
     assert 'class="site-name" href="/">Living Policy Manual' in neutral
 
@@ -252,7 +258,9 @@ def test_actual_primary_and_dedicated_routes_receive_area_identity(connection):
     assert "text/plain" in export_openapi["responses"]["200"]["content"]
     assert client.get("/api/v1/partners/certifications").status_code == 503
     assert client.get("/api/v1/branding").headers["cache-control"] == "no-store, private"
-    page = render_ui_page("index.html", branding=config).body.decode()
+    page = render_ui_page(
+        "index.html", branding=config, repo=SeedSqlMemoryRepository(),
+    ).body.decode()
     assert 'class="site-name" href="/">Living Policy Manual' in page
 
 

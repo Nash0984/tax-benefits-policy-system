@@ -5,6 +5,7 @@ import contextlib
 import json
 import os
 import re
+import time
 from collections.abc import Callable, Iterator
 from contextlib import asynccontextmanager
 from datetime import UTC, date, datetime
@@ -139,7 +140,7 @@ from policy_system.staleness import (
     audit_parameter_windows,
     check_regulatory_sources,
 )
-from policy_system.tool_directory import CAPABILITY_CARDS, TOOL_CARDS
+from policy_system.tool_directory import load_tool_directory
 from policy_system.ui_pages import render_ui_page
 from policy_system.units import PersonRoster
 from policy_system.verification import (
@@ -957,6 +958,7 @@ def create_app_and_mcp(
         return render_ui_page(
             filename, active_path,
             branding=read_brand_configuration(service_provider()._repo),
+            repo=service_provider()._repo,
         )
 
     @app.middleware("http")
@@ -1004,6 +1006,18 @@ def create_app_and_mcp(
             response.headers["Pragma"] = "no-cache"
         return response
 
+    section_cache: dict[str, Any] = {"at": 0.0, "paths": frozenset()}
+
+    def goal_section_paths() -> frozenset[str]:
+        # Stored navigation changes rarely; a short cache keeps unmatched requests cheap.
+        now = time.monotonic()
+        if now - float(section_cache["at"]) > 10.0:
+            data = service_provider()._repo.read_app_reference_data()
+            section_cache["paths"] = frozenset(row["path"] for row in data.goal_sections)
+            section_cache["at"] = now
+        return cast(frozenset[str], section_cache["paths"])
+
+    app.state.goal_section_paths = goal_section_paths
     app.include_router(create_web_router(render_page))
 
     @app.get("/api/build")
@@ -1022,8 +1036,8 @@ def create_app_and_mcp(
         return svc._repo.list_jurisdictions()
 
     @app.get("/api/v1/capabilities")
-    def api_capability_cards() -> list[dict[str, str]]:
-        return CAPABILITY_CARDS
+    def api_capability_cards(svc: PolicyServiceDep) -> list[dict[str, Any]]:
+        return list(load_tool_directory(svc._repo).cards)
 
     @app.post("/api/v1/glossary/search")
     def api_glossary_terms(
@@ -1042,8 +1056,8 @@ def create_app_and_mcp(
             ) from exc
 
     @app.get("/api/v1/tasks")
-    def api_task_cards() -> list[dict[str, str]]:
-        return TOOL_CARDS
+    def api_task_cards(svc: PolicyServiceDep) -> list[dict[str, Any]]:
+        return list(load_tool_directory(svc._repo).cards)
 
     @app.get("/api/v1/next-steps", response_model=ReferralResponse)
     def api_next_steps(

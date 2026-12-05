@@ -61,6 +61,7 @@ def source_comparison_page(request: Request) -> HTMLResponse:
     return render_ui_page(
         "source_comparison.html", "/studio/imported-sources",
         branding=read_brand_configuration(request.app.state.service_provider()._repo),
+        repo=request.app.state.service_provider()._repo,
     )
 
 

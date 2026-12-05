@@ -152,6 +152,22 @@ class PostgresPolicyPublishingTests(unittest.TestCase):
                     [rule.model_dump() for rule in wanted],
                 )
 
+    def test_app_reference_data_in_postgres_matches_the_seed_and_is_repeatable(self) -> None:
+        migration = (
+            Path(__file__).resolve().parents[1]
+            / "src/policy_system/migrations/014_app_reference_data.sql"
+        ).read_text()
+        self.connection.execute(migration, prepare=False)
+        seed = SeedSqlMemoryRepository().read_app_reference_data()
+        stored = self.repo.read_app_reference_data()
+        self.assertEqual(stored, seed)
+        self.assertEqual(len(stored.goal_sections), 6)
+        self.assertIn("me", stored.partner_jurisdictions)
+        # Re-running a repeated migration must not silently duplicate or rewrite rows.
+        with self.assertRaises(psycopg.errors.UniqueViolation):
+            self.connection.execute(migration, prepare=False)
+        self.connection.rollback()
+
     def test_recovered_rule_migration_preserves_existing_records_and_scope_warnings(self) -> None:
         self._exercise_recovered_rule_migration(with_conflicting_id=False)
 

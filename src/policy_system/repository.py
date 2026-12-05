@@ -95,6 +95,17 @@ class DocumentVerificationRuleRecord(BaseModel):
     quote_sha256: str
 
 
+class AppReferenceData(BaseModel):
+    """Navigation, task cards, staff pages and partner jurisdictions stored in the database."""
+
+    model_config = ConfigDict(frozen=True)
+    goal_sections: list[dict[str, Any]]
+    staff_pages: list[dict[str, str]]
+    capability_cards: list[dict[str, Any]]
+    workspace_nav: list[dict[str, str]]
+    partner_jurisdictions: frozenset[str]
+
+
 class ParameterRevisionDraft(BaseModel):
     model_config = ConfigDict(extra="forbid")
 
@@ -277,6 +288,8 @@ class PolicyRepositoryProtocol(Protocol):
     ) -> list[DocumentVerificationRuleRecord]: ...
 
     def jurisdiction_chain(self, code: str) -> list[str]: ...
+
+    def read_app_reference_data(self) -> AppReferenceData: ...
 
     def list_chapters(
         self,
@@ -526,6 +539,31 @@ class PolicyRepository:
         with self._conn.cursor(row_factory=dict_row) as cur:
             cur.execute(sql)
             return [JurisdictionRecord(**row) for row in cur.fetchall()]
+
+    def read_app_reference_data(self) -> AppReferenceData:
+        from psycopg.rows import dict_row
+
+        with self._conn.cursor(row_factory=dict_row) as cur:
+            cur.execute(
+                "SELECT path, title, nav_label AS nav, description, related_paths AS related"
+                " FROM ui_goal_sections ORDER BY sort_order"
+            )
+            goals = [dict(row) for row in cur.fetchall()]
+            cur.execute("SELECT path, title, view FROM ui_staff_pages ORDER BY path")
+            staff = [dict(row) for row in cur.fetchall()]
+            cur.execute(
+                "SELECT href, title, group_title AS \"group\", audience, access, access_type,"
+                " description, shared_into FROM ui_capability_cards ORDER BY sort_order"
+            )
+            cards = [dict(row) for row in cur.fetchall()]
+            cur.execute("SELECT path, label FROM ui_workspace_nav ORDER BY sort_order")
+            nav = [dict(row) for row in cur.fetchall()]
+            cur.execute("SELECT jurisdiction_code FROM partner_snap_jurisdictions")
+            partner = frozenset(str(row["jurisdiction_code"]) for row in cur.fetchall())
+        return AppReferenceData(
+            goal_sections=goals, staff_pages=staff, capability_cards=cards,
+            workspace_nav=nav, partner_jurisdictions=partner,
+        )
 
     def jurisdiction_chain(self, code: str) -> list[str]:
         from psycopg.rows import dict_row
