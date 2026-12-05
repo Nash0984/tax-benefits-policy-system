@@ -17,6 +17,7 @@ from policy_system.partners import (
     PartnerOrganizationRequest,
     PartnerRecordConflict,
     PostgresPartnerStore,
+    UnsupportedPartnerJurisdiction,
 )
 from policy_system.staff_auth import StaffPrincipal, require_staff_principal
 from policy_system.ui_pages import render_ui_page
@@ -57,6 +58,8 @@ def _call(action: Any, *args: Any) -> Any:
         raise HTTPException(status_code=403, detail=str(exc)) from exc
     except PartnerRecordConflict as exc:
         raise HTTPException(status_code=409, detail=str(exc)) from exc
+    except UnsupportedPartnerJurisdiction as exc:
+        raise HTTPException(status_code=422, detail=str(exc)) from exc
     except LookupError as exc:
         raise HTTPException(status_code=404, detail=str(exc)) from exc
     except psycopg.Error as exc:
@@ -73,6 +76,7 @@ def partner_page(request: Request) -> HTMLResponse:
     return render_ui_page(
         "partners.html",
         branding=read_brand_configuration(request.app.state.service_provider()._repo),
+        repo=request.app.state.service_provider()._repo,
     )
 
 

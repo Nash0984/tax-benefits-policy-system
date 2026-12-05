@@ -9,6 +9,7 @@ from typing import TYPE_CHECKING, Any, cast
 
 from policy_system.axiom_contracts import AxiomRuleRecord
 from policy_system.repository import (
+    AppReferenceData,
     AuditChainVerificationReport,
     ChapterRevisionDraft,
     DocumentVerificationRuleRecord,
@@ -177,6 +178,11 @@ class SeedSqlMemoryRepository:
         self.document_verification_rules: list[
             tuple[DocumentVerificationRuleRecord, datetime, datetime | None]
         ] = []
+        self.ref_goal_sections: list[tuple[int, dict[str, Any]]] = []
+        self.ref_staff_pages: list[dict[str, str]] = []
+        self.ref_capability_cards: list[tuple[int, dict[str, Any]]] = []
+        self.ref_workspace_nav: list[tuple[int, dict[str, str]]] = []
+        self.ref_partner_jurisdictions: set[str] = set()
         self.audit_log: list[dict[str, Any]] = []
         self.published_axiom_rules: list[AxiomRuleRecord] = []
         from policy_system.axiom_policy_store import MemoryAxiomPolicyStore
@@ -189,7 +195,10 @@ class SeedSqlMemoryRepository:
             path
             for path in target_path.parent.glob("*.sql")
             if path.name.endswith(
-                ("_document_verification_rules.sql", "_document_review_rules.sql")
+                (
+                    "_document_verification_rules.sql", "_document_review_rules.sql",
+                    "_app_reference_data.sql",
+                )
             )
         )
         for document_rules_path in document_rule_paths:
@@ -296,6 +305,36 @@ class SeedSqlMemoryRepository:
                     )
                     param_idx += 1
                     self.parameters.append((param_rec, eff_from, eff_to, recorded_start, None))
+            elif table == "ui_goal_sections":
+                for row in tuples:
+                    self.ref_goal_sections.append((int(row[5]), dict(
+                        path=_unquote_sql_str(row[0]), title=_unquote_sql_str(row[1]),
+                        nav=_unquote_sql_str(row[2]), description=_unquote_sql_str(row[3]),
+                        related=json.loads(_unquote_sql_str(row[4])),
+                    )))
+            elif table == "ui_staff_pages":
+                for row in tuples:
+                    self.ref_staff_pages.append(dict(
+                        path=_unquote_sql_str(row[0]), title=_unquote_sql_str(row[1]),
+                        view=_unquote_sql_str(row[2]),
+                    ))
+            elif table == "ui_capability_cards":
+                for row in tuples:
+                    self.ref_capability_cards.append((int(row[8]), dict(
+                        href=_unquote_sql_str(row[0]), title=_unquote_sql_str(row[1]),
+                        group=_unquote_sql_str(row[2]), audience=_unquote_sql_str(row[3]),
+                        access=_unquote_sql_str(row[4]), access_type=_unquote_sql_str(row[5]),
+                        description=_unquote_sql_str(row[6]),
+                        shared_into=json.loads(_unquote_sql_str(row[7])),
+                    )))
+            elif table == "ui_workspace_nav":
+                for row in tuples:
+                    self.ref_workspace_nav.append((int(row[2]), dict(
+                        path=_unquote_sql_str(row[0]), label=_unquote_sql_str(row[1]),
+                    )))
+            elif table == "partner_snap_jurisdictions":
+                for row in tuples:
+                    self.ref_partner_jurisdictions.add(_unquote_sql_str(row[0]))
             elif table in (
                 "document_verification_rules", "recovered_document_verification_rules",
             ):
@@ -321,6 +360,17 @@ class SeedSqlMemoryRepository:
                     self.document_verification_rules.append(
                         (rule, recorded_start, None)
                     )
+
+    def read_app_reference_data(self) -> AppReferenceData:
+        return AppReferenceData(
+            goal_sections=[row for _, row in sorted(self.ref_goal_sections, key=lambda x: x[0])],
+            staff_pages=sorted(self.ref_staff_pages, key=lambda row: row["path"]),
+            capability_cards=[
+                row for _, row in sorted(self.ref_capability_cards, key=lambda x: x[0])
+            ],
+            workspace_nav=[row for _, row in sorted(self.ref_workspace_nav, key=lambda x: x[0])],
+            partner_jurisdictions=frozenset(self.ref_partner_jurisdictions),
+        )
 
     def list_jurisdictions(self) -> list[JurisdictionRecord]:
         rank = {"municipal": 1, "state": 2, "territory": 3, "federal": 4}

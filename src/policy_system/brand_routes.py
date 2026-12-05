@@ -49,6 +49,7 @@ def brand_options_page(request: Request) -> HTMLResponse:
     return render_ui_page(
         "brand_options.html", "/admin/brand-options",
         branding=configuration_for_request(request),
+        repo=request.app.state.service_provider()._repo,
     )
 
 

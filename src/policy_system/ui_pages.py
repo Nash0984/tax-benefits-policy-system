@@ -2,53 +2,25 @@ from __future__ import annotations
 
 from html import escape
 from pathlib import Path
+from typing import Any
 
 from fastapi import HTTPException
 from fastapi.responses import HTMLResponse
 
 from policy_system.branding import AREAS, BrandConfiguration, area_for_path
-from policy_system.tool_directory import GOAL_SECTIONS, STAFF_PAGES, TOOL_CARDS, cards_for_goal
+from policy_system.repository import PolicyRepositoryProtocol
+from policy_system.tool_directory import ToolDirectory, load_tool_directory
 
 UI_DIR = Path(__file__).resolve().parent / "ui"
 
-_UI_NAV_ITEMS = tuple((section["path"], section["nav"]) for section in GOAL_SECTIONS)
-
-_UI_WORKSPACE_NAV_ITEMS = (
-    ("/", "Home"),
-    ("/tasks", "All tools and workspaces"),
-    ("/capabilities", "Service coverage and access"),
-    ("/screener", "Household screener"),
-    ("/chat", "Policy questions"),
-    ("/navigator", "Policy manual"),
-    ("/glossary", "Glossary"),
-    ("/rule-map", "Compare versions"),
-    ("/analysis", "Analysis tools"),
-    ("/document-scan", "Scan and review documents"),
-    ("/pay-conversion", "Pay conversion"),
-    ("/cliffs", "Income change comparison"),
-    ("/notices", "Draft notices"),
-    ("/proration", "Initial SNAP proration"),
-    ("/denial-proof", "Denial proof check"),
-    ("/pre-issuance", "Pre-issuance quality check"),
-    ("/property-relief", "Property relief programs"),
-    ("/studio", "Policy editor"),
-    ("/studio/imported-sources", "Imported policy source comparison"),
-    ("/staff", "Staff workspace"),
-    ("/staff/documents", "Staff document review"),
-    ("/staff/case-reviews", "Sampled cases and corrections"),
-    ("/staff/qc-exports", "USDA QC exports"),
-    ("/partners", "Partner workspace"),
-    ("/developer", "API and MCP access"),
-    ("/admin/brand-options", "Platform brand administration"),
-)
-
 
 def _render_task_directory_fallback(
+    directory: ToolDirectory,
     branding: BrandConfiguration | None = None,
-    cards: list[dict[str, str]] | None = None,
+    cards: list[dict[str, Any]] | None = None,
 ) -> str:
-    groups: dict[str, list[dict[str, str]]] = {}
-    for card in TOOL_CARDS if cards is None else cards:
+    groups: dict[str, list[dict[str, Any]]] = {}
+    for card in directory.cards if cards is None else cards:
         groups.setdefault(card["group"] if cards is None else "Choose a task", []).append(card)
     rendered: list[str] = []
     for group, cards in groups.items():
@@ -93,8 +65,9 @@ def _render_task_directory_fallback(
 
 def render_ui_page(
     filename: str, active_path: str | None = None,
-    *, branding: BrandConfiguration | None = None,
+    *, branding: BrandConfiguration | None = None, repo: PolicyRepositoryProtocol,
 ) -> HTMLResponse:
+    directory = load_tool_directory(repo)
     page_path = (UI_DIR / filename).resolve()
     if not page_path.is_relative_to(UI_DIR.resolve()) or not page_path.exists():
         raise HTTPException(
@@ -132,7 +105,9 @@ def render_ui_page(
 
     branding = branding or BrandConfiguration()
     if filename == "goal.html":
-        section = next((item for item in GOAL_SECTIONS if item["path"] == active_path), None)
+        section = next(
+            (item for item in directory.goal_sections if item["path"] == active_path), None,
+        )
         if section is None:
             raise HTTPException(status_code=404, detail="This task section does not exist.")
         content = content.replace(
@@ -143,18 +118,20 @@ def render_ui_page(
         content = content.replace("<!-- GOAL_DESCRIPTION -->", escape(section["description"]))
         content = content.replace(
             "<!-- GOAL_TASKS -->",
-            _render_task_directory_fallback(branding, cards_for_goal(section["title"])),
+            _render_task_directory_fallback(
+                directory, branding, directory.cards_for_goal(section["title"]),
+            ),
         )
         content = content.replace(
             "<!-- RELATED_GOALS -->",
             "".join(
                 '<li><a href="' + escape(item["path"], quote=True) + '">'
                 + escape(item["title"]) + "</a></li>"
-                for item in GOAL_SECTIONS if item["path"] in section["related"]
+                for item in directory.goal_sections if item["path"] in section["related"]
             ),
         )
-    if filename == "staff.html" and active_path in STAFF_PAGES:
-        staff_title, view = STAFF_PAGES[active_path]
+    if filename == "staff.html" and active_path in directory.staff_pages:
+        staff_title, view = directory.staff_pages[active_path]
         content = content.replace("<body>", '<body data-staff-view="' + view + '">')
         content = content.replace(
             "<h1>Protected staff workspace</h1>", "<h1>" + escape(staff_title) + "</h1>",
@@ -240,9 +217,9 @@ def render_ui_page(
             ).direction, quote=True) + '">' + escape(label) + "</a></li>"
         )
 
-    links = "".join(render_link(href, label) for href, label in _UI_NAV_ITEMS)
+    links = "".join(render_link(href, label) for href, label in directory.nav_items)
     workspace_links = "".join(
-        render_link(href, label) for href, label in _UI_WORKSPACE_NAV_ITEMS
+        render_link(href, label) for href, label in directory.workspace_nav
     )
     navigation = (
         '<nav class="site-nav" id="site-nav" aria-label="Primary navigation">'
@@ -260,8 +237,10 @@ def render_ui_page(
                 status_code=500,
                 detail="The task directory must contain one static fallback placeholder.",
             )
-        content = content.replace(task_placeholder, _render_task_directory_fallback(branding))
-        for card in TOOL_CARDS:
+        content = content.replace(
+            task_placeholder, _render_task_directory_fallback(directory, branding),
+        )
+        for card in directory.cards:
             area_name = area_for_path(card["href"].split("#")[0])
             label = branding.for_area(area_name).service_name + " · " + AREAS[area_name]
             content = content.replace(
@@ -271,6 +250,7 @@ def render_ui_page(
             )
     if filename == "capabilities.html":
         content = content.replace(
-            "<!-- STATIC_CAPABILITY_DIRECTORY -->", _render_task_directory_fallback(branding),
+            "<!-- STATIC_CAPABILITY_DIRECTORY -->",
+            _render_task_directory_fallback(directory, branding),
         )
     return HTMLResponse(content)

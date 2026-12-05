@@ -14,16 +14,16 @@ from policy_system.api_and_mcp import PolicyService, create_app_and_mcp
 from policy_system.public_documents import _scan_slot
 from policy_system.seed_repository import SeedSqlMemoryRepository
 from policy_system.settings import PolicySystemSettings
-from policy_system.tool_directory import (
-    CAPABILITY_CARDS,
-    GOAL_SECTIONS,
-    STAFF_PAGES,
-    TOOL_CARDS,
-    cards_for_goal,
-)
+from policy_system.tool_directory import load_tool_directory
 from policy_system.ui_pages import UI_DIR
 
 ROOT = Path(__file__).resolve().parents[1]
+DIRECTORY = load_tool_directory(SeedSqlMemoryRepository())
+GOAL_SECTIONS = DIRECTORY.goal_sections
+STAFF_PAGES = DIRECTORY.staff_pages
+CAPABILITY_CARDS = list(DIRECTORY.cards)
+TOOL_CARDS = CAPABILITY_CARDS
+cards_for_goal = DIRECTORY.cards_for_goal
 
 UI_PAGE_ROUTES = {
     "index.html": "/",

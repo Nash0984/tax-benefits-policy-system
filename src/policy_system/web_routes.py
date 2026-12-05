@@ -4,6 +4,9 @@ from collections.abc import Callable
 
 from fastapi import APIRouter, HTTPException, Request, Response
 from fastapi.responses import HTMLResponse, RedirectResponse
+from fastapi.routing import APIRoute
+from starlette.routing import Match
+from starlette.types import Scope
 
 from policy_system.ui_pages import UI_DIR
 
@@ -12,6 +15,16 @@ _STATIC_MIME_TYPES = {
     ".js": "application/javascript; charset=utf-8",
     ".svg": "image/svg+xml",
 }
+
+
+class _StoredSectionRoute(APIRoute):
+    def matches(self, scope: Scope) -> tuple[Match, Scope]:
+        path = scope.get("path", "")
+        if scope["type"] != "http" or path.count("/") != 1 or len(path) < 2:
+            return Match.NONE, {}
+        if path not in scope["app"].state.goal_section_paths():
+            return Match.NONE, {}
+        return super().matches(scope)
 
 
 def create_web_router(
@@ -31,14 +44,16 @@ def create_web_router(
     def ui_tasks() -> HTMLResponse:
         return render_page("tasks.html", None)
 
-    @router.get("/benefits", response_class=HTMLResponse)
-    @router.get("/documents-and-income", response_class=HTMLResponse)
-    @router.get("/understand-policy", response_class=HTMLResponse)
-    @router.get("/case-review", response_class=HTMLResponse)
-    @router.get("/partner-certifications", response_class=HTMLResponse)
-    @router.get("/maintain-policy", response_class=HTMLResponse)
     def ui_goal_section(request: Request) -> HTMLResponse:
         return render_page("goal.html", request.url.path)
+
+    # Goal sections live in the database, so their paths cannot be decorators. The route
+    # matches a single-segment path only when it is currently a stored section.
+    router.routes.append(
+        _StoredSectionRoute(
+            "/{section_slug}", ui_goal_section, methods=["GET"], response_class=HTMLResponse,
+        )
+    )
 
     @router.get("/glossary", response_class=HTMLResponse)
     def ui_glossary() -> HTMLResponse:
