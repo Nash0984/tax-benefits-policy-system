@@ -9,6 +9,12 @@ from policy_system.axiom_contracts import AxiomEvaluation, AxiomFact
 from policy_system.axiom_evaluation import evaluate_published_axioms
 from policy_system.repository import ParameterRecord, PolicyRepositoryProtocol
 from policy_system.units import LegalUnitPartition, PersonFact, partition_household_units
+from policy_system.work_requirement_hours import (
+    ApprovedActivityRecord,
+    Program,
+    WorkRequirementResult,
+    assess_work_requirement_hours,
+)
 
 
 class DwellingAndCaseFacts(BaseModel):
@@ -354,6 +360,32 @@ class MultiProgramEvaluator:
             results=results,
             axiom_evaluation=axiom_evaluation,
         )
+
+    def evaluate_work_requirement_hours(
+        self,
+        program: Program,
+        month: str,
+        records: list[ApprovedActivityRecord],
+    ) -> WorkRequirementResult:
+        """Count approved partner hours toward the monthly work requirement.
+
+        Medicaid records from a partner in a territory do not count: community engagement
+        applies to the 50 States and the District of Columbia (42 CFR 435.550).
+        """
+        levels = {j.code: j.level for j in self._repo.list_jurisdictions()}
+
+        def in_territory(code: str) -> bool:
+            return any(levels.get(c) == "territory" for c in self._repo.jurisdiction_chain(code))
+
+        if program == "Medicaid":
+            relevant = [r for r in records if r.program == "Medicaid" and r.month == month]
+            reachable = [r for r in relevant if not in_territory(r.jurisdiction)]
+            if relevant and not reachable:
+                return assess_work_requirement_hours(
+                    program, month, relevant, applies_in_jurisdiction=False
+                )
+            records = reachable
+        return assess_work_requirement_hours(program, month, records)
 
     def _eval_snap(
         self,

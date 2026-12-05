@@ -12,6 +12,50 @@
   var dataLoadSequence = 0;
   var pendingSubmission = null;
   var identityGeneration = 0;
+  var ACTIVITIES = {
+    SNAP: [
+      ["Employment", "employment"], ["Education", "education"], ["Training", "training"],
+      ["Work experience", "work_experience"], ["Community service", "community_service"], ["Workfare", "workfare"]
+    ],
+    Medicaid: [
+      ["Work", "work"], ["Community service", "community_service"],
+      ["Work program", "work_program"], ["Educational program", "educational_program"]
+    ]
+  };
+
+  function fillActivities(select, program, current) {
+    var choices = ACTIVITIES[program] || ACTIVITIES.SNAP;
+    select.replaceChildren(new Option("Choose an activity", ""));
+    choices.forEach(function (choice) { select.add(new Option(choice[0], choice[1])); });
+    if (choices.some(function (choice) { return choice[1] === current; })) select.value = current;
+  }
+
+  // Medicaid school enrollment is set by the school (42 CFR 435.552(c)); at least
+  // half-time meets the rule for the month, so hours are needed only otherwise.
+  function syncActivityFields(form) {
+    var program = form.elements.program.value;
+    var activity = form.elements.activity;
+    if (activity.dataset.program !== program) {
+      fillActivities(activity, program, activity.value);
+      activity.dataset.program = program;
+    }
+    var school = program === "Medicaid" && activity.value === "educational_program";
+    var enrollment = form.elements.enrollment_status;
+    enrollment.closest(".field").hidden = !school;
+    enrollment.required = school;
+    if (!school) enrollment.value = "";
+    form.elements.hours.required = !(school && enrollment.value === "at_least_half_time");
+  }
+
+  function watchActivityFields(form) {
+    ["program", "activity", "enrollment_status"].forEach(function (name) {
+      form.elements[name].addEventListener("change", function () { syncActivityFields(form); });
+    });
+    form.addEventListener("reset", function () {
+      window.setTimeout(function () { syncActivityFields(form); }, 0);
+    });
+    syncActivityFields(form);
+  }
 
   function updateOrganizationControl() {
     document.getElementById("partner-auth-controls").hidden = !principal;
@@ -63,6 +107,9 @@
     workspace.hidden = true;
     document.getElementById("organization-section").hidden = true;
     document.getElementById("registration-section").hidden = true;
+    document.getElementById("work-requirement-section").hidden = true;
+    document.getElementById("work-requirement-results").replaceChildren();
+    document.getElementById("work-requirement-form").reset();
     document.getElementById("submission-section").hidden = true;
     document.getElementById("records-section").hidden = true;
     document.getElementById("organization-list").replaceChildren();
@@ -247,9 +294,18 @@
     if (end < start || start.slice(0, 7) !== end.slice(0, 7)) {
       throw new Error("Use one reporting month, with the end date on or after the start date.");
     }
-    var hours = Number(formData.get("hours"));
+    var program = String(formData.get("program") || "SNAP");
+    var activity = String(formData.get("activity") || "");
+    var enrollment = String(formData.get("enrollment_status") || "");
+    var school = program === "Medicaid" && activity === "educational_program";
+    if (school && !enrollment) throw new Error("Choose the enrollment status the school set.");
+    var rawHours = String(formData.get("hours") || "").trim();
+    var hours = rawHours === "" ? null : Number(rawHours);
     var days = Math.floor((periodEnd.getTime() - periodStart.getTime()) / 86400000) + 1;
-    if (!Number.isInteger(hours) || hours < 1 || hours > 744 || hours > days * 24) {
+    if (hours === null && !(school && enrollment === "at_least_half_time")) {
+      throw new Error("Enter the hours in this reporting period.");
+    }
+    if (hours !== null && (!Number.isInteger(hours) || hours < 1 || hours > 744 || hours > days * 24)) {
       throw new Error("Hours must be a whole number from 1 through the hours in the reported period.");
     }
     var caseReference = String(formData.get("case_reference") || "").trim();
@@ -261,15 +317,18 @@
     if (/\b\d{3}[- ]?\d{2}[- ]?\d{4}\b/.test(caseReference + " " + evidenceReference)) {
       throw new Error("Do not include Social Security numbers in certification references.");
     }
-    return {
+    var facts = {
+      program: program,
       case_reference: caseReference,
-      activity: String(formData.get("activity")),
+      activity: activity,
       start_date: start,
       end_date: end,
-      hours: hours,
       evidence_reference: evidenceReference,
       attested: formData.get("attested") === "on"
     };
+    if (hours !== null) facts.hours = hours;
+    if (school) facts.enrollment_status = enrollment;
+    return facts;
   }
 
   function addFactForm(parent, record) {
@@ -279,8 +338,10 @@
     form.appendChild(el("p", "Review the existing values before editing. Your changes are not sent until you submit this correction."));
     var wrap = el("div", null, "partner-form-grid");
     var fields = [
+      ["program", "Program", "program"],
       ["case_reference", "Internal case reference (sensitive)", "text"],
       ["activity", "Activity", "select"],
+      ["enrollment_status", "Enrollment status the school set", "enrollment"],
       ["start_date", "Start date", "date"],
       ["end_date", "End date", "date"],
       ["hours", "Hours in this reporting period", "number"],
@@ -292,13 +353,19 @@
       var label = el("label", item[1]);
       label.htmlFor = id;
       var control;
-      if (item[2] === "select") {
+      if (item[2] === "program") {
         control = document.createElement("select");
-        control.add(new Option("Choose an activity", ""));
-        [
-          ["Employment", "employment"], ["Education", "education"], ["Training", "training"],
-          ["Work experience", "work_experience"], ["Community service", "community_service"], ["Workfare", "workfare"]
-        ].forEach(function (choice) { control.add(new Option(choice[0], choice[1])); });
+        control.add(new Option("SNAP", "SNAP"));
+        control.add(new Option("Medicaid", "Medicaid"));
+      } else if (item[2] === "select") {
+        control = document.createElement("select");
+        fillActivities(control, factValue(record, "program") || "SNAP", factValue(record, "activity"));
+        control.dataset.program = factValue(record, "program") || "SNAP";
+      } else if (item[2] === "enrollment") {
+        control = document.createElement("select");
+        [["Choose enrollment status", ""], ["At least half-time", "at_least_half_time"],
+          ["Less than half-time", "less_than_half_time"]]
+          .forEach(function (choice) { control.add(new Option(choice[0], choice[1])); });
       } else {
         control = document.createElement("input");
         control.type = item[2];
@@ -308,12 +375,13 @@
       }
       control.id = id;
       control.name = item[0];
-      control.required = true;
-      control.value = factValue(record, item[0]);
+      control.required = item[2] !== "enrollment";
+      control.value = item[0] === "program" ? (factValue(record, "program") || "SNAP") : factValue(record, item[0]);
       field.append(label, control);
       wrap.appendChild(field);
     });
     form.appendChild(wrap);
+    watchActivityFields(form);
     var checked = el("div", null, "check");
     var attested = document.createElement("input");
     attested.type = "checkbox";
@@ -426,8 +494,10 @@
       header.append(el("h3", "Certification " + String(record.certification_id || "record")), el("span", statusText(record), "partner-badge"));
       card.appendChild(header);
       card.appendChild(createMeta([
+        ["Program", record.facts ? (record.facts.program || "SNAP") : null],
         ["Case reference", record.facts && record.facts.case_reference],
         ["Activity", record.facts && record.facts.activity ? String(record.facts.activity).replace(/_/g, " ") : null],
+        ["Enrollment status", record.facts && record.facts.enrollment_status ? String(record.facts.enrollment_status).replace(/_/g, " ") : null],
         ["Activity dates", record.facts ? (record.facts.start_date || "not provided") + " to " + (record.facts.end_date || "not provided") : null],
         ["Hours", record.facts && record.facts.hours],
         ["Evidence reference", record.facts && record.facts.evidence_reference],
@@ -436,7 +506,7 @@
         ["Retention due", safeDate(record.delete_after)],
         ["Retention hold", record.legal_hold ? "In place" : "Not recorded"]
       ]));
-      card.appendChild(el("p", "This status describes certification review only. It is not a SNAP eligibility or benefit decision.", "partner-small"));
+      card.appendChild(el("p", "This status describes certification review only. It is not a SNAP or Medicaid eligibility or benefit decision.", "partner-small"));
       appendReviewHistory(card, Array.isArray(record.review_history) ? record.review_history : []);
       if (principal.role === "partner" && record.status === "needs_correction") addFactForm(card, record);
       if (principal.role === "supervisor") {
@@ -501,6 +571,7 @@
       ? "Manage partner links for your agency. Approval and suspension are recorded by the server."
       : "These are the agency links available to your partner organization.";
     document.getElementById("registration-section").hidden = identity.role !== "supervisor";
+    document.getElementById("work-requirement-section").hidden = identity.role !== "supervisor";
     document.getElementById("submission-section").hidden = identity.role !== "partner";
     document.getElementById("records-section").hidden = false;
     document.getElementById("records-intro").textContent = identity.role === "supervisor"
@@ -590,6 +661,52 @@
     } finally {
       setBusy(button, false);
       if (pendingSubmission) button.textContent = "Retry same submission";
+    }
+  });
+
+  watchActivityFields(document.getElementById("submission-form"));
+
+  function renderWorkRequirement(body) {
+    var target = document.getElementById("work-requirement-results");
+    target.replaceChildren();
+    (body.results || []).forEach(function (result) {
+      var card = el("article", null, "partner-card");
+      var status = result.status === "MET" ? "Met by approved records"
+        : result.status === "DOES_NOT_APPLY" ? "Does not apply here"
+          : "Not shown by approved records";
+      var header = el("div");
+      header.append(el("h3", result.requirement), el("span", status, "partner-badge"));
+      card.appendChild(header);
+      card.appendChild(createMeta([
+        ["Month", result.month],
+        ["Approved hours counted", String(result.counted_hours) + " of " + String(result.required_hours)],
+        ["Records counted", (result.counted_certification_ids || []).length]
+      ]));
+      card.appendChild(el("p", result.reason, "partner-small"));
+      card.appendChild(el("p", "Rules: " + (result.citations || []).join("; "), "partner-small"));
+      target.appendChild(card);
+    });
+  }
+
+  document.getElementById("work-requirement-form").addEventListener("submit", async function (event) {
+    event.preventDefault();
+    var form = event.currentTarget;
+    if (!form.reportValidity()) return;
+    var button = document.getElementById("work-requirement-button");
+    setBusy(button, true);
+    try {
+      var caseReference = form.elements.case_reference.value.trim();
+      var month = form.elements.month.value;
+      if (!/^[A-Za-z0-9_-]{1,100}$/.test(caseReference)) throw new Error("Use only letters, numbers, underscore, or hyphen for the case reference.");
+      if (!/^\d{4}-(0[1-9]|1[0-2])$/.test(month)) throw new Error("Choose a month.");
+      var body = await api(API + "/cases/" + encodeURIComponent(caseReference) +
+        "/work-requirement?month=" + encodeURIComponent(month));
+      renderWorkRequirement(body);
+      showStatus("Approved hours counted for " + month + ". This is not an eligibility decision.", "alert-success");
+    } catch (error) {
+      showStatus("Approved hours were not counted: " + error.message, "alert-error");
+    } finally {
+      setBusy(button, false);
     }
   });
 
