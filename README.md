@@ -92,6 +92,7 @@ tax-benefits-policy-system/
      psql "$POLICY_SYSTEM_DATABASE_URL" -f src/policy_system/migrations/013_maine_state_eitc_document_review_rules.sql
      psql "$POLICY_SYSTEM_DATABASE_URL" -f src/policy_system/migrations/014_app_reference_data.sql
      psql "$POLICY_SYSTEM_DATABASE_URL" -f src/policy_system/migrations/015_reference_data_files.sql
+     psql "$POLICY_SYSTEM_DATABASE_URL" -f src/policy_system/migrations/016_partner_certification_jurisdictions.sql
      policy-system serve
      ```
      Set `POLICY_SYSTEM_DATABASE_URL` for a custom provider such as Neon, or use the standard
@@ -268,7 +269,8 @@ for configuration boundaries and verification results.
 
 ## Partner certifications and retention
 
-`/partners` is the real organization-scoped SNAP activity-certification workspace.
+`/partners` is the real organization-scoped workspace where partners certify monthly
+activity hours for the SNAP work requirement and Medicaid community engagement.
 It uses the same configured PostgreSQL database and external Auth0 tenant as the
 policy service, not a new database or Replit account service. Apply
 `src/policy_system/migrations/004_partner_certifications.sql` explicitly after
@@ -281,12 +283,35 @@ suspends the link, and independently reviews certifications. A `partner` submits
 attested activity facts and an internal evidence reference, checks status, and
 corrects returned records. Account membership remains in the external identity
 provider; this app does not mint API keys or build a parallel invitation system.
-Policy `owner` access does not grant partner case-record access. Approval records
-are not fed into eligibility calculations.
+Policy `owner` access does not grant partner case-record access.
+
+Each certification names its program. SNAP activities are employment, education,
+training, work experience, community service and workfare, counted under
+[7 CFR 273.24(a)](https://www.ecfr.gov/current/title-7/section-273.24). Medicaid
+activities use the words of [42 CFR 435.552](https://www.ecfr.gov/current/title-42/section-435.552):
+work, community service, work program and educational program. A Medicaid
+educational program record carries the enrollment status the school set; at least
+half-time meets the month without hours, and less than half-time counts hours under
+435.552(d). Medicaid records are refused for a partner in a territory, because the
+rule covers the 50 States and the District of Columbia (42 CFR 435.550).
+
+Only approved certifications reach the rules. A supervisor asks
+`GET /api/v1/partners/cases/{case_reference}/work-requirement?month=YYYY-MM`, or uses
+the "Count approved hours for a case" panel, and `MultiProgramEvaluator` adds the
+approved hours for that agency's case and month against each program's 80-hour
+monthly rule. One record counts toward both programs where the two rules
+define the activity the same way: paid, in-kind and unpaid work, community service,
+and work programs, which include SNAP E&T (7 CFR 273.24(a)(2)-(3), 273.7(e)(2);
+42 CFR 435.552(b)). Medicaid school enrollment counts only for Medicaid, and SNAP
+workfare only for SNAP, because a record does not show whether the workfare runs
+inside E&T. Partners submit each set of hours once. The answer is "met by approved records", "not shown by approved
+records" or "does not apply here". It is not an eligibility decision: exemptions,
+exclusions, income-based compliance and other data sources stay with the agency.
+No exclusion under 42 CFR 435.554, including medical frailty, is assessed here.
 
 Each relationship requires a confirmed retention period and basis before any
-submission can be accepted. For this SNAP-specific workflow the configured period
-cannot be shorter than 36 months. The [2026 annual CFR, 7 CFR 272.1(f)](
+submission can be accepted. The configured period cannot be shorter than 36 months,
+the SNAP floor below; the agency confirms any longer Medicaid requirement. The [2026 annual CFR, 7 CFR 272.1(f)](
 https://www.govinfo.gov/content/pkg/CFR-2026-title7-vol4/xml/CFR-2026-title7-vol4-sec272-1.xml)
 requires state agencies to retain program records at least three years from the
 month of origin, with different rules for some records. This is not a universal
@@ -313,7 +338,8 @@ records. No cleanup was run against a user database for this change. General aud
 logging stays off; the limited workflow's decision history is separate.
 
 Partner endpoints are documented in the generated API schema under
-`/api/v1/partners/organizations` and `/api/v1/partners/certifications`, including
+`/api/v1/partners/organizations`, `/api/v1/partners/certifications` and
+`/api/v1/partners/cases/{case_reference}/work-requirement`, including
 organization status, record correction, review and retention holds. Submissions
 require a client UUID `request_id`; retries with the same identity and unchanged
 facts reuse the existing record. Corrections/reviews require the displayed

@@ -61,11 +61,11 @@
       <div class="partner-intro">
         <p class="partner-kicker">Source-linked records · independent review</p>
         <h1>Partner certification</h1>
-        <p class="lead">Submit a supported SNAP activity fact with a reference to organization-held evidence, then track independent human review or correct a returned record.</p>
+        <p class="lead">Submit a SNAP or Medicaid activity fact with a reference to organization-held evidence, then track independent human review or correct a returned record.</p>
       </div>
       <div class="partner-notice">
-        <p><strong>A certification is not an eligibility decision.</strong> Approval here confirms only that a submitted activity record was reviewed in this workflow. It does not determine SNAP eligibility, benefit amount, or a person’s entitlement.</p>
-        <p>This interface covers the supported SNAP activity-certification scope only. The responsible agency and partner must confirm the applicable retention schedule and any required holds. Do not upload raw files; enter a reference to evidence held through your organization’s approved process.</p>
+        <p><strong>A certification is not an eligibility decision.</strong> Approval here confirms only that a submitted activity record was reviewed in this workflow. It does not determine SNAP or Medicaid eligibility, benefit amount, or a person’s entitlement.</p>
+        <p>This interface covers monthly activity hours for the SNAP work requirement (7 CFR 273.24) and Medicaid community engagement (42 CFR 435.552). Approved records count toward each program’s 80-hour monthly rule. Work, community service and work program hours count toward both programs, so submit each set of hours once; exemptions and exclusions stay with the agency. The responsible agency and partner must confirm the applicable retention schedule and any required holds. Do not upload raw files; enter a reference to evidence held through your organization’s approved process.</p>
       </div>
       <div id="partner-status" class="partner-status" role="status" aria-live="polite">Checking partner sign-in setup.</div>
       <section id="partner-auth-controls" class="partner-panel" hidden aria-labelledby="partner-access-heading">
@@ -107,7 +107,7 @@
                     <input id="partner-display-name" name="display_name" type="text" maxlength="200" required />
                   </div>
                   <div class="field">
-                    <label for="partner-jurisdiction">Supported SNAP jurisdiction</label>
+                    <label for="partner-jurisdiction">Jurisdiction</label>
                     <select id="partner-jurisdiction" name="jurisdiction" required>
                       <option value="">Choose a jurisdiction</option>
                       <option value="pa">Pennsylvania (PA)</option>
@@ -119,6 +119,7 @@
                       <option value="dc">District of Columbia (DC)</option>
                       <option value="nm">New Mexico (NM)</option>
                       <option value="tx">Texas (TX)</option>
+                      <option value="me">Maine (ME)</option>
                     </select>
                   </div>
                   <div class="field">
@@ -139,6 +140,22 @@
                 </form>
               </section>
             </section>
+            <section id="work-requirement-section" class="partner-panel" aria-labelledby="work-requirement-heading" hidden>
+              <h2 id="work-requirement-heading">Count approved hours for a case</h2>
+              <p class="partner-small">Only approved certifications count. A result short of 80 hours is not a denial: other records, income, exemptions and exclusions are checked outside this workflow.</p>
+              <form id="work-requirement-form">
+                <div class="field">
+                  <label for="work-case-reference">Internal case reference (sensitive)</label>
+                  <input id="work-case-reference" name="case_reference" type="text" maxlength="100" pattern="[A-Za-z0-9_-]+" autocomplete="off" required />
+                </div>
+                <div class="field">
+                  <label for="work-month">Month</label>
+                  <input id="work-month" name="month" type="month" required />
+                </div>
+                <button type="submit" id="work-requirement-button">Count approved hours</button>
+              </form>
+              <div id="work-requirement-results" aria-live="polite"></div>
+            </section>
           </aside>
           <div class="partner-main">
             <section id="submission-section" class="partner-panel" aria-labelledby="submission-heading" hidden>
@@ -148,7 +165,7 @@
                 to other records; treat them as sensitive. Never enter a name, Social
                 Security number, or raw document.</p>
               <div class="partner-callout partner-small">
-                <strong>What this record does:</strong> it records activity facts that you confirm are accurate, so an authorized reviewer can check them independently. It does not decide benefit eligibility or replace an agency’s SNAP determination.
+                <strong>What this record does:</strong> it records activity facts that you confirm are accurate, so an authorized reviewer can check them independently. It does not decide benefit eligibility or replace an agency’s SNAP or Medicaid determination.
               </div>
               <form id="submission-form">
                 <div class="field">
@@ -165,6 +182,14 @@
                     <span class="field-hint">Letters, numbers, underscore, and hyphen only. Do not use a Social Security number.</span>
                   </div>
                   <div class="field">
+                    <label for="program">Program</label>
+                    <select id="program" name="program" required>
+                      <option value="SNAP">SNAP</option>
+                      <option value="Medicaid">Medicaid</option>
+                    </select>
+                    <span class="field-hint">The activity list follows the program’s own rule. Work, community service and work program hours also count toward the other program.</span>
+                  </div>
+                  <div class="field">
                     <label for="activity">Activity</label>
                     <select id="activity" name="activity" required>
                       <option value="">Choose an activity</option>
@@ -175,6 +200,15 @@
                       <option value="community_service">Community service</option>
                       <option value="workfare">Workfare</option>
                     </select>
+                  </div>
+                  <div class="field" id="enrollment-field" hidden>
+                    <label for="enrollment-status">Enrollment status the school set</label>
+                    <select id="enrollment-status" name="enrollment_status">
+                      <option value="">Choose enrollment status</option>
+                      <option value="at_least_half_time">At least half-time</option>
+                      <option value="less_than_half_time">Less than half-time</option>
+                    </select>
+                    <span class="field-hint">At least half-time meets the Medicaid rule for the month, so hours are optional. For less than half-time, enter education hours: each credit hour times 3, times 4.33; or class hours where there are no credit hours.</span>
                   </div>
                   <div class="field">
                     <label for="activity-start">Start date</label>

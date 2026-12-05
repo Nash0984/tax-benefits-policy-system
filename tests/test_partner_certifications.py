@@ -19,6 +19,7 @@ from policy_system.partners import (
     PartnerOrganizationRequest,
     PartnerRecordConflict,
     PostgresPartnerStore,
+    UnsupportedPartnerJurisdiction,
 )
 from policy_system.repository import PolicyRepository
 from policy_system.seed_repository import SeedSqlMemoryRepository
@@ -56,7 +57,7 @@ class PartnerPostgresTests(unittest.TestCase):
         migrations = Path("src/policy_system/migrations")
         for name in (
             "001_schema.sql", "002_seed_programs.sql", "004_partner_certifications.sql",
-            "014_app_reference_data.sql",
+            "014_app_reference_data.sql", "016_partner_certification_jurisdictions.sql",
         ):
             cls.connection.execute((migrations / name).read_text())
 
@@ -180,6 +181,40 @@ class PartnerPostgresTests(unittest.TestCase):
         remaining = {r["certification_id"] for r in self.store.certifications(self.partner)}
         self.assertEqual(remaining, {held["certification_id"], future["certification_id"]})
         self.assertEqual(self.store.purge_due(execute=True), 0)
+
+    def test_only_approved_records_reach_the_work_requirement_count(self) -> None:
+        medicaid = self.facts.model_copy(update={
+            "program": "Medicaid", "activity": "work", "hours": 50,
+        })
+        approved = self.store.submit(self.partner, self.submission.model_copy(update={
+            "request_id": uuid4(), "facts": medicaid,
+        }))
+        self.store.submit(self.partner, self.submission)
+        self.store.review(self.supervisor, approved["certification_id"], CertificationReview(
+            revision=1, decision="approved", explanation="Employer hours reference checked"
+        ))
+        counted = self.store.approved_activity(self.supervisor, "case_A")
+        self.assertEqual([r.certification_id for r in counted],
+                         [str(approved["certification_id"])])
+        self.assertEqual((counted[0].program, counted[0].month, counted[0].hours),
+                         ("Medicaid", "2026-11", 50))
+        self.assertEqual(self.store.approved_activity(self.other, "case_A"), [])
+        with self.assertRaises(PermissionError):
+            self.store.approved_activity(self.partner, "case_A")
+
+    def test_medicaid_records_are_refused_for_a_territory_partner(self) -> None:
+        self.connection.execute(
+            """INSERT INTO partner_organizations
+               (agency_org_id, partner_org_id, display_name, jurisdiction, status,
+                retention_months, retention_basis)
+               VALUES ('org_TestAgency', 'org_TerritoryPartner', 'Territory fixture', 'pr',
+                       'active', 36, 'Test fixture schedule')"""
+        )
+        territory = StaffPrincipal("territory", "partner", "org_TerritoryPartner")
+        medicaid = self.facts.model_copy(update={"program": "Medicaid", "activity": "work"})
+        with self.assertRaises(UnsupportedPartnerJurisdiction):
+            self.store.submit(territory, self.submission.model_copy(update={"facts": medicaid}))
+        self.store.submit(territory, self.submission)
 
     def test_policy_adapters_agree_on_all_seed_records_and_linked_chapters(self) -> None:
         repo = PolicyRepository(self.connection)

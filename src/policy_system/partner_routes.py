@@ -6,10 +6,11 @@ from typing import Annotated, Any, Literal
 from uuid import UUID
 
 import psycopg
-from fastapi import APIRouter, Depends, HTTPException, Request
+from fastapi import APIRouter, Depends, HTTPException, Path, Query, Request
 from fastapi.responses import HTMLResponse
 from pydantic import BaseModel, ConfigDict, Field
 
+from policy_system.evaluator import MultiProgramEvaluator
 from policy_system.partners import (
     CertificationCorrection,
     CertificationReview,
@@ -21,8 +22,10 @@ from policy_system.partners import (
 )
 from policy_system.staff_auth import StaffPrincipal, require_staff_principal
 from policy_system.ui_pages import render_ui_page
+from policy_system.work_requirement_hours import Program
 
 router = APIRouter()
+WORK_REQUIREMENT_PROGRAMS: tuple[Program, ...] = ("SNAP", "Medicaid")
 Principal = Annotated[StaffPrincipal, Depends(require_staff_principal)]
 
 
@@ -128,3 +131,24 @@ def hold(
     certification_id: UUID, principal: Principal, store: Store, payload: PartnerHoldRequest
 ) -> Any:
     return _call(store.set_hold, principal, certification_id, payload.held)
+
+
+@router.get("/api/v1/partners/cases/{case_reference}/work-requirement")
+def work_requirement(
+    request: Request,
+    principal: Principal,
+    store: Store,
+    case_reference: Annotated[str, Path(pattern=r"^[A-Za-z0-9_-]{1,100}$")],
+    month: Annotated[str, Query(pattern=r"^\d{4}-(0[1-9]|1[0-2])$")],
+) -> Any:
+    """Count only approved certifications toward each program's monthly hours rule."""
+    records = _call(store.approved_activity, principal, case_reference)
+    evaluator = MultiProgramEvaluator(request.app.state.service_provider()._repo)
+    return {
+        "case_reference": case_reference,
+        "month": month,
+        "results": [
+            evaluator.evaluate_work_requirement_hours(program, month, records).model_dump()
+            for program in WORK_REQUIREMENT_PROGRAMS
+        ],
+    }

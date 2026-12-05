@@ -10,12 +10,21 @@ from uuid import UUID
 from pydantic import BaseModel, ConfigDict, Field, field_validator, model_validator
 
 from policy_system.staff_auth import StaffPrincipal
+from policy_system.work_requirement_hours import (
+    MEDICAID_ACTIVITIES,
+    SNAP_ACTIVITIES,
+    ApprovedActivityRecord,
+    EnrollmentStatus,
+    MedicaidActivity,
+    Program,
+    SnapActivity,
+)
 
 if TYPE_CHECKING:
     import psycopg
 
 class UnsupportedPartnerJurisdiction(ValueError):
-    """The jurisdiction is not listed in partner_snap_jurisdictions."""
+    """The jurisdiction is not open to partner certification for the program."""
 
 
 class PartnerOrganizationRequest(BaseModel):
@@ -31,13 +40,13 @@ class PartnerOrganizationRequest(BaseModel):
 
 class CertificationFacts(BaseModel):
     model_config = ConfigDict(extra="forbid", str_strip_whitespace=True)
+    program: Program = "SNAP"
     case_reference: str = Field(min_length=1, max_length=100, pattern=r"^[A-Za-z0-9_-]+$")
-    activity: Literal[
-        "employment", "education", "training", "work_experience", "community_service", "workfare"
-    ]
+    activity: SnapActivity | MedicaidActivity
+    enrollment_status: EnrollmentStatus | None = None
     start_date: date
     end_date: date
-    hours: int = Field(ge=1, le=744, strict=True)
+    hours: int | None = Field(default=None, ge=1, le=744, strict=True)
     evidence_reference: str = Field(min_length=1, max_length=500)
     attested: Literal[True]
 
@@ -49,12 +58,34 @@ class CertificationFacts(BaseModel):
             != (self.end_date.year, self.end_date.month)
         ):
             raise ValueError("Use one reporting month and an end date on or after the start date.")
-        if self.hours > ((self.end_date - self.start_date).days + 1) * 24:
+        self._check_program_activity()
+        if self.hours is not None and self.hours > (
+            (self.end_date - self.start_date).days + 1
+        ) * 24:
             raise ValueError("Hours cannot exceed the hours in the reported period.")
         if re.search(r"\b\d{3}[- ]?\d{2}[- ]?\d{4}\b",
                      self.case_reference + " " + self.evidence_reference):
             raise ValueError("Do not include Social Security numbers in certification references.")
         return self
+
+    def _check_program_activity(self) -> None:
+        allowed = SNAP_ACTIVITIES if self.program == "SNAP" else MEDICAID_ACTIVITIES
+        if self.activity not in allowed:
+            raise ValueError(f"Choose a {self.program} activity: {', '.join(sorted(allowed))}.")
+        school = self.program == "Medicaid" and self.activity == "educational_program"
+        if school and self.enrollment_status is None:
+            raise ValueError(
+                "Give the enrollment status the school determined (42 CFR 435.552(c))."
+            )
+        if not school and self.enrollment_status is not None:
+            raise ValueError("Enrollment status applies only to a Medicaid educational program.")
+        half_time = school and self.enrollment_status == "at_least_half_time"
+        if self.hours is None and not half_time:
+            raise ValueError("Enter the hours in this reporting period.")
+
+    def to_record(self) -> dict[str, Any]:
+        """JSON stored for the record; unset optional facts are left out."""
+        return self.model_dump(mode="json", exclude_none=True)
 
 
 class CertificationSubmission(BaseModel):
@@ -122,11 +153,11 @@ class PostgresPartnerStore:
         if principal.role != "supervisor":
             raise PermissionError("Only a supervisor can register a partner organization.")
         if not self._rows(
-            "SELECT 1 FROM partner_snap_jurisdictions WHERE jurisdiction_code = %s",
+            "SELECT 1 FROM partner_certification_jurisdictions WHERE jurisdiction_code = %s",
             (request.jurisdiction,),
         ):
             raise UnsupportedPartnerJurisdiction(
-                "This certification workflow covers the supported SNAP jurisdictions."
+                "This jurisdiction is not open to partner certification."
             )
         rows = self._rows(
             """INSERT INTO partner_organizations
@@ -164,6 +195,7 @@ class PostgresPartnerStore:
 
         if principal.role != "partner":
             raise PermissionError("Only a partner account can submit a certification.")
+        self._check_program_reaches(request.agency_org_id, principal, request.facts)
         rows = self._rows(
             """INSERT INTO partner_certifications
                (agency_org_id, partner_org_id, request_id, created_by,
@@ -178,7 +210,7 @@ class PostgresPartnerStore:
                  AND partner_certifications.submitted_by = EXCLUDED.submitted_by
                RETURNING *""",
             (request.request_id, principal.subject, principal.subject,
-             Jsonb(request.facts.model_dump(mode="json")),
+             Jsonb(request.facts.to_record()),
              request.agency_org_id, self._organization(principal)),
         )
         if not rows:
@@ -191,6 +223,58 @@ class PostgresPartnerStore:
                 raise PermissionError("Your organization is not an approved active partner here.")
             raise PartnerRecordConflict("The request ID was already used with different facts.")
         return rows[0]
+
+    def _check_program_reaches(
+        self, agency_org_id: str, principal: StaffPrincipal, facts: CertificationFacts
+    ) -> None:
+        """Medicaid community engagement reaches the 50 States and DC only (42 CFR 435.550)."""
+        if facts.program != "Medicaid":
+            return
+        territory = self._rows(
+            """WITH RECURSIVE chain AS (
+                   SELECT j.code, j.parent_code, j.level FROM partner_organizations o
+                   JOIN jurisdictions j ON j.code = o.jurisdiction
+                   WHERE o.agency_org_id = %s AND o.partner_org_id = %s
+                   UNION ALL
+                   SELECT p.code, p.parent_code, p.level FROM jurisdictions p
+                   JOIN chain c ON p.code = c.parent_code)
+               SELECT 1 FROM chain WHERE level = 'territory'""",
+            (agency_org_id, self._organization(principal)),
+        )
+        if territory:
+            raise UnsupportedPartnerJurisdiction(
+                "Medicaid community engagement does not apply in the territories "
+                "(42 CFR 435.550)."
+            )
+
+    def approved_activity(
+        self, principal: StaffPrincipal, case_reference: str
+    ) -> list[ApprovedActivityRecord]:
+        """Approved records for one case in the supervisor's agency; nothing else is counted."""
+        if principal.role != "supervisor":
+            raise PermissionError("Only a supervisor can count approved certifications.")
+        rows = self._rows(
+            """SELECT c.certification_id, c.facts, o.jurisdiction
+               FROM partner_certifications c
+               JOIN partner_organizations o
+                 ON o.agency_org_id = c.agency_org_id AND o.partner_org_id = c.partner_org_id
+               WHERE c.agency_org_id = %s AND c.status = 'approved'
+                 AND c.facts->>'case_reference' = %s
+               ORDER BY c.created_at""",
+            (self._organization(principal), case_reference),
+        )
+        return [
+            ApprovedActivityRecord(
+                certification_id=str(row["certification_id"]),
+                program=row["facts"].get("program", "SNAP"),
+                activity=row["facts"]["activity"],
+                month=str(row["facts"]["start_date"])[:7],
+                hours=row["facts"].get("hours"),
+                enrollment_status=row["facts"].get("enrollment_status"),
+                jurisdiction=str(row["jurisdiction"]),
+            )
+            for row in rows
+        ]
 
     def certifications(self, principal: StaffPrincipal) -> list[dict[str, Any]]:
         if principal.role not in {"partner", "supervisor"}:
@@ -250,6 +334,13 @@ class PostgresPartnerStore:
 
         if principal.role != "partner":
             raise PermissionError("Only a partner can correct its certification.")
+        owner = self._rows(
+            "SELECT agency_org_id FROM partner_certifications"
+            " WHERE certification_id = %s AND partner_org_id = %s",
+            (certification_id, self._organization(principal)),
+        )
+        if owner:
+            self._check_program_reaches(owner[0]["agency_org_id"], principal, request.facts)
         rows = self._rows(
             """UPDATE partner_certifications c
                SET facts = %s, status = 'pending', revision = revision + 1,
@@ -264,7 +355,7 @@ class PostgresPartnerStore:
                  AND o.agency_org_id = c.agency_org_id AND o.partner_org_id = c.partner_org_id
                  AND o.status = 'active'
                RETURNING c.*""",
-            (Jsonb(request.facts.model_dump(mode="json")), principal.subject,
+            (Jsonb(request.facts.to_record()), principal.subject,
              principal.subject, certification_id,
              self._organization(principal), request.revision),
         )

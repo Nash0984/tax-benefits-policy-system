@@ -564,7 +564,7 @@ class PolicyRepository:
             cards = [dict(row) for row in cur.fetchall()]
             cur.execute("SELECT path, label FROM ui_workspace_nav ORDER BY sort_order")
             nav = [dict(row) for row in cur.fetchall()]
-            cur.execute("SELECT jurisdiction_code FROM partner_snap_jurisdictions")
+            cur.execute("SELECT jurisdiction_code FROM partner_certification_jurisdictions")
             partner = frozenset(str(row["jurisdiction_code"]) for row in cur.fetchall())
         return AppReferenceData(
             goal_sections=goals, staff_pages=staff, capability_cards=cards,
