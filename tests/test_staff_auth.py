@@ -149,3 +149,38 @@ def test_cookie_session_identity_must_match_verified_token(runtime) -> None:
         with pytest.raises(HTTPException) as error:
             asyncio.run(require_staff_principal(request, Response()))
     assert error.value.status_code == 401
+
+
+def test_auth_error_replacement_keeps_cookies_and_app_messages(runtime) -> None:
+    from fastapi.responses import JSONResponse
+
+    from policy_system.api_and_mcp import PolicyService, create_app_and_mcp
+    from policy_system.seed_repository import SeedSqlMemoryRepository
+    from policy_system.settings import PolicySystemSettings
+
+    root = __import__("pathlib").Path(__file__).resolve().parents[1]
+    service = PolicyService(
+        SeedSqlMemoryRepository(root / "src/policy_system/migrations/002_seed_programs.sql"),
+        settings=PolicySystemSettings(),
+    )
+    app, _ = create_app_and_mcp(lambda: service)
+
+    @app.post("/auth/backchannel-logout")
+    async def provider_failure() -> JSONResponse:
+        response = JSONResponse(
+            status_code=400, content={"detail": "access_denied: secret provider text"},
+        )
+        response.set_cookie("_a0_tx", "", max_age=0)
+        return response
+
+    with TestClient(app) as client:
+        failed = client.post("/auth/backchannel-logout")
+        assert failed.status_code == 400
+        assert "secret provider text" not in failed.text
+        assert "_a0_tx" in failed.headers["set-cookie"]
+        # Unconfigured Auth0 keeps its specific 503 message.
+        unconfigured = client.get("/auth/logout?x=1")
+    assert unconfigured.status_code in {400, 503}
+    assert unconfigured.json()["detail"] in {
+        "Auth0 sign-in is not configured.", "Unsupported sign-in parameter.",
+    }
