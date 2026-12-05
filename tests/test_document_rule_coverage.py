@@ -15,15 +15,15 @@ from policy_system.settings import PolicySystemSettings
 
 AS_OF = date(2026, 12, 3)
 EXPECTED_JURISDICTIONS = {
-    "SNAP": {"us", "ca", "dc", "nm", "ny", "nyc", "pa", "va"},
-    "Medicaid": {"us", "dc", "tx"},
-    "CHIP": {"us", "ca", "dc", "nm", "ny", "pa"},
+    "SNAP": {"us", "ca", "dc", "me", "nm", "ny", "nyc", "pa", "va"},
+    "Medicaid": {"us", "dc", "me", "tx"},
+    "CHIP": {"us", "ca", "dc", "me", "nm", "ny", "pa"},
     "LIHEAP": {"us"},
     "EITC": {"us"},
     "Child Tax Credit": {"us"},
     "Additional Child Tax Credit": {"us"},
     "VITA": {"us"},
-    "State Earned Income Tax Credit": {"dc", "nm", "ny", "nyc", "pa", "va"},
+    "State Earned Income Tax Credit": {"dc", "me", "nm", "ny", "nyc", "pa", "va"},
     "Pennsylvania Property Tax Rent Rebate Program": {"pa"},
     "Philadelphia Homestead Exemption": {"phl"},
     "Philadelphia Longtime Owner Occupants Program": {"phl"},
@@ -81,7 +81,7 @@ def test_supported_scope_inventory_is_reconciled_not_merely_nonempty(
         for program, jurisdictions in EXPECTED_JURISDICTIONS.items()
         for jurisdiction in jurisdictions
     }
-    assert len(expected) == 34
+    assert len(expected) == 38
     assert actual == expected
     assert set(INITIAL_PURPOSES) | set(TAX_PURPOSES) == set(EXPECTED_JURISDICTIONS)
     for program, jurisdiction in sorted(expected):

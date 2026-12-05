@@ -1326,6 +1326,7 @@ class MultiProgramEvaluator:
             as_of=case.as_of_date,
             keys_and_dimensions=[
                 ("state_eitc_match_bps", "default"),
+                ("state_eitc_match_bps", "childless"),
                 ("state_eitc_cap_cents", "default"),
                 *nyc_specs,
             ],
@@ -1335,6 +1336,13 @@ class MultiProgramEvaluator:
             return None
 
         match_param = resolved[("state_eitc_match_bps", "default")]
+        childless_param = resolved.get(("state_eitc_match_bps", "childless"))
+        if (
+            childless_param is not None
+            and not units.irs_qualifying_child_ids
+            and childless_param.jurisdiction_code == match_param.jurisdiction_code
+        ):
+            match_param = childless_param
         cap_rec = resolved.get(("state_eitc_cap_cents", "default"))
 
         if federal_eitc.status == "MISSING_FACTS":

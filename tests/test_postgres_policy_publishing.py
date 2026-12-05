@@ -121,7 +121,7 @@ class PostgresPolicyPublishingTests(unittest.TestCase):
                 ("_document_verification_rules.sql", "_document_review_rules.sql")
             )
         )
-        self.assertEqual(len(paths), 4)
+        self.assertEqual(len(paths), 5)
         for _ in range(2):
             for path in paths:
                 self.connection.execute(path.read_text(), prepare=False)
@@ -164,6 +164,7 @@ class PostgresPolicyPublishingTests(unittest.TestCase):
             "006_document_verification_rules.sql",
             "007_expanded_document_verification_rules.sql",
             "008_all_program_document_review_rules.sql",
+            "013_maine_state_eitc_document_review_rules.sql",
         ):
             self.connection.execute((migrations / name).read_text(), prepare=False)
 
@@ -178,7 +179,7 @@ class PostgresPolicyPublishingTests(unittest.TestCase):
             for rule, _, _ in SeedSqlMemoryRepository().document_verification_rules
         }
         installed = snapshot()
-        self.assertEqual(len(installed), 41)
+        self.assertEqual(len(installed), 42)
         recovered = {
             rule_id: rule for rule_id, rule in packaged.items() if rule_id not in installed
         }
@@ -236,7 +237,7 @@ class PostgresPolicyPublishingTests(unittest.TestCase):
             )
 
         before = snapshot()
-        self.assertEqual(len(before), 41 + int(with_conflicting_id))
+        self.assertEqual(len(before), 42 + int(with_conflicting_id))
         self.assertEqual(
             set(before) & set(recovered),
             {conflicting_id} if with_conflicting_id else set(),
@@ -262,7 +263,7 @@ class PostgresPolicyPublishingTests(unittest.TestCase):
                 self.connection.execute(migration, prepare=False)
                 after = snapshot()
                 self.assertEqual(set(after), set(before) | set(recovered))
-                self.assertEqual(len(after), 54)
+                self.assertEqual(len(after), 55)
                 self.assertEqual({rule_id: after[rule_id] for rule_id in before}, before)
                 for rule_id, expected in recovered.items():
                     actual = {
