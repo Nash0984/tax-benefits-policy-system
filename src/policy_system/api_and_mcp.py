@@ -2,6 +2,7 @@ from __future__ import annotations
 
 import asyncio
 import contextlib
+import json
 import os
 import re
 from collections.abc import Callable, Iterator
@@ -120,7 +121,11 @@ from policy_system.repository import (
 )
 from policy_system.settings import PolicySystemSettings, load_settings
 from policy_system.source_evidence import SourceTextRetriever
-from policy_system.auth0_auth import create_auth0_router, create_auth0_runtime
+from policy_system.auth0_auth import (
+    APP_AUTH_ERROR_DETAILS,
+    create_auth0_router,
+    create_auth0_runtime,
+)
 from policy_system.staff_auth import (
     StaffPrincipal,
     auth0_browser_config,
@@ -959,11 +964,22 @@ def create_app_and_mcp(
             request.url.path in {"/auth/callback", "/auth/logout", "/auth/backchannel-logout"}
             and response.status_code >= 400
         ):
-            response = JSONResponse(
-                status_code=response.status_code,
-                content={"detail": "Auth0 could not complete this request. "
-                         "Start sign-in again; if it fails, contact the service administrator."},
-            )
+            chunks = [chunk async for chunk in response.body_iterator]  # type: ignore[attr-defined]
+            body = b"".join(c if isinstance(c, bytes) else c.encode() for c in chunks)
+            detail: object = None
+            with contextlib.suppress(ValueError):
+                parsed = json.loads(body)
+                detail = parsed.get("detail") if isinstance(parsed, dict) else None
+            if not isinstance(detail, str) or detail not in APP_AUTH_ERROR_DETAILS:
+                detail = ("Auth0 could not complete this request. "
+                          "Start sign-in again; if it fails, contact the service administrator.")
+            # Keep the original headers (Set-Cookie clears the stale session or transaction
+            # cookie) and status; only the body is replaced.
+            safe = JSONResponse(status_code=response.status_code, content={"detail": detail})
+            for key, value in response.raw_headers:
+                if key.lower() not in {b"content-length", b"content-type"}:
+                    safe.raw_headers.append((key, value))
+            response = safe
         response.headers["X-Content-Type-Options"] = "nosniff"
         if request.url.path.startswith(("/studio/imported-sources",
                                         "/api/v1/studio/imported-sources",

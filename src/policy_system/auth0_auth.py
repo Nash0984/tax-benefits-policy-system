@@ -88,6 +88,18 @@ def create_auth0_runtime() -> Auth0Runtime | None:
     )
 
 
+# Messages raised by this module. They hold no Auth0 or user-supplied text, so they are safe
+# to show; any other error body on the Auth0 paths comes from the provider library.
+APP_AUTH_ERROR_DETAILS = frozenset({
+    "Auth0 sign-in is not configured.",
+    "Unsupported sign-in parameter.",
+    "Duplicate sign-in parameter.",
+    "Return address must be an application path.",
+    "Invalid Auth0 organization.",
+    "Unsupported sign-in prompt.",
+})
+
+
 def create_auth0_router(runtime: Auth0Runtime | None) -> APIRouter:
     async def validate_auth_request(request: Request) -> None:
         if runtime is None:
