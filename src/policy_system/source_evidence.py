@@ -11,12 +11,14 @@ from collections.abc import Callable, Mapping, Sequence
 from dataclasses import dataclass
 from email.message import Message
 from html.parser import HTMLParser
-from importlib.resources import files
 from io import BytesIO
-from typing import Protocol
+from typing import TYPE_CHECKING, Protocol
 from urllib.parse import urlsplit
 
 from pypdf import PdfReader
+
+if TYPE_CHECKING:
+    from policy_system.repository import PolicyRepositoryProtocol
 
 MAX_SOURCE_URL_LENGTH = 2048
 MAX_RESPONSE_BYTES = 5 * 1024 * 1024
@@ -50,19 +52,12 @@ def _valid_dns_hostname(host: str) -> bool:
     return True
 
 
-def _load_approved_source_hosts() -> frozenset[str]:
-    source_file = files("policy_system").joinpath("data", "approved_source_hosts.txt")
-    hosts = frozenset(
-        line.strip()
-        for line in source_file.read_text(encoding="utf-8").splitlines()
-        if line.strip() and not line.lstrip().startswith("#")
-    )
+def load_approved_source_hosts(repo: PolicyRepositoryProtocol) -> frozenset[str]:
+    """Read the reviewed source-host list from the database and validate every entry."""
+    hosts = repo.list_approved_source_hosts()
     if not hosts or any(host != host.lower() or not _valid_dns_hostname(host) for host in hosts):
-        raise RuntimeError("The reviewed source-host manifest contains invalid entries.")
+        raise RuntimeError("The reviewed source-host list contains invalid entries.")
     return hosts
-
-
-APPROVED_SOURCE_HOSTS = _load_approved_source_hosts()
 
 
 @dataclass(frozen=True)
@@ -385,7 +380,7 @@ class ApprovedSourceRetriever:
     def __init__(
         self,
         *,
-        allowed_hosts: frozenset[str] = APPROVED_SOURCE_HOSTS,
+        allowed_hosts: frozenset[str],
         resolver: AddressResolver = resolve_public_addresses,
         transport: SourceHttpTransport | None = None,
         max_response_bytes: int = MAX_RESPONSE_BYTES,

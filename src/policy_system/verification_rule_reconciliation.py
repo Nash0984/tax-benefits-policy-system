@@ -14,11 +14,6 @@ from policy_system.repository import DocumentVerificationRuleRecord, PolicyRepos
 from policy_system.seed_repository import SeedSqlMemoryRepository
 
 
-def _approved_additions() -> dict[str, dict[str, object]]:
-    path = Path(__file__).with_name("data") / "verification_rule_approved_additions.json"
-    return dict(json.loads(path.read_text(encoding="utf-8")))
-
-
 def _packaged_rules() -> dict[str, tuple[str, DocumentVerificationRuleRecord]]:
     directory = Path(__file__).with_name("migrations")
     rules: dict[str, tuple[str, DocumentVerificationRuleRecord]] = {}
@@ -117,7 +112,7 @@ def reconcile_verification_rules(
             "this check never changes grants, policies, credentials, or policy records.",
         ]), 2
     packaged = _packaged_rules()
-    approved = _approved_additions()
+    approved = repo.list_verification_rule_approved_additions()
     recorded_at = datetime.now(UTC)
     rows = repo.document_verification_inventory(recorded_at)
     actual_by_id = {row["rule_id"]: row for row in rows}

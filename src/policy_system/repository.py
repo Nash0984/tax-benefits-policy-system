@@ -291,6 +291,12 @@ class PolicyRepositoryProtocol(Protocol):
 
     def read_app_reference_data(self) -> AppReferenceData: ...
 
+    def list_approved_source_hosts(self) -> frozenset[str]: ...
+
+    def list_verification_rule_approved_additions(self) -> dict[str, dict[str, Any]]: ...
+
+    def read_glossary_bundle(self) -> dict[str, Any]: ...
+
     def list_chapters(
         self,
         as_of: date,
@@ -564,6 +570,45 @@ class PolicyRepository:
             goal_sections=goals, staff_pages=staff, capability_cards=cards,
             workspace_nav=nav, partner_jurisdictions=partner,
         )
+
+    def list_approved_source_hosts(self) -> frozenset[str]:
+        with self._conn.cursor() as cur:
+            cur.execute("SELECT host FROM approved_source_hosts")
+            return frozenset(str(row[0]) for row in cur.fetchall())
+
+    def list_verification_rule_approved_additions(self) -> dict[str, dict[str, Any]]:
+        with self._conn.cursor() as cur:
+            cur.execute(
+                "SELECT rule_id::text, additions FROM verification_rule_approved_additions"
+            )
+            return {str(row[0]): dict(row[1]) for row in cur.fetchall()}
+
+    def read_glossary_bundle(self) -> dict[str, Any]:
+        from psycopg.rows import dict_row
+
+        with self._conn.cursor(row_factory=dict_row) as cur:
+            cur.execute("SELECT key, value FROM glossary_metadata")
+            metadata = {row["key"]: row["value"] for row in cur.fetchall()}
+            cur.execute(
+                "SELECT jurisdiction_code, parent_code, select_label, level"
+                " FROM glossary_jurisdictions ORDER BY sort_order"
+            )
+            jurisdictions = [dict(row) for row in cur.fetchall()]
+            cur.execute(
+                "SELECT entry_id, jurisdiction_code, term, resident_plain_term,"
+                " resident_definition, resident_example, not_used_in, replaces_entry_id"
+                " FROM glossary_entries ORDER BY sort_order"
+            )
+            entries = [dict(row) for row in cur.fetchall()]
+            cur.execute(
+                "SELECT entry_id, citation, url FROM glossary_bindings ORDER BY sort_order"
+            )
+            bindings = [dict(row) for row in cur.fetchall()]
+        projection = metadata.pop("projection_sha256", None)
+        return {
+            "metadata": metadata, "jurisdictions": jurisdictions, "entries": entries,
+            "bindings": bindings, "projection_sha256": projection,
+        }
 
     def jurisdiction_chain(self, code: str) -> list[str]:
         from psycopg.rows import dict_row

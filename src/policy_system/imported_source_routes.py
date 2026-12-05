@@ -17,6 +17,7 @@ from policy_system.imported_policy_sources import (
     imported_rules,
 )
 from policy_system.policy_source_repository import GitHubRepositoryReader
+from policy_system.source_evidence import ApprovedSourceRetriever, load_approved_source_hosts
 from policy_system.staff_auth import (
     StaffPrincipal,
     can_publish_policy,
@@ -74,6 +75,7 @@ def source_comparison_scope(
 
 @router.post("/api/v1/studio/imported-sources")
 def run_source_comparison(
+    request: Request,
     principal: Annotated[StaffPrincipal, Depends(require_source_owner)],
     options: Annotated[SourceComparisonRequest | None, Body()] = None,
 ) -> dict[str, Any]:
@@ -84,6 +86,11 @@ def run_source_comparison(
     try:
         report = compare_imports(
             imported_rules(), GitHubRepositoryReader(),
+            authority_reader=ApprovedSourceRetriever(
+                allowed_hosts=load_approved_source_hosts(
+                    request.app.state.service_provider()._repo
+                ),
+            ),
             replacement_repositories=options.replacement_repositories if options else None,
         )
         logger.info("imported_policy_comparison_completed", extra={"counts": report["counts"]})

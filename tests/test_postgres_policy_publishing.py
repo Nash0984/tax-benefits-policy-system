@@ -168,6 +168,27 @@ class PostgresPolicyPublishingTests(unittest.TestCase):
             self.connection.execute(migration, prepare=False)
         self.connection.rollback()
 
+    def test_reference_data_file_tables_match_the_seed(self) -> None:
+        migrations = Path(__file__).resolve().parents[1] / "src/policy_system/migrations"
+        for name in (
+            "006_document_verification_rules.sql",
+            "007_expanded_document_verification_rules.sql",
+            "008_all_program_document_review_rules.sql",
+            "015_reference_data_files.sql",
+        ):
+            self.connection.execute((migrations / name).read_text(), prepare=False)
+        seed = SeedSqlMemoryRepository()
+        self.assertEqual(self.repo.list_approved_source_hosts(), seed.list_approved_source_hosts())
+        self.assertEqual(
+            self.repo.list_verification_rule_approved_additions(),
+            seed.list_verification_rule_approved_additions(),
+        )
+        stored = self.repo.read_glossary_bundle()
+        self.assertEqual(stored, seed.read_glossary_bundle())
+        from policy_system.glossary import load_glossary_bundle
+
+        self.assertEqual(len(load_glossary_bundle(self.repo)["entries"]), 115)
+
     def test_recovered_rule_migration_preserves_existing_records_and_scope_warnings(self) -> None:
         self._exercise_recovered_rule_migration(with_conflicting_id=False)
 

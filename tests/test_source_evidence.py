@@ -6,13 +6,14 @@ from pathlib import Path
 from unittest.mock import Mock, patch
 from urllib.parse import urlsplit
 
+from policy_system.seed_repository import SeedSqlMemoryRepository
 from policy_system.source_evidence import (
-    APPROVED_SOURCE_HOSTS,
     ApprovedSourceRetriever,
     PinnedHttpsTransport,
     SourceEvidenceError,
     SourceHttpResponse,
     _PinnedHTTPSConnection,
+    load_approved_source_hosts,
     source_contains_exact_excerpt,
 )
 
@@ -102,8 +103,13 @@ def make_pdf(text: str) -> bytes:
 
 class SourceEvidenceTests(unittest.TestCase):
     def test_manifest_includes_all_existing_policy_source_hosts(self) -> None:
-        seed_path = ROOT / "src/policy_system/migrations/002_seed_programs.sql"
-        source_paths = [seed_path, *sorted((ROOT / "src/policy_system/data").glob("*.json"))]
+        migrations = ROOT / "src/policy_system/migrations"
+        source_paths = [
+            migrations / "002_seed_programs.sql",
+            migrations / "015_reference_data_files.sql",
+            *sorted((ROOT / "src/policy_system/data").glob("*.json")),
+        ]
+        approved_hosts = load_approved_source_hosts(SeedSqlMemoryRepository())
         app_hosts: set[str] = set()
         for path in source_paths:
             for url in re.findall(r"https?://[^\s\"'<>`]+", path.read_text(encoding="utf-8")):
@@ -111,10 +117,10 @@ class SourceEvidenceTests(unittest.TestCase):
                 if host:
                     app_hosts.add(host.lower())
         self.assertTrue(app_hosts)
-        self.assertLessEqual(app_hosts, APPROVED_SOURCE_HOSTS)
-        self.assertEqual(len(APPROVED_SOURCE_HOSTS), len(set(APPROVED_SOURCE_HOSTS)))
-        self.assertTrue(all(host == host.lower() for host in APPROVED_SOURCE_HOSTS))
-        self.assertFalse(any("*" in host for host in APPROVED_SOURCE_HOSTS))
+        self.assertLessEqual(app_hosts, approved_hosts)
+        self.assertEqual(len(approved_hosts), len(set(approved_hosts)))
+        self.assertTrue(all(host == host.lower() for host in approved_hosts))
+        self.assertFalse(any("*" in host for host in approved_hosts))
 
     def test_html_is_extracted_and_whitespace_only_is_normalized(self) -> None:
         html = (

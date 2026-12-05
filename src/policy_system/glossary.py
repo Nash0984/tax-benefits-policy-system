@@ -4,14 +4,14 @@ from __future__ import annotations
 
 import hashlib
 import json
-from functools import lru_cache
-from pathlib import Path
-from typing import Any
+from typing import TYPE_CHECKING, Any
 from urllib.parse import urlsplit
 
 from pydantic import BaseModel, ConfigDict, Field
 
-_DATA_PATH = Path(__file__).resolve().parent / "data" / "public_glossary_v3.json"
+if TYPE_CHECKING:
+    from policy_system.repository import PolicyRepositoryProtocol
+
 _UPSTREAM_BUNDLE_SHA256 = (
     "1b23b735b9a93dc2236052d13815960f638fed8a3c7043fd205c96571ddab96b"
 )
@@ -61,13 +61,9 @@ def _is_official_https_source(url: str) -> bool:
     )
 
 
-@lru_cache(maxsize=1)
-def load_glossary_bundle() -> dict[str, Any]:
-    """Load the trimmed Drive-derived view only after verifying its checksum."""
-    try:
-        raw = json.loads(_DATA_PATH.read_text(encoding="utf-8"))
-    except (OSError, json.JSONDecodeError) as exc:
-        raise RuntimeError("The packaged public glossary could not be loaded.") from exc
+def load_glossary_bundle(repo: PolicyRepositoryProtocol) -> dict[str, Any]:
+    """Read the glossary rows and use them only after verifying their checksum."""
+    raw = repo.read_glossary_bundle()
 
     metadata = raw.get("metadata")
     if not isinstance(metadata, dict) or (
@@ -78,7 +74,7 @@ def load_glossary_bundle() -> dict[str, Any]:
         or metadata.get("upstream_subset_sha256") != _UPSTREAM_SUBSET_SHA256
         or metadata.get("source_file_sha256") != _SOURCE_FILE_SHA256
     ):
-        raise RuntimeError("The packaged public glossary source or schema version changed.")
+        raise RuntimeError("The stored public glossary source or schema version changed.")
 
     expected_sha = raw.get("projection_sha256")
     check_copy = {key: value for key, value in raw.items() if key != "projection_sha256"}
@@ -87,7 +83,7 @@ def load_glossary_bundle() -> dict[str, Any]:
     ).encode("utf-8")
     actual_sha = hashlib.sha256(canonical).hexdigest()
     if not isinstance(expected_sha, str) or actual_sha != expected_sha:
-        raise RuntimeError("The packaged public glossary failed its SHA-256 check.")
+        raise RuntimeError("The stored public glossary failed its SHA-256 check.")
 
     entries = raw.get("entries")
     bindings = raw.get("bindings")
@@ -97,17 +93,17 @@ def load_glossary_bundle() -> dict[str, Any]:
         or not isinstance(bindings, list)
         or not isinstance(jurisdictions, list)
     ):
-        raise RuntimeError("The packaged public glossary has an invalid structure.")
+        raise RuntimeError("The stored public glossary has an invalid structure.")
 
     entry_ids = [entry.get("entry_id") for entry in entries if isinstance(entry, dict)]
     if len(entry_ids) != len(entries) or len(set(entry_ids)) != len(entry_ids):
-        raise RuntimeError("The packaged public glossary contains invalid or duplicate entries.")
+        raise RuntimeError("The stored public glossary contains invalid or duplicate entries.")
     known_ids = set(entry_ids)
     if any(
         not isinstance(binding, dict) or binding.get("entry_id") not in known_ids
         for binding in bindings
     ):
-        raise RuntimeError("The packaged public glossary contains an unmatched source binding.")
+        raise RuntimeError("The stored public glossary contains an unmatched source binding.")
 
     jurisdiction_codes = {
         item.get("jurisdiction_code"): item
@@ -115,7 +111,7 @@ def load_glossary_bundle() -> dict[str, Any]:
         if isinstance(item, dict) and isinstance(item.get("jurisdiction_code"), str)
     }
     if len(jurisdiction_codes) != len(jurisdictions):
-        raise RuntimeError("The packaged public glossary contains invalid jurisdictions.")
+        raise RuntimeError("The stored public glossary contains invalid jurisdictions.")
     if any(
         entry.get("jurisdiction_code") not in jurisdiction_codes
         for entry in entries
@@ -125,13 +121,14 @@ def load_glossary_bundle() -> dict[str, Any]:
 
 
 def list_glossary_terms(
+    repo: PolicyRepositoryProtocol,
     jurisdiction: str,
     query: str = "",
     limit: int = 20,
     offset: int = 0,
 ) -> dict[str, Any]:
     """Return public-facing terms with government source links; never expose staff notes."""
-    bundle = load_glossary_bundle()
+    bundle = load_glossary_bundle(repo)
     code = jurisdiction.strip().lower()
     jurisdiction_rows = {
         row["jurisdiction_code"]: row for row in bundle["jurisdictions"]

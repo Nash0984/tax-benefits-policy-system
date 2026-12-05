@@ -21,8 +21,8 @@ from psycopg import sql
 
 from policy_system.main import main
 from policy_system.repository import PolicyRepository
+from policy_system.seed_repository import SeedSqlMemoryRepository
 from policy_system.verification_rule_reconciliation import (
-    _approved_additions,
     _packaged_rules,
     _paths,
     _visibility_issues,
@@ -31,6 +31,10 @@ from policy_system.verification_rule_reconciliation import (
 )
 
 MIGRATIONS = Path(__file__).resolve().parents[1] / "src/policy_system/migrations"
+
+
+def _approved_additions() -> dict[str, dict[str, object]]:
+    return SeedSqlMemoryRepository().list_verification_rule_approved_additions()
 
 
 class VerificationRuleCheckUnitTests(unittest.TestCase):
@@ -67,7 +71,8 @@ class VerificationRuleCheckUnitTests(unittest.TestCase):
         rules = _packaged_rules()
         self.assertEqual(len(rules), 54)
         self.assertEqual({name[:3] for name, _ in rules.values()}, {"006", "007", "008", "009"})
-        self.assertTrue(set(_approved_additions()) <= rules.keys())
+        additions = SeedSqlMemoryRepository().list_verification_rule_approved_additions()
+        self.assertTrue(set(additions) <= rules.keys())
 
 
 class VerificationRulePostgresTests(unittest.TestCase):
@@ -116,6 +121,9 @@ class VerificationRulePostgresTests(unittest.TestCase):
         for path in sorted(MIGRATIONS.glob("*.sql")):
             if path.name[:3] in {"006", "007", "008", "009"}:
                 self.connection.execute(path.read_text(), prepare=False)
+        self.connection.execute(
+            (MIGRATIONS / "015_reference_data_files.sql").read_text(), prepare=False,
+        )
         self.repo = PolicyRepository(self.connection)
         self.first_id = next(iter(_packaged_rules()))
 
@@ -157,7 +165,8 @@ class VerificationRulePostgresTests(unittest.TestCase):
             lambda: self.admin.execute(sql.SQL("DROP ROLE {}").format(sql.Identifier(role)))
         )
         self.connection.execute(sql.SQL(
-            "GRANT SELECT ON document_verification_rules, jurisdictions TO {}"
+            "GRANT SELECT ON document_verification_rules, jurisdictions,"
+            " verification_rule_approved_additions TO {}"
         ).format(sql.Identifier(role)))
         return role
 
@@ -699,7 +708,7 @@ class VerificationRulePostgresTests(unittest.TestCase):
         unknown = self.cli("--jurisdiction", "not-a-jurisdiction")
         self.assertEqual(unknown.returncode, 2)
         self.assertIn("jurisdiction is unknown", unknown.stderr)
-        self.connection.execute("DROP TABLE document_verification_rules")
+        self.connection.execute("DROP TABLE document_verification_rules CASCADE")
         missing = self.cli()
         self.assertEqual(missing.returncode, 2)
         self.assertIn("required policy table is missing", missing.stdout)
@@ -758,7 +767,8 @@ class VerificationRulePostgresTests(unittest.TestCase):
             lambda: self.admin.execute(sql.SQL("DROP ROLE {}").format(sql.Identifier(role)))
         )
         self.connection.execute(sql.SQL(
-            "GRANT SELECT ON document_verification_rules, jurisdictions TO {}"
+            "GRANT SELECT ON document_verification_rules, jurisdictions,"
+            " verification_rule_approved_additions TO {}"
         ).format(sql.Identifier(role)))
         try:
             result = self.cli("--jurisdiction", "phl", role=role)

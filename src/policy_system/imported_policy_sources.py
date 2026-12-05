@@ -85,7 +85,8 @@ def compare_imports(
         list[tuple[str, str, Any, list[dict[str, Any]], str | None]]
         | RepositoryAccessError,
     ] = {}
-    authority_reader = authority_reader or ApprovedSourceRetriever()
+    # Without an explicit reader no host is approved, so no source is fetched.
+    authority_reader = authority_reader or ApprovedSourceRetriever(allowed_hosts=frozenset())
     authority_text: dict[str, str | None] = {}
 
     def authority_check(candidate: dict[str, Any]) -> dict[str, Any]:

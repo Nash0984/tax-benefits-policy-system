@@ -10,10 +10,12 @@ from policy_system.glossary import list_glossary_terms, load_glossary_bundle
 from policy_system.seed_repository import SeedSqlMemoryRepository
 from policy_system.settings import PolicySystemSettings
 
+REPO = SeedSqlMemoryRepository()
+
 
 class TestPublicGlossary(unittest.TestCase):
     def test_source_bundle_is_integrity_checked_and_has_bound_sources(self) -> None:
-        bundle = load_glossary_bundle()
+        bundle = load_glossary_bundle(REPO)
         self.assertEqual(bundle["metadata"]["upstream_schema_version"], "3.0.0")
         self.assertEqual(len(bundle["entries"]), 115)
         self.assertEqual(len(bundle["bindings"]), 133)
@@ -26,14 +28,20 @@ class TestPublicGlossary(unittest.TestCase):
             )
         )
 
+    def test_a_changed_stored_term_fails_the_checksum(self) -> None:
+        repo = SeedSqlMemoryRepository()
+        repo.ref_glossary_entries[0][1]["resident_definition"] += " Tampered."
+        with self.assertRaisesRegex(RuntimeError, "SHA-256"):
+            load_glossary_bundle(repo)
+
     def test_puerto_rico_uses_local_terms_instead_of_excluded_snap_terms(self) -> None:
-        result = list_glossary_terms("pr", query="PAN", limit=100)
+        result = list_glossary_terms(REPO, "pr", query="PAN", limit=100)
         ids = {item["entry_id"] for item in result["items"]}
         self.assertIn("pr-pan-benefit", ids)
         self.assertNotIn("snap-allotment", ids)
 
     def test_results_show_only_https_government_sources_and_public_fields(self) -> None:
-        result = list_glossary_terms("phl", limit=100)
+        result = list_glossary_terms(REPO, "phl", limit=100)
         self.assertTrue(result["items"])
         for item in result["items"]:
             self.assertNotIn("staff_qc_operational_note", item)
@@ -50,7 +58,7 @@ class TestPublicGlossary(unittest.TestCase):
 
     def test_invalid_jurisdiction_is_not_silently_mapped(self) -> None:
         with self.assertRaises(ValueError):
-            list_glossary_terms("unknown")
+            list_glossary_terms(REPO, "unknown")
 
     def test_public_page_and_api_are_reachable_without_sign_in(self) -> None:
         service = PolicyService(SeedSqlMemoryRepository(), settings=PolicySystemSettings())
