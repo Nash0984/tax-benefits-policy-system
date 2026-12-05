@@ -1,6 +1,6 @@
 # Living Policy Manual, Grounded Policy Navigator, and Multi-Program Rules Engine
 
-A standalone bi-temporal **Living Policy Manual**, **Quote-Verified Policy Chat**, **Interactive Rule Map**, and deterministic **Rules-as-Code** platform spanning **11 hierarchical jurisdictions** (`us`, `pa`, `phl`, `ny`, `nyc`, `ca`, `va`, `dc`, `nm`, `tx`, `pr`) and **14 explicit programs** (`SNAP`, `Medicaid`, `CHIP`, `LIHEAP`, `EITC`, `Child Tax Credit`, `Additional Child Tax Credit`, `VITA`, `State Earned Income Tax Credit`, `Pennsylvania Property Tax Rent Rebate Program`, `Philadelphia Homestead Exemption`, `Philadelphia Longtime Owner Occupants Program`, `Philadelphia Wage Tax Refund`, and `Cross Program`).
+A standalone bi-temporal **Living Policy Manual**, **Quote-Verified Policy Chat**, **Interactive Rule Map**, and deterministic **Rules-as-Code** platform spanning **12 hierarchical jurisdictions** (`us`, `pa`, `phl`, `ny`, `nyc`, `ca`, `va`, `dc`, `nm`, `tx`, `me`, `pr`) and **14 explicit programs** (`SNAP`, `Medicaid`, `CHIP`, `LIHEAP`, `EITC`, `Child Tax Credit`, `Additional Child Tax Credit`, `VITA`, `State Earned Income Tax Credit`, `Pennsylvania Property Tax Rent Rebate Program`, `Philadelphia Homestead Exemption`, `Philadelphia Longtime Owner Occupants Program`, `Philadelphia Wage Tax Refund`, and `Cross Program`).
 
 ## Multi-Page Web Application & MCP Server
 
@@ -89,6 +89,7 @@ tax-benefits-policy-system/
      psql "$POLICY_SYSTEM_DATABASE_URL" -f src/policy_system/migrations/010_published_axiom_rules.sql
      psql "$POLICY_SYSTEM_DATABASE_URL" -f src/policy_system/migrations/011_imported_axiom_records.sql
      psql "$POLICY_SYSTEM_DATABASE_URL" -f src/policy_system/migrations/012_axiom_source_collection.sql
+     psql "$POLICY_SYSTEM_DATABASE_URL" -f src/policy_system/migrations/013_maine_state_eitc_document_review_rules.sql
      policy-system serve
      ```
      Set `POLICY_SYSTEM_DATABASE_URL` for a custom provider such as Neon, or use the standard

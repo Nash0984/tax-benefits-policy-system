@@ -14,7 +14,7 @@ from policy_system.staff_auth import StaffPrincipal
 if TYPE_CHECKING:
     import psycopg
 
-SNAP_JURISDICTIONS = frozenset({"pa", "phl", "ny", "nyc", "ca", "va", "dc", "nm", "tx"})
+SNAP_JURISDICTIONS = frozenset({"pa", "phl", "ny", "nyc", "ca", "va", "dc", "nm", "tx", "me"})
 
 
 class PartnerOrganizationRequest(BaseModel):

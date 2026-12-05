@@ -2,7 +2,7 @@
 
 ## Executive Summary
 
-`tax-benefits-policy-system` v2.0 delivers a standalone, primary-source-verified vertical slice across 11 jurisdictions (`us`, `pa`, `phl`, `ny`, `nyc`, `ca`, `va`, `dc`, `nm`, `tx`, `pr`) and 14 programs. Every numeric parameter in `migrations/002_seed_programs.sql` carries an official citation, a verbatim primary-source quote, a canonical URL, a verification date, and a SHA-256 digest checked on load and during policy chat entailment verification.
+`tax-benefits-policy-system` v2.0 delivers a standalone, primary-source-verified vertical slice across 12 jurisdictions (`us`, `pa`, `phl`, `ny`, `nyc`, `ca`, `va`, `dc`, `nm`, `tx`, `me`, `pr`) and 14 programs. Every numeric parameter in `migrations/002_seed_programs.sql` carries an official citation, a verbatim primary-source quote, a canonical URL, a verification date, and a SHA-256 digest checked on load and during policy chat entailment verification.
 
 ## 1. Upgraded Capabilities Verified in v2.0
 
