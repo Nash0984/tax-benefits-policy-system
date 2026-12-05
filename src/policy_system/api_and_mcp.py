@@ -1042,9 +1042,11 @@ def create_app_and_mcp(
     @app.post("/api/v1/glossary/search")
     def api_glossary_terms(
         request: GlossarySearchRequest,
+        svc: PolicyServiceDep,
     ) -> dict[str, Any]:
         try:
             return list_glossary_terms(
+                svc._repo,
                 request.jurisdiction,
                 request.q,
                 request.limit,

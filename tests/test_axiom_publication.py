@@ -272,8 +272,14 @@ def test_atomic_load_activation_and_replay_in_isolated_postgresql():
                 user="axiom_test", autocommit=True,
             ) as conn:
                 for name in (
-                    "001_schema.sql", "002_seed_programs.sql", "010_published_axiom_rules.sql",
+                    "001_schema.sql", "002_seed_programs.sql",
+                    "006_document_verification_rules.sql",
+                    "007_expanded_document_verification_rules.sql",
+                    "008_all_program_document_review_rules.sql",
+                    "009_recovered_document_verification_rules.sql",
+                    "010_published_axiom_rules.sql",
                     "011_imported_axiom_records.sql", "012_axiom_source_collection.sql",
+                    "015_reference_data_files.sql",
                 ):
                     conn.execute((migrations / name).read_text(), prepare=False)
                 repo = PolicyRepository(conn)

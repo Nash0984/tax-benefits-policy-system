@@ -183,6 +183,12 @@ class SeedSqlMemoryRepository:
         self.ref_capability_cards: list[tuple[int, dict[str, Any]]] = []
         self.ref_workspace_nav: list[tuple[int, dict[str, str]]] = []
         self.ref_partner_jurisdictions: set[str] = set()
+        self.ref_source_hosts: set[str] = set()
+        self.ref_rule_additions: dict[str, dict[str, Any]] = {}
+        self.ref_glossary_metadata: dict[str, str] = {}
+        self.ref_glossary_jurisdictions: list[tuple[int, dict[str, Any]]] = []
+        self.ref_glossary_entries: list[tuple[int, dict[str, Any]]] = []
+        self.ref_glossary_bindings: list[tuple[int, dict[str, Any]]] = []
         self.audit_log: list[dict[str, Any]] = []
         self.published_axiom_rules: list[AxiomRuleRecord] = []
         from policy_system.axiom_policy_store import MemoryAxiomPolicyStore
@@ -197,7 +203,7 @@ class SeedSqlMemoryRepository:
             if path.name.endswith(
                 (
                     "_document_verification_rules.sql", "_document_review_rules.sql",
-                    "_app_reference_data.sql",
+                    "_app_reference_data.sql", "_reference_data_files.sql",
                 )
             )
         )
@@ -332,6 +338,44 @@ class SeedSqlMemoryRepository:
                     self.ref_workspace_nav.append((int(row[2]), dict(
                         path=_unquote_sql_str(row[0]), label=_unquote_sql_str(row[1]),
                     )))
+            elif table == "approved_source_hosts":
+                for row in tuples:
+                    self.ref_source_hosts.add(_unquote_sql_str(row[0]))
+            elif table == "verification_rule_approved_additions":
+                for row in tuples:
+                    self.ref_rule_additions[_unquote_sql_str(row[0])] = json.loads(
+                        _unquote_sql_str(row[1])
+                    )
+            elif table == "glossary_metadata":
+                for row in tuples:
+                    self.ref_glossary_metadata[_unquote_sql_str(row[0])] = _unquote_sql_str(row[1])
+            elif table == "glossary_jurisdictions":
+                for row in tuples:
+                    self.ref_glossary_jurisdictions.append((int(row[4]), dict(
+                        jurisdiction_code=_unquote_sql_str(row[0]),
+                        parent_code=None if row[1].upper() == "NULL" else _unquote_sql_str(row[1]),
+                        select_label=_unquote_sql_str(row[2]), level=_unquote_sql_str(row[3]),
+                    )))
+            elif table == "glossary_entries":
+                for row in tuples:
+                    self.ref_glossary_entries.append((int(row[8]), dict(
+                        entry_id=_unquote_sql_str(row[0]),
+                        jurisdiction_code=_unquote_sql_str(row[1]),
+                        term=_unquote_sql_str(row[2]),
+                        resident_plain_term=_unquote_sql_str(row[3]),
+                        resident_definition=_unquote_sql_str(row[4]),
+                        resident_example=_unquote_sql_str(row[5]),
+                        not_used_in=json.loads(_unquote_sql_str(row[6])),
+                        replaces_entry_id=(
+                            None if row[7].upper() == "NULL" else _unquote_sql_str(row[7])
+                        ),
+                    )))
+            elif table == "glossary_bindings":
+                for row in tuples:
+                    self.ref_glossary_bindings.append((int(row[3]), dict(
+                        entry_id=_unquote_sql_str(row[0]), citation=_unquote_sql_str(row[1]),
+                        url=_unquote_sql_str(row[2]),
+                    )))
             elif table == "partner_snap_jurisdictions":
                 for row in tuples:
                     self.ref_partner_jurisdictions.add(_unquote_sql_str(row[0]))
@@ -371,6 +415,27 @@ class SeedSqlMemoryRepository:
             workspace_nav=[row for _, row in sorted(self.ref_workspace_nav, key=lambda x: x[0])],
             partner_jurisdictions=frozenset(self.ref_partner_jurisdictions),
         )
+
+    def list_approved_source_hosts(self) -> frozenset[str]:
+        return frozenset(self.ref_source_hosts)
+
+    def list_verification_rule_approved_additions(self) -> dict[str, dict[str, Any]]:
+        return {key: dict(value) for key, value in self.ref_rule_additions.items()}
+
+    def read_glossary_bundle(self) -> dict[str, Any]:
+        metadata = dict(self.ref_glossary_metadata)
+        projection = metadata.pop("projection_sha256", None)
+
+        def ordered(rows: list[tuple[int, dict[str, Any]]]) -> list[dict[str, Any]]:
+            return [dict(row) for _, row in sorted(rows, key=lambda item: item[0])]
+
+        return {
+            "metadata": metadata,
+            "jurisdictions": ordered(self.ref_glossary_jurisdictions),
+            "entries": ordered(self.ref_glossary_entries),
+            "bindings": ordered(self.ref_glossary_bindings),
+            "projection_sha256": projection,
+        }
 
     def list_jurisdictions(self) -> list[JurisdictionRecord]:
         rank = {"municipal": 1, "state": 2, "territory": 3, "federal": 4}

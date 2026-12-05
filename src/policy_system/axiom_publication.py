@@ -23,6 +23,7 @@ from policy_system.source_evidence import (
     ApprovedSourceRetriever,
     SourceEvidenceError,
     SourceTextRetriever,
+    load_approved_source_hosts,
     source_contains_exact_excerpt,
 )
 from policy_system.staff_auth import StaffPrincipal, can_publish_policy
@@ -189,7 +190,9 @@ class AxiomPublicationService:
         source_retriever: SourceTextRetriever | None = None,
     ) -> None:
         self.repo = repo
-        self.retriever = source_retriever or ApprovedSourceRetriever()
+        self.retriever = source_retriever or ApprovedSourceRetriever(
+            allowed_hosts=load_approved_source_hosts(repo),
+        )
 
     @staticmethod
     def _owner(principal: StaffPrincipal) -> None:

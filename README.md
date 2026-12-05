@@ -90,6 +90,8 @@ tax-benefits-policy-system/
      psql "$POLICY_SYSTEM_DATABASE_URL" -f src/policy_system/migrations/011_imported_axiom_records.sql
      psql "$POLICY_SYSTEM_DATABASE_URL" -f src/policy_system/migrations/012_axiom_source_collection.sql
      psql "$POLICY_SYSTEM_DATABASE_URL" -f src/policy_system/migrations/013_maine_state_eitc_document_review_rules.sql
+     psql "$POLICY_SYSTEM_DATABASE_URL" -f src/policy_system/migrations/014_app_reference_data.sql
+     psql "$POLICY_SYSTEM_DATABASE_URL" -f src/policy_system/migrations/015_reference_data_files.sql
      policy-system serve
      ```
      Set `POLICY_SYSTEM_DATABASE_URL` for a custom provider such as Neon, or use the standard

@@ -21,6 +21,7 @@ from policy_system.source_evidence import (
     ApprovedSourceRetriever,
     SourceEvidenceError,
     SourceTextRetriever,
+    load_approved_source_hosts,
     source_contains_exact_excerpt,
 )
 from policy_system.staff_auth import StaffPrincipal, can_publish_policy
@@ -81,7 +82,9 @@ class PolicyAuthoringService:
         self._repo = repo
         self._chat = chat
         self._settings = settings
-        self._source_retriever = source_retriever or ApprovedSourceRetriever()
+        self._source_retriever = source_retriever or ApprovedSourceRetriever(
+            allowed_hosts=load_approved_source_hosts(repo),
+        )
 
     def status(self) -> StudioStatusResponse:
         return StudioStatusResponse(
