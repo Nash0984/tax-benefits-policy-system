@@ -68,7 +68,7 @@
     try { body = await response.json(); } catch (error) { body = {}; }
     if (generation !== accessGeneration) return null;
     if (!response.ok) {
-      if (response.status === 401 || response.status === 403) {
+      if (response.status === 401) {
         clearEditor("This sign-in does not have access to brand settings. Choose the configured platform-owner organization or sign in with an authorized account.");
         setStatus("Brand editor access was not granted. Public product pages remain available.", "alert alert-warning");
         signInMount.hidden = false;

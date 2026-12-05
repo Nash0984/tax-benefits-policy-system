@@ -184,3 +184,52 @@ def test_auth_error_replacement_keeps_cookies_and_app_messages(runtime) -> None:
     assert unconfigured.json()["detail"] in {
         "Auth0 sign-in is not configured.", "Unsupported sign-in parameter.",
     }
+
+
+def test_configured_auth0_returns_401_without_a_session_or_token(runtime) -> None:
+    from pathlib import Path
+
+    from policy_system.api_and_mcp import PolicyService, create_app_and_mcp
+    from policy_system.seed_repository import SeedSqlMemoryRepository
+    from policy_system.settings import PolicySystemSettings
+
+    root = Path(__file__).resolve().parents[1]
+    service = PolicyService(
+        SeedSqlMemoryRepository(root / "src/policy_system/migrations/002_seed_programs.sql"),
+        settings=PolicySystemSettings(),
+    )
+    env = {
+        "AUTH0_DOMAIN": "identity.auth0.com", "AUTH0_CLIENT_ID": "unit-client",
+        "AUTH0_CLIENT_SECRET": "unit-client-secret",
+        "SESSION_SECRET": "test-session-secret-not-for-deployment",
+        "APP_BASE_URL": "https://app.example.test",
+        "AUTH0_AUDIENCE": "https://app.example.test/api",
+        "AUTH0_OWNER_ORGANIZATION_ID": "org-owner",
+    }
+    with patch.dict(os.environ, env, clear=True):
+        app, _ = create_app_and_mcp(lambda: service)
+    assert app.state.auth0_runtime is not None
+    with TestClient(app, base_url="https://app.example.test") as client:
+        assert client.get("/api/v1/admin/branding").status_code == 401
+        assert client.get("/api/v1/staff/documents").status_code == 401
+        bad = client.get("/api/v1/admin/branding", headers={"authorization": "Bearer x"})
+        assert bad.status_code == 401
+
+
+def test_access_log_redacts_only_auth_query_strings() -> None:
+    import logging
+
+    from policy_system.main import _RedactAuthQueryFilter
+
+    def line(path: str) -> str:
+        record = logging.LogRecord(
+            "uvicorn.access", logging.INFO, "", 0,
+            '%s - "%s %s HTTP/%s" %d', ("1.2.3.4:5", "GET", path, "1.1", 200), None,
+        )
+        assert _RedactAuthQueryFilter().filter(record)
+        return record.getMessage()
+
+    assert "code=secret" not in line("/auth/callback?code=secret&state=abc")
+    assert "/auth/callback?[redacted]" in line("/auth/callback?code=secret&state=abc")
+    assert "q=rent" in line("/api/v1/manual/search?q=rent")
+    assert "/auth/login " in line("/auth/login")
