@@ -66,6 +66,14 @@ migrate anything. The migration adds one singleton table and does not touch poli
 rules, partners, audit tables, or seeds. It is safe to reapply without overwriting
 settings. No configuration row is inserted until an authorized save.
 
+The product was renamed on 2026-12-05 from "Living Policy Manual" to the "Tax and
+Benefits Policy System". Code defaults carry the new name, but a saved configuration
+row keeps the name it was saved with. Apply
+`src/policy_system/migrations/017_rename_to_tax_and_benefits_policy_system.sql` after
+`005` to rename any direction whose service name is still exactly the old default. It
+leaves a name the owner chose alone, raises the revision only when it changes a row,
+and is safe to run again.
+
 The SQL-seed development repository supplies the current display defaults but
 explicitly cannot save. The editor reports that environment as read-only. Configured
 PostgreSQL failures return a specific 503 response; they do not claim a save succeeded

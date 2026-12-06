@@ -128,7 +128,7 @@ class BrandDirections(BaseModel):
     model_config = ConfigDict(extra="forbid")
 
     neutral: BrandDirection = Field(default_factory=lambda: BrandDirection(
-        service_name="Living Policy Manual",
+        service_name="Tax and Benefits Policy System",
         tagline="Tax and benefit rules, with the source for every figure",
     ))
     jawn: BrandDirection = Field(default_factory=lambda: BrandDirection(
@@ -137,7 +137,7 @@ class BrandDirections(BaseModel):
         palette="jawn_common",
     ))
     agency: BrandDirection = Field(default_factory=lambda: BrandDirection(
-        service_name="Living Policy Manual",
+        service_name="Tax and Benefits Policy System",
         tagline="Tax and benefit rules, with sources",
         palette="public_service",
     ))

@@ -78,7 +78,7 @@ app, mcp_server = create_app_and_mcp(create_default_service)
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(
         prog="policy-system",
-        description="Living Policy Manual & Multi-Program Rules-as-Code Server",
+        description="Tax and Benefits Policy System & Multi-Program Rules-as-Code Server",
     )
     parser.add_argument(
         "--seed-sql-dev",
@@ -216,7 +216,7 @@ def main(argv: list[str] | None = None) -> int:
     edits = "Owner-only policy publishing"
     audit = "audit logging on" if settings.audit_logging_enabled else "audit logging off"
     print(
-        f"Starting Living Policy Manual UI & API at http://{args.host}:{args.port} "
+        f"Starting Tax and Benefits Policy System UI & API at http://{args.host}:{args.port} "
         f"[{mode}; {edits}; {audit}]"
     )
     uvicorn.run(

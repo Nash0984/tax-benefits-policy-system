@@ -36,6 +36,9 @@ from policy_system.ui_pages import render_ui_page
 TOOL_CARDS = list(load_tool_directory(SeedSqlMemoryRepository()).cards)
 
 MIGRATION = Path("src/policy_system/migrations/005_product_brand_settings.sql")
+RENAME_MIGRATION = Path(
+    "src/policy_system/migrations/017_rename_to_tax_and_benefits_policy_system.sql"
+)
 
 
 @pytest.fixture(scope="module")
@@ -111,6 +114,42 @@ def test_saved_directions_and_shared_composition_survive_reconnect(connection, p
     assert conflict.value.status_code == 409
     result.directions.jawn.service_name = "JAWN policy tools"
     assert store.save(result).revision == 2
+
+
+def test_rename_migration_updates_only_the_old_default_name_and_runs_twice(
+    connection: psycopg.Connection,
+) -> None:
+    """A row saved before the 2026-12-05 rename keeps "Living Policy Manual" until 017 runs."""
+    saved = BrandConfiguration()
+    saved.directions.neutral.service_name = "Living Policy Manual"
+    saved.directions.agency.service_name = "Living Policy Manual"
+    saved.directions.jawn.service_name = "Tax and Benefits JAWN"
+    saved.directions.jawn.acronym = "JAWN"
+    saved.directions.jawn.expanded_name = "Joint Access Welfare Net"
+    store = PostgresBrandStore(connection)
+    assert store.save(saved).revision == 1
+    connection.execute(RENAME_MIGRATION.read_text())
+    renamed = store.read()
+    assert renamed.revision == 2
+    assert renamed.directions.neutral.service_name == "Tax and Benefits Policy System"
+    assert renamed.directions.agency.service_name == "Tax and Benefits Policy System"
+    # An owner-chosen name and every other saved field stay as saved.
+    assert renamed.directions.jawn == saved.directions.jawn
+    assert renamed.composition == saved.composition
+    # A second run changes nothing, not even the revision.
+    connection.execute(RENAME_MIGRATION.read_text())
+    assert store.read() == renamed
+
+
+def test_rename_migration_leaves_an_unsaved_database_empty(connection: psycopg.Connection) -> None:
+    connection.execute(RENAME_MIGRATION.read_text())
+    assert PostgresBrandStore(connection).read() == BrandConfiguration()
+
+
+def test_default_brand_names_use_the_new_product_name() -> None:
+    directions = BrandConfiguration().directions
+    assert directions.neutral.service_name == "Tax and Benefits Policy System"
+    assert directions.agency.service_name == "Tax and Benefits Policy System"
 
 
 def test_only_platform_organization_owner_can_edit(connection):
@@ -224,7 +263,7 @@ def test_configured_acronym_has_a_separate_home_link_and_escaped_explanation():
         "index.html", branding=config, repo=SeedSqlMemoryRepository(),
     ).body.decode()
     assert "data-brand-explainer" not in neutral
-    assert 'class="site-name" href="/">Living Policy Manual' in neutral
+    assert 'class="site-name" href="/">Tax and Benefits Policy System' in neutral
 
 
 def test_actual_primary_and_dedicated_routes_receive_area_identity(connection):
@@ -261,7 +300,7 @@ def test_actual_primary_and_dedicated_routes_receive_area_identity(connection):
     page = render_ui_page(
         "index.html", branding=config, repo=SeedSqlMemoryRepository(),
     ).body.decode()
-    assert 'class="site-name" href="/">Living Policy Manual' in page
+    assert 'class="site-name" href="/">Tax and Benefits Policy System' in page
 
 
 def luminance(color: str) -> float:
