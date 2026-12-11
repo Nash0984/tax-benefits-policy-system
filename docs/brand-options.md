@@ -74,6 +74,13 @@ row keeps the name it was saved with. Apply
 leaves a name the owner chose alone, raises the revision only when it changes a row,
 and is safe to run again.
 
+On 2026-12-06 the product was renamed again, to the "Tax and Benefits Policy
+Navigator". Apply
+`src/policy_system/migrations/018_rename_to_tax_and_benefits_policy_navigator.sql`
+after `005`: it renames any direction still named exactly "Living Policy Manual" or
+"Tax and Benefits Policy System", whether or not `017` ran, and leaves every other
+name alone.
+
 The SQL-seed development repository supplies the current display defaults but
 explicitly cannot save. The editor reports that environment as read-only. Configured
 PostgreSQL failures return a specific 503 response; they do not claim a save succeeded

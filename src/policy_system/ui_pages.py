@@ -63,6 +63,24 @@ def _render_task_directory_fallback(
     return "".join(rendered)
 
 
+SITE_HEADER_PLACEHOLDER = "  <!-- SITE_HEADER -->\n"
+SITE_HEADER = UI_DIR / "partials" / "site_header.html"
+
+
+def _with_site_header(filename: str, content: str) -> str:
+    """Puts the one shared skip link and site header where the page marks it.
+
+    Every page carries the same header, kept once in ui/partials/site_header.html; the brand
+    identity below then replaces its default name, as before.
+    """
+    if content.count(SITE_HEADER_PLACEHOLDER) != 1:
+        raise HTTPException(
+            status_code=500,
+            detail=f"UI page '{filename}' must contain one site header placeholder.",
+        )
+    return content.replace(SITE_HEADER_PLACEHOLDER, SITE_HEADER.read_text(encoding="utf-8"))
+
+
 def render_ui_page(
     filename: str, active_path: str | None = None,
     *, branding: BrandConfiguration | None = None, repo: PolicyRepositoryProtocol,
@@ -74,7 +92,7 @@ def render_ui_page(
             status_code=500,
             detail=f"UI page '{filename}' is missing; refusing static fallback.",
         )
-    content = page_path.read_text(encoding="utf-8")
+    content = _with_site_header(filename, page_path.read_text(encoding="utf-8"))
     placeholder = "<!-- PRIMARY_NAV -->"
     if content.count(placeholder) != 1:
         raise HTTPException(
@@ -187,7 +205,7 @@ def render_ui_page(
             '<span class="site-tagline">' + escape(identity.tagline) + "</span></a>"
         )
     content = content.replace(
-        '<a class="site-name" href="/">Tax and Benefits Policy System<span class="site-tagline">'
+        '<a class="site-name" href="/">Tax and Benefits Policy Navigator<span class="site-tagline">'
         'Tax and benefit rules, with the source for every figure</span></a>',
         identity_markup,
     )

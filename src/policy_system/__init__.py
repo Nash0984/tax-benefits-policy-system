@@ -1,4 +1,4 @@
-"""Tax and Benefits Policy System: bi-temporal policy manual and Rules-as-Code engine."""
+"""Tax and Benefits Policy Navigator: bi-temporal policy manual and Rules-as-Code engine."""
 
 from __future__ import annotations
 

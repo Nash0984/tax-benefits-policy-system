@@ -39,6 +39,9 @@ MIGRATION = Path("src/policy_system/migrations/005_product_brand_settings.sql")
 RENAME_MIGRATION = Path(
     "src/policy_system/migrations/017_rename_to_tax_and_benefits_policy_system.sql"
 )
+NAVIGATOR_RENAME_MIGRATION = Path(
+    "src/policy_system/migrations/018_rename_to_tax_and_benefits_policy_navigator.sql"
+)
 
 
 @pytest.fixture(scope="module")
@@ -116,40 +119,71 @@ def test_saved_directions_and_shared_composition_survive_reconnect(connection, p
     assert store.save(result).revision == 2
 
 
-def test_rename_migration_updates_only_the_old_default_name_and_runs_twice(
-    connection: psycopg.Connection,
-) -> None:
-    """A row saved before the 2026-12-05 rename keeps "Living Policy Manual" until 017 runs."""
+def _saved_with_names(
+    connection: psycopg.Connection, neutral: str, agency: str,
+) -> tuple[PostgresBrandStore, BrandConfiguration]:
+    """Saves a configuration whose neutral and agency directions carry the given names."""
     saved = BrandConfiguration()
-    saved.directions.neutral.service_name = "Living Policy Manual"
-    saved.directions.agency.service_name = "Living Policy Manual"
+    saved.directions.neutral.service_name = neutral
+    saved.directions.agency.service_name = agency
     saved.directions.jawn.service_name = "Tax and Benefits JAWN"
     saved.directions.jawn.acronym = "JAWN"
     saved.directions.jawn.expanded_name = "Joint Access Welfare Net"
     store = PostgresBrandStore(connection)
     assert store.save(saved).revision == 1
-    connection.execute(RENAME_MIGRATION.read_text())
+    return store, saved
+
+
+@pytest.mark.parametrize(
+    ("migrations", "expected_name", "expected_revision"),
+    [
+        ((RENAME_MIGRATION,), "Tax and Benefits Policy System", 2),
+        ((NAVIGATOR_RENAME_MIGRATION,), "Tax and Benefits Policy Navigator", 2),
+        ((RENAME_MIGRATION, NAVIGATOR_RENAME_MIGRATION), "Tax and Benefits Policy Navigator", 3),
+    ],
+)
+def test_rename_migrations_update_only_old_default_names_and_run_twice(
+    connection: psycopg.Connection,
+    migrations: tuple[Path, ...],
+    expected_name: str,
+    expected_revision: int,
+) -> None:
+    """A row saved under an earlier default name takes the newer name; nothing else changes."""
+    store, saved = _saved_with_names(connection, "Living Policy Manual", "Living Policy Manual")
+    for migration in migrations:
+        connection.execute(migration.read_text())
     renamed = store.read()
-    assert renamed.revision == 2
-    assert renamed.directions.neutral.service_name == "Tax and Benefits Policy System"
-    assert renamed.directions.agency.service_name == "Tax and Benefits Policy System"
+    assert renamed.revision == expected_revision
+    assert renamed.directions.neutral.service_name == expected_name
+    assert renamed.directions.agency.service_name == expected_name
     # An owner-chosen name and every other saved field stay as saved.
     assert renamed.directions.jawn == saved.directions.jawn
     assert renamed.composition == saved.composition
     # A second run changes nothing, not even the revision.
-    connection.execute(RENAME_MIGRATION.read_text())
+    connection.execute(migrations[-1].read_text())
     assert store.read() == renamed
 
 
-def test_rename_migration_leaves_an_unsaved_database_empty(connection: psycopg.Connection) -> None:
-    connection.execute(RENAME_MIGRATION.read_text())
+def test_navigator_rename_updates_the_2026_12_05_name(connection: psycopg.Connection) -> None:
+    store, _ = _saved_with_names(connection, "Tax and Benefits Policy System", "Owner chosen name")
+    connection.execute(NAVIGATOR_RENAME_MIGRATION.read_text())
+    renamed = store.read()
+    assert renamed.directions.neutral.service_name == "Tax and Benefits Policy Navigator"
+    assert renamed.directions.agency.service_name == "Owner chosen name"
+
+
+@pytest.mark.parametrize("migration", [RENAME_MIGRATION, NAVIGATOR_RENAME_MIGRATION])
+def test_rename_migration_leaves_an_unsaved_database_empty(
+    connection: psycopg.Connection, migration: Path,
+) -> None:
+    connection.execute(migration.read_text())
     assert PostgresBrandStore(connection).read() == BrandConfiguration()
 
 
 def test_default_brand_names_use_the_new_product_name() -> None:
     directions = BrandConfiguration().directions
-    assert directions.neutral.service_name == "Tax and Benefits Policy System"
-    assert directions.agency.service_name == "Tax and Benefits Policy System"
+    assert directions.neutral.service_name == "Tax and Benefits Policy Navigator"
+    assert directions.agency.service_name == "Tax and Benefits Policy Navigator"
 
 
 def test_only_platform_organization_owner_can_edit(connection):
@@ -263,7 +297,7 @@ def test_configured_acronym_has_a_separate_home_link_and_escaped_explanation():
         "index.html", branding=config, repo=SeedSqlMemoryRepository(),
     ).body.decode()
     assert "data-brand-explainer" not in neutral
-    assert 'class="site-name" href="/">Tax and Benefits Policy System' in neutral
+    assert 'class="site-name" href="/">Tax and Benefits Policy Navigator' in neutral
 
 
 def test_actual_primary_and_dedicated_routes_receive_area_identity(connection):
@@ -300,7 +334,7 @@ def test_actual_primary_and_dedicated_routes_receive_area_identity(connection):
     page = render_ui_page(
         "index.html", branding=config, repo=SeedSqlMemoryRepository(),
     ).body.decode()
-    assert 'class="site-name" href="/">Tax and Benefits Policy System' in page
+    assert 'class="site-name" href="/">Tax and Benefits Policy Navigator' in page
 
 
 def luminance(color: str) -> float:
