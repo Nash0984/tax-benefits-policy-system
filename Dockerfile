@@ -16,7 +16,11 @@ RUN apt-get update \
 WORKDIR /app
 COPY pyproject.toml README.md ./
 COPY src ./src
-RUN pip install .
+RUN pip install . \
+    && useradd --system --no-create-home --uid 10001 appuser
+
+# Run as an unprivileged user. The app only writes to memory and the database.
+USER appuser
 
 # Railway sets PORT. Fall back to 8000 for a plain `docker run`.
 # One replica only: document review state lives in process memory.
