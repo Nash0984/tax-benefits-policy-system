@@ -90,6 +90,22 @@ def _with_site_header(filename: str, content: str) -> str:
     return content.replace(SITE_HEADER_PLACEHOLDER, SITE_HEADER.read_text(encoding="utf-8"))
 
 
+PARTIAL_PLACEHOLDERS = {
+    "<!-- SITE_HEAD -->": "site_head.html",
+    "<!-- SITE_FOOTER -->": "site_footer.html",
+    "<!-- CONTEXT_FIELDS -->": "context_fields.html",
+}
+
+
+def _with_shared_partials(content: str) -> str:
+    """Fills the head, footer and rule-setting fields that several pages share."""
+    for placeholder, partial in PARTIAL_PLACEHOLDERS.items():
+        if placeholder in content:
+            text = (UI_DIR / "partials" / partial).read_text(encoding="utf-8")
+            content = content.replace(placeholder, text.rstrip("\n"))
+    return content
+
+
 def render_ui_page(
     filename: str, active_path: str | None = None,
     *, branding: BrandConfiguration | None = None, repo: PolicyRepositoryProtocol,
@@ -101,7 +117,9 @@ def render_ui_page(
             status_code=500,
             detail=f"UI page '{filename}' is missing; refusing static fallback.",
         )
-    content = _with_site_header(filename, page_path.read_text(encoding="utf-8"))
+    content = _with_shared_partials(
+        _with_site_header(filename, page_path.read_text(encoding="utf-8"))
+    )
     placeholder = "<!-- PRIMARY_NAV -->"
     if content.count(placeholder) != 1:
         raise HTTPException(

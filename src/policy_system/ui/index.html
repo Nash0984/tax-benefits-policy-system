@@ -5,11 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1" />
   <title>Tax and benefit rules with sources | Tax and Benefits Policy Navigator</title>
   <meta name="description" content="Check what a household may qualify for and look up tax and benefit rules, with the source for every figure." />
-  <link rel="icon" href="data:," />
-  <link rel="stylesheet" href="/static/uswds/css/uswds.min.css" />
-  <link rel="stylesheet" href="/static/project.css" />
-  <script src="/static/uswds/js/uswds-init.min.js"></script>
-  <script>document.documentElement.className += " js";</script>
+  <!-- SITE_HEAD -->
 </head>
 <body class="home-page">
   <!-- SITE_HEADER -->
@@ -102,29 +98,8 @@
             <form id="settings-form" action="#" onsubmit="return false;">
               <h2 id="settings-heading" class="margin-top-0">Choose where and when</h2>
               <p class="usa-hint">These choices apply where relevant. Explanation style does not change the rules, sign you in, or grant access.</p>
-              <div class="grid-row grid-gap-2">
-                <div class="usa-form-group tablet:grid-col-4 margin-top-1">
-                  <label class="usa-label" for="ctx-jurisdiction">Jurisdiction</label>
-                  <select class="usa-select" id="ctx-jurisdiction" name="jurisdiction">
-                    <option value="pa">Pennsylvania</option>
-                  </select>
-                </div>
-                <div class="usa-form-group tablet:grid-col-4 margin-top-1">
-                  <label class="usa-label" for="ctx-as-of">Rules in effect on</label>
-                  <input class="usa-input" type="date" id="ctx-as-of" name="as_of" />
-                </div>
-                <div class="usa-form-group tablet:grid-col-4 margin-top-1">
-                  <label class="usa-label" for="ctx-audience">Tailor explanations for</label>
-                  <select class="usa-select" id="ctx-audience" name="audience">
-                    <option value="public">Public user, household or advocate</option>
-                    <option value="caseworker">Caseworker</option>
-                    <option value="navigator">Navigator</option>
-                    <option value="vita_preparer">Tax preparer (VITA)</option>
-                    <option value="policy_editor">Policy editor</option>
-                  </select>
-                </div>
-              </div>
-            </form>
+        <!-- CONTEXT_FIELDS -->
+      </form>
           </section>
         </div>
       </div>
@@ -223,17 +198,7 @@
     </div>
   </main>
 
-  <footer class="usa-footer site-footer">
-    <div class="grid-container usa-footer__secondary-section">
-      <p><strong>Independent tool.</strong> It is not a government website and is not run by any agency. Results are estimates for screening and research. The agency that runs each program makes the final decision.</p>
-      <p>Do not enter names, Social Security numbers or other personal details. The tool does not need them.</p>
-      <ul class="footer-links usa-list usa-list--unstyled">
-        <li><a href="/#about">About and sources</a></li>
-        <li><a href="/#technical-details">Technical details</a></li>
-        <li><a href="/docs">API documentation</a></li>
-      </ul>
-    </div>
-  </footer>
+  <!-- SITE_FOOTER -->
 
   <script src="/static/common.js"></script>
   <script src="/static/service-coverage.js"></script>

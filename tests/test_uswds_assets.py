@@ -6,10 +6,8 @@ from pathlib import Path
 
 import pytest
 from fastapi.testclient import TestClient
+from test_tool_access import client
 
-from policy_system.api_and_mcp import PolicyService, create_app_and_mcp
-from policy_system.seed_repository import SeedSqlMemoryRepository
-from policy_system.settings import PolicySystemSettings
 from policy_system.ui_pages import UI_DIR
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -19,12 +17,7 @@ USWDS = UI_DIR / "static" / "uswds"
 
 @pytest.fixture(scope="module")
 def http() -> TestClient:
-    repository = SeedSqlMemoryRepository(
-        ROOT / "src/policy_system/migrations/002_seed_programs.sql",
-    )
-    service = PolicyService(repository, settings=PolicySystemSettings())
-    app, _ = create_app_and_mcp(lambda: service)
-    return TestClient(app)
+    return client()
 
 
 def test_stylesheet_script_font_and_sprite_are_served_from_the_app(http: TestClient) -> None:
@@ -79,10 +72,10 @@ def test_package_data_lists_the_vendored_folders() -> None:
 
 
 @pytest.mark.parametrize("filename", sorted(p.name for p in UI_DIR.glob("*.html")))
-def test_every_page_loads_uswds_before_the_project_stylesheet(
-    filename: str,
-) -> None:
-    html = (UI_DIR / filename).read_text(encoding="utf-8")
-    assert html.index("/static/uswds/css/uswds.min.css") < html.index("/static/project.css")
-    assert "/static/uswds/js/uswds-init.min.js" in html
-    assert "/static/uswds/js/uswds.min.js" in html
+def test_every_page_loads_uswds_before_the_project_stylesheet(filename: str) -> None:
+    raw = (UI_DIR / filename).read_text(encoding="utf-8")
+    assert raw.count("<!-- SITE_HEAD -->") == 1
+    head = (UI_DIR / "partials" / "site_head.html").read_text(encoding="utf-8")
+    assert head.index("/static/uswds/css/uswds.min.css") < head.index("/static/project.css")
+    assert "/static/uswds/js/uswds-init.min.js" in head
+    assert "/static/uswds/js/uswds.min.js" in raw
