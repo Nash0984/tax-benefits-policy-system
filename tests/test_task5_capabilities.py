@@ -381,6 +381,16 @@ class TestTask5Capabilities(unittest.TestCase):
             )
             self.assertEqual(generic.status_code, 200)
             self.assertEqual(generic.json()["referrals"][0]["scope"], "general")
+            uncovered = client.get(
+                "/api/v1/next-steps",
+                params={"jurisdiction": "zz", "program": "SNAP"},
+            )
+            self.assertEqual(uncovered.status_code, 404)
+            detail = uncovered.json()["detail"]
+            self.assertIn("'zz'", detail)
+            self.assertIn("not a covered jurisdiction", detail)
+            self.assertIn("Pennsylvania (pa)", detail)
+            self.assertIn("Federal rules apply as the fallback", detail)
             catalog = client.get("/api/v1/integration-catalog").json()
             cliff_methods = next(
                 route["methods"] for route in catalog["rest"]
