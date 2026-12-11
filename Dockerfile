@@ -25,4 +25,4 @@ USER appuser
 # Railway sets PORT. Fall back to 8000 for a plain `docker run`.
 # One replica only: document review state lives in process memory.
 EXPOSE 8000
-CMD ["sh", "-c", "exec policy-system serve --seed-sql-dev --host 0.0.0.0 --port ${PORT:-8000}"]
+CMD ["sh", "-c", "exec policy-system serve --host 0.0.0.0 --port ${PORT:-8000}"]
