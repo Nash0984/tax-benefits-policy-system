@@ -85,8 +85,9 @@ def test_goal_sections_reach_all_workflows_and_shared_tasks_without_removing_too
     grouped = set()
     with client() as http:
         home = http.get("/").text
-        assert home.index('class="task-list home-goal-list"') < home.index('id="settings-form"')
-        assert '<details class="home-rule-settings">' in home
+        goal_list = home.index('class="usa-card-group home-goal-list"')
+        assert goal_list < home.index('id="settings-form"')
+        assert "home-rule-settings" in home
         for section in GOAL_SECTIONS:
             assert f'href="{section["path"]}"' in home
             page = http.get(section["path"])
@@ -253,7 +254,8 @@ def test_every_page_takes_the_one_shared_site_header() -> None:
         assert raw.count("<!-- SITE_HEADER -->") == 1, filename
         assert 'class="site-header"' not in raw, filename
         html = render_ui_page(filename, path, repo=SeedSqlMemoryRepository()).body.decode()
-        assert html.count('class="skip-link"') == 1, filename
-        assert html.count('<header class="site-header">') == 1, filename
+        assert html.count('class="usa-skipnav skip-link"') == 1, filename
+        header_tag = '<header class="usa-header usa-header--extended site-header">'
+        assert html.count(header_tag) == 1, filename
         assert "<!-- SITE_HEADER -->" not in html, filename
     assert 'id="menu-button"' in header

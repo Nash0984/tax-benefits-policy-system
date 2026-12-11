@@ -4,7 +4,7 @@ The **Tax and Benefits Policy Navigator** is a standalone bi-temporal **policy m
 
 ## Multi-Page Web Application & MCP Server
 
-The FastAPI application (`policy-system serve`) serves task-focused public pages, rule-analysis tools, and an externally authenticated staff workspace. Public pages use self-hosted CSS; protected pages use Auth0 Universal Login and server-verified encrypted session cookies, without a provider browser SDK. REST routes and MCP tools are separate adapters over the same policy service, repository, and deterministic evaluator:
+The FastAPI application (`policy-system serve`) serves task-focused public pages, rule-analysis tools, and an externally authenticated staff workspace. Public pages use self-hosted CSS and the vendored official USWDS 3.14.0 package (`ui/static/uswds/`); protected pages use Auth0 Universal Login and server-verified encrypted session cookies, without a provider browser SDK. REST routes and MCP tools are separate adapters over the same policy service, repository, and deterministic evaluator:
 
 1. **Start page and capabilities directory (`/`, `/capabilities`):** Resident and practitioner capability links, verified official referral links, program/jurisdiction selection, and coverage information.
 2. **Ask a policy question (`/chat`, `/api/v1/chat`, `/api/v1/chat/stream`):** Searches stored chapter text and parameter quotes directly without hardcoded keyword lists. Every emitted dollar figure and percentage is checked against SHA-256 verified primary-source quotes or deterministic case worksheets before display.
@@ -50,6 +50,7 @@ tax-benefits-policy-system/
 │   │   ├── 005_product_brand_settings.sql # Saved branding options
 │   │   └── 006_document_verification_rules.sql # Source-linked verification rules
 │   └── ui/                              # Task, analysis, developer and staff pages
+│       └── static/uswds/                # Vendored USWDS 3.14.0 CSS, JS, fonts and icons
 ├── tests/
 │   └── test_conformance.py              # Hand-worked primary-source test suite (pytest & unittest)
 └── docs/

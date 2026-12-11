@@ -6,12 +6,14 @@
   <title>Brand options | Tax and Benefits Policy Navigator</title>
   <meta name="description" content="Protected platform-owner settings for product identity and presentation." />
   <link rel="icon" href="data:," />
+  <link rel="stylesheet" href="/static/uswds/css/uswds.min.css" />
+  <link rel="stylesheet" href="/static/project.css" />
   <link rel="stylesheet" href="/static/styles.css" />
+  <script src="/static/uswds/js/uswds-init.min.js"></script>
   <script>document.documentElement.className += " js";</script>
 </head>
 <body class="brand-options-page">
   <!-- SITE_HEADER -->
-  <!-- PRIMARY_NAV -->
   <main id="main-content" tabindex="-1">
     <div class="container">
       <div class="page-intro">
@@ -73,7 +75,7 @@
               <p class="eyebrow">Local preview</p>
               <h2>Preview unsaved identity</h2>
               <p class="page-note">Preview uses the selected registry options and plain text only. No custom styles or markup are accepted.</p>
-              <p class="page-note">Palette choices retain earlier JAWN, QC and APS proposals. They are design references, not government affiliation or new workflow capabilities. Fonts use system sans-serif or Georgia; the official USWDS package is not loaded.</p>
+              <p class="page-note">Palette choices retain earlier JAWN, QC and APS proposals. They are design references, not government affiliation or new workflow capabilities. Fonts use system sans-serif or Georgia.</p>
               <div class="field">
                 <label for="preview-direction">Identity to preview</label>
                 <select id="preview-direction">
@@ -109,8 +111,8 @@
       </aside>
     </div>
   </main>
-  <footer class="site-footer">
-    <div class="container">
+  <footer class="usa-footer site-footer">
+    <div class="grid-container usa-footer__secondary-section">
       <p><strong>Independent tool.</strong> It is not a government website and is not run by any agency. Results are estimates for screening and research.</p>
       <ul class="footer-links"><li><a href="/">About and sources</a></li><li><a href="/capabilities">Browse capabilities</a></li></ul>
     </div>
@@ -119,5 +121,6 @@
   <script src="/static/auth.js"></script>
   <script src="/static/brand-options.js"></script>
   <script>PolicyUI.initGlobalHeader("/admin/brand-options");</script>
+  <script src="/static/uswds/js/uswds.min.js"></script>
 </body>
 </html>

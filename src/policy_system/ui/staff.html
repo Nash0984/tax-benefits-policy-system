@@ -6,14 +6,16 @@
   <title>Protected staff workspace | Tax and Benefits Policy Navigator</title>
   <meta name="description" content="Sign in with your organization to review documents, sampled cases, and quality-control exports using your assigned staff access." />
   <link rel="icon" href="data:," />
+  <link rel="stylesheet" href="/static/uswds/css/uswds.min.css" />
+  <link rel="stylesheet" href="/static/project.css" />
   <link rel="stylesheet" href="/static/styles.css" />
   <link rel="stylesheet" href="/static/staff-task-views.css" />
   <link rel="stylesheet" href="/static/axiom-evaluation.css" />
+  <script src="/static/uswds/js/uswds-init.min.js"></script>
   <script>document.documentElement.className += " js";</script>
 </head>
 <body>
   <!-- SITE_HEADER -->
-  <!-- PRIMARY_NAV -->
   <main id="main-content" tabindex="-1">
     <div class="container">
       <div class="page-intro task-intro">
@@ -261,8 +263,8 @@
       </section>
     </div>
   </main>
-  <footer class="site-footer">
-    <div class="container">
+  <footer class="usa-footer site-footer">
+    <div class="grid-container usa-footer__secondary-section">
       <p>Every protected request checks your organization and assigned role.</p>
       <ul aria-label="Protected access rules">
         <li>Owners can use staff review tools within their organization. Record access checks still apply.</li>
@@ -1838,5 +1840,6 @@
       authenticate();
     })();
   </script>
+  <script src="/static/uswds/js/uswds.min.js"></script>
 </body>
 </html>

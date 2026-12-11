@@ -1023,7 +1023,10 @@ class TestPrimarySourcePolicySystem(unittest.TestCase):
 
         # The screener does not tick the consent box for the user.
         page = client.get("/screener").text
-        self.assertIn('<input type="checkbox" id="sc-consent" aria-describedby', page)
+        self.assertIn(
+            '<input class="usa-checkbox__input" type="checkbox" id="sc-consent" aria-describedby',
+            page,
+        )
         self.assertNotRegex(page, r'id="sc-consent"[^>]*checked')
         self.assertIn("I confirm the client signed the IRS consent form", page)
 
@@ -1155,7 +1158,7 @@ class TestPrimarySourcePolicySystem(unittest.TestCase):
                 self.assertIn(f">{label}</a>", html)
             if route != "/":
                 self.assertRegex(
-                    html, rf'<a href="{route}" aria-current="page"(?:\s[^>]*)?>',
+                    html, rf'<a (?:class="[^"]*" )?href="{route}" aria-current="page"(?:\s[^>]*)?>',
                 )
             self.assertIn("not a government website", html)
             # Standalone: no scripts or styles from other sites.

@@ -14,7 +14,11 @@ _STATIC_MIME_TYPES = {
     ".css": "text/css; charset=utf-8",
     ".js": "application/javascript; charset=utf-8",
     ".svg": "image/svg+xml",
+    ".woff2": "font/woff2",
+    ".png": "image/png",
+    ".md": "text/markdown; charset=utf-8",
 }
+_TEXT_SUFFIXES = {".css", ".js", ".md"}
 
 
 class _StoredSectionRoute(APIRoute):
@@ -116,13 +120,22 @@ def create_web_router(
     def ui_studio() -> HTMLResponse:
         return render_page("studio.html", None)
 
-    @router.get("/static/{asset_name}")
+    @router.get("/static/{asset_name:path}")
     def ui_static_asset(asset_name: str) -> Response:
+        # The path may reach into subfolders (the vendored USWDS package), never out of the root.
         static_root = (UI_DIR / "static").resolve()
         asset_path = (static_root / asset_name).resolve()
         if not asset_path.is_relative_to(static_root) or not asset_path.is_file():
             raise HTTPException(status_code=404, detail=f"Asset not found: {asset_name}")
-        media_type = _STATIC_MIME_TYPES.get(asset_path.suffix.lower(), "text/plain; charset=utf-8")
-        return Response(content=asset_path.read_text(encoding="utf-8"), media_type=media_type)
+        suffix = asset_path.suffix.lower()
+        media_type = _STATIC_MIME_TYPES.get(suffix, "text/plain; charset=utf-8")
+        # Fonts and images are binary; stylesheets and scripts stay text so they decode as before.
+        content = (
+            asset_path.read_text(encoding="utf-8").encode("utf-8")
+            if suffix in _TEXT_SUFFIXES or suffix not in _STATIC_MIME_TYPES
+            else asset_path.read_bytes()
+        )
+        headers = {"Cache-Control": "public, max-age=86400"} if "/" in asset_name else {}
+        return Response(content=content, media_type=media_type, headers=headers)
 
     return router

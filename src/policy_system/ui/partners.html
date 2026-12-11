@@ -6,7 +6,10 @@
   <title>Partner certification | Tax and Benefits Policy Navigator</title>
   <meta name="description" content="Submit and independently review source-linked partner activity certifications." />
   <link rel="icon" href="data:," />
+  <link rel="stylesheet" href="/static/uswds/css/uswds.min.css" />
+  <link rel="stylesheet" href="/static/project.css" />
   <link rel="stylesheet" href="/static/styles.css" />
+  <script src="/static/uswds/js/uswds-init.min.js"></script>
   <script>document.documentElement.className += " js";</script>
   <style>
     .partner-intro { padding: 2rem 0 1rem; border-bottom: 1px solid var(--border-strong); }
@@ -49,7 +52,6 @@
 </head>
 <body>
   <!-- SITE_HEADER -->
-  <!-- PRIMARY_NAV -->
   <main id="main-content" tabindex="-1">
     <div class="container">
       <div class="partner-intro">
@@ -243,8 +245,8 @@
       </section>
     </div>
   </main>
-  <footer class="site-footer">
-    <div class="container">
+  <footer class="usa-footer site-footer">
+    <div class="grid-container usa-footer__secondary-section">
       <p>Certification status is a workflow record, not a SNAP eligibility or benefit decision. Access to records is checked by the server for every request; a role shown in this page does not grant access by itself.</p>
       <ul class="footer-links">
         <li><a href="/developer">Read setup and data-handling guidance</a></li>
@@ -255,5 +257,6 @@
   <script src="/static/common.js"></script>
   <script src="/static/auth.js"></script>
   <script src="/static/partners.js"></script>
+  <script src="/static/uswds/js/uswds.min.js"></script>
 </body>
 </html>

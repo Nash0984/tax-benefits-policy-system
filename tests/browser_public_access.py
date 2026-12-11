@@ -51,7 +51,7 @@ def verify_public_access(origin: str) -> None:
                 errors: list[str] = []
                 page.on("pageerror", lambda error, errors=errors: errors.append(str(error)))
                 page.goto(origin + "/")
-                page.locator(".home-rule-settings > summary").click()
+                page.locator(".home-rule-settings .usa-accordion__button").click()
                 expect(page.locator("#ctx-audience")).to_have_value("public")
                 if width == 390:
                     default_date = page.locator("#ctx-as-of").input_value()
@@ -128,9 +128,9 @@ def verify_public_access(origin: str) -> None:
                 if width == 390:
                     page.goto(origin + "/navigator")
                     expect(
-                        page.locator("#chapter-list button[data-id]").first
+                        page.locator("#chapter-list a[data-id]").first
                     ).to_be_visible(timeout=30000)
-                    page.locator("#chapter-list button[data-id]").first.click()
+                    page.locator("#chapter-list a[data-id]").first.click()
                     expect(page.locator("#chapter-detail #rule-heading")).to_be_visible()
                     expect(page.locator("#chapter-detail")).to_contain_text(
                         "Checked for Nov 29, 2026"
@@ -217,9 +217,9 @@ def verify_public_access(origin: str) -> None:
                         "Summary by program", timeout=60000,
                     )
                     expect(page.locator("#results")).to_contain_text("Rules in effect on")
-                    source_panels = page.locator("#results details.sources")
+                    source_panels = page.locator("#results .usa-accordion.sources")
                     if source_panels.count():
-                        source_panels.first.click()
+                        source_panels.first.locator(".usa-accordion__button").click()
                         expect(source_panels.first).to_contain_text("Source")
                     else:
                         expect(page.locator("#results")).to_contain_text("No source is on file")
@@ -302,38 +302,28 @@ def verify_public_access(origin: str) -> None:
                 "desktop primary navigation wraps into multiple rows",
                 desktop_nav_rows,
             )
-            workspace_summary = responsive_page.locator(
-                "#site-nav .workspace-nav summary"
-            )
-            workspace_summary.focus()
+            workspace_toggle = responsive_page.locator("#site-nav .workspace-nav button")
+            workspace_toggle.focus()
             responsive_page.keyboard.press("Enter")
-            assert responsive_page.locator(
-                "#site-nav .workspace-nav details"
-            ).get_attribute("open") is not None
+            expect(workspace_toggle).to_have_attribute("aria-expanded", "true")
             responsive_page.keyboard.press("Escape")
-            assert responsive_page.locator(
-                "#site-nav .workspace-nav details"
-            ).get_attribute("open") is None
-            expect(workspace_summary).to_be_focused()
+            expect(workspace_toggle).to_have_attribute("aria-expanded", "false")
+            expect(workspace_toggle).to_be_focused()
 
             responsive_page.set_viewport_size({"width": 390, "height": 900})
             responsive_page.goto(origin + "/")
             menu_button = responsive_page.locator("#menu-button")
             menu_button.click()
-            workspace_summary = responsive_page.locator(
-                "#site-nav .workspace-nav summary"
-            )
-            workspace_summary.click()
+            expect(menu_button).to_have_attribute("aria-expanded", "true")
+            workspace_toggle = responsive_page.locator("#site-nav .workspace-nav button")
+            workspace_toggle.click()
             assert responsive_page.locator(
                 "#site-nav .workspace-links a[href='/document-scan']"
             ).is_visible()
+            # The USWDS script closes the open submenu and the mobile menu together.
             responsive_page.keyboard.press("Escape")
-            assert responsive_page.locator(
-                "#site-nav .workspace-nav details"
-            ).get_attribute("open") is None
-            expect(workspace_summary).to_be_focused()
-            responsive_page.keyboard.press("Escape")
-            assert menu_button.get_attribute("aria-expanded") == "false"
+            expect(menu_button).to_have_attribute("aria-expanded", "false")
+            expect(menu_button).to_be_focused()
             responsive_page.goto(origin + "/tasks")
             responsive_page.emulate_media(reduced_motion="reduce")
             responsive_page.keyboard.press("Tab")
@@ -345,7 +335,7 @@ def verify_public_access(origin: str) -> None:
                 "transition: getComputedStyle(element).transitionProperty})"
             )
             assert focus_style == {
-                "width": "3px",
+                "width": "4px",
                 "style": "solid",
                 "reduced": True,
                 "transition": "none",

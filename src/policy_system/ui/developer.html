@@ -6,12 +6,14 @@
   <title>API and MCP setup | Tax and Benefits Policy Navigator</title>
   <meta name="description" content="Connect to the policy service through its REST API, local MCP tools, or configured OAuth-protected MCP endpoint." />
   <link rel="icon" href="data:," />
+  <link rel="stylesheet" href="/static/uswds/css/uswds.min.css" />
+  <link rel="stylesheet" href="/static/project.css" />
   <link rel="stylesheet" href="/static/styles.css" />
+  <script src="/static/uswds/js/uswds-init.min.js"></script>
   <script>document.documentElement.className += " js";</script>
 </head>
 <body>
   <!-- SITE_HEADER -->
-  <!-- PRIMARY_NAV -->
   <main id="main-content" tabindex="-1">
     <div class="container">
       <div class="page-intro">
@@ -101,8 +103,8 @@
       </details>
     </div>
   </main>
-  <footer class="site-footer">
-    <div class="container">
+  <footer class="usa-footer site-footer">
+    <div class="grid-container usa-footer__secondary-section">
       <p><strong>Independent tool.</strong> API and MCP users are responsible for protecting any data they submit.</p>
       <ul class="footer-links">
         <li><a href="/capabilities">Capabilities</a></li>
@@ -175,5 +177,6 @@
       loadCatalog();
     })();
   </script>
+  <script src="/static/uswds/js/uswds.min.js"></script>
 </body>
 </html>

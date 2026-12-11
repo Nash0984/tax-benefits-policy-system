@@ -50,13 +50,15 @@ def verify_wayfinding(origin: str) -> None:
                 page.goto(origin + "/capabilities#service-coverage")
                 programs = page.locator("#service-coverage-results .coverage-program")
                 expect(programs).to_have_count(len(coverage["programs"]), timeout=60000)
-                assert programs.evaluate_all("els => els.every(el => !el.open)")
-                programs.first.locator(":scope > summary").click()
+                expect(
+                    programs.first.locator(".usa-accordion__button").first
+                ).to_have_attribute("aria-expanded", "false")
+                programs.first.locator(".usa-accordion__button").first.click()
                 expect(programs.first.locator(".coverage-location").first).to_be_visible()
                 expect(
                     programs.first.locator(".coverage-location .coverage-facts")
                 ).to_be_hidden()
-                programs.first.locator(".coverage-location > details > summary").click()
+                programs.first.locator(".coverage-location .usa-accordion__button").first.click()
                 expect(
                     programs.first.locator(".coverage-location .coverage-facts")
                 ).to_be_visible()
@@ -113,9 +115,9 @@ def verify_wayfinding(origin: str) -> None:
             expect(page.locator("#coverage .coverage-summary-list > li")).to_have_count(
                 len(coverage["programs"]), timeout=60000,
             )
-            page.locator("#technical-details > summary").click()
+            page.locator("#technical-details .usa-accordion__button").click()
             expect(page.locator("#quote-status")).to_contain_text("could not be loaded")
-            assert page.locator("#coverage .alert-error").count() == 0
+            assert page.locator("#coverage .usa-alert--error").count() == 0
             page.close()
             print("PASS coverage retry and independent technical-check failure")
         finally:

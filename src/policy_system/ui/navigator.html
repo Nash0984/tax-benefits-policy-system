@@ -6,73 +6,71 @@
   <title>Look up a rule | Tax and Benefits Policy Navigator</title>
   <meta name="description" content="Read a tax or benefit rule and its figures, with the exact source quote and check date for each figure." />
   <link rel="icon" href="data:," />
-  <link rel="stylesheet" href="/static/styles.css" />
+  <link rel="stylesheet" href="/static/uswds/css/uswds.min.css" />
+  <link rel="stylesheet" href="/static/project.css" />
+  <script src="/static/uswds/js/uswds-init.min.js"></script>
   <script>document.documentElement.className += " js";</script>
 </head>
 <body>
   <!-- SITE_HEADER -->
-  <!-- PRIMARY_NAV -->
-  <main id="main-content" tabindex="-1">
-    <div class="container">
-      <div class="page-intro task-intro">
-        <h1>Look up a rule</h1>
-        <p class="lead">Find a rule for your location and policy date. Open its figures, source wording, and recorded review date.</p>
-        <p>A source quote is not a guarantee of complete or current legal coverage. Check official agency instructions before acting.</p>
-      </div>
+  <main id="main-content" class="grid-container" tabindex="-1">
+    <div class="page-intro task-intro">
+      <h1>Look up a rule</h1>
+      <p class="lead">Find a rule for your location and policy date. Open its figures, source wording, and recorded review date.</p>
+      <p>A source quote is not a guarantee of complete or current legal coverage. Check official agency instructions before acting.</p>
     </div>
-  <section class="settings" aria-labelledby="settings-heading">
-    <div class="container">
+
+    <section class="settings padding-2 radius-md" aria-labelledby="settings-heading">
       <form id="settings-form" action="#" onsubmit="return false;">
-        <h2 id="settings-heading">Choose where and when</h2>
-        <p class="field-hint">Your location and date select the stored rules shown here. The guidance choice only changes explanations and next steps; it does not grant access.</p>
-        <div class="field">
-          <label for="ctx-jurisdiction">Jurisdiction</label>
-          <select id="ctx-jurisdiction" name="jurisdiction">
-            <option value="pa">Pennsylvania</option>
-          </select>
-        </div>
-        <div class="field">
-          <label for="ctx-as-of">Rules in effect on</label>
-          <input type="date" id="ctx-as-of" name="as_of" />
-        </div>
-        <div class="field">
-          <label for="ctx-audience">Tailor explanations for</label>
-          <select id="ctx-audience" name="audience">
-            <option value="public">Public user, household or advocate</option>
-            <option value="caseworker">Caseworker</option>
-            <option value="navigator">Navigator</option>
-            <option value="vita_preparer">Tax preparer (VITA)</option>
-            <option value="policy_editor">Policy editor</option>
-          </select>
+        <h2 id="settings-heading" class="margin-top-0">Choose where and when</h2>
+        <p class="usa-hint">Your location and date select the stored rules shown here. The guidance choice only changes explanations and next steps; it does not grant access.</p>
+        <div class="grid-row grid-gap-2">
+          <div class="usa-form-group tablet:grid-col-4 margin-top-1">
+            <label class="usa-label" for="ctx-jurisdiction">Jurisdiction</label>
+            <select class="usa-select" id="ctx-jurisdiction" name="jurisdiction">
+              <option value="pa">Pennsylvania</option>
+            </select>
+          </div>
+          <div class="usa-form-group tablet:grid-col-4 margin-top-1">
+            <label class="usa-label" for="ctx-as-of">Rules in effect on</label>
+            <input class="usa-input" type="date" id="ctx-as-of" name="as_of" />
+          </div>
+          <div class="usa-form-group tablet:grid-col-4 margin-top-1">
+            <label class="usa-label" for="ctx-audience">Tailor explanations for</label>
+            <select class="usa-select" id="ctx-audience" name="audience">
+              <option value="public">Public user, household or advocate</option>
+              <option value="caseworker">Caseworker</option>
+              <option value="navigator">Navigator</option>
+              <option value="vita_preparer">Tax preparer (VITA)</option>
+              <option value="policy_editor">Policy editor</option>
+            </select>
+          </div>
         </div>
       </form>
-    </div>
-  </section>
+    </section>
 
-    <div class="container">
-      <div class="layout-2">
-        <div>
-          <h2 id="rules-heading" class="visually-hidden">Rules</h2>
-          <div class="field">
-            <label for="manual-filter">Search rules</label>
-            <span class="field-hint" id="manual-filter-hint">Program, citation or any word in the rule</span>
-            <input type="search" id="manual-filter" aria-describedby="manual-filter-hint" autocomplete="off" />
-          </div>
-          <p id="rule-count" aria-live="polite" class="field-hint"></p>
-          <div id="chapter-list"><p class="loading">Loading rules.</p></div>
+    <div class="grid-row grid-gap-4 margin-top-4">
+      <div class="tablet:grid-col-5 desktop:grid-col-4">
+        <h2 id="rules-heading" class="usa-sr-only">Rules</h2>
+        <div class="usa-form-group margin-top-0">
+          <label class="usa-label" for="manual-filter">Search rules</label>
+          <span class="usa-hint" id="manual-filter-hint">Program, citation or any word in the rule</span>
+          <input class="usa-input" type="search" id="manual-filter" aria-describedby="manual-filter-hint" autocomplete="off" />
         </div>
-        <div id="chapter-detail" tabindex="-1">
-          <p>Pick a rule from the list to read it.</p>
-        </div>
+        <p id="rule-count" aria-live="polite" class="usa-hint"></p>
+        <div id="chapter-list"><p class="loading">Loading rules.</p></div>
+      </div>
+      <div id="chapter-detail" class="tablet:grid-col-7 desktop:grid-col-8" tabindex="-1">
+        <p>Pick a rule from the list to read it.</p>
       </div>
     </div>
   </main>
 
-  <footer class="site-footer">
-    <div class="container">
+  <footer class="usa-footer site-footer">
+    <div class="grid-container usa-footer__secondary-section">
       <p><strong>Independent tool.</strong> It is not a government website and is not run by any agency. Results are estimates for screening and research. The agency that runs each program makes the final decision.</p>
       <p>Do not enter names, Social Security numbers or other personal details. The tool does not need them.</p>
-      <ul class="footer-links">
+      <ul class="footer-links usa-list usa-list--unstyled">
         <li><a href="/#about">About and sources</a></li>
         <li><a href="/#technical-details">Technical details</a></li>
         <li><a href="/docs">API documentation</a></li>
@@ -90,7 +88,7 @@
     function addRetry(root, label, callback) {
       var button = document.createElement("button");
       button.type = "button";
-      button.className = "button-secondary";
+      button.className = "usa-button usa-button--outline margin-top-2";
       button.textContent = label;
       button.addEventListener("click", callback);
       root.appendChild(button);
@@ -110,8 +108,10 @@
       var ctx = PolicyUI.getStoredContext();
       var generation = ++detailGeneration;
       selectedId = ch.chapter_id;
-      document.querySelectorAll("#chapter-list button").forEach(function (b) {
-        b.setAttribute("aria-current", b.getAttribute("data-id") === ch.chapter_id ? "true" : "false");
+      document.querySelectorAll("#chapter-list a[data-id]").forEach(function (b) {
+        var current = b.getAttribute("data-id") === ch.chapter_id;
+        b.setAttribute("aria-current", current ? "true" : "false");
+        b.classList.toggle("usa-current", current);
       });
       var url = new URL(window.location.href);
       url.searchParams.set("rule", ch.slug);
@@ -129,7 +129,7 @@
         PolicyUI.doneLoading(det);
         det.innerHTML =
           '<h2 id="rule-heading">' + PolicyUI.escapeHtml(ch.title) + "</h2>" +
-          '<p class="field-hint">' + PolicyUI.escapeHtml(PolicyUI.programName(ch.program)) + " · " +
+          '<p class="usa-hint">' + PolicyUI.escapeHtml(PolicyUI.programName(ch.program)) + " · " +
           PolicyUI.escapeHtml(results[1]) + " · Checked for " +
           PolicyUI.escapeHtml(PolicyUI.formatDate(ctx.as_of_date)) + " · In effect " +
           PolicyUI.escapeHtml(PolicyUI.formatPeriod(ch.effective_from, ch.effective_to)) + "</p>" +
@@ -141,8 +141,10 @@
             quote: ch.verbatim_authority, citation: ch.citation,
             checked: PolicyUI.latestCheckedDate(params), url: ch.source_url,
           }) +
-          "<details><summary>Notes on applying the rule</summary><div class=\"details-body\"><p>" +
-          PolicyUI.escapeHtml(ch.practitioner_guide) + "</p></div></details>" +
+          '<div class="usa-accordion usa-accordion--bordered"><h4 class="usa-accordion__heading">' +
+          '<button type="button" class="usa-accordion__button" aria-expanded="false" aria-controls="rule-notes">Notes on applying the rule</button></h4>' +
+          '<div id="rule-notes" class="usa-accordion__content usa-prose" hidden><p>' +
+          PolicyUI.escapeHtml(ch.practitioner_guide) + "</p></div></div>" +
           '<p><a href="/rule-map?program=' + encodeURIComponent(ch.program) + '">Compare this program between two dates</a></p>';
         if (moveFocus) PolicyUI.focusHeading(document.getElementById("rule-heading"));
       } catch (err) {
@@ -182,7 +184,7 @@
         );
         listEl.innerHTML = "<p>No rules match “" + PolicyUI.escapeHtml(filter) +
           "”. Try a program name such as SNAP or EITC.</p>" +
-          '<button type="button" class="button-secondary" id="btn-clear">Clear search</button>';
+          '<button type="button" class="usa-button usa-button--outline" id="btn-clear">Clear search</button>';
         document.getElementById("btn-clear").addEventListener("click", function () {
           document.getElementById("manual-filter").value = "";
           renderChapterList();
@@ -190,16 +192,18 @@
         });
         return;
       }
-      listEl.innerHTML = '<ul class="rule-list" aria-labelledby="rules-heading">' +
+      listEl.innerHTML = '<nav aria-labelledby="rules-heading"><ul class="usa-sidenav rule-list">' +
         filtered.map(function (c) {
-          return '<li><button type="button" data-id="' + PolicyUI.escapeHtml(c.chapter_id) + '" aria-current="false">' +
-            '<span class="rule-name">' + PolicyUI.escapeHtml(c.title) + "</span>" +
-            '<span class="rule-sub">' + PolicyUI.escapeHtml(PolicyUI.programName(c.program)) + ". In effect " +
+          return '<li class="usa-sidenav__item"><a href="/navigator?rule=' + encodeURIComponent(c.slug) +
+            '" data-id="' + PolicyUI.escapeHtml(c.chapter_id) + '" aria-current="false">' +
+            '<span class="rule-name text-bold display-block">' + PolicyUI.escapeHtml(c.title) + "</span>" +
+            '<span class="rule-sub usa-hint">' + PolicyUI.escapeHtml(PolicyUI.programName(c.program)) + ". In effect " +
             PolicyUI.escapeHtml(PolicyUI.formatPeriod(c.effective_from, c.effective_to)) + ".</span>" +
-            "</button></li>";
-        }).join("") + "</ul>";
-      listEl.querySelectorAll("button[data-id]").forEach(function (btn) {
-        btn.addEventListener("click", function () {
+            "</a></li>";
+        }).join("") + "</ul></nav>";
+      listEl.querySelectorAll("a[data-id]").forEach(function (btn) {
+        btn.addEventListener("click", function (event) {
+          event.preventDefault();
           var item = filtered.find(function (c) { return c.chapter_id === btn.getAttribute("data-id"); });
           if (item) selectChapter(item, true);
         });
@@ -245,5 +249,6 @@
       loadChapters(ctx, wanted);
     });
   </script>
+  <script src="/static/uswds/js/uswds.min.js"></script>
 </body>
 </html>
