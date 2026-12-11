@@ -1,5 +1,11 @@
 # Production delivery routes
 
+> Note added 2026-12-11: the hosting provider for the policy application may
+> change, and this repository now carries Railway configuration (`railway.json`
+> and `Dockerfile`). The findings below are the 2026-12-03 observations and are
+> unchanged. Nothing here records a move to Railway or a change in where the
+> application is served.
+
 Observed 2026-12-03. This records public behavior, not private hosting
 configuration; public routes and asset fingerprints can change.
 

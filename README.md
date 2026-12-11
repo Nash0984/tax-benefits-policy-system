@@ -359,7 +359,18 @@ or hearing-right determinations. Missing authority is never converted into denia
 
 ## Hosted mode
 
-The server reads the PORT and HOST environment variables that hosts such as Render set. Build with `pip install .` and start with `policy-system serve --seed-sql-dev --host 0.0.0.0`.
+The server reads the `PORT` and `HOST` environment variables that the hosting platform sets (`PORT` defaults to 8000, `HOST` to 127.0.0.1). Build with `pip install .` and start with `policy-system serve --seed-sql-dev --host 0.0.0.0`.
+
+### Railway
+
+The repository carries `railway.json` and a `Dockerfile` for Railway. These files are configuration only; this repository does not record a completed move to Railway.
+
+- **Start command:** `policy-system serve --seed-sql-dev --host 0.0.0.0` (set in `railway.json`). Railway supplies `PORT`.
+- **Image:** `python:3.11-slim` plus the `tesseract-ocr` package for document OCR. PDF handling uses the `pypdf` and `pypdfium2` wheels, so no other system package is installed.
+- **Database:** set `POLICY_SYSTEM_DATABASE_URL` as a service variable and drop `--seed-sql-dev` from the start command to run against PostgreSQL. With `--seed-sql-dev` the app uses the packaged seed and ignores the variable.
+- **Auth0 variables (names only, set values in Railway's variable store):** `AUTH0_DOMAIN`, `AUTH0_CLIENT_ID`, `AUTH0_CLIENT_SECRET`, `AUTH0_AUDIENCE`, `AUTH0_OWNER_ORGANIZATION_ID`. Also set `SESSION_SECRET` and `APP_BASE_URL` as described under Auth0 configuration.
+- **Replicas:** one. Document review state lives in process memory, so more than one replica splits users across separate stores.
+- **Build revision:** `GET /api/build` reports `RENDER_GIT_COMMIT` or, when that is unset, `RAILWAY_GIT_COMMIT_SHA`.
 
 Public drafting and checks remain available without sign-in. Publishing through `POST /api/v1/studio/chapters` requires verified Auth0 access with the `staff:owner` permission and the configured owner organization. The former `POLICY_SYSTEM_ALLOW_EDITS` setting and `--allow-edits` flag no longer grant publishing access. `GET /api/v1/studio/status` describes public access, and `POST /api/v1/studio/check` runs the check without saving. Neither MCP transport exposes a publishing tool.
 
