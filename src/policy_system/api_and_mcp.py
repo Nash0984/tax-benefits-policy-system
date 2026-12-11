@@ -265,6 +265,16 @@ def format_cents_usd(cents: int) -> str:
     return f"{sign}${dollars:,}.{rem:02d}"
 
 
+def uncovered_jurisdiction_message(requested: str, covered: list[str], subject: str) -> str:
+    """Plain-words 404 text for a jurisdiction the service does not cover."""
+    listing = ", ".join(covered) if covered else "none"
+    return (
+        f"No {subject} are available for '{requested}' because it is not a covered "
+        f"jurisdiction. Covered jurisdictions: {listing}. Federal rules apply as the "
+        "fallback, so use jurisdiction 'us' for the federal baseline."
+    )
+
+
 class AuthorityDrawer(BaseModel):
     citation: str
     title: str
@@ -1022,7 +1032,11 @@ def create_app_and_mcp(
 
     @app.get("/api/build")
     def api_build_info() -> dict[str, str | None]:
-        git_commit = os.environ.get("RENDER_GIT_COMMIT") or None
+        git_commit = (
+            os.environ.get("RENDER_GIT_COMMIT")
+            or os.environ.get("RAILWAY_GIT_COMMIT_SHA")
+            or None
+        )
         return {
             "git_commit": git_commit,
             "status": "available" if git_commit is not None else "unavailable",
@@ -1054,7 +1068,10 @@ def create_app_and_mcp(
             )
         except UnknownGlossaryJurisdiction as exc:
             raise HTTPException(
-                status_code=404, detail="Glossary terms are not available for this jurisdiction."
+                status_code=404,
+                detail=uncovered_jurisdiction_message(
+                    exc.code or request.jurisdiction, exc.covered, "glossary terms"
+                ),
             ) from exc
 
     @app.get("/api/v1/tasks")
@@ -1073,7 +1090,14 @@ def create_app_and_mcp(
         if code not in known_jurisdictions:
             raise HTTPException(
                 status_code=404,
-                detail="Jurisdiction is not in the verified rule set.",
+                detail=uncovered_jurisdiction_message(
+                    code or jurisdiction,
+                    [
+                        f"{item.name} ({item.code})"
+                        for item in svc._repo.list_jurisdictions()
+                    ],
+                    "verified next steps",
+                ),
             )
         normalized_program = re.sub(r"\s+", " ", program.strip().lower())
         exact = [

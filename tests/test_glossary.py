@@ -83,6 +83,11 @@ class TestPublicGlossary(unittest.TestCase):
                 json={"jurisdiction": "unknown"},
             )
             self.assertEqual(missing.status_code, 404)
+            detail = missing.json()["detail"]
+            self.assertIn("'unknown'", detail)
+            self.assertIn("not a covered jurisdiction", detail)
+            self.assertIn("Pennsylvania (pa)", detail)
+            self.assertIn("Federal rules apply as the fallback", detail)
             too_long = client.post(
                 "/api/v1/glossary/search",
                 json={"jurisdiction": "us", "q": "x" * 101},

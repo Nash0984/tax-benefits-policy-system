@@ -36,6 +36,11 @@ class GlossarySearchRequest(BaseModel):
 class UnknownGlossaryJurisdiction(ValueError):
     """Raised when a request is outside the packaged glossary jurisdictions."""
 
+    def __init__(self, code: str, covered: list[str] | None = None) -> None:
+        super().__init__(code)
+        self.code = code
+        self.covered = covered or []
+
 
 def _is_official_https_source(url: str) -> bool:
     if not isinstance(url, str) or not url:
@@ -134,7 +139,13 @@ def list_glossary_terms(
         row["jurisdiction_code"]: row for row in bundle["jurisdictions"]
     }
     if code not in jurisdiction_rows:
-        raise UnknownGlossaryJurisdiction(code)
+        raise UnknownGlossaryJurisdiction(
+            code,
+            [
+                f"{row.get('select_label') or row_code} ({row_code})"
+                for row_code, row in jurisdiction_rows.items()
+            ],
+        )
     if not 1 <= limit <= 100 or offset < 0:
         raise ValueError("Glossary pagination values are outside the supported range.")
 
