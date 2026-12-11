@@ -2,7 +2,7 @@
 
 ## 1. Platform Summary
 
-`tax-benefits-policy-system` (the **Tax and Benefits Policy System**) unifies a bi-temporal **policy manual**, a **14-Program Tax & Benefits Screener**, a **Pre-Issuance Quality Control (QC) Auditor**, and an **MCP Grounding Server** over a single quote-attested statutory database.
+`tax-benefits-policy-system` (the **Tax and Benefits Policy Navigator**) unifies a bi-temporal **policy manual**, a **14-Program Tax & Benefits Screener**, a **Pre-Issuance Quality Control (QC) Auditor**, and an **MCP Grounding Server** over a single quote-attested statutory database.
 
 ## 2. Benchmark Comparison
 

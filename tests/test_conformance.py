@@ -1145,7 +1145,7 @@ class TestPrimarySourcePolicySystem(unittest.TestCase):
             res = client.get(route)
             self.assertEqual(res.status_code, 200, f"Route {route} failed")
             html = res.text
-            self.assertIn("Tax and Benefits Policy System", html)
+            self.assertIn("Tax and Benefits Policy Navigator", html)
             self.assertRegex(html, r'<html lang="en"(?:\s[^>]*)?>')
             self.assertIn('href="#main-content">Skip to main content</a>', html)
             self.assertIn('<main id="main-content"', html)

@@ -1,5 +1,5 @@
 /*
-  Shared page code for the Tax and Benefits Policy System.
+  Shared page code for the Tax and Benefits Policy Navigator.
   Fills the settings bar, formats figures, dates and statuses in plain words,
   calls the API with written loading, error and empty states, and renders the
   source quote that goes with each figure.

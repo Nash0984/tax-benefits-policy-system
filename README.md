@@ -1,6 +1,6 @@
-# Tax and Benefits Policy System
+# Tax and Benefits Policy Navigator
 
-The **Tax and Benefits Policy System** is a standalone bi-temporal **policy manual**, **Quote-Verified Policy Chat**, **Interactive Rule Map**, and deterministic **Rules-as-Code** platform spanning **40 hierarchical jurisdictions** (the federal baseline, `pa`, `phl`, `ny`, `nyc`, `ca`, `va`, `dc`, `nm`, `tx`, `me`, `pr`, and 28 more states with USDA-sourced SNAP gross income limits) and **14 explicit programs** (`SNAP`, `Medicaid`, `CHIP`, `LIHEAP`, `EITC`, `Child Tax Credit`, `Additional Child Tax Credit`, `VITA`, `State Earned Income Tax Credit`, `Pennsylvania Property Tax Rent Rebate Program`, `Philadelphia Homestead Exemption`, `Philadelphia Longtime Owner Occupants Program`, `Philadelphia Wage Tax Refund`, and `Cross Program`).
+The **Tax and Benefits Policy Navigator** is a standalone bi-temporal **policy manual**, **Quote-Verified Policy Chat**, **Interactive Rule Map**, and deterministic **Rules-as-Code** platform spanning **40 hierarchical jurisdictions** (the federal baseline, `pa`, `phl`, `ny`, `nyc`, `ca`, `va`, `dc`, `nm`, `tx`, `me`, `pr`, and 28 more states with USDA-sourced SNAP gross income limits) and **14 explicit programs** (`SNAP`, `Medicaid`, `CHIP`, `LIHEAP`, `EITC`, `Child Tax Credit`, `Additional Child Tax Credit`, `VITA`, `State Earned Income Tax Credit`, `Pennsylvania Property Tax Rent Rebate Program`, `Philadelphia Homestead Exemption`, `Philadelphia Longtime Owner Occupants Program`, `Philadelphia Wage Tax Refund`, and `Cross Program`).
 
 ## Multi-Page Web Application & MCP Server
 

@@ -39,6 +39,9 @@ MIGRATION = Path("src/policy_system/migrations/005_product_brand_settings.sql")
 RENAME_MIGRATION = Path(
     "src/policy_system/migrations/017_rename_to_tax_and_benefits_policy_system.sql"
 )
+NAVIGATOR_RENAME_MIGRATION = Path(
+    "src/policy_system/migrations/018_rename_to_tax_and_benefits_policy_navigator.sql"
+)
 
 
 @pytest.fixture(scope="module")
@@ -141,6 +144,30 @@ def test_rename_migration_updates_only_the_old_default_name_and_runs_twice(
     assert store.read() == renamed
 
 
+def test_navigator_rename_runs_after_017_and_keeps_owner_names(
+    connection: psycopg.Connection,
+) -> None:
+    """A row saved as "Living Policy Manual" ends as the Navigator after 017 and 018."""
+    saved = BrandConfiguration()
+    saved.directions.neutral.service_name = "Living Policy Manual"
+    saved.directions.agency.service_name = "Tax and Benefits Policy System"
+    saved.directions.jawn.service_name = "Tax and Benefits JAWN"
+    saved.directions.jawn.acronym = "JAWN"
+    saved.directions.jawn.expanded_name = "Joint Access Welfare Net"
+    store = PostgresBrandStore(connection)
+    assert store.save(saved).revision == 1
+    connection.execute(RENAME_MIGRATION.read_text())
+    connection.execute(NAVIGATOR_RENAME_MIGRATION.read_text())
+    renamed = store.read()
+    assert renamed.revision == 3
+    assert renamed.directions.neutral.service_name == "Tax and Benefits Policy Navigator"
+    assert renamed.directions.agency.service_name == "Tax and Benefits Policy Navigator"
+    assert renamed.directions.jawn == saved.directions.jawn
+    # A second run changes nothing, not even the revision.
+    connection.execute(NAVIGATOR_RENAME_MIGRATION.read_text())
+    assert store.read() == renamed
+
+
 def test_rename_migration_leaves_an_unsaved_database_empty(connection: psycopg.Connection) -> None:
     connection.execute(RENAME_MIGRATION.read_text())
     assert PostgresBrandStore(connection).read() == BrandConfiguration()
@@ -148,8 +175,8 @@ def test_rename_migration_leaves_an_unsaved_database_empty(connection: psycopg.C
 
 def test_default_brand_names_use_the_new_product_name() -> None:
     directions = BrandConfiguration().directions
-    assert directions.neutral.service_name == "Tax and Benefits Policy System"
-    assert directions.agency.service_name == "Tax and Benefits Policy System"
+    assert directions.neutral.service_name == "Tax and Benefits Policy Navigator"
+    assert directions.agency.service_name == "Tax and Benefits Policy Navigator"
 
 
 def test_only_platform_organization_owner_can_edit(connection):
@@ -263,7 +290,7 @@ def test_configured_acronym_has_a_separate_home_link_and_escaped_explanation():
         "index.html", branding=config, repo=SeedSqlMemoryRepository(),
     ).body.decode()
     assert "data-brand-explainer" not in neutral
-    assert 'class="site-name" href="/">Tax and Benefits Policy System' in neutral
+    assert 'class="site-name" href="/">Tax and Benefits Policy Navigator' in neutral
 
 
 def test_actual_primary_and_dedicated_routes_receive_area_identity(connection):
@@ -300,7 +327,7 @@ def test_actual_primary_and_dedicated_routes_receive_area_identity(connection):
     page = render_ui_page(
         "index.html", branding=config, repo=SeedSqlMemoryRepository(),
     ).body.decode()
-    assert 'class="site-name" href="/">Tax and Benefits Policy System' in page
+    assert 'class="site-name" href="/">Tax and Benefits Policy Navigator' in page
 
 
 def luminance(color: str) -> float:

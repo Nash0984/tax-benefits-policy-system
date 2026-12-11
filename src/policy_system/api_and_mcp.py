@@ -929,7 +929,7 @@ def create_app_and_mcp(
                 await cleanup_task
 
     app = FastAPI(
-        title="Tax and Benefits Policy System & Multi-Program Rules Engine",
+        title="Tax and Benefits Policy Navigator & Multi-Program Rules Engine",
         version="2.0.0",
         lifespan=lifespan,
     )

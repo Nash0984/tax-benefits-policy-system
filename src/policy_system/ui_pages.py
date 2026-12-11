@@ -187,7 +187,7 @@ def render_ui_page(
             '<span class="site-tagline">' + escape(identity.tagline) + "</span></a>"
         )
     content = content.replace(
-        '<a class="site-name" href="/">Tax and Benefits Policy System<span class="site-tagline">'
+        '<a class="site-name" href="/">Tax and Benefits Policy Navigator<span class="site-tagline">'
         'Tax and benefit rules, with the source for every figure</span></a>',
         identity_markup,
     )

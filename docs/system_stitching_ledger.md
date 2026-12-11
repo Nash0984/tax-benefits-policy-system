@@ -1,4 +1,4 @@
-# Tax & Benefits Policy System: Component Architecture & Grounding Ledger
+# Tax and Benefits Policy Navigator: Component Architecture & Grounding Ledger
 
 ## 1. Architectural Invariants
 
