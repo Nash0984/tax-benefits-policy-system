@@ -1,13 +1,15 @@
 (function () {
   "use strict";
 
+  var axiomSequence = 0;
+
   /*
     Render only the shared evaluator's approved axiom trace fields. All response
     values are inserted as text; source expressions and snippets are not shown.
   */
   function render(evaluation) {
     var section = document.createElement("section");
-    section.className = "axiom-evaluation section";
+    section.className = "axiom-evaluation margin-top-4";
     section.setAttribute("aria-label", "Locally published rule checks");
     var heading = document.createElement("h3");
     heading.textContent = "Locally published rule checks";
@@ -63,14 +65,26 @@
     checks.forEach(function (check, index) {
       check = check && typeof check === "object" ? check : {};
       var item = document.createElement("li");
-      var details = document.createElement("details");
-      var summary = document.createElement("summary");
-      summary.textContent = (check.program_code || "Rule check " + (index + 1)) +
+      var details = document.createElement("div");
+      details.className = "usa-accordion usa-accordion--bordered";
+      axiomSequence += 1;
+      var panelId = "axiom-trace-" + axiomSequence;
+      var summary = document.createElement("h5");
+      summary.className = "usa-accordion__heading";
+      var toggle = document.createElement("button");
+      toggle.type = "button";
+      toggle.className = "usa-accordion__button";
+      toggle.setAttribute("aria-expanded", "false");
+      toggle.setAttribute("aria-controls", panelId);
+      toggle.textContent = (check.program_code || "Rule check " + (index + 1)) +
         " — " + safeValue(check.status) +
         (check.solver_outcome ? " (solver: " + String(check.solver_outcome) + ")" : "");
+      summary.appendChild(toggle);
       details.appendChild(summary);
       var body = document.createElement("div");
-      body.className = "axiom-trace-body";
+      body.className = "axiom-trace-body usa-accordion__content usa-prose";
+      body.id = panelId;
+      body.hidden = true;
       body.appendChild(makeText("p", safeValue(check.explanation)));
       appendDefinitionList(body, [
         ["Local revision ID", check.local_revision_id],
@@ -91,7 +105,7 @@
 
       var parameters = Array.isArray(check.parameters) ? check.parameters : [];
       if (parameters.length) {
-        body.appendChild(makeText("h5", "Published parameter references"));
+        body.appendChild(makeText("h6", "Published parameter references"));
         var parameterList = document.createElement("ul");
         parameterList.className = "axiom-parameter-list";
         parameters.forEach(function (parameter) {
@@ -146,7 +160,7 @@
 
   function appendTextList(parent, headingText, values) {
     if (!Array.isArray(values) || !values.length) return;
-    parent.appendChild(makeText("h5", headingText));
+    parent.appendChild(makeText("h6", headingText));
     var list = document.createElement("ul");
     values.forEach(function (value) {
       list.appendChild(makeText("li", safeValue(value)));

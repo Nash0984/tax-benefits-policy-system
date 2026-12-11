@@ -5,66 +5,43 @@
   <meta name="viewport" content="width=device-width, initial-scale=1" />
   <title>Check a household | Tax and Benefits Policy Navigator</title>
   <meta name="description" content="Estimate what a household may qualify for across 14 tax and benefit programs, with the rule behind each amount." />
-  <link rel="icon" href="data:," />
-  <link rel="stylesheet" href="/static/styles.css" />
+  <!-- SITE_HEAD -->
   <link rel="stylesheet" href="/static/axiom-evaluation.css" />
-  <script>document.documentElement.className += " js";</script>
 </head>
 <body>
   <!-- SITE_HEADER -->
-  <!-- PRIMARY_NAV -->
-  <main id="main-content" tabindex="-1">
-    <div class="container">
-      <div class="page-intro task-intro">
-        <h1>Check what a household may qualify for</h1>
-        <p class="lead">Enter household facts to see estimates for programs with recorded rules. Each result shows its calculation and source.</p>
-        <p>Results are estimates, not decisions. Entries stay on this page and are not saved. Replace any values marked “Example” before relying on a result.</p>
-      </div>
+  <main id="main-content" class="grid-container" tabindex="-1">
+    <div class="page-intro task-intro">
+      <h1>Check what a household may qualify for</h1>
+      <p class="usa-intro">Enter household facts to see estimates for programs with recorded rules. Each result shows its calculation and source.</p>
+      <p>Results are estimates, not decisions. Entries stay on this page and are not saved. Replace any values marked “Example” before relying on a result.</p>
     </div>
-  <section class="settings" aria-labelledby="settings-heading">
-    <div class="container">
-      <form id="settings-form" action="#" onsubmit="return false;">
-        <h2 id="settings-heading">Choose where and when</h2>
-        <p class="field-hint">Your location and date select the stored rules used here. The guidance choice only changes explanations and next steps; it does not change eligibility rules or grant access.</p>
-        <div class="field">
-          <label for="ctx-jurisdiction">Jurisdiction</label>
-          <select id="ctx-jurisdiction" name="jurisdiction">
-            <option value="pa">Pennsylvania</option>
-          </select>
-        </div>
-        <div class="field">
-          <label for="ctx-as-of">Rules in effect on</label>
-          <input type="date" id="ctx-as-of" name="as_of" />
-        </div>
-        <div class="field">
-          <label for="ctx-audience">Tailor explanations for</label>
-          <select id="ctx-audience" name="audience">
-            <option value="public">Public user, household or advocate</option>
-            <option value="caseworker">Caseworker</option>
-            <option value="navigator">Navigator</option>
-            <option value="vita_preparer">Tax preparer (VITA)</option>
-            <option value="policy_editor">Policy editor</option>
-          </select>
-        </div>
-      </form>
-    </div>
-  </section>
 
-    <div class="container">
+    <section class="settings padding-2 radius-md" aria-labelledby="settings-heading">
+      <form id="settings-form" action="#" onsubmit="return false;">
+        <h2 id="settings-heading" class="margin-top-0">Choose where and when</h2>
+        <p class="usa-hint">Your location and date select the stored rules used here. The guidance choice only changes explanations and next steps; it does not change eligibility rules or grant access.</p>
+        <!-- CONTEXT_FIELDS -->
+      </form>
+    </section>
+
+    <div class="margin-top-4">
       <div id="error-summary"></div>
 
-      <div id="step-progress" class="step-progress" hidden>
-        <p id="step-label" class="step-label" aria-live="polite"></p>
-        <div class="step-bar" aria-hidden="true"><span id="step-bar-fill"></span></div>
+      <div id="step-progress" class="usa-step-indicator" aria-label="Progress through the household check" hidden>
+        <ol id="step-segments" class="usa-step-indicator__segments"></ol>
+        <div class="usa-step-indicator__header">
+          <h2 id="step-label" class="usa-step-indicator__heading" aria-live="polite"></h2>
+        </div>
       </div>
 
-      <form id="screener-form" novalidate>
-        <fieldset data-step="Household">
-          <legend>Who lives in the household</legend>
-          <div class="field">
-            <label for="sc-filing">Household <span class="fact-origin" data-origin-for="sc-filing">Example</span></label>
-            <span class="field-hint" id="sc-filing-hint">Children are ages 8 and 5. Adults are ages 34 and 33.</span>
-            <select id="sc-filing" aria-describedby="sc-filing-hint">
+      <form id="screener-form" class="maxw-tablet" novalidate>
+        <fieldset class="usa-fieldset" data-step="Household">
+          <legend class="usa-legend font-sans-lg text-bold">Who lives in the household</legend>
+          <div class="usa-form-group">
+            <label class="usa-label" for="sc-filing">Household <span class="usa-tag fact-origin" data-origin-for="sc-filing">Example</span></label>
+            <span class="usa-hint" id="sc-filing-hint">Children are ages 8 and 5. Adults are ages 34 and 33.</span>
+            <select class="usa-select" id="sc-filing" aria-describedby="sc-filing-hint">
               <option value="hoh_2kids">1 adult and 2 children (3 people)</option>
               <option value="mfj_2kids">2 married adults and 2 children (4 people)</option>
               <option value="mfj_0kids">2 married adults, no children (2 people)</option>
@@ -73,76 +50,74 @@
           </div>
         </fieldset>
 
-        <fieldset data-step="Income">
-          <legend>Income</legend>
-          <div class="field-row">
-            <div class="field" id="field-sc-wages">
-              <label for="sc-wages">Wages before taxes, per month <span class="fact-origin" data-origin-for="sc-wages">Example</span></label>
-              <span class="field-hint" id="sc-wages-hint">In dollars. Enter 0 if none.</span>
-              <input type="number" id="sc-wages" inputmode="decimal" value="2000" min="0" step="any" aria-describedby="sc-wages-hint" />
-            </div>
-            <div class="field" id="field-sc-invest">
-              <label for="sc-invest">Investment income, per year <span class="fact-origin" data-origin-for="sc-invest">Example</span></label>
-              <span class="field-hint" id="sc-invest-hint">Interest, dividends and similar income. In dollars.</span>
-              <input type="number" id="sc-invest" inputmode="decimal" value="0" min="0" step="any" aria-describedby="sc-invest-hint" />
-            </div>
-            <div class="field" id="field-sc-schedc">
-              <label for="sc-schedc">Business expenses, per year <span class="fact-origin" data-origin-for="sc-schedc">Example</span></label>
-              <span class="field-hint" id="sc-schedc-hint">From Schedule C. Free tax help (VITA) covers up to $50,000.</span>
-              <input type="number" id="sc-schedc" inputmode="decimal" value="0" min="0" step="any" aria-describedby="sc-schedc-hint" />
-            </div>
+        <fieldset class="usa-fieldset" data-step="Income">
+          <legend class="usa-legend font-sans-lg text-bold">Income</legend>
+          <div class="usa-form-group" id="field-sc-wages">
+            <label class="usa-label" for="sc-wages">Wages before taxes, per month <span class="usa-tag fact-origin" data-origin-for="sc-wages">Example</span></label>
+            <span class="usa-hint" id="sc-wages-hint">In dollars. Enter 0 if none.</span>
+            <input class="usa-input" type="number" id="sc-wages" inputmode="decimal" value="2000" min="0" step="any" aria-describedby="sc-wages-hint" />
+          </div>
+          <div class="usa-form-group" id="field-sc-invest">
+            <label class="usa-label" for="sc-invest">Investment income, per year <span class="usa-tag fact-origin" data-origin-for="sc-invest">Example</span></label>
+            <span class="usa-hint" id="sc-invest-hint">Interest, dividends and similar income. In dollars.</span>
+            <input class="usa-input" type="number" id="sc-invest" inputmode="decimal" value="0" min="0" step="any" aria-describedby="sc-invest-hint" />
+          </div>
+          <div class="usa-form-group" id="field-sc-schedc">
+            <label class="usa-label" for="sc-schedc">Business expenses, per year <span class="usa-tag fact-origin" data-origin-for="sc-schedc">Example</span></label>
+            <span class="usa-hint" id="sc-schedc-hint">From Schedule C. Free tax help (VITA) covers up to $50,000.</span>
+            <input class="usa-input" type="number" id="sc-schedc" inputmode="decimal" value="0" min="0" step="any" aria-describedby="sc-schedc-hint" />
           </div>
         </fieldset>
 
-        <fieldset data-step="Housing">
-          <legend>Housing and utilities</legend>
-          <div class="field" id="field-sc-rent">
-            <label for="sc-rent">Rent or mortgage, per month <span class="fact-origin" data-origin-for="sc-rent">Example</span></label>
-            <span class="field-hint" id="sc-rent-hint">In dollars. Enter 0 if none.</span>
-            <input type="number" id="sc-rent" inputmode="decimal" value="900" min="0" step="any" aria-describedby="sc-rent-hint" />
+        <fieldset class="usa-fieldset" data-step="Housing">
+          <legend class="usa-legend font-sans-lg text-bold">Housing and utilities</legend>
+          <div class="usa-form-group" id="field-sc-rent">
+            <label class="usa-label" for="sc-rent">Rent or mortgage, per month <span class="usa-tag fact-origin" data-origin-for="sc-rent">Example</span></label>
+            <span class="usa-hint" id="sc-rent-hint">In dollars. Enter 0 if none.</span>
+            <input class="usa-input" type="number" id="sc-rent" inputmode="decimal" value="900" min="0" step="any" aria-describedby="sc-rent-hint" />
           </div>
-          <div class="check">
-            <input type="checkbox" id="sc-sua" checked />
-            <label for="sc-sua">The household pays for heating or cooling, or got more than $20 in energy help (LIHEAP) this year <span class="fact-origin" data-origin-for="sc-sua">Example</span></label>
+          <div class="usa-checkbox">
+            <input class="usa-checkbox__input" type="checkbox" id="sc-sua" checked />
+            <label class="usa-checkbox__label" for="sc-sua">The household pays for heating or cooling, or got more than $20 in energy help (LIHEAP) this year <span class="usa-tag fact-origin" data-origin-for="sc-sua">Example</span></label>
           </div>
-          <div class="check">
-            <input type="checkbox" id="sc-owner" checked />
-            <label for="sc-owner">Someone in the household owns the home and has lived in it for 12 years <span class="fact-origin" data-origin-for="sc-owner">Example</span></label>
+          <div class="usa-checkbox">
+            <input class="usa-checkbox__input" type="checkbox" id="sc-owner" checked />
+            <label class="usa-checkbox__label" for="sc-owner">Someone in the household owns the home and has lived in it for 12 years <span class="usa-tag fact-origin" data-origin-for="sc-owner">Example</span></label>
           </div>
-          <div class="check">
-            <input type="checkbox" id="sc-tax-current" checked />
-            <label for="sc-tax-current">Property taxes are paid up, or on a payment agreement <span class="fact-origin" data-origin-for="sc-tax-current">Example</span></label>
+          <div class="usa-checkbox">
+            <input class="usa-checkbox__input" type="checkbox" id="sc-tax-current" checked />
+            <label class="usa-checkbox__label" for="sc-tax-current">Property taxes are paid up, or on a payment agreement <span class="usa-tag fact-origin" data-origin-for="sc-tax-current">Example</span></label>
           </div>
         </fieldset>
 
         <div data-step="Tax help and checks">
-        <fieldset>
-          <legend>Tax help consent form</legend>
-          <div class="check">
-            <input type="checkbox" id="sc-consent" aria-describedby="sc-consent-hint" />
-            <div>
-              <label for="sc-consent">I confirm the client signed the IRS consent form to use their tax information (IRC section 7216)</label>
-              <span class="field-hint" id="sc-consent-hint">For tax preparers. Select this only after the client has signed the form. Benefit results do not need it. Without it, free tax help shows &ldquo;Tax-information consent needed&rdquo;.</span>
-            </div>
+        <fieldset class="usa-fieldset">
+          <legend class="usa-legend font-sans-lg text-bold">Tax help consent form</legend>
+          <div class="usa-checkbox">
+            <input class="usa-checkbox__input" type="checkbox" id="sc-consent" aria-describedby="sc-consent-hint" />
+            <label class="usa-checkbox__label" for="sc-consent">I confirm the client signed the IRS consent form to use their tax information (IRC section 7216)</label>
+            <span class="usa-hint display-block margin-left-4" id="sc-consent-hint">For tax preparers. Select this only after the client has signed the form. Benefit results do not need it. Without it, free tax help shows &ldquo;Tax-information consent needed&rdquo;.</span>
           </div>
         </fieldset>
 
-        <details>
-          <summary>SNAP quality control check (optional)</summary>
-          <div class="details-body">
+        <div class="usa-accordion usa-accordion--bordered margin-top-3">
+          <h3 class="usa-accordion__heading margin-top-0">
+            <button type="button" class="usa-accordion__button" aria-expanded="false" aria-controls="qc-optional-panel">SNAP quality control check (optional)</button>
+          </h3>
+          <div id="qc-optional-panel" class="usa-accordion__content usa-prose" hidden>
             <p>This optional public check is not a decision or permission to issue benefits. Enter a verified external wage match and the internet fees included in shelter costs; enter 0 when none were included. Leaving either blank makes the check incomplete.</p>
-            <div class="field" id="field-sc-ext-wages">
-              <label for="sc-ext-wages">Verified wages found in the external match, per month</label>
-              <span class="field-hint" id="sc-ext-wages-hint">In dollars. Leave blank if no verified match is available.</span>
-              <input type="number" id="sc-ext-wages" inputmode="decimal" min="0" step="any" aria-describedby="sc-ext-wages-hint" />
+            <div class="usa-form-group" id="field-sc-ext-wages">
+              <label class="usa-label" for="sc-ext-wages">Verified wages found in the external match, per month</label>
+              <span class="usa-hint" id="sc-ext-wages-hint">In dollars. Leave blank if no verified match is available.</span>
+              <input class="usa-input" type="number" id="sc-ext-wages" inputmode="decimal" min="0" step="any" aria-describedby="sc-ext-wages-hint" />
             </div>
-            <div class="field" id="field-sc-internet-fee">
-              <label for="sc-internet-fee">Internet fees included in shelter costs, per month</label>
-              <span class="field-hint" id="sc-internet-fee-hint">In dollars. Enter 0 if none were included.</span>
-              <input type="number" id="sc-internet-fee" inputmode="decimal" min="0" step="any" aria-describedby="sc-internet-fee-hint" />
+            <div class="usa-form-group" id="field-sc-internet-fee">
+              <label class="usa-label" for="sc-internet-fee">Internet fees included in shelter costs, per month</label>
+              <span class="usa-hint" id="sc-internet-fee-hint">In dollars. Enter 0 if none were included.</span>
+              <input class="usa-input" type="number" id="sc-internet-fee" inputmode="decimal" min="0" step="any" aria-describedby="sc-internet-fee-hint" />
             </div>
           </div>
-        </details>
+        </div>
 
         </div>
 
@@ -150,46 +125,40 @@
           <h2 id="review-heading" tabindex="-1">Review before checking programs</h2>
           <p>Confirm the example values, your entries, and the fixed assumptions below. Use an Edit button to return to any step; your entries stay in this page.</p>
           <div id="screener-review"></div>
-          <section class="assumption-panel" aria-labelledby="assumptions-heading">
-            <h3 id="assumptions-heading">Fixed assumptions used in this check</h3>
-            <p>These additional facts are applied as shown; they are not entered household facts.</p>
-            <ul>
-              <li>Adult 1 is age 34 and is the primary applicant. A second adult, when selected, is age 33 and is Adult 1’s spouse.</li>
-              <li>Children, when selected, are ages 8 and 5 and are claimed by Adult 1.</li>
-              <li>The second adult and children have $0 wages. No household member has unearned income.</li>
-              <li>The household buys and prepares food together.</li>
-              <li>If the home-ownership question is yes, the home is treated as owned and occupied for 12 years.</li>
-              <li>The home is assessed at $250,000, and the assessment rose 60% in the last year.</li>
-              <li>$450 in Philadelphia Wage Tax was withheld this year.</li>
-              <li>A $4,000 federal tax refund arrived 4 months ago.</li>
-            </ul>
+          <section class="assumption-panel usa-summary-box margin-top-3" aria-labelledby="assumptions-heading">
+            <div class="usa-summary-box__body">
+              <h3 id="assumptions-heading" class="usa-summary-box__heading margin-top-0">Fixed assumptions used in this check</h3>
+              <div class="usa-summary-box__text">
+                <p>These additional facts are applied as shown; they are not entered household facts.</p>
+                <ul class="usa-list">
+                  <li>Adult 1 is age 34 and is the primary applicant. A second adult, when selected, is age 33 and is Adult 1’s spouse.</li>
+                  <li>Children, when selected, are ages 8 and 5 and are claimed by Adult 1.</li>
+                  <li>The second adult and children have $0 wages. No household member has unearned income.</li>
+                  <li>The household buys and prepares food together.</li>
+                  <li>If the home-ownership question is yes, the home is treated as owned and occupied for 12 years.</li>
+                  <li>The home is assessed at $250,000, and the assessment rose 60% in the last year.</li>
+                  <li>$450 in Philadelphia Wage Tax was withheld this year.</li>
+                  <li>A $4,000 federal tax refund arrived 4 months ago.</li>
+                </ul>
+              </div>
+            </div>
           </section>
         </section>
 
-        <div class="button-group" id="step-nav" hidden>
-          <button type="button" class="button-secondary" id="btn-step-back">Back</button>
-          <button type="button" id="btn-step-next">Continue</button>
+        <div id="step-nav" class="margin-top-3" hidden>
+          <button type="button" class="usa-button usa-button--outline" id="btn-step-back">Back</button>
+          <button type="button" class="usa-button" id="btn-step-next">Continue</button>
         </div>
-        <div class="button-group" id="submit-group">
-          <button type="submit" id="btn-run-screener">Check programs</button>
+        <div id="submit-group" class="margin-top-3">
+          <button type="submit" class="usa-button" id="btn-run-screener">Check programs</button>
         </div>
       </form>
 
-      <div id="results" class="section" tabindex="-1"></div>
+      <div id="results" class="margin-top-4" tabindex="-1"></div>
     </div>
   </main>
 
-  <footer class="site-footer">
-    <div class="container">
-      <p><strong>Independent tool.</strong> It is not a government website and is not run by any agency. Results are estimates for screening and research. The agency that runs each program makes the final decision.</p>
-      <p>Do not enter names, Social Security numbers or other personal details. The tool does not need them.</p>
-      <ul class="footer-links">
-        <li><a href="/#about">About and sources</a></li>
-        <li><a href="/#technical-details">Technical details</a></li>
-        <li><a href="/docs">API documentation</a></li>
-      </ul>
-    </div>
-  </footer>
+  <!-- SITE_FOOTER -->
 
   <script src="/static/common.js"></script>
   <script src="/static/axiom-evaluation.js"></script>
@@ -210,10 +179,13 @@
       document.getElementById("error-summary").innerHTML = "";
       MONEY_FIELDS.forEach(function (f) {
         var wrap = document.getElementById("field-" + f.id);
-        wrap.classList.remove("field-error");
-        var msg = wrap.querySelector(".error-message");
+        wrap.classList.remove("usa-form-group--error");
+        var msg = wrap.querySelector(".usa-error-message");
         if (msg) msg.remove();
+        var wrapLabel = wrap.querySelector("label");
+        if (wrapLabel) wrapLabel.classList.remove("usa-label--error");
         var input = document.getElementById(f.id);
+        input.classList.remove("usa-input--error");
         input.removeAttribute("aria-invalid");
         input.setAttribute("aria-describedby", f.id + "-hint");
       });
@@ -236,9 +208,12 @@
         }
         if (message) {
           var wrap = document.getElementById("field-" + f.id);
-          wrap.classList.add("field-error");
+          wrap.classList.add("usa-form-group--error");
+          var errorLabel = wrap.querySelector("label");
+          if (errorLabel) errorLabel.classList.add("usa-label--error");
+          input.classList.add("usa-input--error");
           var span = document.createElement("span");
-          span.className = "error-message";
+          span.className = "usa-error-message";
           span.id = f.id + "-error";
           span.textContent = "Error: " + message;
           input.before(span);
@@ -250,12 +225,13 @@
       if (errors.length) {
         var box = document.getElementById("error-summary");
         box.innerHTML =
-          '<div class="alert alert-error" role="alert" tabindex="-1" id="error-summary-box">' +
-          '<p class="alert-heading"><strong>Error: Fix ' + (errors.length === 1 ? "this problem" : "these problems") + " to check programs</strong></p><ul>" +
+          '<div class="usa-alert usa-alert--error" role="alert" tabindex="-1" id="error-summary-box">' +
+          '<div class="usa-alert__body"><h4 class="usa-alert__heading">Error: Fix ' + (errors.length === 1 ? "this problem" : "these problems") + " to check programs</h4>" +
+          '<ul class="usa-list">' +
           errors.map(function (e) {
             return '<li><a href="#' + e.id + '">' + PolicyUI.escapeHtml(e.message) + "</a></li>";
           }).join("") +
-          "</ul></div>";
+          "</ul></div></div>";
         document.getElementById("error-summary-box").focus();
       }
       return errors.length === 0;
@@ -316,15 +292,15 @@
           '<td data-label="Amount" class="num"><span class="figure-value">' + PolicyUI.escapeHtml(PolicyUI.formatDollars(w.amount_cents)) + "</span></td>" +
           "<td data-label=\"Rule\">" + PolicyUI.escapeHtml(w.citation) + "</td></tr>";
       }).join("");
-      return '<div class="table-wrap"><table class="stack"><caption>How this amount was worked out</caption>' +
+      return '<table class="usa-table usa-table--borderless usa-table--stacked"><caption>How this amount was worked out</caption>' +
         '<thead><tr><th scope="col">Step</th><th scope="col" class="num">Amount</th><th scope="col">Rule</th></tr></thead>' +
-        "<tbody>" + rows + "</tbody></table></div>";
+        "<tbody>" + rows + "</tbody></table>";
     }
 
     async function fillSources(detailsEl, card, ctx) {
       if (detailsEl.getAttribute("data-loaded")) return;
       detailsEl.setAttribute("data-loaded", "yes");
-      var body = detailsEl.querySelector(".details-body");
+      var body = detailsEl.querySelector(".usa-accordion__content");
       PolicyUI.showLoading(body, "Loading the sources and check dates.");
       var chapters = [];
       try {
@@ -358,8 +334,8 @@
       var yearly = ev.combined_annual_tax_credits_cents || 0;
       var cliff = ev.snap_cliff_proof;
 
-      var html = '<p><button type="button" class="button-secondary" id="btn-change">Change answers</button></p>' +
-        '<div class="results-summary"><h2 id="results-heading">Results</h2>' +
+      var html = '<p><button type="button" class="usa-button usa-button--outline" id="btn-change">Change answers</button></p>' +
+        '<div class="results-summary usa-summary-box"><div class="usa-summary-box__body"><h2 id="results-heading" class="usa-summary-box__heading margin-top-0">Results</h2><div class="usa-summary-box__text">' +
         "<p><strong>Estimated support: " + PolicyUI.escapeHtml(PolicyUI.formatDollars(monthly)) + " a month in benefits, plus " +
         PolicyUI.escapeHtml(PolicyUI.formatDollars(yearly)) + " a year in tax credits.</strong></p>" +
         "<p>May qualify for " + count("ELIGIBLE") + " of " + cards.length + " programs and rules. " +
@@ -376,35 +352,35 @@
         html += "<p><strong>Information needed:</strong> " + PolicyUI.escapeHtml(ev.missing_fields_summary.join(", ")) + "</p>";
       }
       if (exampleFacts.length) {
-        html += '<p class="alert alert-warning"><strong>Unedited example values used:</strong> ' +
+        html += '<div class="usa-alert usa-alert--warning usa-alert--slim"><div class="usa-alert__body"><p class="usa-alert__text"><strong>Unedited example values used:</strong> ' +
           PolicyUI.escapeHtml(exampleFacts.join("; ")) +
-          ". Change any that do not fit and check programs again.</p>";
+          ". Change any that do not fit and check programs again.</p></div></div>";
       } else {
         html += "<p>Every marked example value was edited before this check. These results are estimates, not decisions.</p>";
       }
-      html += "</div>";
+      html += "</div></div></div>";
 
       html += "<h2>Summary by program</h2>" +
-        '<div class="table-wrap"><table class="stack"><thead><tr><th scope="col">Program</th><th scope="col">Result</th><th scope="col" class="num">Estimated amount</th></tr></thead><tbody>' +
+        '<table class="usa-table usa-table--borderless usa-table--stacked"><thead><tr><th scope="col">Program</th><th scope="col">Result</th><th scope="col" class="num">Estimated amount</th></tr></thead><tbody>' +
         cards.map(function (c, i) {
           return '<tr><td data-label="Program"><a href="#program-' + i + '">' + PolicyUI.escapeHtml(PolicyUI.programName(c.program)) + "</a></td>" +
             '<td data-label="Result">' + PolicyUI.statusBadge(c.status) + "</td>" +
             '<td data-label="Estimated amount" class="num">' + PolicyUI.escapeHtml(amountText(c)) + "</td></tr>";
-        }).join("") + "</tbody></table></div>";
+        }).join("") + "</tbody></table>";
 
-      html += "<h2>Details and sources by program</h2><ul class=\"result-list\">" +
+      html += "<h2>Details and sources by program</h2><ul class=\"result-list usa-list usa-list--unstyled\">" +
         cards.map(function (c, i) {
           var role = ctx.audience;
           var showChecklist = c.practitioner_checklist && role === "policy_editor";
-          return '<li id="program-' + i + '">' +
-            '<div class="result-head"><h3>' + PolicyUI.escapeHtml(PolicyUI.programName(c.program)) + "</h3>" +
+          return '<li id="program-' + i + '" class="border-top-2px border-primary padding-top-1 margin-bottom-4">' +
+            '<div class="result-head display-flex flex-wrap flex-align-center flex-justify"><h3 class="margin-y-1">' + PolicyUI.escapeHtml(PolicyUI.programName(c.program)) + "</h3>" +
             PolicyUI.statusBadge(c.status) + "</div>" +
-            '<p class="result-amount">' + PolicyUI.escapeHtml(amountText(c)) + "</p>" +
+            '<p class="result-amount font-sans-lg text-bold">' + PolicyUI.escapeHtml(amountText(c)) + "</p>" +
             "<p>" + PolicyUI.escapeHtml(c.explanation) + "</p>" +
             (showChecklist ? "<p><strong>Note for rule editors:</strong> " + PolicyUI.escapeHtml(c.practitioner_checklist) + "</p>" : "") +
             worksheetHtml(c) +
             (c.authority_drawers && c.authority_drawers.length
-              ? '<details class="sources" data-idx="' + i + '"><summary>Sources for this program (' + c.authority_drawers.length + ')</summary><div class="details-body"></div></details>'
+              ? PolicyUI.accordionHtml("Sources for this program (" + c.authority_drawers.length + ")", "", "sources\" data-idx=\"" + i, 4)
               : "<p>No source is on file for this program.</p>") +
             "</li>";
         }).join("") + "</ul>";
@@ -427,14 +403,14 @@
             " · Needs review: " + appQC.review_count
           ) +
           "<p>" + PolicyUI.escapeHtml(appQC.scope_note) + "</p>" +
-          '<details><summary>See checks for each program</summary><ul>' +
+          PolicyUI.accordionHtml("See checks for each program", '<ul class="usa-list">' +
           (appQC.results || []).map(function (program) {
             return "<li><strong>" + PolicyUI.escapeHtml(program.program) + " — " +
               PolicyUI.escapeHtml(program.status) + ":</strong> " +
               (program.checks || []).map(function (check) {
                 return PolicyUI.escapeHtml(check.status + ": " + check.message);
               }).join(" · ") + "</li>";
-          }).join("") + "</ul></details>";
+          }).join("") + "</ul>");
       }
 
       var units = ev.household_units || {};
@@ -458,7 +434,7 @@
         html += PolicyUI.alertHtml(qcKind, qcTitle,
           "The error tolerance is " + PolicyUI.formatDollars(qc.tolerance_threshold_cents) + " (" + qc.tolerance_citation + ").") +
           (qc.findings.length
-            ? "<ul>" + qc.findings.map(function (f) {
+            ? "<ul class=\"usa-list\">" + qc.findings.map(function (f) {
                 return "<li><strong>" + PolicyUI.escapeHtml(f.element_name) + ":</strong> " + PolicyUI.escapeHtml(f.description) + "</li>";
               }).join("") + "</ul>"
             : "<p>No flags were found in the checks completed. This is not clearance to issue benefits.</p>") +
@@ -466,21 +442,20 @@
             ? "<p>Checks completed: " + qc.checks_completed.map(PolicyUI.escapeHtml).join(", ") + ".</p>"
             : "") +
           (qc.incomplete_reasons && qc.incomplete_reasons.length
-            ? "<ul>" + qc.incomplete_reasons.map(function (reason) {
+            ? "<ul class=\"usa-list\">" + qc.incomplete_reasons.map(function (reason) {
                 return "<li>" + PolicyUI.escapeHtml(reason) + "</li>";
               }).join("") + "</ul>"
             : "");
       }
 
       html += "<h2>Case summary to copy</h2><p>Paste this into case notes. Check it before you use it.</p>" +
-        '<div class="button-group"><button type="button" class="button-secondary" id="btn-copy">Copy case summary</button></div>' +
+        '<div><button type="button" class="usa-button usa-button--outline" id="btn-copy">Copy case summary</button></div>' +
         '<pre class="copy-text" id="case-text">' + PolicyUI.escapeHtml(ev.copy_ready_case_narrative) + "</pre>";
 
       if (ev.snap_z3_proof) {
-        html += '<details><summary>Technical check (for reviewers)</summary><div class="details-body"><p>' +
+        html += PolicyUI.accordionHtml("Technical check (for reviewers)", "<p>" +
           PolicyUI.escapeHtml(ev.snap_z3_proof.proof_explanation) + "</p>" +
-          (ev.audit_event_id ? "<p>Audit record: <code>" + PolicyUI.escapeHtml(ev.audit_event_id) + "</code></p>" : "") +
-          "</div></details>";
+          (ev.audit_event_id ? "<p>Audit record: <code>" + PolicyUI.escapeHtml(ev.audit_event_id) + "</code></p>" : ""));
       }
       return html;
     }
@@ -536,9 +511,14 @@
         results.innerHTML = render(out[0], out[1], ctx, out[2], exampleFacts);
         results.appendChild(PolicyAxiomEvaluation.render(out[0].axiom_evaluation));
         lastRun = ctx;
-        results.querySelectorAll("details.sources").forEach(function (d) {
-          d.addEventListener("toggle", function () {
-            if (d.open) fillSources(d, out[0].program_cards[Number(d.getAttribute("data-idx"))], ctx);
+        results.querySelectorAll(".usa-accordion.sources").forEach(function (d) {
+          d.querySelector(".usa-accordion__button").addEventListener("click", function () {
+            // The USWDS script flips aria-expanded after this handler runs.
+            window.setTimeout(function () {
+              if (d.querySelector(".usa-accordion__button").getAttribute("aria-expanded") === "true") {
+                fillSources(d, out[0].program_cards[Number(d.getAttribute("data-idx"))], ctx);
+              }
+            }, 0);
           });
         });
         var copyBtn = document.getElementById("btn-copy");
@@ -602,20 +582,21 @@
       reviewRoot.replaceChildren();
       factGroups.forEach(function (group) {
         var section = document.createElement("section");
-        section.className = "review-section";
+        section.className = "review-section margin-top-3";
         var heading = document.createElement("div");
-        heading.className = "review-section-heading";
+        heading.className = "review-section-heading display-flex flex-wrap flex-align-center flex-justify";
         var title = document.createElement("h3");
+        title.className = "margin-y-1";
         title.textContent = group.title;
         var edit = document.createElement("button");
         edit.type = "button";
-        edit.className = "button-secondary";
+        edit.className = "usa-button usa-button--outline margin-right-0";
         edit.dataset.editStep = String(group.step);
         edit.textContent = "Edit " + group.title.toLowerCase();
         heading.append(title, edit);
         section.appendChild(heading);
         var facts = document.createElement("dl");
-        facts.className = "review-facts";
+        facts.className = "review-facts margin-top-1";
         group.fields.forEach(function (field) {
           var input = document.getElementById(field[0]);
           var dt = document.createElement("dt");
@@ -648,7 +629,7 @@
       return Array.prototype.map.call(document.querySelectorAll("[data-origin-for]"), function (status) {
         var input = document.getElementById(status.getAttribute("data-origin-for"));
         if (input.dataset.userEdited === "true") return null;
-        var label = input.closest(".field, .check");
+        var label = input.closest(".usa-form-group, .usa-checkbox");
         return label ? label.querySelector("label").childNodes[0].textContent.trim() : status.getAttribute("data-origin-for");
       }).filter(Boolean);
     }
@@ -659,9 +640,18 @@
       steps.forEach(function (s, n) { s.hidden = n !== i; });
       if (i === last) renderReview();
       document.getElementById("step-progress").hidden = false;
-      document.getElementById("step-label").textContent =
-        "Step " + (i + 1) + " of " + steps.length + ": " + steps[i].getAttribute("data-step");
-      document.getElementById("step-bar-fill").style.width = Math.round(((i + 1) / steps.length) * 100) + "%";
+      document.getElementById("step-label").innerHTML =
+        '<span class="usa-step-indicator__heading-counter"><span class="usa-sr-only">Step</span> ' +
+        '<span class="usa-step-indicator__current-step">' + (i + 1) + '</span> ' +
+        '<span class="usa-step-indicator__total-steps">of ' + steps.length + "</span></span> " +
+        '<span class="usa-step-indicator__heading-text">' + PolicyUI.escapeHtml(steps[i].getAttribute("data-step")) + "</span>";
+      document.getElementById("step-segments").innerHTML = steps.map(function (step, n) {
+        var state = n < i ? " usa-step-indicator__segment--complete" : n === i ? " usa-step-indicator__segment--current" : "";
+        var hint = n < i ? "completed" : n === i ? "" : "not completed";
+        return '<li class="usa-step-indicator__segment' + state + '"' + (n === i ? ' aria-current="true"' : "") + ">" +
+          '<span class="usa-step-indicator__segment-label">' + PolicyUI.escapeHtml(step.getAttribute("data-step")) +
+          (hint ? ' <span class="usa-sr-only">' + hint + "</span>" : "") + "</span></li>";
+      }).join("");
       document.getElementById("step-nav").hidden = false;
       document.getElementById("btn-step-back").hidden = i === 0;
       document.getElementById("btn-step-next").hidden = i === last;
@@ -695,8 +685,7 @@
         });
         if (invalidStep >= 0) showStep(invalidStep, false);
         if (firstInvalid) {
-          var disclosure = firstInvalid.closest("details");
-          if (disclosure) disclosure.open = true;
+          PolicyUI.openAccordionAround(firstInvalid);
         }
         if (firstInvalid) firstInvalid.focus();
         return;
@@ -713,5 +702,6 @@
       if (lastRun || activeRun) runScreener(ctx);
     });
   </script>
+  <script src="/static/uswds/js/uswds.min.js"></script>
 </body>
 </html>

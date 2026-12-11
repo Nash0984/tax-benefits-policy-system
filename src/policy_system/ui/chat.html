@@ -5,13 +5,11 @@
   <meta name="viewport" content="width=device-width, initial-scale=1" />
   <title>Ask a policy question | Tax and Benefits Policy Navigator</title>
   <meta name="description" content="Ask about a tax or benefit rule. Answers quote the stored source for each figure." />
-  <link rel="icon" href="data:," />
+  <!-- SITE_HEAD -->
   <link rel="stylesheet" href="/static/styles.css" />
-  <script>document.documentElement.className += " js";</script>
 </head>
 <body>
   <!-- SITE_HEADER -->
-  <!-- PRIMARY_NAV -->
   <main id="main-content" tabindex="-1">
     <div class="container">
       <div class="page-intro task-intro">
@@ -98,8 +96,8 @@
     </div>
   </main>
 
-  <footer class="site-footer">
-    <div class="container">
+  <footer class="usa-footer site-footer">
+    <div class="grid-container usa-footer__secondary-section">
       <p><strong>Independent tool.</strong> It is not a government website and is not run by any agency. Results are estimates for screening and research. The agency that runs each program makes the final decision.</p>
       <p>Do not enter names, Social Security numbers or other personal details. The tool does not need them.</p>
       <ul class="footer-links">
@@ -356,5 +354,6 @@
 
     PolicyUI.initGlobalHeader("/chat", clearStaleAnswer).then(loadMode);
   </script>
+  <script src="/static/uswds/js/uswds.min.js"></script>
 </body>
 </html>

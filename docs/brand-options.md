@@ -49,9 +49,11 @@ tokens. Marks, seals, logos and company biography were not imported. The current
 application remains the initial public identity; saving a JAWN direction does not
 activate JAWN across every area.
 
-USWDS informs palette choices and interaction guidance. The official USWDS code
-package is not installed and no certification, endorsement or government status
-is claimed.
+USWDS informs palette choices and interaction guidance. Since 2026-12-11 the app also
+ships the official USWDS 3.14.0 compiled CSS, JavaScript, fonts and icon sprite under
+`src/policy_system/ui/static/uswds/`, and the migrated pages use its components. Saved
+palettes still change the page through `/static/brand-tokens.css`. No certification,
+endorsement or government status is claimed.
 
 ## Persistence and migration
 

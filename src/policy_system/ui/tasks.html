@@ -5,18 +5,15 @@
   <meta name="viewport" content="width=device-width, initial-scale=1" />
   <title>Choose what you need | Public Service Policy</title>
   <meta name="description" content="Start with a household task, find official next steps, or open a staff review workspace." />
-  <link rel="icon" href="data:," />
-  <link rel="stylesheet" href="/static/styles.css" />
-  <script>document.documentElement.className += " js";</script>
+  <!-- SITE_HEAD -->
 </head>
 <body>
   <!-- SITE_HEADER -->
-  <!-- PRIMARY_NAV -->
-  <main id="main-content" tabindex="-1">
-    <div class="container">
+  <main id="main-content" class="grid-container" tabindex="-1">
+    <div>
       <div class="page-intro">
         <h1>All tools and workspaces</h1>
-        <p class="lead">Search by the result you need. Each listing explains what it does, who it serves, and whether sign-in is required.</p>
+        <p class="usa-intro">Search by the result you need. Each listing explains what it does, who it serves, and whether sign-in is required.</p>
         <p>Signing in does not grant every role. Protected tools explain missing sign-in,
           organization, permission or storage setup rather than accepting a role chosen here.</p>
         <p><a href="/">Choose a starting point</a> ·
@@ -25,73 +22,73 @@
 
       <section aria-labelledby="task-options-heading">
         <h2 id="task-options-heading">Start with a task</h2>
-        <div class="field-row task-filters">
-          <div class="field">
-            <label for="task-search">Search tasks</label>
-            <input type="search" id="task-search" autocomplete="off"
+        <div class="grid-row grid-gap-2 task-filters">
+          <div class="usa-form-group tablet:grid-col-6">
+            <label class="usa-label" for="task-search">Search tasks</label>
+            <span class="usa-hint" id="task-search-hint">Search task names, descriptions, audiences, or access notes.</span>
+            <input class="usa-input" type="search" id="task-search" autocomplete="off"
               aria-describedby="task-search-hint" />
-            <span class="field-hint" id="task-search-hint">Search task names, descriptions, audiences, or access notes.</span>
           </div>
-          <div class="field">
-            <label for="task-access">Filter by access</label>
-            <select id="task-access">
+          <div class="usa-form-group tablet:grid-col-6">
+            <label class="usa-label" for="task-access">Filter by access</label>
+            <select class="usa-select" id="task-access">
               <option value="">Any access</option>
               <option value="public">No sign-in</option>
               <option value="protected">Sign-in and assigned access</option>
               <option value="mixed">Access varies by action</option>
             </select>
           </div>
-          <div class="field task-filter-actions">
-            <span class="field-hint">Role settings only change tailored guidance; they do not grant permission.</span>
-            <button type="button" class="button-secondary" id="clear-task-filters">Clear filters</button>
+          <div class="usa-form-group tablet:grid-col-12 task-filter-actions">
+            <span class="usa-hint display-block">Role settings only change tailored guidance; they do not grant permission.</span>
+            <button type="button" class="usa-button usa-button--outline margin-top-1" id="clear-task-filters">Clear filters</button>
           </div>
         </div>
-        <p id="task-results-count" class="status" role="status" aria-live="polite">Loading available tasks.</p>
-        <div id="task-no-results" class="alert alert-info" hidden>
-          <p class="alert-heading"><strong>No tasks match those filters.</strong></p>
-          <p>Clear the filters or try a broader search.</p>
+        <p id="task-results-count" class="text-bold" role="status" aria-live="polite">Loading available tasks.</p>
+        <div id="task-no-results" class="usa-alert usa-alert--info" hidden>
+          <div class="usa-alert__body">
+            <h4 class="usa-alert__heading">No tasks match those filters.</h4>
+            <p class="usa-alert__text">Clear the filters or try a broader search.</p>
+          </div>
         </div>
         <div id="task-options">
           <p class="loading">Loading the searchable task list.</p>
         </div>
         <div id="task-brand-metadata" hidden><!-- TASK_BRAND_METADATA --></div>
         <noscript>
-          <p class="field-hint">Search and filtering need JavaScript. These direct links still open every listed task.</p>
+          <p class="usa-hint">Search and filtering need JavaScript. These direct links still open every listed task.</p>
           <div id="static-task-directory"><!-- STATIC_TASK_DIRECTORY --></div>
         </noscript>
       </section>
 
-      <section id="referral-finder" class="section" aria-labelledby="referral-heading">
+      <section id="referral-finder" class="margin-top-4" aria-labelledby="referral-heading">
         <h2 id="referral-heading">Find an official next step</h2>
         <p>Choose a jurisdiction and, if known, a program. The links below go to official government sources. A general link is clearly labeled when a program-specific link has not been verified.</p>
-        <p class="field-hint">Your saved jurisdiction is preselected when it is available. Change it if you need another jurisdiction.</p>
-        <form id="referral-form">
-          <div class="field">
-            <label for="referral-jurisdiction">Jurisdiction</label>
-            <select id="referral-jurisdiction" required>
+        <p class="usa-hint">Your saved jurisdiction is preselected when it is available. Change it if you need another jurisdiction.</p>
+        <form id="referral-form" class="maxw-tablet">
+          <div class="usa-form-group">
+            <label class="usa-label" for="referral-jurisdiction">Jurisdiction</label>
+            <select class="usa-select" id="referral-jurisdiction" required>
               <option value="">Choose a jurisdiction</option>
             </select>
           </div>
-          <div class="field">
-            <label for="referral-program">Program</label>
-            <select id="referral-program">
+          <div class="usa-form-group">
+            <label class="usa-label" for="referral-program">Program</label>
+            <select class="usa-select" id="referral-program">
               <option value="*">General benefits information</option>
             </select>
-            <span class="field-hint">Program names come from the current policy manual for the selected jurisdiction.</span>
+            <span class="usa-hint">Program names come from the current policy manual for the selected jurisdiction.</span>
           </div>
-          <div class="button-group">
-            <button type="submit">Show official next steps</button>
-          </div>
+          <button type="submit" class="usa-button">Show official next steps</button>
         </form>
-        <div id="referral-result" class="section" aria-live="polite" aria-atomic="true"></div>
+        <div id="referral-result" class="margin-top-3" aria-live="polite" aria-atomic="true"></div>
       </section>
 
     </div>
   </main>
-  <footer class="site-footer">
-    <div class="container">
+  <footer class="usa-footer site-footer">
+    <div class="grid-container usa-footer__secondary-section">
       <p><strong>Independent tool.</strong> This is not a government website. Government agencies make final decisions.</p>
-      <ul class="footer-links">
+      <ul class="footer-links usa-list usa-list--unstyled">
         <li><a href="/#about">About and sources</a></li>
         <li><a href="/docs">API documentation</a></li>
       </ul>
@@ -120,8 +117,16 @@
         return item;
       }
 
+      function alertNode(kind, text) {
+        var box = node("div", null, "usa-alert usa-alert--" + kind);
+        var body = node("div", null, "usa-alert__body");
+        body.appendChild(node("p", text, "usa-alert__text"));
+        box.appendChild(body);
+        return box;
+      }
+
       function addRetry(root, label, retry) {
-        var button = node("button", label, "button-secondary");
+        var button = node("button", label, "usa-button usa-button--outline margin-top-2");
         button.type = "button";
         button.addEventListener("click", retry);
         root.appendChild(button);
@@ -152,36 +157,49 @@
         var groups = new Map();
         tasks.forEach(function (task) {
           if (!groups.has(task.group)) {
-            var section = node("section", null, "section");
+            var section = node("section", null, "task-group");
             section.appendChild(node("h3", task.group));
-            var groupList = node("ul", null, "task-list");
+            var groupList = node("ul", null, "task-list usa-card-group");
             section.appendChild(groupList);
             directory.appendChild(section);
             groups.set(task.group, groupList);
           }
-          var row = node("li");
-          var link = node("a", task.title);
+          var row = node("li", null, "usa-card tablet:grid-col-6 desktop:grid-col-4");
+          var container = node("article", null, "task-card usa-card__container");
+          var cardHeader = node("div", null, "usa-card__header");
+          var cardBody = node("div", null, "usa-card__body");
+          container.append(cardHeader, cardBody);
+          row.appendChild(container);
+          var heading = node("h4", null, "usa-card__heading");
+          var link = node("a", task.title, "usa-link");
           var target = new URL(task.href, window.location.origin);
           if (target.origin !== window.location.origin || !target.pathname.startsWith("/")) {
             throw new Error("A task link points outside this site.");
           }
           link.href = target.pathname + target.search + target.hash;
-          row.appendChild(link);
-          row.appendChild(node("p", task.description));
-          row.appendChild(node("p", task.audience, "who"));
+          heading.appendChild(link);
+          cardHeader.appendChild(heading);
+          cardBody.appendChild(node("p", task.description));
+          cardBody.appendChild(node("p", task.audience, "who usa-hint"));
           var accessLabels = {
             public: "No sign-in",
             protected: "Sign-in and assigned access",
             mixed: "Access varies by action"
           };
-          row.appendChild(node("p", accessLabels[task.access_type] || "Access details unavailable",
-            "access-label access-" + (accessLabels[task.access_type] ? task.access_type : "unknown")));
+          var accessTags = {
+            public: "bg-success-darker", protected: "bg-base-dark", mixed: "bg-info-darker"
+          };
+          var accessMeta = node("p", null, "task-meta");
+          accessMeta.appendChild(node("span", accessLabels[task.access_type] || "Access details unavailable",
+            "usa-tag access-label access-" + (accessLabels[task.access_type] ? task.access_type : "unknown") +
+            " " + (accessTags[task.access_type] || "bg-base-dark")));
+          cardBody.appendChild(accessMeta);
           if (task.access !== accessLabels[task.access_type]) {
-            row.appendChild(node("p", "Access: " + task.access, "field-hint"));
+            cardBody.appendChild(node("p", "Access: " + task.access, "usa-hint"));
           }
           var brandLabel = Array.from(document.querySelectorAll("[data-task-href]"))
             .find(function (item) { return item.dataset.taskHref === task.href; });
-          if (brandLabel) row.appendChild(node("p", brandLabel.textContent, "brand-directory-identity"));
+          if (brandLabel) cardBody.appendChild(node("p", brandLabel.textContent, "brand-directory-identity"));
           groups.get(task.group).appendChild(row);
         });
         taskRoot.replaceChildren(directory);
@@ -211,7 +229,7 @@
           }
         } catch (error) {
           if (generation !== referralGeneration) return;
-          resultRoot.replaceChildren(node("p", "Program names could not be loaded. You can still request general official information.", "alert alert-warning"));
+          resultRoot.replaceChildren(alertNode("warning", "Program names could not be loaded. You can still request general official information."));
           addRetry(resultRoot, "Retry loading program names", loadPrograms);
         }
       }
@@ -220,7 +238,7 @@
         var generation = ++referralGeneration;
         resultRoot.replaceChildren(node("p", "Finding verified official links.", "loading"));
         if (!jurisdictionSelect.value) {
-          resultRoot.replaceChildren(node("p", "Choose a jurisdiction first.", "alert alert-warning"));
+          resultRoot.replaceChildren(alertNode("warning", "Choose a jurisdiction first."));
           jurisdictionSelect.focus();
           return;
         }
@@ -232,9 +250,9 @@
           var data = await getJson("/api/v1/next-steps?" + query.toString());
           if (generation !== referralGeneration) return;
           var section = node("div");
-          section.appendChild(node("p", data.message, data.referrals.some(function (referral) { return referral.scope === "program"; }) ? "alert alert-success" : "alert alert-info"));
+          section.appendChild(alertNode(data.referrals.some(function (referral) { return referral.scope === "program"; }) ? "success" : "info", data.message));
           data.referrals.forEach(function (referral) {
-            var card = node("article", null, "section");
+            var card = node("article", null, "border-1px border-base-light padding-2 margin-top-2 bg-white");
             card.appendChild(node("h3", referral.title));
             card.appendChild(node("p", referral.description));
             card.appendChild(node("p", referral.source_label + (referral.scope === "program" ? " · Program-specific" : " · General information")));
@@ -248,7 +266,7 @@
           resultRoot.replaceChildren(section);
         } catch (error) {
           if (generation !== referralGeneration) return;
-          resultRoot.replaceChildren(node("p", "Official links could not be loaded. " + error.message, "alert alert-error"));
+          resultRoot.replaceChildren(alertNode("error", "Official links could not be loaded. " + error.message));
           addRetry(resultRoot, "Retry official links", findOfficialLinks);
         }
       }
@@ -264,7 +282,7 @@
           allTasks = await getJson("/api/v1/tasks");
           renderTasks();
         } catch (error) {
-          taskRoot.replaceChildren(node("p", "Available tasks could not be loaded. " + error.message, "alert alert-error"));
+          taskRoot.replaceChildren(alertNode("error", "Available tasks could not be loaded. " + error.message));
           taskCount.textContent = "Available tasks could not be loaded.";
           addRetry(taskRoot, "Retry loading tasks", loadTasks);
         }
@@ -280,15 +298,11 @@
           if (jurisdictions.some(function (jurisdiction) { return jurisdiction.code === taskContext.jurisdiction; })) {
             jurisdictionSelect.value = taskContext.jurisdiction;
           } else if (taskContext.jurisdiction) {
-            resultRoot.replaceChildren(node(
-              "p",
-              "Your saved jurisdiction is not in the current list. Choose a supported jurisdiction to continue.",
-              "alert alert-warning"
-            ));
+            resultRoot.replaceChildren(alertNode("warning", "Your saved jurisdiction is not in the current list. Choose a supported jurisdiction to continue."));
           }
           loadPrograms();
         } catch (error) {
-          resultRoot.replaceChildren(node("p", "Jurisdictions could not be loaded. " + error.message, "alert alert-error"));
+          resultRoot.replaceChildren(alertNode("error", "Jurisdictions could not be loaded. " + error.message));
           addRetry(resultRoot, "Retry loading jurisdictions", loadJurisdictions);
         }
       }
@@ -312,7 +326,7 @@
       programSelect.addEventListener("change", function () {
         referralGeneration += 1;
         if (resultRoot.childElementCount) {
-          resultRoot.replaceChildren(node("p", "The program changed. Show official next steps again for this selection.", "alert alert-info"));
+          resultRoot.replaceChildren(alertNode("info", "The program changed. Show official next steps again for this selection."));
         }
       });
       PolicyUI.initGlobalHeader("/tasks", function (ctx) {
@@ -321,5 +335,6 @@
       });
     })();
   </script>
+  <script src="/static/uswds/js/uswds.min.js"></script>
 </body>
 </html>

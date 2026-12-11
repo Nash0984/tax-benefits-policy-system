@@ -4,40 +4,39 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
   <title><!-- GOAL_TITLE --> | Tax and Benefits Policy Navigator</title>
-  <link rel="icon" href="data:," />
-  <link rel="stylesheet" href="/static/styles.css" />
-  <script>document.documentElement.className += " js";</script>
+  <!-- SITE_HEAD -->
 </head>
 <body>
   <!-- SITE_HEADER -->
-  <!-- PRIMARY_NAV -->
-  <main id="main-content" tabindex="-1">
-    <div class="container">
+  <main id="main-content" class="grid-container" tabindex="-1">
+    <div>
       <div class="page-intro">
         <p><!-- GOAL_BREADCRUMB --></p>
         <h1><!-- GOAL_TITLE --></h1>
-        <p class="lead"><!-- GOAL_DESCRIPTION --></p>
+        <p class="usa-intro"><!-- GOAL_DESCRIPTION --></p>
         <p>Start with the action that matches your question. Public tools can support your own
           work or help you explain a rule to someone else; protected actions check actual access.</p>
       </div>
       <div id="goal-tasks"><!-- GOAL_TASKS --></div>
-      <aside class="alert alert-info" aria-labelledby="goal-privacy-heading">
-        <h2 id="goal-privacy-heading">Before entering information</h2>
-        <p>Check the chosen tool's data-handling instructions before entering facts. Public
-          calculations do not need names or personal identifiers. Results and drafts are not
-          official agency decisions.</p>
+      <aside class="usa-alert usa-alert--info margin-top-4" aria-labelledby="goal-privacy-heading">
+        <div class="usa-alert__body">
+          <h2 id="goal-privacy-heading" class="usa-alert__heading margin-top-0">Before entering information</h2>
+          <p class="usa-alert__text">Check the chosen tool's data-handling instructions before entering facts. Public
+            calculations do not need names or personal identifiers. Results and drafts are not
+            official agency decisions.</p>
+        </div>
       </aside>
-      <section class="section" aria-labelledby="related-goals-heading">
+      <section aria-labelledby="related-goals-heading">
         <h2 id="related-goals-heading">Related tasks</h2>
-        <ul><!-- RELATED_GOALS --></ul>
+        <ul class="usa-list"><!-- RELATED_GOALS --></ul>
         <p><a href="/tasks">Search all tools and official next steps</a></p>
       </section>
     </div>
   </main>
-  <footer class="site-footer">
-    <div class="container">
+  <footer class="usa-footer site-footer">
+    <div class="grid-container usa-footer__secondary-section">
       <p><strong>Independent tool.</strong> This is not a government website. Agencies make final decisions.</p>
-      <ul class="footer-links">
+      <ul class="footer-links usa-list usa-list--unstyled">
         <li><a href="/developer">Developers: API and MCP</a></li>
         <li><a href="/admin/brand-options">Administration</a></li>
         <li><a href="/#about">About and sources</a></li>
@@ -46,5 +45,6 @@
   </footer>
   <script src="/static/common.js"></script>
   <script>PolicyUI.initGlobalHeader();</script>
+  <script src="/static/uswds/js/uswds.min.js"></script>
 </body>
 </html>

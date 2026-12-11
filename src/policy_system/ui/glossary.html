@@ -5,15 +5,12 @@
   <meta name="viewport" content="width=device-width, initial-scale=1" />
   <title>Plain-language glossary | Tax and Benefits Policy Navigator</title>
   <meta name="description" content="Search public-benefit terms and review linked government sources." />
-  <link rel="icon" href="data:," />
-  <link rel="stylesheet" href="/static/styles.css" />
-  <script>document.documentElement.className += " js";</script>
+  <!-- SITE_HEAD -->
 </head>
 <body>
   <!-- SITE_HEADER -->
-  <!-- PRIMARY_NAV -->
-  <main id="main-content" tabindex="-1">
-    <div class="container">
+  <main id="main-content" class="grid-container" tabindex="-1">
+    <div>
       <div class="page-intro">
         <h1>Plain-language program glossary</h1>
         <p class="lead">Find a term, read a plain-language explanation, and open its linked government source.</p>
@@ -22,35 +19,31 @@
       <section aria-labelledby="glossary-search-heading">
         <h2 id="glossary-search-heading">Search terms</h2>
         <form id="glossary-form">
-          <div class="field-row">
-            <div class="field field-wide">
-              <label for="glossary-query">Term or phrase</label>
-              <input id="glossary-query" name="q" type="search" maxlength="100" autocomplete="off" />
+          <div class="grid-row grid-gap-2">
+            <div class="usa-form-group tablet:grid-col-6">
+              <label class="usa-label" for="glossary-query">Term or phrase</label>
+              <input class="usa-input" id="glossary-query" name="q" type="search" maxlength="100" autocomplete="off" />
             </div>
-            <div class="field">
-              <label for="glossary-jurisdiction">Jurisdiction</label>
-              <select id="glossary-jurisdiction" name="jurisdiction" required>
+            <div class="usa-form-group tablet:grid-col-6">
+              <label class="usa-label" for="glossary-jurisdiction">Jurisdiction</label>
+              <select class="usa-select" id="glossary-jurisdiction" name="jurisdiction" required>
                 <option value="">Loading jurisdictions</option>
               </select>
             </div>
           </div>
-          <div class="button-group">
-            <button type="submit">Search glossary</button>
-          </div>
+          <button type="submit" class="usa-button">Search glossary</button>
         </form>
       </section>
-      <p id="glossary-status" class="field-hint" role="status" aria-live="polite"></p>
+      <p id="glossary-status" class="usa-hint" role="status" aria-live="polite"></p>
       <div id="glossary-results" aria-busy="false"></div>
-      <div class="button-group">
-        <button id="glossary-more" type="button" hidden>Load more terms</button>
-      </div>
-      <noscript><p class="alert alert-warning">Turn on JavaScript to search this glossary.</p></noscript>
+      <button id="glossary-more" type="button" class="usa-button usa-button--outline" hidden>Load more terms</button>
+      <noscript><div class="usa-alert usa-alert--warning"><div class="usa-alert__body"><p class="usa-alert__text">Turn on JavaScript to search this glossary.</p></div></div></noscript>
     </div>
   </main>
-  <footer class="site-footer">
-    <div class="container">
+  <footer class="usa-footer site-footer">
+    <div class="grid-container usa-footer__secondary-section">
       <p><strong>Independent tool.</strong> This is not a government website. Government agencies make final decisions.</p>
-      <ul class="footer-links">
+      <ul class="footer-links usa-list usa-list--unstyled">
         <li><a href="/capabilities">All application capabilities</a></li>
         <li><a href="/#about">About and sources</a></li>
         <li><a href="/docs">API documentation</a></li>
@@ -89,25 +82,28 @@
       }
 
       function renderItem(item) {
-        var article = node("article", null, "section glossary-entry");
-        article.appendChild(node("h2", item.term));
-        article.appendChild(node("p", item.plain_term, "glossary-plain-term"));
-        article.appendChild(node("p", item.definition));
+        var article = node("article", null, "usa-card__container glossary-entry margin-x-0 margin-bottom-3");
+        var cardHeader = node("div", null, "usa-card__header");
+        cardHeader.appendChild(node("h2", item.term, "usa-card__heading margin-top-0"));
+        var body = node("div", null, "usa-card__body");
+        article.append(cardHeader, body);
+        body.appendChild(node("p", item.plain_term, "glossary-plain-term text-bold"));
+        body.appendChild(node("p", item.definition));
         if (item.example) {
           var example = node("p");
           example.appendChild(node("strong", "Example: "));
           example.appendChild(document.createTextNode(item.example));
-          article.appendChild(example);
+          body.appendChild(example);
         }
-        article.appendChild(node("p", "Applies to: " + item.jurisdiction_label, "field-hint"));
-        var sourceList = node("ul");
+        body.appendChild(node("p", "Applies to: " + item.jurisdiction_label, "usa-hint"));
+        var sourceList = node("ul", null, "usa-list");
         item.sources.forEach(function (source) {
           var row = node("li");
           row.appendChild(sourceLink(source));
           sourceList.appendChild(row);
         });
-        article.appendChild(node("h3", "Government sources"));
-        article.appendChild(sourceList);
+        body.appendChild(node("h3", "Government sources"));
+        body.appendChild(sourceList);
         return article;
       }
 
@@ -194,5 +190,6 @@
         });
     })();
   </script>
+  <script src="/static/uswds/js/uswds.min.js"></script>
 </body>
 </html>

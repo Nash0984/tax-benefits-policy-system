@@ -5,36 +5,33 @@
   <meta name="viewport" content="width=device-width, initial-scale=1" />
   <title>Application capabilities | Public Service Policy</title>
   <meta name="description" content="Browse public tools, protected workspaces, and developer interfaces by capability and access requirement." />
-  <link rel="icon" href="data:," />
-  <link rel="stylesheet" href="/static/styles.css" />
-  <script>document.documentElement.className += " js";</script>
+  <!-- SITE_HEAD -->
 </head>
 <body>
   <!-- SITE_HEADER -->
-  <!-- PRIMARY_NAV -->
-  <main id="main-content" tabindex="-1">
-    <div class="container">
+  <main id="main-content" class="grid-container" tabindex="-1">
+    <div>
       <div class="page-intro">
         <p class="eyebrow">Tools for everyday decisions and professional work</p>
         <h1>Find the right tool for your task</h1>
-        <p class="lead">See what each tool can help with, who can use it, and when sign-in is needed. Browse tasks, check program coverage, or connect software through the API or MCP.</p>
+        <p class="usa-intro">See what each tool can help with, who can use it, and when sign-in is needed. Browse tasks, check program coverage, or connect software through the API or MCP.</p>
         <p>Protected actions verify sign-in, organization, assigned access, and required setup. Signing in does not grant every permission.</p>
-        <p><a class="button" href="/tasks">Browse all tools and workspaces</a></p>
+        <p><a class="usa-button" href="/tasks">Browse all tools and workspaces</a></p>
       </div>
 
-      <section id="service-coverage" class="service-coverage-section" aria-labelledby="coverage-title">
+      <section id="service-coverage" class="service-coverage-section margin-top-4" aria-labelledby="coverage-title">
         <div class="coverage-heading">
           <div>
             <p class="eyebrow">Programs and document checks</p>
             <h2 id="coverage-title">Which programs and locations can I check?</h2>
             <p>Choose a date to see listed programs and locations. Open a program for the checks available and their known limits. This guide is not a guarantee of every local requirement or agency acceptance.</p>
           </div>
-          <div class="field coverage-date-control">
-            <label for="coverage-as-of">Show records in effect on</label>
-            <input type="date" id="coverage-as-of" />
+          <div class="usa-form-group coverage-date-control">
+            <label class="usa-label" for="coverage-as-of">Show records in effect on</label>
+            <input class="usa-input" type="date" id="coverage-as-of" />
           </div>
         </div>
-        <p class="coverage-important"><strong>Before relying on a check:</strong> Open the program details to see what is and is not covered. A listed program does not mean every state plan, local procedure, or document type is included.</p>
+        <div class="coverage-important usa-alert usa-alert--warning usa-alert--slim"><div class="usa-alert__body"><p class="usa-alert__text"><strong>Before relying on a check:</strong> Open the program details to see what is and is not covered. A listed program does not mean every state plan, local procedure, or document type is included.</p></div></div>
         <div id="service-coverage-results" aria-live="polite" aria-busy="true">
           <p class="loading">Loading dated program scopes.</p>
         </div>
@@ -49,10 +46,10 @@
 
     </div>
   </main>
-  <footer class="site-footer">
-    <div class="container">
+  <footer class="usa-footer site-footer">
+    <div class="grid-container usa-footer__secondary-section">
       <p><strong>Independent tool.</strong> This is not a government website. Government agencies make final decisions.</p>
-      <ul class="footer-links">
+      <ul class="footer-links usa-list usa-list--unstyled">
         <li><a href="/#about">How results and sources work</a></li>
         <li><a href="/developer">Connect software through the API or MCP</a></li>
         <li><a href="/docs">API documentation</a></li>
@@ -80,5 +77,6 @@
       load(ctx.as_of_date);
     });
   </script>
+  <script src="/static/uswds/js/uswds.min.js"></script>
 </body>
 </html>

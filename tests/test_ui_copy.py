@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import re
 import shutil
 import subprocess
 from html.parser import HTMLParser
@@ -91,7 +92,7 @@ def test_privacy_and_source_copy_distinguishes_actions_and_processing_location()
 def test_rule_settings_headings_explain_the_user_choice_not_the_shared_implementation():
     for filename in ("screener.html", "navigator.html", "chat.html", "index.html"):
         page = (UI / filename).read_text()
-        assert '<h2 id="settings-heading">Choose where and when</h2>' in page
+        assert re.search(r'<h2 id="settings-heading"[^>]*>Choose where and when</h2>', page)
     rule_map = (UI / "rule_map.html").read_text()
     assert '<h2 id="settings-heading">Choose a location</h2>' in rule_map
     pages = "\n".join(page.read_text() for page in UI.glob("*.html"))
@@ -117,19 +118,27 @@ def test_scan_privacy_instructions_stay_visible_outside_optional_explanation():
     class VisibleInstructions(HTMLParser):
         def __init__(self):
             super().__init__()
-            self.details_depth = 0
+            self.div_depth = 0
+            self.explanation_depth = 0
             self.visible_text = []
 
         def handle_starttag(self, tag, attrs):
-            if tag == "details":
-                self.details_depth += 1
+            if tag != "div":
+                return
+            self.div_depth += 1
+            classes = dict(attrs).get("class") or ""
+            if "usa-accordion__content" in classes and not self.explanation_depth:
+                self.explanation_depth = self.div_depth
 
         def handle_endtag(self, tag):
-            if tag == "details":
-                self.details_depth -= 1
+            if tag != "div":
+                return
+            if self.explanation_depth == self.div_depth:
+                self.explanation_depth = 0
+            self.div_depth -= 1
 
         def handle_data(self, data):
-            if not self.details_depth:
+            if not self.explanation_depth:
                 self.visible_text.append(data)
 
     page = (UI / "analysis.html").read_text()
@@ -147,4 +156,4 @@ def test_scan_privacy_instructions_stay_visible_outside_optional_explanation():
     ):
         assert warning in visible.replace("—", " "), warning
     assert len(visible.split()) < 100
-    assert "<summary>How to use scan results</summary>" in scanner
+    assert ">How to use scan results</button>" in scanner

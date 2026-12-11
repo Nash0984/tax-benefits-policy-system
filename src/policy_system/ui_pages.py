@@ -30,7 +30,7 @@ def _render_task_directory_fallback(
         rendered.append(
             f'<section class="task-group"><h{heading_level}>' + escape(group)
             + f"</h{heading_level}>"
-            '<ul class="task-list capability-list">'
+            '<ul class="task-list capability-list usa-card-group">'
         )
         for card in cards:
             area = area_for_path(card["href"].split("#")[0])
@@ -45,19 +45,28 @@ def _render_task_directory_fallback(
                 "protected": "Sign-in and assigned access",
                 "mixed": "Access varies by action",
             }.get(access_type, "Access details unavailable")
+            access_tag = {
+                "public": "bg-success-darker",
+                "protected": "bg-base-dark",
+                "mixed": "bg-info-darker",
+            }.get(access_type, "bg-base-dark")
             access_detail = (
-                '<p class="field-hint">Access: ' + escape(card["access"]) + "</p>"
+                '<p class="usa-hint">Access: ' + escape(card["access"]) + "</p>"
                 if card["access"] != access_label else ""
             )
             rendered.append(
-                "<li><article class=\"task-card\">"
-                f'<h{card_level}><a href="' + escape(card["href"], quote=True) + '">'
-                + escape(card["title"]) + f"</a></h{card_level}>"
+                '<li class="usa-card tablet:grid-col-6 desktop:grid-col-4">'
+                '<article class="task-card usa-card__container">'
+                '<div class="usa-card__header">'
+                f'<h{card_level} class="usa-card__heading"><a class="usa-link" href="'
+                + escape(card["href"], quote=True) + '">'
+                + escape(card["title"]) + f"</a></h{card_level}></div>"
+                '<div class="usa-card__body">'
                 "<p>" + escape(card["description"]) + "</p>"
-                '<p class="who">' + escape(card["audience"]) + "</p>"
-                '<p class="task-meta"><span class="access-label access-' +
-                escape(access_type, quote=True) + '">' + escape(access_label) +
-                "</span></p>" + access_detail + identity + "</article></li>"
+                '<p class="who usa-hint">' + escape(card["audience"]) + "</p>"
+                '<p class="task-meta"><span class="usa-tag access-label access-' +
+                escape(access_type, quote=True) + " " + access_tag + '">' + escape(access_label) +
+                "</span></p>" + access_detail + identity + "</div></article></li>"
             )
         rendered.append("</ul></section>")
     return "".join(rendered)
@@ -81,6 +90,22 @@ def _with_site_header(filename: str, content: str) -> str:
     return content.replace(SITE_HEADER_PLACEHOLDER, SITE_HEADER.read_text(encoding="utf-8"))
 
 
+PARTIAL_PLACEHOLDERS = {
+    "<!-- SITE_HEAD -->": "site_head.html",
+    "<!-- SITE_FOOTER -->": "site_footer.html",
+    "<!-- CONTEXT_FIELDS -->": "context_fields.html",
+}
+
+
+def _with_shared_partials(content: str) -> str:
+    """Fills the head, footer and rule-setting fields that several pages share."""
+    for placeholder, partial in PARTIAL_PLACEHOLDERS.items():
+        if placeholder in content:
+            text = (UI_DIR / "partials" / partial).read_text(encoding="utf-8")
+            content = content.replace(placeholder, text.rstrip("\n"))
+    return content
+
+
 def render_ui_page(
     filename: str, active_path: str | None = None,
     *, branding: BrandConfiguration | None = None, repo: PolicyRepositoryProtocol,
@@ -92,7 +117,9 @@ def render_ui_page(
             status_code=500,
             detail=f"UI page '{filename}' is missing; refusing static fallback.",
         )
-    content = _with_site_header(filename, page_path.read_text(encoding="utf-8"))
+    content = _with_shared_partials(
+        _with_site_header(filename, page_path.read_text(encoding="utf-8"))
+    )
     placeholder = "<!-- PRIMARY_NAV -->"
     if content.count(placeholder) != 1:
         raise HTTPException(
@@ -215,37 +242,51 @@ def render_ui_page(
     title = content[title_start:title_end].split(" | ")[0]
     content = content[:title_start] + title + " | " + escape(identity.service_name) + \
         content[title_end:]
+    # Pages still on the earlier custom stylesheet also load its brand polish layer.
+    legacy = '<link rel="stylesheet" href="/static/styles.css" />' in content
     content = content.replace(
-        "</head>", '<link rel="stylesheet" href="/static/brand-tokens.css" />'
-        '<link rel="stylesheet" href="/static/branding.css" /></head>',
+        "</head>", '<link rel="stylesheet" href="/static/brand-tokens.css" />' +
+        ('<link rel="stylesheet" href="/static/branding.css" />' if legacy else "") + "</head>",
     )
     area_label = "Brand administration" if active_path == "/admin/brand-options" else AREAS[area]
     context = (
         '<div class="brand-context container" aria-label="Product area">'
         '<span>' + escape(identity.service_name) + "</span> / " + escape(area_label) + "</div>"
     )
-    content = content.replace(placeholder, placeholder + context)
+    content = content.replace("</header>", "</header>" + context, 1)
 
-    def render_link(href: str, label: str) -> str:
+    def render_link(href: str, label: str, item_class: str, link_class: str) -> str:
+        current = href == active_path
         return (
-            '<li><a href="' + escape(href, quote=True) + '"' +
-            (' aria-current="page"' if href == active_path else "") +
+            '<li class="' + item_class + '"><a' +
+            (' class="' + " ".join(filter(None, [link_class, "usa-current" if current else ""]))
+             + '"' if link_class or current else "") +
+            ' href="' + escape(href, quote=True) + '"' +
+            (' aria-current="page"' if current else "") +
             ' data-brand-direction="' + escape(getattr(
                 branding.composition, area_for_path(href),
             ).direction, quote=True) + '">' + escape(label) + "</a></li>"
         )
 
-    links = "".join(render_link(href, label) for href, label in directory.nav_items)
+    links = "".join(
+        render_link(href, label, "usa-nav__primary-item", "usa-nav__link")
+        for href, label in directory.nav_items
+    )
     workspace_links = "".join(
-        render_link(href, label) for href, label in directory.workspace_nav
+        render_link(href, label, "usa-nav__submenu-item", "")
+        for href, label in directory.workspace_nav
     )
     navigation = (
-        '<nav class="site-nav" id="site-nav" aria-label="Primary navigation">'
-        '<div class="container"><ul class="primary-links">' + links +
-        '<li class="workspace-nav"><details>'
-        '<summary>All tools</summary>'
-        '<ul class="workspace-links">' + workspace_links + "</ul>"
-        "</details></li></ul></div></nav>"
+        '<nav class="usa-nav site-nav" id="site-nav" aria-label="Primary navigation">'
+        '<button type="button" class="usa-nav__close"><span class="usa-sr-only">Close menu</span>'
+        '<svg class="usa-icon" aria-hidden="true" focusable="false" role="img">'
+        '<use href="/static/uswds/img/sprite.svg#close"></use></svg></button>'
+        '<ul class="usa-nav__primary usa-accordion primary-links">' + links +
+        '<li class="usa-nav__primary-item workspace-nav">'
+        '<button type="button" class="usa-accordion__button usa-nav__link" '
+        'aria-expanded="false" aria-controls="workspace-links"><span>All tools</span></button>'
+        '<ul id="workspace-links" class="usa-nav__submenu workspace-links" hidden>' +
+        workspace_links + "</ul></li></ul></nav>"
     )
     content = content.replace(placeholder, navigation)
     if filename == "tasks.html":

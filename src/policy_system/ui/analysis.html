@@ -5,29 +5,30 @@
   <meta name="viewport" content="width=device-width, initial-scale=1" />
   <title>Rule analysis tools | Tax and Benefits Policy Navigator</title>
   <meta name="description" content="Use the deterministic policy rules for wage-change analysis, SNAP initial-month proration, notice drafts, and denial proofs." />
-  <link rel="icon" href="data:," />
-  <link rel="stylesheet" href="/static/styles.css" />
-  <script>document.documentElement.className += " js";</script>
+  <!-- SITE_HEAD -->
 </head>
 <body>
   <!-- SITE_HEADER -->
-  <!-- PRIMARY_NAV -->
-  <main id="main-content" tabindex="-1">
-    <div class="container">
+  <main id="main-content" class="grid-container" tabindex="-1">
+    <div>
       <div class="page-intro task-intro">
         <h1 id="analysis-title">Analysis and scanning</h1>
-        <p class="lead" id="analysis-lead">Choose a task. Your household facts stay on this page and are not saved.</p>
+        <p class="usa-intro" id="analysis-lead">Choose a task. Your household facts stay on this page and are not saved.</p>
       </div>
-      <div class="alert alert-warning">
-        <p class="alert-heading"><strong>Before you start</strong></p>
-        <p>Keep names, Social Security numbers, and account numbers out of calculation fields. Upload only documents you are authorized to process. Results are unsaved—not official decisions or notices.</p>
+      <div class="usa-alert usa-alert--warning">
+        <div class="usa-alert__body">
+          <h4 class="usa-alert__heading">Before you start</h4>
+          <p class="usa-alert__text">Keep names, Social Security numbers, and account numbers out of calculation fields. Upload only documents you are authorized to process. Results are unsaved—not official decisions or notices.</p>
+        </div>
       </div>
 
-      <details id="analysis-overview" class="section" open>
-        <summary id="analysis-overview-heading">Choose an analysis task</summary>
-        <div class="details-body">
+      <div id="analysis-overview" class="usa-accordion usa-accordion--bordered margin-top-3 margin-bottom-4">
+        <h2 class="usa-accordion__heading margin-top-0">
+          <button type="button" id="analysis-overview-heading" class="usa-accordion__button" aria-expanded="true" aria-controls="analysis-overview-panel">Choose an analysis task</button>
+        </h2>
+        <div id="analysis-overview-panel" class="usa-accordion__content usa-prose">
           <p>Switch tasks without losing unsaved facts on this page. Closing or reloading clears them.</p>
-          <ul class="analysis-task-list">
+          <ul class="analysis-task-list usa-list">
             <li><a href="/document-scan" data-analysis-route>Scan and review documents</a></li>
             <li><a href="/pay-conversion" data-analysis-route>Convert pay to monthly income</a></li>
             <li><a href="/cliffs" data-analysis-route>Analyze an income change</a></li>
@@ -38,86 +39,88 @@
             <li><a href="/property-relief" data-analysis-route>Compare Philadelphia property relief</a></li>
           </ul>
         </div>
-      </details>
+      </div>
       <noscript>
-        <p class="alert alert-info">JavaScript is needed to run the tools. Navigation and direct task links remain available.</p>
+        <div class="usa-alert usa-alert--info"><div class="usa-alert__body"><p class="usa-alert__text">JavaScript is needed to run the tools. Navigation and direct task links remain available.</p></div></div>
       </noscript>
-      <section id="public-documents" class="section" data-analysis-views="document-scan" aria-labelledby="public-documents-heading">
+      <section id="public-documents" data-analysis-views="document-scan" aria-labelledby="public-documents-heading">
         <h2 id="public-documents-heading">Scan your document</h2>
         <p>No sign-in needed. Upload only your own document or one you are authorized to process.</p>
-        <ul aria-label="Document handling and limits">
+        <ul class="usa-list" aria-label="Document handling and limits">
           <li><strong>Privacy:</strong> Remove unrelated sensitive pages. Redaction may miss personal details.</li>
           <li><strong>Processing:</strong> Text recognition (OCR) runs on this server—not your device or an external AI provider. Files and results are not saved to the database.</li>
           <li><strong>Review:</strong> Results stay on this page until cleared or closed. Check the original; a scan cannot determine agency acceptance or eligibility.</li>
         </ul>
-        <details>
-          <summary>How to use scan results</summary>
-          <div class="details-body">
+        <div class="usa-accordion usa-accordion--bordered">
+          <h3 class="usa-accordion__heading margin-top-0">
+            <button type="button" class="usa-accordion__button" aria-expanded="false" aria-controls="scan-results-help">How to use scan results</button>
+          </h3>
+          <div id="scan-results-help" class="usa-accordion__content usa-prose" hidden>
             <p>The check finds information relevant to an encoded rule. Correct a candidate and run a new check when recognition, association, or evidence scope needs correction. Differing candidates for the same member, fact, and period are shown for review; genuine differences need protected staff review before scanned pay can be used. Documents may contain sensitive identity, financial, or health information.</p>
             <p>Pay conversion is optional. Review and enter other facts in the relevant policy tool; its deterministic rules make the program assessment.</p>
           </div>
-        </details>
-        <form id="public-scan-form">
+        </div>
+        <form id="public-scan-form" class="maxw-tablet">
           <p>Scan up to 25 documents for this intake. Candidate facts are compared across document types and programs when their member, fact reference, and evidence period match. Clearing or closing this page removes the intake.</p>
           <div id="public-evidence-scope"></div>
-          <fieldset>
-            <legend>What are you checking?</legend>
-            <div class="field">
-              <label for="document-program">Program</label>
-              <select id="document-program" required>
+          <fieldset class="usa-fieldset">
+            <legend class="usa-legend">What are you checking?</legend>
+            <div class="usa-form-group">
+              <label class="usa-label" for="document-program">Program</label>
+              <select class="usa-select" id="document-program" required>
                 <option value="">Choose a program</option>
               </select>
             </div>
-            <div class="field">
-              <label for="document-jurisdiction">Jurisdiction</label>
-              <select id="document-jurisdiction" required disabled>
+            <div class="usa-form-group">
+              <label class="usa-label" for="document-jurisdiction">Jurisdiction</label>
+              <select class="usa-select" id="document-jurisdiction" required disabled>
                 <option value="">Choose a jurisdiction</option>
               </select>
             </div>
-            <div class="field">
-              <label for="document-as-of-date">Date the policy applies</label>
-              <input id="document-as-of-date" type="date" required />
+            <div class="usa-form-group">
+              <label class="usa-label" for="document-as-of-date">Date the policy applies</label>
+              <input class="usa-input" id="document-as-of-date" type="date" required />
             </div>
-            <div class="field">
-              <label for="document-purpose">Verification purpose</label>
-              <select id="document-purpose" required>
+            <div class="usa-form-group">
+              <label class="usa-label" for="document-purpose">Verification purpose</label>
+              <select class="usa-select" id="document-purpose" required>
                 <option value="">Choose a purpose</option>
               </select>
             </div>
-            <div class="field">
-              <label for="document-case-stage">Review stage</label>
-              <select id="document-case-stage" required>
+            <div class="usa-form-group">
+              <label class="usa-label" for="document-case-stage">Review stage</label>
+              <select class="usa-select" id="document-case-stage" required>
                 <option value="">Choose a stage</option>
               </select>
             </div>
-            <p class="field-hint" id="document-rule-coverage" role="status">
+            <p class="usa-hint" id="document-rule-coverage" role="status">
               Choose a program and jurisdiction to check whether a stored, source-linked document rule is available.
             </p>
           </fieldset>
-          <div class="field">
-            <label for="public-document-file">PDF, PNG, JPEG or TIFF, up to 12 MiB and 12 PDF pages</label>
-            <input id="public-document-file" type="file"
+          <div class="usa-form-group">
+            <label class="usa-label" for="public-document-file">PDF, PNG, JPEG or TIFF, up to 12 MiB and 12 PDF pages</label>
+            <input class="usa-input" id="public-document-file" type="file"
               accept="application/pdf,image/png,image/jpeg,image/tiff" required />
           </div>
-          <div class="button-group">
-            <button type="submit" id="public-scan-button">Scan and check against the rule</button>
-            <button type="button" id="public-scan-clear" class="button-secondary">Clear scan and pay fields</button>
+          <div class="margin-top-2">
+            <button type="submit" class="usa-button" id="public-scan-button">Scan and check against the rule</button>
+            <button type="button" id="public-scan-clear" class="usa-button usa-button--outline">Clear scan and pay fields</button>
           </div>
         </form>
         <div id="public-scan-result" aria-live="polite" tabindex="-1"></div>
       </section>
 
-      <section id="pay-conversion" class="section" data-analysis-views="document-scan pay-conversion" aria-labelledby="pay-conversion-heading">
+      <section id="pay-conversion" data-analysis-views="document-scan pay-conversion" aria-labelledby="pay-conversion-heading">
         <h2 id="pay-conversion-heading">Optional: confirm and convert pay</h2>
         <p>Enter or correct gross pay for one pay period. Conversion alone does not verify income or eligibility.</p>
-        <form id="pay-conversion-form">
-          <div class="field">
-            <label for="confirmed-pay">Confirmed gross pay per period, in dollars</label>
-            <input id="confirmed-pay" type="number" min="0" step="0.01" required />
+        <form id="pay-conversion-form" class="maxw-tablet">
+          <div class="usa-form-group">
+            <label class="usa-label" for="confirmed-pay">Confirmed gross pay per period, in dollars</label>
+            <input class="usa-input" id="confirmed-pay" type="number" min="0" step="0.01" required />
           </div>
-          <div class="field">
-            <label for="confirmed-frequency">Confirmed pay frequency</label>
-            <select id="confirmed-frequency" required>
+          <div class="usa-form-group">
+            <label class="usa-label" for="confirmed-frequency">Confirmed pay frequency</label>
+            <select class="usa-select" id="confirmed-frequency" required>
               <option value="">Choose a frequency</option>
               <option value="weekly">Weekly</option>
               <option value="biweekly">Every two weeks</option>
@@ -125,54 +128,54 @@
               <option value="monthly">Monthly</option>
             </select>
           </div>
-          <button type="submit" id="convert-pay">Convert confirmed pay</button>
+          <button type="submit" class="usa-button" id="convert-pay">Convert confirmed pay</button>
         </form>
         <div id="pay-conversion-result" aria-live="polite" tabindex="-1"></div>
-        <div class="field">
-          <label for="pay-person">Person whose monthly wages should be replaced</label>
-          <select id="pay-person"><option value="">Choose a person</option></select>
+        <div class="usa-form-group">
+          <label class="usa-label" for="pay-person">Person whose monthly wages should be replaced</label>
+          <select class="usa-select" id="pay-person"><option value="">Choose a person</option></select>
         </div>
-        <button type="button" id="apply-pay" class="button-secondary" disabled>
+        <button type="button" id="apply-pay" class="usa-button usa-button--outline" disabled>
           Replace this person's wages for this calculation
         </button>
         <p id="pay-application-status" role="status"></p>
       </section>
 
-      <form id="analysis-form">
-        <fieldset>
-          <legend>Rules and household</legend>
-          <div class="field">
-            <label for="jurisdiction">Jurisdiction</label>
-            <select id="jurisdiction" required>
+      <form id="analysis-form" class="maxw-tablet">
+        <fieldset class="usa-fieldset">
+          <legend class="usa-legend">Rules and household</legend>
+          <div class="usa-form-group">
+            <label class="usa-label" for="jurisdiction">Jurisdiction</label>
+            <select class="usa-select" id="jurisdiction" required>
               <option value="">Choose a jurisdiction</option>
             </select>
           </div>
-          <div class="field">
-            <label for="as-of-date">Date the facts apply</label>
-            <input id="as-of-date" type="date" required />
+          <div class="usa-form-group">
+            <label class="usa-label" for="as-of-date">Date the facts apply</label>
+            <input class="usa-input" id="as-of-date" type="date" required />
           </div>
-          <div class="field">
-            <label for="rent">Rent or mortgage per month, in dollars</label>
-            <input id="rent" type="number" min="0" step="0.01" inputmode="decimal" required />
-            <span class="field-hint">Enter 0 if there is none.</span>
+          <div class="usa-form-group">
+            <label class="usa-label" for="rent">Rent or mortgage per month, in dollars</label>
+            <input class="usa-input" id="rent" type="number" min="0" step="0.01" inputmode="decimal" required />
+            <span class="usa-hint">Enter 0 if there is none.</span>
           </div>
-          <div class="field">
-            <label for="utilities">Does the household pay heating or cooling costs, or receive more than $20 in LIHEAP?</label>
-            <select id="utilities" required>
+          <div class="usa-form-group">
+            <label class="usa-label" for="utilities">Does the household pay heating or cooling costs, or receive more than $20 in LIHEAP?</label>
+            <select class="usa-select" id="utilities" required>
               <option value="">Choose yes or no</option>
               <option value="true">Yes</option>
               <option value="false">No</option>
             </select>
           </div>
-          <div class="field">
-            <label for="tax-liability">Annual federal income tax liability, in dollars</label>
-            <input id="tax-liability" type="number" min="0" step="0.01" inputmode="decimal" required />
-            <span class="field-hint">Enter 0 if there is none.</span>
+          <div class="usa-form-group">
+            <label class="usa-label" for="tax-liability">Annual federal income tax liability, in dollars</label>
+            <input class="usa-input" id="tax-liability" type="number" min="0" step="0.01" inputmode="decimal" required />
+            <span class="usa-hint">Enter 0 if there is none.</span>
           </div>
-          <div class="field">
-            <label for="countable-resources">Countable household resources, in dollars</label>
-            <input id="countable-resources" type="number" min="0" step="0.01" inputmode="decimal" />
-            <span class="field-hint">If unknown, leave blank. The rules engine may return that SNAP needs more information.</span>
+          <div class="usa-form-group">
+            <label class="usa-label" for="countable-resources">Countable household resources, in dollars</label>
+            <input class="usa-input" id="countable-resources" type="number" min="0" step="0.01" inputmode="decimal" />
+            <span class="usa-hint">If unknown, leave blank. The rules engine may return that SNAP needs more information.</span>
           </div>
         </fieldset>
 
@@ -180,32 +183,32 @@
           <h2 id="members-heading">People in the household</h2>
           <p>Enter one row per person. Relationships to Person 1 help the rules engine form program units.</p>
           <div id="members"></div>
-          <div class="button-group">
-            <button type="button" class="button-secondary" id="add-member">Add a person</button>
+          <div class="margin-top-2">
+            <button type="button" class="usa-button usa-button--outline" id="add-member">Add a person</button>
           </div>
         </section>
 
-        <fieldset id="home-facts">
-          <legend>Property facts (if relevant)</legend>
-          <div class="field">
-            <label for="homeowner">Is the home owner-occupied?</label>
-            <select id="homeowner">
+        <fieldset class="usa-fieldset" id="home-facts">
+          <legend class="usa-legend">Property facts (if relevant)</legend>
+          <div class="usa-form-group">
+            <label class="usa-label" for="homeowner">Is the home owner-occupied?</label>
+            <select class="usa-select" id="homeowner">
               <option value="">Not provided</option>
               <option value="true">Yes</option>
               <option value="false">No</option>
             </select>
           </div>
-          <div class="field">
-            <label for="years-owned">Years owned and occupied</label>
-            <input id="years-owned" type="number" min="0" step="1" inputmode="numeric" />
+          <div class="usa-form-group">
+            <label class="usa-label" for="years-owned">Years owned and occupied</label>
+            <input class="usa-input" id="years-owned" type="number" min="0" step="1" inputmode="numeric" />
           </div>
-          <div class="field">
-            <label for="property-value">Assessed property value, in dollars</label>
-            <input id="property-value" type="number" min="0" step="0.01" inputmode="decimal" />
+          <div class="usa-form-group">
+            <label class="usa-label" for="property-value">Assessed property value, in dollars</label>
+            <input class="usa-input" id="property-value" type="number" min="0" step="0.01" inputmode="decimal" />
           </div>
-          <div class="field">
-            <label for="tax-current">Are property taxes current or in a payment agreement?</label>
-            <select id="tax-current">
+          <div class="usa-form-group">
+            <label class="usa-label" for="tax-current">Are property taxes current or in a payment agreement?</label>
+            <select class="usa-select" id="tax-current">
               <option value="">Not provided</option>
               <option value="true">Yes</option>
               <option value="false">No</option>
@@ -213,20 +216,20 @@
           </div>
         </fieldset>
 
-        <fieldset id="tool-settings">
-          <legend>Tool-specific choices</legend>
+        <fieldset class="usa-fieldset" id="tool-settings">
+          <legend class="usa-legend">Tool-specific choices</legend>
           <section id="notice-tool" data-analysis-views="notices" aria-labelledby="notices">
             <h3 id="notices">Notice draft</h3>
             <p>Choose a program to create a review-only draft from the current rules.</p>
-            <div class="field" id="field-program">
-              <label for="program">Program for the notice draft</label>
-              <select id="program">
+            <div class="usa-form-group" id="field-program">
+              <label class="usa-label" for="program">Program for the notice draft</label>
+              <select class="usa-select" id="program">
                 <option value="">Choose a jurisdiction first</option>
               </select>
             </div>
-            <div class="field">
-              <label for="notice-language">Draft language</label>
-              <select id="notice-language">
+            <div class="usa-form-group">
+              <label class="usa-label" for="notice-language">Draft language</label>
+              <select class="usa-select" id="notice-language">
                 <option value="en">English</option>
                 <option value="es">Español</option>
                 <option value="bilingual">English and Español</option>
@@ -234,86 +237,86 @@
               <p>Draft prose is translated. Source labels, fact identifiers and citations
                 stay verbatim so they can be checked against the engine.</p>
             </div>
-            <button type="button" class="button-secondary" id="run-notice">Prepare notice draft</button>
+            <button type="button" class="usa-button usa-button--outline" id="run-notice">Prepare notice draft</button>
           </section>
           <section id="cliff-tool" data-analysis-views="cliffs" aria-labelledby="cliffs">
             <h3 id="cliffs">Wage-change analysis</h3>
             <p>Choose the person and the wage range to test.</p>
-            <div class="field">
-              <label for="cliff-member">Person whose wages will change</label>
-              <select id="cliff-member">
+            <div class="usa-form-group">
+              <label class="usa-label" for="cliff-member">Person whose wages will change</label>
+              <select class="usa-select" id="cliff-member">
                 <option value="">Add a person first</option>
               </select>
             </div>
-            <div class="field">
-              <label for="max-wages">Highest monthly wages to analyze, in dollars</label>
-              <input id="max-wages" type="number" min="0" max="25000" step="0.01" inputmode="decimal" />
+            <div class="usa-form-group">
+              <label class="usa-label" for="max-wages">Highest monthly wages to analyze, in dollars</label>
+              <input class="usa-input" id="max-wages" type="number" min="0" max="25000" step="0.01" inputmode="decimal" />
             </div>
-            <div class="field">
-              <label for="wage-step">Wage step for the overview, in dollars</label>
-              <input id="wage-step" type="number" min="10" max="1000" step="0.01" inputmode="decimal" />
-              <span class="field-hint">The engine refines each detected eligibility boundary to the cent.</span>
+            <div class="usa-form-group">
+              <label class="usa-label" for="wage-step">Wage step for the overview, in dollars</label>
+              <input class="usa-input" id="wage-step" type="number" min="10" max="1000" step="0.01" inputmode="decimal" />
+              <span class="usa-hint">The engine refines each detected eligibility boundary to the cent.</span>
             </div>
-            <button type="button" id="run-cliffs">Analyze wage changes</button>
+            <button type="button" class="usa-button" id="run-cliffs">Analyze wage changes</button>
           </section>
           <section id="proration-tool" data-analysis-views="proration" aria-labelledby="proration">
             <h3 id="proration">Initial SNAP month</h3>
             <p>Select the calculation method used by the agency.</p>
-            <div class="field">
-              <label for="proration-method">SNAP initial-month method selected by the agency</label>
-              <select id="proration-method">
+            <div class="usa-form-group">
+              <label class="usa-label" for="proration-method">SNAP initial-month method selected by the agency</label>
+              <select class="usa-select" id="proration-method">
                 <option value="">Choose the method used by the agency</option>
                 <option value="standard_30_day">Standard 30-day method</option>
                 <option value="exact_calendar_month">Exact calendar-month method</option>
               </select>
-              <span class="field-hint">Federal rules allow either method. This tool does not choose one for a state.</span>
+              <span class="usa-hint">Federal rules allow either method. This tool does not choose one for a state.</span>
             </div>
-            <div class="field">
-              <label for="application-date">Date of SNAP application</label>
-              <input id="application-date" type="date" />
-              <span class="field-hint">This is separate from the date used to select policy rules.</span>
+            <div class="usa-form-group">
+              <label class="usa-label" for="application-date">Date of SNAP application</label>
+              <input class="usa-input" id="application-date" type="date" />
+              <span class="usa-hint">This is separate from the date used to select policy rules.</span>
             </div>
-            <button type="button" class="button-secondary" id="run-proration">Calculate initial SNAP amount</button>
+            <button type="button" class="usa-button usa-button--outline" id="run-proration">Calculate initial SNAP amount</button>
           </section>
         </fieldset>
 
-        <fieldset id="pre-issuance" data-analysis-views="pre-issuance">
-          <legend>Pre-issuance quality checks</legend>
-          <div class="field">
-              <label for="external-wages">Verified external wage match, monthly dollars</label>
-            <input id="external-wages" type="number" min="0" step="0.01" />
-              <span class="field-hint">Leave blank only when no verified match is available; the result will be incomplete.</span>
+        <fieldset class="usa-fieldset" id="pre-issuance" data-analysis-views="pre-issuance">
+          <legend class="usa-legend">Pre-issuance quality checks</legend>
+          <div class="usa-form-group">
+              <label class="usa-label" for="external-wages">Verified external wage match, monthly dollars</label>
+            <input class="usa-input" id="external-wages" type="number" min="0" step="0.01" />
+              <span class="usa-hint">Leave blank only when no verified match is available; the result will be incomplete.</span>
           </div>
-          <div class="field">
-            <label for="internet-fee">Internet fees included in shelter costs, monthly dollars</label>
-              <input id="internet-fee" type="number" min="0" step="0.01" />
-              <span class="field-hint">Enter a verified amount. Enter 0 if none were included; blank means not checked.</span>
+          <div class="usa-form-group">
+            <label class="usa-label" for="internet-fee">Internet fees included in shelter costs, monthly dollars</label>
+              <input class="usa-input" id="internet-fee" type="number" min="0" step="0.01" />
+              <span class="usa-hint">Enter a verified amount. Enter 0 if none were included; blank means not checked.</span>
           </div>
           <p>This public calculation check never authorizes issuance. Staff may prepare a separate protected USDA export in the staff workspace.</p>
-          <button type="button" class="button-secondary" id="run-quality">Run quality checks</button>
+          <button type="button" class="usa-button usa-button--outline" id="run-quality">Run quality checks</button>
         </fieldset>
-        <fieldset id="property-relief" data-analysis-views="property-relief">
-          <legend>Philadelphia property-relief comparison</legend>
+        <fieldset class="usa-fieldset" id="property-relief" data-analysis-views="property-relief">
+          <legend class="usa-legend">Philadelphia property-relief comparison</legend>
           <p>Select Philadelphia and complete the property facts above. Uses existing ten-year projection assumptions; results do not promise future savings.</p>
-          <div class="field">
-            <label for="prior-assessed-value">Previous assessed property value, in dollars</label>
-            <input id="prior-assessed-value" type="number" min="0" step="0.01" />
+          <div class="usa-form-group">
+            <label class="usa-label" for="prior-assessed-value">Previous assessed property value, in dollars</label>
+            <input class="usa-input" id="prior-assessed-value" type="number" min="0" step="0.01" />
           </div>
-          <button type="button" class="button-secondary" id="run-property-relief">Compare property relief</button>
+          <button type="button" class="usa-button usa-button--outline" id="run-property-relief">Compare property relief</button>
         </fieldset>
         <section id="denial-proof" data-analysis-views="denial-proof" aria-labelledby="denial-proof-heading">
           <h2 id="denial-proof-heading">SNAP denial proof</h2>
           <p>Inspect the rules behind the proof result. A failed or incomplete proof is not a denial.</p>
-          <button type="button" class="button-secondary" id="run-denial">Run SNAP denial proof</button>
+          <button type="button" class="usa-button usa-button--outline" id="run-denial">Run SNAP denial proof</button>
         </section>
       </form>
-      <section id="analysis-result" class="section" aria-live="polite" aria-atomic="true" tabindex="-1" hidden></section>
+      <section id="analysis-result" class="margin-top-4" aria-live="polite" aria-atomic="true" tabindex="-1" hidden></section>
     </div>
   </main>
-  <footer class="site-footer">
-    <div class="container">
+  <footer class="usa-footer site-footer">
+    <div class="grid-container usa-footer__secondary-section">
       <p><strong>Independent tool.</strong> The agency makes final eligibility and issuance decisions. A generated draft is not an agency notice.</p>
-      <ul class="footer-links">
+      <ul class="footer-links usa-list usa-list--unstyled">
         <li><a href="/capabilities">Explore capabilities</a></li>
         <li><a href="/docs">API documentation</a></li>
       </ul>
@@ -403,6 +406,11 @@
         return pathViews[window.location.pathname] || "overview";
       }
 
+      function setTaskPickerOpen(open) {
+        document.getElementById("analysis-overview-heading").setAttribute("aria-expanded", open ? "true" : "false");
+        document.getElementById("analysis-overview-panel").hidden = !open;
+      }
+
       function setAnalysisView(view, moveFocus) {
         var nextView = views[view] ? view : "overview";
         var changed = nextView !== activeView;
@@ -410,7 +418,7 @@
         var focused = nextView !== "overview";
         var taskPicker = document.getElementById("analysis-overview");
         taskPicker.hidden = false;
-        taskPicker.open = !focused;
+        setTaskPickerOpen(!focused);
         document.getElementById("analysis-overview-heading").textContent =
           focused ? "Switch analysis task" : "Choose an analysis task";
         document.getElementById("analysis-title").textContent =
@@ -461,10 +469,9 @@
 
       function invalidateResult() {
         if (!resultRoot.childElementCount) return;
-        resultRoot.replaceChildren(element(
-          "p",
+        resultRoot.replaceChildren(resultStatus(
           "Your answers or selected rule settings changed. The previous result was cleared; run this task again.",
-          "alert alert-info"
+          "alert-info"
         ));
         resultRoot.hidden = false;
         PolicyUI.announce("The previous result was cleared because your answers or selected rule settings changed.");
@@ -485,17 +492,19 @@
       }
 
       function addField(parent, labelText, type, name, options) {
-        var wrap = element("div", null, "field");
-        var label = element("label", labelText);
+        var wrap = element("div", null, "usa-form-group");
+        var label = element("label", labelText, "usa-label");
         label.htmlFor = name;
         var input;
         if (type === "select") {
           input = document.createElement("select");
+          input.className = "usa-select";
           (options || []).forEach(function (choice) {
             input.add(new Option(choice.label, choice.value));
           });
         } else {
           input = document.createElement("input");
+          input.className = "usa-input";
           input.type = type;
           if (type === "number") {
             input.min = "0";
@@ -534,9 +543,9 @@
 
       function makeMemberView(person) {
         var id = person.id;
-        var fieldset = element("fieldset", null, "section member-card");
+        var fieldset = element("fieldset", null, "usa-fieldset member-card margin-top-3 padding-2 border-1px border-base-light bg-white");
         fieldset.dataset.memberId = id;
-        fieldset.appendChild(element("legend", "Person " + person.index));
+        fieldset.appendChild(element("legend", "Person " + person.index, "usa-legend"));
         if (person.index > 1) {
           addField(fieldset, "Relationship to Person 1", "select", id + "-relation", [
             { value: "", label: "Choose a relationship" },
@@ -572,7 +581,7 @@
           { value: "false", label: "No" }
         ]);
         if (person.index > 1) {
-          var remove = element("button", "Remove Person " + person.index, "button-secondary");
+          var remove = element("button", "Remove Person " + person.index, "usa-button usa-button--outline margin-top-2");
           remove.type = "button";
           remove.addEventListener("click", function () {
             people = people.filter(function (item) { return item.id !== id; });
@@ -672,9 +681,11 @@
       }
 
       function resultStatus(text, kind) {
-        var box = element("div", null, "alert " + (kind || "alert-info"));
+        var box = element("div", null, "usa-alert usa-alert--" + String(kind || "alert-info").replace("alert-", ""));
         box.setAttribute("role", "status");
-        box.appendChild(element("p", text, "alert-heading"));
+        var inner = element("div", null, "usa-alert__body");
+        inner.appendChild(element("p", text, "usa-alert__text"));
+        box.appendChild(inner);
         return box;
       }
 
@@ -734,7 +745,7 @@
           return;
         }
         parent.appendChild(element("h3", "Citations"));
-        var list = element("ul");
+        var list = element("ul", null, "usa-list");
         citations.forEach(function (citation) { list.appendChild(element("li", citation)); });
         parent.appendChild(list);
       }
@@ -879,8 +890,8 @@
             section.appendChild(element("p", "No eligibility change was detected in the requested wage range."));
           }
           section.appendChild(element("h3", "Wage range snapshots"));
-          var tableWrap = element("div", null, "table-wrap");
-          var table = element("table");
+          var tableWrap = element("div");
+          var table = element("table", null, "usa-table usa-table--borderless");
           var caption = element("caption", "Wage and annual resources at each sampled wage amount.");
           table.appendChild(caption);
           var head = element("thead");
@@ -1051,5 +1062,6 @@
       PolicyUI.initGlobalHeader("/analysis", syncPageContext);
     })();
   </script>
+  <script src="/static/uswds/js/uswds.min.js"></script>
 </body>
 </html>

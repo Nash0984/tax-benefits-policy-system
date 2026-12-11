@@ -1,24 +1,24 @@
 (function () {
   "use strict";
-  function element(tag, text) {
+  function element(tag, text, className) {
     var item = document.createElement(tag);
     if (text != null) item.textContent = text;
+    if (className) item.className = className;
     return item;
   }
   function field(container, label, input) {
-    var wrap = element("div");
-    wrap.className = "field";
-    var title = element("label", label);
+    var wrap = element("div", null, "usa-form-group");
+    var title = element("label", label, "usa-label");
     title.htmlFor = input.id;
     wrap.append(title, input);
     container.appendChild(wrap);
   }
   function scopeFields(container, prefix, scope, intakeId) {
     scope = scope || {};
-    var group = element("fieldset");
-    group.appendChild(element("legend", "Whose evidence and which period?"));
+    var group = element("fieldset", null, "usa-fieldset margin-top-2");
+    group.appendChild(element("legend", "Whose evidence and which period?", "usa-legend"));
     group.appendChild(element("p", "Use the same member number and exact evidence period only for facts that describe the same thing. Different employers, assets, or expenses are separate facts, not conflicting values. Do not enter names."));
-    var member = element("input");
+    var member = element("input", null, "usa-input");
     member.type = "text";
     member.id = prefix + "-member";
     member.required = true;
@@ -26,7 +26,7 @@
     member.pattern = "[a-zA-Z0-9_-]+";
     member.value = scope.member_id || "";
     field(group, "Member number or household reference", member);
-    var reference = element("input");
+    var reference = element("input", null, "usa-input");
     reference.type = "text";
     reference.id = prefix + "-reference";
     reference.required = true;
@@ -34,13 +34,13 @@
     reference.pattern = "[a-zA-Z0-9_-]+";
     reference.value = scope.fact_reference || "";
     field(group, "Fact reference, such as job-1 or home-1", reference);
-    var start = element("input");
+    var start = element("input", null, "usa-input");
     start.id = prefix + "-start";
     start.type = "date";
     start.required = true;
     start.value = scope.fact_period_start || "";
     field(group, "Evidence period starts", start);
-    var end = element("input");
+    var end = element("input", null, "usa-input");
     end.id = prefix + "-end";
     end.type = "date";
     end.required = true;
@@ -61,9 +61,10 @@
   }
   function renderConflicts(container, record) {
     if (!record.conflicts || !record.conflicts.length) return;
-    var panel = element("section");
-    panel.className = "alert alert-warning";
-    panel.setAttribute("aria-label", "Conflicting document evidence");
+    var alertBox = element("section", null, "usa-alert usa-alert--warning margin-top-2");
+    alertBox.setAttribute("aria-label", "Conflicting document evidence");
+    var panel = element("div", null, "usa-alert__body");
+    alertBox.appendChild(panel);
     var reviewed = record.conflict_status === "CONFLICT_REVIEWED_BY_STAFF";
     panel.appendChild(element("h5", reviewed ? "Conflicting evidence reviewed by staff" : "Conflicting evidence needs review"));
     panel.appendChild(element("p", "These are differing candidate values, not a finding that a document is false or that a program requirement is unmet."));
@@ -72,7 +73,7 @@
       panel.appendChild(element("p", conflict.fact_key.replaceAll("_", " ") +
         " · " + scope.member_id + " · " + scope.fact_reference +
         " · " + scope.fact_period_start + " through " + scope.fact_period_end));
-      var list = element("ul");
+      var list = element("ul", null, "usa-list");
       conflict.sources.forEach(function (source) {
         var row = element("li");
         var link = element("a", PolicyUI.documentTypeLabel(source.document_type) +
@@ -91,7 +92,7 @@
     if (record.conflict_review_reason) {
       panel.appendChild(element("p", "Staff explanation: " + record.conflict_review_reason));
     }
-    container.appendChild(panel);
+    container.appendChild(alertBox);
   }
   function otherCandidateFields(container, prefix, facts) {
     var controls = [];
@@ -101,12 +102,12 @@
       var value = facts[key];
       var input;
       if (typeof value === "boolean") {
-        input = element("select");
+        input = element("select", null, "usa-select");
         input.add(new Option("Not established", ""));
         input.add(new Option("Yes", "true"));
         input.add(new Option("No", "false"));
       } else {
-        input = element("input");
+        input = element("input", null, "usa-input");
         input.type = typeof value === "number" ? "number" : "text";
         if (input.type === "number") input.step = "1";
         else input.maxLength = 300;

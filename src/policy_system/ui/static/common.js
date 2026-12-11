@@ -237,12 +237,12 @@
   }
 
   var STATUS_LABELS = {
-    ELIGIBLE: { text: "May qualify", cls: "status-yes" },
-    INELIGIBLE: { text: "Does not appear to qualify", cls: "status-no" },
-    MISSING_FACTS: { text: "Needs more information", cls: "status-info" },
-    NO_VERIFIED_AUTHORITY: { text: "Applicable rule could not be verified", cls: "status-plain" },
-    CONSENT_REQUIRED: { text: "Tax-information consent needed", cls: "status-info" },
-    OUT_OF_SCOPE: { text: "Outside free tax help scope", cls: "status-no" },
+    ELIGIBLE: { text: "May qualify", cls: "bg-success-darker" },
+    INELIGIBLE: { text: "Does not appear to qualify", cls: "bg-error-dark" },
+    MISSING_FACTS: { text: "Needs more information", cls: "bg-info-darker" },
+    NO_VERIFIED_AUTHORITY: { text: "Applicable rule could not be verified", cls: "bg-base-dark" },
+    CONSENT_REQUIRED: { text: "Tax-information consent needed", cls: "bg-info-darker" },
+    OUT_OF_SCOPE: { text: "Outside free tax help scope", cls: "bg-error-dark" },
   };
 
   function statusLabel(status) {
@@ -250,8 +250,8 @@
   }
 
   function statusBadge(status) {
-    var s = STATUS_LABELS[status] || { text: statusLabel(status), cls: "status-plain" };
-    return '<span class="status ' + s.cls + '">' + escapeHtml(s.text) + "</span>";
+    var s = STATUS_LABELS[status] || { text: statusLabel(status), cls: "bg-base-dark" };
+    return '<span class="usa-tag ' + s.cls + '">' + escapeHtml(s.text) + "</span>";
   }
 
   function documentTypeLabel(type) {
@@ -440,10 +440,11 @@
     }
     var role = safeKind === "error" ? ' role="alert"' : ' role="status"';
     return (
-      '<div class="alert alert-' + safeKind + '"' + role + ">" +
-      (message ? '<p class="alert-heading"><strong>' + escapeHtml(message) + "</strong></p>" : "") +
-      (body ? "<p>" + escapeHtml(body) + "</p>" : "") +
-      "</div>"
+      '<div class="usa-alert usa-alert--' + safeKind + '"' + role + '>' +
+      '<div class="usa-alert__body">' +
+      (message ? '<h4 class="usa-alert__heading">' + escapeHtml(message) + "</h4>" : "") +
+      (body ? '<p class="usa-alert__text">' + escapeHtml(body) + "</p>" : "") +
+      "</div></div>"
     );
   }
 
@@ -500,7 +501,7 @@
         return (
           "<tr>" +
           '<td data-label="Figure">' + escapeHtml(figureName(p.param_key)) +
-          (who ? '<span class="field-hint">' + escapeHtml(who) + "</span>" : "") + "</td>" +
+          (who ? '<span class="usa-hint display-block">' + escapeHtml(who) + "</span>" : "") + "</td>" +
           '<td data-label="Amount" class="num"><span class="figure-value">' +
           escapeHtml(formatFigure(p.value_int, p.unit)) + "</span></td>" +
           '<td data-label="Exact words in the source">“' + escapeHtml(p.source_quote) + "”" +
@@ -512,12 +513,49 @@
       })
       .join("");
     return (
-      '<div class="table-wrap"><table class="stack">' +
+      '<table class="usa-table usa-table--borderless usa-table--stacked">' +
       (caption ? "<caption>" + escapeHtml(caption) + "</caption>" : "") +
       '<thead><tr><th scope="col">Figure</th><th scope="col" class="num">Amount</th>' +
       '<th scope="col">Exact words in the source</th></tr></thead><tbody>' +
-      rows + "</tbody></table></div>"
+      rows + "</tbody></table>"
     );
+  }
+
+  /*
+    A USWDS accordion item built in script. The USWDS script handles clicks on every
+    `.usa-accordion__button`, including buttons added after the page loads. Returns HTML.
+  */
+  var accordionSequence = 0;
+  function accordionHtml(headingText, bodyHtml, extraClass, headingLevel) {
+    accordionSequence += 1;
+    var id = "accordion-panel-" + accordionSequence;
+    var level = headingLevel || 4;
+    return (
+      '<div class="usa-accordion usa-accordion--bordered ' + (extraClass || "") + '">' +
+      "<h" + level + ' class="usa-accordion__heading">' +
+      '<button type="button" class="usa-accordion__button" aria-expanded="false" aria-controls="' + id + '">' +
+      escapeHtml(headingText) + "</button></h" + level + ">" +
+      '<div id="' + id + '" class="usa-accordion__content usa-prose" hidden>' + bodyHtml + "</div></div>"
+    );
+  }
+
+  /* The same accordion as DOM nodes: content is an array of nodes. */
+  function accordionNode(headingText, contentNodes, extraClass, headingLevel) {
+    var holder = document.createElement("template");
+    holder.innerHTML = accordionHtml(headingText, "", extraClass, headingLevel);
+    var root = holder.content.firstElementChild;
+    var content = root.querySelector(".usa-accordion__content");
+    contentNodes.forEach(function (node) { content.appendChild(node); });
+    return root;
+  }
+
+  /* Opens the accordion item that holds an element, for example one with a form error. */
+  function openAccordionAround(el) {
+    var content = el && el.closest(".usa-accordion__content");
+    if (!content) return;
+    content.hidden = false;
+    var button = document.querySelector('[aria-controls="' + content.id + '"]');
+    if (button) button.setAttribute("aria-expanded", "true");
   }
 
   var liveRegion = null;
@@ -525,7 +563,7 @@
   function announce(message) {
     if (!liveRegion) {
       liveRegion = document.createElement("div");
-      liveRegion.className = "visually-hidden";
+      liveRegion.className = "usa-sr-only";
       liveRegion.setAttribute("aria-live", "polite");
       document.body.appendChild(liveRegion);
     }
@@ -557,29 +595,18 @@
 
   /* ---------- Header menu and settings bar ---------- */
 
-  function initMenu() {
+  /* The USWDS script opens the mobile menu by a body class; this mirrors it in aria-expanded. */
+  function initMenuState() {
     var btn = document.getElementById("menu-button");
-    var nav = document.getElementById("site-nav");
-    if (!btn || !nav) return;
-    nav.setAttribute("data-open", "false");
-    btn.addEventListener("click", function () {
-      var open = btn.getAttribute("aria-expanded") === "true";
-      btn.setAttribute("aria-expanded", open ? "false" : "true");
-      nav.setAttribute("data-open", open ? "false" : "true");
-    });
-    nav.addEventListener("keydown", function (event) {
-      if (event.key !== "Escape") return;
-      var openDetails = nav.querySelector("details[open]");
-      if (openDetails) {
-        openDetails.open = false;
-        openDetails.querySelector("summary").focus();
-        return;
-      }
-      if (!btn.getClientRects().length) return;
-      btn.setAttribute("aria-expanded", "false");
-      nav.setAttribute("data-open", "false");
-      btn.focus();
-    });
+    if (!btn) return;
+    function sync() {
+      btn.setAttribute(
+        "aria-expanded",
+        document.body.classList.contains("usa-js-mobile-nav--active") ? "true" : "false"
+      );
+    }
+    new MutationObserver(sync).observe(document.body, { attributes: true, attributeFilter: ["class"] });
+    sync();
   }
 
   function initBrandExplainers() {
@@ -613,7 +640,7 @@
   }
 
   async function initGlobalHeader(_activePath, onContextChange) {
-    initMenu();
+    initMenuState();
     initBrandExplainers();
     var ctx = getStoredContext();
     var jurSel = document.getElementById("ctx-jurisdiction");
@@ -643,9 +670,9 @@
     }
 
     if (jurSel) {
-      var jurisdictionField = jurSel.closest(".field") || jurSel.parentElement;
+      var jurisdictionField = jurSel.parentElement;
       var jurisdictionStatus = document.createElement("p");
-      jurisdictionStatus.className = "field-hint";
+      jurisdictionStatus.className = "usa-hint";
       jurisdictionStatus.id = "ctx-jurisdiction-status";
       jurisdictionStatus.setAttribute("role", "status");
       jurisdictionField.appendChild(jurisdictionStatus);
@@ -684,7 +711,7 @@
             (error && error.message ? error.message + " " : "");
           var retryJurisdictions = document.createElement("button");
           retryJurisdictions.type = "button";
-          retryJurisdictions.className = "button-secondary";
+          retryJurisdictions.className = "usa-button usa-button--outline";
           retryJurisdictions.textContent = "Try loading jurisdictions again";
           retryJurisdictions.addEventListener("click", loadJurisdictions);
           jurisdictionStatus.appendChild(document.createTextNode(" "));
@@ -700,23 +727,25 @@
 
     if (audSel && navigatorGuidancePages.includes(window.location.pathname)) {
       var field = document.createElement("div");
-      field.className = "field";
+      field.className = "usa-form-group tablet:grid-col-4 margin-top-1";
       var label = document.createElement("label");
       label.htmlFor = "ctx-navigator-service";
+      label.className = "usa-label";
       label.textContent = "Navigator service";
       var serviceSelect = document.createElement("select");
       serviceSelect.id = "ctx-navigator-service";
+      serviceSelect.className = "usa-select";
       var noService = new Option("Choose a service", "");
       serviceSelect.add(noService);
       var serviceHint = document.createElement("p");
-      serviceHint.className = "field-hint";
+      serviceHint.className = "usa-hint";
       serviceHint.id = "ctx-navigator-service-hint";
       serviceHint.textContent = "Select a service for source-linked guidance; this does not determine eligibility or grant a professional role.";
       serviceSelect.setAttribute("aria-describedby", serviceHint.id);
       field.append(label, serviceSelect, serviceHint);
       audSel.parentElement.after(field);
       var guidance = document.createElement("section");
-      guidance.className = "section";
+      guidance.className = "margin-top-3";
       guidance.setAttribute("aria-label", "Navigator assistance steps");
       guidance.setAttribute("aria-live", "polite");
       var bar = audSel.closest(".context-bar") || audSel.parentElement.parentElement;
@@ -783,7 +812,7 @@
             ));
             var retryServices = document.createElement("button");
             retryServices.type = "button";
-            retryServices.className = "button-secondary";
+            retryServices.className = "usa-button usa-button--outline";
             retryServices.textContent = "Try loading guidance again";
             retryServices.addEventListener("click", loadNavigatorServices);
             guidance.appendChild(document.createTextNode(" "));
@@ -830,6 +859,9 @@
     sourceLink: sourceLink,
     sourceHtml: sourceHtml,
     figuresTableHtml: figuresTableHtml,
+    accordionHtml: accordionHtml,
+    accordionNode: accordionNode,
+    openAccordionAround: openAccordionAround,
     announce: announce,
     focusHeading: focusHeading,
     copyText: copyText,

@@ -50,7 +50,7 @@ def verify_layouts(origin: str) -> None:
             page.keyboard.press("Tab")
             expect(page.locator(".skip-link")).to_be_focused()
             assert page.locator(".skip-link").evaluate(
-                "e => getComputedStyle(e).outlineWidth === '3px'"
+                "e => getComputedStyle(e).outlineWidth === '4px'"
             )
             page.keyboard.press("Enter")
             expect(page.locator("#main-content")).to_be_focused()

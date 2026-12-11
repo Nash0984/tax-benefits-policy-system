@@ -29,9 +29,10 @@
   var evidenceList = document.createElement("div");
   scanResult.append(scanMessage, evidenceList);
 
-  function node(tag, text) {
+  function node(tag, text, className) {
     var element = document.createElement(tag);
     element.textContent = text;
+    if (className) element.className = className;
     return element;
   }
   function invalidatePay() {
@@ -84,7 +85,7 @@
     evidenceList.replaceChildren();
     evidence.forEach(function (entry, index) {
       var card = document.createElement("article");
-      card.className = "section";
+      card.className = "border-1px border-base-light padding-2 margin-top-3 bg-white";
       card.id = "public-evidence-" + entry.document_id;
       card.tabIndex = -1;
       card.appendChild(node("h3", "Document " + (index + 1) + " · " + entry.document_id.slice(0, 8)));
@@ -103,13 +104,11 @@
       });
       renderVerificationAssessment(card, entry.analysis.verification_assessment);
       renderEvidenceRecheck(card, entry.context, entry.analysis, entry);
-      var details = document.createElement("details");
-      details.appendChild(node("summary", "Inspect extracted text — may include personal information"));
-      var text = node("p", entry.analysis.extracted_text || "No text was found.");
-      text.style.whiteSpace = "pre-wrap";
-      details.appendChild(text);
-      card.appendChild(details);
-      var choose = node("button", "Review this document's pay");
+      var text = node("p", entry.analysis.extracted_text || "No text was found.", "copy-text");
+      card.appendChild(PolicyUI.accordionNode(
+        "Inspect extracted text — may include personal information", [text], "margin-top-2", 4
+      ));
+      var choose = node("button", "Review this document's pay", "usa-button margin-top-2");
       choose.type = "button";
       choose.disabled = !comparisonReady || conflicts.length > 0;
       choose.addEventListener("click", function () {
@@ -175,11 +174,14 @@
       container.appendChild(node("p", "Select a program, jurisdiction, policy date, purpose, and stage to run a source check."));
       return;
     }
-    var panel = document.createElement("section");
-    panel.className = assessment.status === "CANDIDATE_FOUND_REQUIRES_REVIEW"
-      ? "alert alert-warning"
-      : "alert alert-info";
-    panel.setAttribute("aria-label", "Document evidence rule check");
+    var alertBox = document.createElement("section");
+    alertBox.className = "usa-alert " + (assessment.status === "CANDIDATE_FOUND_REQUIRES_REVIEW"
+      ? "usa-alert--warning"
+      : "usa-alert--info") + " margin-top-2";
+    alertBox.setAttribute("aria-label", "Document evidence rule check");
+    var panel = document.createElement("div");
+    panel.className = "usa-alert__body";
+    alertBox.appendChild(panel);
     panel.appendChild(node("h3", "Rule check: " + assessment.status.replaceAll("_", " ").toLowerCase()));
     panel.appendChild(node("p", assessment.summary));
     if (assessment.source_scope_note) {
@@ -190,6 +192,7 @@
     }
     if (Array.isArray(assessment.requirements) && assessment.requirements.length) {
       var requirements = document.createElement("ul");
+      requirements.className = "usa-list";
       requirements.setAttribute("aria-label", "Requirements checked");
       assessment.requirements.forEach(function (requirement) {
         var item = document.createElement("li");
@@ -220,10 +223,9 @@
           }
         } catch (_error) {}
         if (requirement.source_quote) {
-          var sourceDetails = document.createElement("details");
-          sourceDetails.appendChild(node("summary", "Read the source text"));
-          sourceDetails.appendChild(node("blockquote", requirement.source_quote));
-          item.appendChild(sourceDetails);
+          item.appendChild(PolicyUI.accordionNode(
+            "Read the source text", [node("blockquote", requirement.source_quote)], "margin-top-1", 5
+          ));
         }
         requirements.appendChild(item);
       });
@@ -241,7 +243,7 @@
       ));
       assessment.case_fact_assessments.forEach(function (item) {
         var detail = document.createElement("section");
-        detail.className = "section";
+        detail.className = "margin-top-2";
         detail.appendChild(node(
           "h5",
           item.rule_key + ": " + String(item.status || "").replaceAll("_", " ").toLowerCase()
@@ -280,12 +282,11 @@
       } catch (_error) {}
     }
     if (assessment.source_quote) {
-      var details = document.createElement("details");
-      details.appendChild(node("summary", "Read the source text used by this check"));
-      details.appendChild(node("p", assessment.source_quote));
-      panel.appendChild(details);
+      panel.appendChild(PolicyUI.accordionNode(
+        "Read the source text used by this check", [node("p", assessment.source_quote)], "margin-top-2", 4
+      ));
     }
-    container.appendChild(panel);
+    container.appendChild(alertBox);
   }
   function caseFactLabel(name) {
     return ({
@@ -306,11 +307,11 @@
   }
   function addOptionalFactChoice(parent, labelText, name, initialValue) {
     var field = document.createElement("div");
-    field.className = "field";
+    field.className = "usa-form-group";
     var id = "public-case-fact-" + name;
-    var label = node("label", labelText);
+    var label = node("label", labelText, "usa-label");
     label.htmlFor = id;
-    var select = document.createElement("select");
+    var select = document.createElement("select"); select.className = "usa-select";
     select.id = id;
     select.add(new Option("Unknown", ""));
     select.add(new Option("Yes", "true"));
@@ -324,11 +325,11 @@
   }
   function addOptionalFactAmount(parent, labelText, name, initialCents, hint) {
     var field = document.createElement("div");
-    field.className = "field";
+    field.className = "usa-form-group";
     var id = "public-case-fact-" + name;
-    var label = node("label", labelText);
+    var label = node("label", labelText, "usa-label");
     label.htmlFor = id;
-    var input = document.createElement("input");
+    var input = document.createElement("input"); input.className = "usa-input";
     input.id = id;
     input.type = "number";
     input.min = "0";
@@ -338,7 +339,7 @@
     if (initialCents != null) input.value = (initialCents / 100).toFixed(2);
     input.addEventListener("input", function () { input.setCustomValidity(""); });
     field.append(label, input);
-    if (hint) field.appendChild(node("span", hint, "field-hint"));
+    if (hint) field.appendChild(node("span", hint, "usa-hint display-block"));
     parent.appendChild(field);
     return input;
   }
@@ -350,8 +351,8 @@
     }
     var values = initialFacts || {};
     var fieldset = document.createElement("fieldset");
-    fieldset.className = "section";
-    var legend = node("legend", "Prior and current case facts");
+    fieldset.className = "usa-fieldset margin-top-2";
+    var legend = node("legend", "Prior and current case facts", "usa-legend");
     fieldset.appendChild(legend);
     fieldset.appendChild(node(
       "p",
@@ -388,10 +389,10 @@
       );
     } else {
       var utilityTreatment = document.createElement("div");
-      utilityTreatment.className = "field";
-      var utilityLabel = node("label", "Utility expense treatment");
+      utilityTreatment.className = "usa-form-group";
+      var utilityLabel = node("label", "Utility expense treatment", "usa-label");
       utilityLabel.htmlFor = "public-case-fact-utility-treatment";
-      var utilitySelect = document.createElement("select");
+      var utilitySelect = document.createElement("select"); utilitySelect.className = "usa-select";
       utilitySelect.id = "public-case-fact-utility-treatment";
       utilitySelect.add(new Option("Unknown", ""));
       utilitySelect.add(new Option("Actual utility expenses", "true"));
@@ -413,8 +414,8 @@
       );
     }
     var informationFieldset = document.createElement("fieldset");
-    informationFieldset.className = "section";
-    informationFieldset.appendChild(node("legend", "Information quality"));
+    informationFieldset.className = "usa-fieldset margin-top-2";
+    informationFieldset.appendChild(node("legend", "Information quality", "usa-legend"));
     [
       ["information_incomplete", "Is the information incomplete?"],
       ["information_inaccurate", "Is the information inaccurate?"],
@@ -456,7 +457,7 @@
   }
   function renderEvidenceRecheck(container, context, analysis, entry) {
     var section = document.createElement("section");
-    section.className = "section";
+    section.className = "margin-top-3";
     section.appendChild(node("h3", "Correct a candidate and recheck"));
     section.appendChild(node(
       "p",
@@ -471,9 +472,9 @@
       form, "public-recheck" + suffix, analysis.candidate_fields || {}
     );
     var typeField = document.createElement("div");
-    typeField.className = "field";
-    var typeLabel = node("label", "Recognized document type");
-    var typeSelect = document.createElement("select");
+    typeField.className = "usa-form-group";
+    var typeLabel = node("label", "Recognized document type", "usa-label");
+    var typeSelect = document.createElement("select"); typeSelect.className = "usa-select";
     typeSelect.required = true;
     typeSelect.id = "public-recheck-document-type" + suffix;
     [
@@ -504,9 +505,9 @@
     typeField.append(typeLabel, typeSelect);
     form.appendChild(typeField);
     var payField = document.createElement("div");
-    payField.className = "field";
-    var payLabel = node("label", "Gross pay for one pay period, in dollars");
-    var payInput = document.createElement("input");
+    payField.className = "usa-form-group";
+    var payLabel = node("label", "Gross pay for one pay period, in dollars", "usa-label");
+    var payInput = document.createElement("input"); payInput.className = "usa-input";
     payInput.type = "number";
     payInput.min = "0";
     payInput.step = "0.01";
@@ -520,9 +521,9 @@
     payField.append(payLabel, payInput);
     form.appendChild(payField);
     var frequencyField = document.createElement("div");
-    frequencyField.className = "field";
-    var frequencyLabel = node("label", "Pay frequency");
-    var frequencySelect = document.createElement("select");
+    frequencyField.className = "usa-form-group";
+    var frequencyLabel = node("label", "Pay frequency", "usa-label");
+    var frequencySelect = document.createElement("select"); frequencySelect.className = "usa-select";
     frequencySelect.id = "public-recheck-frequency" + suffix;
     frequencySelect.add(new Option("Choose a pay frequency", ""));
     [
@@ -540,7 +541,7 @@
     var readCaseFacts = appendRecertificationCaseFacts(
       form, context, entry.case_facts, entry.document_id
     );
-    var submit = node("button", "Recheck this document");
+    var submit = node("button", "Recheck this document", "usa-button margin-top-2");
     form.appendChild(submit);
     form.addEventListener("submit", async function (event) {
       event.preventDefault();

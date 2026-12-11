@@ -12,11 +12,12 @@ from playwright.sync_api import expect, sync_playwright
 
 def open_analysis_tool(page, path: str, title: str) -> None:
     picker = page.locator("#analysis-overview")
-    if not picker.evaluate("(element) => element.open"):
-        picker.locator("summary").click()
+    toggle = picker.locator(".usa-accordion__button")
+    if toggle.get_attribute("aria-expanded") != "true":
+        toggle.click()
     picker.locator(f'a[href="{path}"]').click()
     expect(page.locator("#analysis-title")).to_have_text(title)
-    expect(page.locator("#analysis-overview")).not_to_have_attribute("open", "")
+    expect(toggle).to_have_attribute("aria-expanded", "false")
 
 
 def verify_tool_access(origin: str) -> None:
@@ -222,22 +223,14 @@ def verify_tool_access(origin: str) -> None:
                 if width == 390:
                     page.locator("#menu-button").click()
                     expect(page.locator("#menu-button")).to_have_attribute("aria-expanded", "true")
-                    workspace_summary = page.locator(
-                        "#site-nav .workspace-nav summary"
-                    )
-                    expect(workspace_summary).to_be_visible()
-                    workspace_summary.click()
+                    workspace_toggle = page.locator("#site-nav .workspace-nav button")
+                    expect(workspace_toggle).to_be_visible()
+                    workspace_toggle.click()
+                    expect(workspace_toggle).to_have_attribute("aria-expanded", "true")
                     page.get_by_role("navigation", name="Primary navigation").get_by_role(
                         "link", name="All tools and workspaces", exact=True,
                     ).focus()
-                    page.keyboard.press("Escape")
-                    expect(
-                        page.locator("#site-nav .workspace-nav details")
-                    ).not_to_have_attribute("open")
-                    expect(workspace_summary).to_be_focused()
-                    expect(page.locator("#menu-button")).to_have_attribute(
-                        "aria-expanded", "true",
-                    )
+                    # The USWDS script closes the open submenu and the mobile menu together.
                     page.keyboard.press("Escape")
                     expect(page.locator("#menu-button")).to_be_focused()
                     expect(page.locator("#menu-button")).to_have_attribute("aria-expanded", "false")
