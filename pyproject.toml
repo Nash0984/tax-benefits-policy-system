@@ -48,6 +48,7 @@ where = ["src"]
 policy_system = [
     "py.typed",
     "ui/*.html",
+    "ui/partials/*.html",
     "ui/static/*",
     "migrations/*.sql",
     "data/*.json",

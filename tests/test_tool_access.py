@@ -15,7 +15,7 @@ from policy_system.public_documents import _scan_slot
 from policy_system.seed_repository import SeedSqlMemoryRepository
 from policy_system.settings import PolicySystemSettings
 from policy_system.tool_directory import load_tool_directory
-from policy_system.ui_pages import UI_DIR
+from policy_system.ui_pages import UI_DIR, render_ui_page
 
 ROOT = Path(__file__).resolve().parents[1]
 DIRECTORY = load_tool_directory(SeedSqlMemoryRepository())
@@ -243,3 +243,17 @@ def test_public_scan_rejects_invalid_oversized_and_busy_requests_without_caching
             {"raw_pay_cents": 100, "frequency": "daily"},
         ):
             assert http.post("/api/v1/qc/convert-pay", json=invalid).status_code == 422
+
+
+def test_every_page_takes_the_one_shared_site_header() -> None:
+    """The skip link and header live once in ui/partials/site_header.html."""
+    header = (UI_DIR / "partials" / "site_header.html").read_text(encoding="utf-8")
+    for filename, path in UI_PAGE_ROUTES.items():
+        raw = (UI_DIR / filename).read_text(encoding="utf-8")
+        assert raw.count("<!-- SITE_HEADER -->") == 1, filename
+        assert 'class="site-header"' not in raw, filename
+        html = render_ui_page(filename, path, repo=SeedSqlMemoryRepository()).body.decode()
+        assert html.count('class="skip-link"') == 1, filename
+        assert html.count('<header class="site-header">') == 1, filename
+        assert "<!-- SITE_HEADER -->" not in html, filename
+    assert 'id="menu-button"' in header
