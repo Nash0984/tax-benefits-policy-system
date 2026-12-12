@@ -49,7 +49,7 @@ paths such as `/api/v1/capabilities` return each site's own 404 page there.
 with an `available` status, or a null commit with an `unavailable` status if the
 host supplies neither. It does not infer a revision. Vercel passes its variable to
 the running app only while "Enable access to System Environment Variables" is
-checked under Project Settings > Environment Variables; a change takes effect on
+checked on the project's Environment Variables page; a change takes effect on
 the next deployment. On 2026-12-12 it was checked, and `/api/build` returned
 commit `03a0098bdade13955b985ecf74c28dca9d1da09c`. See
 [Vercel's system environment variables](https://vercel.com/docs/environment-variables/system-environment-variables).
