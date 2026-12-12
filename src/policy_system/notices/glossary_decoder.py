@@ -603,7 +603,7 @@ def decode_received_text_v4(
                     )
 
     for item in spec["legalese_terms_es"] if is_es else spec["legalese_terms"]:
-        rx = re.compile(item["pattern"], re.IGNORECASE | (0 if item.get("pattern") else 0)) if item.get("pattern") else build_escaped_pattern(item["term"])
+        rx = re.compile(item["pattern"], re.IGNORECASE) if item.get("pattern") else build_escaped_pattern(item["term"])
         if item.get("negative_lookahead"):
             rx = re.compile(rx.pattern + f"(?!{item['negative_lookahead']})", rx.flags)
         for m in rx.finditer(unprotected_terms):

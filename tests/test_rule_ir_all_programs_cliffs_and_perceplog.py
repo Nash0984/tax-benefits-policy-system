@@ -32,6 +32,7 @@ from policy_system.rules.rule_ir import (
     evaluate_compiled_ir_bundle_at_wage,
     evaluate_concrete,
     prove_python_z3_equivalence,
+    prune_household_program_unknowns,
 )
 from policy_system.rules.staleness import audit_sql_parameter_windows
 from policy_system.verification.prover import compute_joint_cliff_schedule
@@ -483,6 +484,24 @@ class TestAllProgramsRuleIRCliffsAndPercepLog(unittest.TestCase):
             else:
                 self.assertIn("w2_box18_local_wages_cents", w2_plan.suppressed_fields, f"Expected Box 18 suppressed in {jur}")
 
+
+    def test_06_open_world_pruning_runs_for_basic_health_program_and_aca(self) -> None:
+        """Both programs size the household from the MAGI members, so pruning must find them.
+
+        Before the fix the MAGI member list was only set inside the Medicaid and CHIP branches,
+        and these two programs stopped with UnboundLocalError.
+        """
+        case = DwellingAndCaseFacts(
+            jurisdiction="mn",
+            as_of_date=date(2026, 12, 8),
+            monthly_rent_or_mortgage_cents=100_000,
+            has_heating_cooling_or_liheap_gt_20=True,
+            countable_resources_cents=50_000,
+        )
+        for program in ("Basic Health Program", "ACA Marketplace and Premium Tax Credit"):
+            report = prune_household_program_unknowns(self.repo, program, _make_family_3p(140_000), case)
+            self.assertEqual(report.program, program)
+            self.assertEqual(report.jurisdiction, "mn")
 
 if __name__ == "__main__":
     unittest.main()

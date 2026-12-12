@@ -192,7 +192,8 @@ class OIDCTokenVerifier:
         self.jwks_url: str | None = resolved_jwks_url
         self._http_client = http_client
         self._jwks_ttl_s = max(10, jwks_cache_ttl_seconds)
-        self._last_jwks_fetch_monotonic: float = 0.0
+        # None until the first successful key fetch, so "never fetched" needs no float comparison.
+        self._last_jwks_fetch_monotonic: float | None = None
         self._jwks_by_kid: dict[str, dict[str, Any]] = {
             str(k["kid"]): dict(k) for k in (jwks_keys or []) if "kid" in k
         }
@@ -213,7 +214,8 @@ class OIDCTokenVerifier:
         if not self.jwks_url:
             return 0
         now_m = time.monotonic()
-        if not force and self._last_jwks_fetch_monotonic > 0 and (now_m - self._last_jwks_fetch_monotonic) < 10.0:
+        last_fetch = self._last_jwks_fetch_monotonic
+        if not force and last_fetch is not None and (now_m - last_fetch) < 10.0:
             return 0
         client = self._http_client or httpx.Client(timeout=5.0)
         close_after = self._http_client is None
@@ -250,13 +252,14 @@ class OIDCTokenVerifier:
             self.unregister_jwk(WalkthroughSessionSigner.KID)
             raise PermissionError("Walkthrough session tokens are disabled in this environment.")
         now_m = time.monotonic()
+        last_fetch = self._last_jwks_fetch_monotonic
         ttl_expired = (
             self.jwks_url is not None
-            and self._last_jwks_fetch_monotonic > 0
-            and (now_m - self._last_jwks_fetch_monotonic) >= self._jwks_ttl_s
+            and last_fetch is not None
+            and (now_m - last_fetch) >= self._jwks_ttl_s
         )
         if (kid not in self._jwks_by_kid or ttl_expired) and self.jwks_url:
-            self.refresh_remote_jwks(force=(self._last_jwks_fetch_monotonic == 0.0))
+            self.refresh_remote_jwks(force=(last_fetch is None))
         if kid not in self._jwks_by_kid:
             raise PermissionError(f"Unknown JWKS key ID kid={kid!r}.")
         jwk = self._jwks_by_kid[kid]

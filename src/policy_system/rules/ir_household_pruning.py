@@ -50,6 +50,9 @@ def prune_household_program_unknowns(
     units = partition_household_units(members)
     by_id = {m.person_id: m for m in members}
     snap_ids = units.snap_member_ids or [m.person_id for m in members]
+    # The MAGI household (Medicaid, CHIP, Basic Health Program, ACA) falls back to every member,
+    # the same way the SNAP household does.
+    magi_ids = units.magi_member_ids or [m.person_id for m in members]
 
     all_snap_w = all(by_id[pid].monthly_wages_cents is not None for pid in snap_ids)
     all_snap_u = all(by_id[pid].monthly_unearned_income_cents is not None for pid in snap_ids)
@@ -124,7 +127,6 @@ def prune_household_program_unknowns(
         )
 
     if program == "Medicaid":
-        magi_ids = units.magi_member_ids or [m.person_id for m in members]
         adult_cnt = 0
         has_kid = False
         for pid in magi_ids:
@@ -166,7 +168,6 @@ def prune_household_program_unknowns(
         )
 
     if program == "CHIP":
-        magi_ids = units.magi_member_ids or [m.person_id for m in members]
         has_u19 = any((_a := by_id[pid].age) is not None and _a < 19 for pid in magi_ids)
         spec, pvals = build_chip_rule_ir(
             repo,

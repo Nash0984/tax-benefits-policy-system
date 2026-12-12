@@ -363,5 +363,9 @@ class AgencySubmissionAdapterTests(unittest.TestCase):
         self.assertIn("policy_irc_7216_consent_token", tc_resp.text)
 
 
+    def test_jcs_writes_whole_number_floats_as_integers(self) -> None:
+        # RFC 8785 writes whole-number floats, zero and negative zero included, as integers.
+        self.assertEqual(canonicalize_jcs([0.0, -0.0, 2.0, -3.0, 1.5]), b"[0,0,2,-3,1.5]")
+
 if __name__ == "__main__":
     unittest.main()
