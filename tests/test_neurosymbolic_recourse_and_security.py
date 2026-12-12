@@ -232,7 +232,12 @@ class TestNeurosymbolicRecourseAndSecurity(unittest.TestCase):
         repo_root = Path(__file__).resolve().parents[1]
         banned_ocr = {"pytesseract", "easyocr", "pdf2image", "pypdfium2", "doctr", "paddleocr"}
         excluded_rx = re.compile("".join(chr(c) for c in (48, 68, 97, 116, 97, 49)), flags=re.IGNORECASE)
+        # GitHub main's local reader for the public document check is the one module allowed to
+        # use local OCR; see test_24 in test_intake_and_perceplog_sufficiency.py.
+        local_reader = repo_root / "src/policy_system/intake/local_document_reading.py"
         for pyf in (repo_root / "src").rglob("*.py"):
+            if pyf == local_reader:
+                continue
             tree = ast.parse(pyf.read_text(encoding="utf-8"))
             for node in ast.walk(tree):
                 if isinstance(node, ast.Import):

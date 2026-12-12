@@ -540,7 +540,17 @@ class TestUnifiedDocumentIntelligence(unittest.TestCase):
         banned_ocr_modules = {"pytesseract", "easyocr", "pdf2image", "pypdfium2", "doctr", "paddleocr"}
         excluded_neighbor_rx = re.compile("".join(chr(c) for c in (48, 68, 97, 116, 97, 49)), flags=re.IGNORECASE)
 
-        py_files = list((repo_root / "src").rglob("*.py"))
+        # GitHub main's local reader (pypdf text and local Tesseract OCR for the public document
+        # check) is the one module allowed to read text locally. The zero-OCR intake path must
+        # not import it.
+        local_reader = repo_root / "src/policy_system/intake/local_document_reading.py"
+        for zero_ocr_module in ("document_extraction", "document_ledger", "documents",
+                                "ingestion_worker"):
+            zero_ocr_src = (repo_root / f"src/policy_system/intake/{zero_ocr_module}.py").read_text(
+                encoding="utf-8"
+            )
+            self.assertNotIn("local_document_reading", zero_ocr_src)
+        py_files = [p for p in (repo_root / "src").rglob("*.py") if p != local_reader]
         self.assertGreaterEqual(len(py_files), 15)
         for p in py_files:
             src = p.read_text(encoding="utf-8")

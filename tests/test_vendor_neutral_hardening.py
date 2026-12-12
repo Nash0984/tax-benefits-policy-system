@@ -504,7 +504,14 @@ class VendorNeutralHardeningTests(unittest.TestCase):
 
         tools = jrpc_mcp.list_tools_payload()
         tool_names = {t["name"] for t in tools}
-        self.assertEqual(len(tool_names), 38)
+        # 38 4.4.0 tools plus the three document tools ported from GitHub main.
+        document_tools = {
+            "assess_document_evidence_candidate",
+            "get_document_verification_rules",
+            "generate_notice_draft",
+        }
+        self.assertTrue(document_tools.issubset(tool_names))
+        self.assertEqual(len(tool_names - document_tools), 38)
 
         expected_new = {
             "search_glossary_terms_mcp",
