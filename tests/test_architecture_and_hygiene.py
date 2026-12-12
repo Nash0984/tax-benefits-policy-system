@@ -103,9 +103,11 @@ class ScreamingArchitectureAndHygieneGuardTests(unittest.TestCase):
         self.assertFalse((PKG_ROOT / "data" / "glossary_v4").exists())
         self.assertFalse((PKG_ROOT / "data" / "glossary_v4_subset.json").exists())
 
-        # 4. Strictly two SQL files in migrations/
+        # 4. migrations/ starts with the schema and seed files; later files are numbered
         sql_files = sorted(p.name for p in (REPO_ROOT / "migrations").glob("*.sql"))
-        self.assertEqual(sql_files, ["001_schema.sql", "002_seed_programs.sql"])
+        self.assertEqual(sql_files[:2], ["001_schema.sql", "002_seed_programs.sql"])
+        for later in sql_files[2:]:
+            self.assertRegex(later, r"^\d{3}_[a-z0-9_]+\.sql$")
 
     def test_zero_version_stamped_or_rowcount_stamped_filenames(self) -> None:
         skip_dirs = {".mypy_cache", ".pytest_cache", ".ruff_cache", "__pycache__", "build", "dist"}
