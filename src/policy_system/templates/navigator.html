@@ -19,7 +19,8 @@
     <input type="hidden" name="as_of" value="{{ ctx_as_of }}" />
     <input type="hidden" name="audience" value="{{ ctx_audience }}" />
     <input type="hidden" name="program" value="{{ filter_program }}" />
-    <input class="usa-input" type="text" name="q" value="{{ filter_q }}" placeholder="Search stored rule corpus, citations, or source quotes..." style="flex:1; min-width:250px;" />
+    <label class="usa-sr-only" for="navigator-rule-search">Search stored rules, citations or source quotes</label>
+    <input class="usa-input" type="text" id="navigator-rule-search" name="q" value="{{ filter_q }}" placeholder="Search stored rule corpus, citations, or source quotes..." style="flex:1; min-width:250px;" />
     <button class="usa-button" type="submit">Search Rule Corpus</button>
     {% if filter_q or filter_program %}
     <a class="usa-button usa-button--outline" href="/navigator?{{ ctx_qs }}">Clear Filters</a>

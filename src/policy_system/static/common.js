@@ -639,9 +639,56 @@
     });
   }
 
+  /* ---------- Wide tables ---------- */
+
+  /*
+    A table box that scrolls needs keyboard focus, so a person without a mouse can scroll it
+    with the arrow keys. A box that fits on screen should not take a tab stop. The pages
+    therefore write no tabindex; this code adds tabindex="0" only while a box overflows and
+    takes it away when the box fits again. Each box also carries role="region" and an
+    aria-label in the page, so a screen reader names the region it lands on.
+  */
+  var SCROLL_BOX_SELECTOR = ".usa-table-container--scrollable";
+
+  function markScrollBox(box) {
+    var overflows = box.scrollWidth > box.clientWidth || box.scrollHeight > box.clientHeight;
+    if (overflows) {
+      box.setAttribute("tabindex", "0");
+    } else {
+      box.removeAttribute("tabindex");
+    }
+  }
+
+  function initScrollableTables() {
+    if (document.body.dataset.scrollBoxesReady === "true") return;
+    document.body.dataset.scrollBoxesReady = "true";
+    var sizeWatcher = "ResizeObserver" in window
+      ? new ResizeObserver(function (entries) {
+          entries.forEach(function (entry) { markScrollBox(entry.target); });
+        })
+      : null;
+    function watchBoxes() {
+      document.querySelectorAll(SCROLL_BOX_SELECTOR).forEach(function (box) {
+        if (box.dataset.scrollBoxWatched === "true") return;
+        box.dataset.scrollBoxWatched = "true";
+        markScrollBox(box);
+        if (sizeWatcher) sizeWatcher.observe(box);
+      });
+    }
+    watchBoxes();
+    if (!sizeWatcher) {
+      window.addEventListener("resize", function () {
+        document.querySelectorAll(SCROLL_BOX_SELECTOR).forEach(markScrollBox);
+      });
+    }
+    // Tables that page code writes later (a refreshed ledger, new result cards) get the same check.
+    new MutationObserver(watchBoxes).observe(document.body, { childList: true, subtree: true });
+  }
+
   async function initGlobalHeader(_activePath, onContextChange) {
     initMenuState();
     initBrandExplainers();
+    initScrollableTables();
     var ctx = getStoredContext();
     var jurSel = document.getElementById("ctx-jurisdiction");
     var dateInput = document.getElementById("ctx-as-of");
@@ -867,6 +914,7 @@
     copyText: copyText,
     initMenuState: initMenuState,
     initBrandExplainers: initBrandExplainers,
+    initScrollableTables: initScrollableTables,
     initGlobalHeader: initGlobalHeader,
   };
 })();

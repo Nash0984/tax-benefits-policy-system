@@ -135,7 +135,7 @@
       </p>
       <p>{{ receipt.plain_language_summary }}</p>
 
-      <div class="usa-table-container--scrollable" tabindex="0"><table class="usa-table usa-table--compact usa-table--borderless data-table">
+      <div class="usa-table-container--scrollable" role="region" aria-label="Consent receipt"><table class="usa-table usa-table--compact usa-table--borderless data-table">
         <tbody>
           <tr><th>Consent ID</th><td class="mono">{{ receipt.consent_id }}</td></tr>
           <tr><th>Consent to Use</th><td>{{ 'Yes' if receipt.consent_to_use else 'No' }}</td></tr>

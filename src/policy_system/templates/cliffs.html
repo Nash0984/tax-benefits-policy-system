@@ -52,7 +52,7 @@
 <div class="card" style="margin-bottom:1rem;">
   <h3>Pinpointed 1-Cent Statutory Cliffs ({{ schedule.cliffs | length }} Thresholds Detected)</h3>
   {% if schedule.cliffs %}
-  <div class="usa-table-container--scrollable" tabindex="0"><table class="usa-table usa-table--compact usa-table--borderless data-table">
+  <div class="usa-table-container--scrollable" role="region" aria-label="Statutory cliffs"><table class="usa-table usa-table--compact usa-table--borderless data-table">
     <thead>
       <tr>
         <th>Cliff Trigger ($/mo)</th>
@@ -86,7 +86,7 @@
 <div class="card">
   <h3>Sampled Multi-Program Net-Resource Schedule ({{ schedule.samples | length }} Points)</h3>
   <div style="overflow-x:auto;">
-    <div class="usa-table-container--scrollable" tabindex="0"><table class="usa-table usa-table--compact usa-table--borderless data-table">
+    <div class="usa-table-container--scrollable" role="region" aria-label="Net-resource schedule"><table class="usa-table usa-table--compact usa-table--borderless data-table">
       <thead>
         <tr>
           <th>Monthly Wages</th>
