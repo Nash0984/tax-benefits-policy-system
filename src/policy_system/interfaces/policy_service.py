@@ -605,12 +605,14 @@ class PolicyService:
         as_of_date: date,
         warn_within_days: int = 60,
         allow_offline_fallback: bool = True,
+        live: bool = True,
     ) -> RegulatoryStalenessReport:
         return check_regulatory_sources(
             repo=self._repo,
             as_of_date=as_of_date,
             warn_within_days=warn_within_days,
             allow_offline_fallback=allow_offline_fallback,
+            live=live,
         )
 
     def record_qc_fns380_review(

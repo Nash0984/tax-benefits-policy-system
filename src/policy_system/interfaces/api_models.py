@@ -173,14 +173,14 @@ class OpenWorldPruneRequest(BaseModel):
 class RuleIREquivalenceRequest(BaseModel):
     program: IRProgramName = "SNAP"
     jurisdiction: str = "pa"
-    as_of_date: date = date(2026, 12, 8)
+    as_of_date: date = Field(default_factory=date.today)
     hh_size: int = Field(3, ge=1, le=20)
     has_elderly_or_disabled: bool = False
     sample_environments: list[dict[str, int]] = Field(default_factory=list)
 
 class CrossProgramDAGEvalRequest(BaseModel):
     jurisdiction: str = "pa"
-    as_of_date: date = date(2026, 12, 8)
+    as_of_date: date = Field(default_factory=date.today)
     hh_size: int = Field(3, ge=1, le=20)
     has_elderly_or_disabled: bool = True
     has_dependent_child: bool = True
@@ -194,7 +194,7 @@ class CrossProgramDAGEvalRequest(BaseModel):
 
 class RuleIRRecourseRequest(BaseModel):
     jurisdiction: str = "pa"
-    as_of_date: date = date(2026, 12, 8)
+    as_of_date: date = Field(default_factory=date.today)
     hh_size: int = Field(3, ge=1, le=20)
     has_elderly_or_disabled: bool = False
     env: dict[str, int]
@@ -215,7 +215,7 @@ class QCPreIssuanceRequest(BaseModel):
 
 class ProrateInitialRequest(BaseModel):
     jurisdiction: str = "us"
-    as_of_date: date = Field(default_factory=lambda: date(2026, 11, 27))
+    as_of_date: date = Field(default_factory=date.today)
     full_monthly_allotment_cents: int = Field(..., ge=0)
     application_day_of_month: int = Field(..., ge=1, le=31)
     method: ProrationMethod = "standard_30_day"
@@ -319,7 +319,7 @@ class DemandFieldsRequest(BaseModel):
 
 class AbductiveRecourseRequest(BaseModel):
     jurisdiction: str = "tx"
-    as_of_date: date = Field(default_factory=lambda: date(2026, 11, 29))
+    as_of_date: date = Field(default_factory=date.today)
     unsat_rule_ids: list[str]
     document_age_days: int | None = None
     verified_monthly_hours: int | None = None
@@ -340,7 +340,7 @@ class CreateUploadIntentRequest(BaseModel):
 
 class IRC7216ConsentVerifyRequest(BaseModel):
     token: str
-    as_of_date: date = Field(default_factory=lambda: date(2026, 12, 8))
+    as_of_date: date = Field(default_factory=date.today)
 
 
 class OIDCTokenExchangeVerifyRequest(BaseModel):

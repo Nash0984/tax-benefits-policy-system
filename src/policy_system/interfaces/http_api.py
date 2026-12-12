@@ -259,7 +259,7 @@ def create_app_and_mcp(
 
     @app.get("/api/v1/manual/provenance", response_model=ProvenanceSummaryResponse)
     def api_provenance_summary(
-        as_of: date = Query(default_factory=lambda: date(2026, 11, 29)),
+        as_of: date = Query(default_factory=date.today),
         svc: PolicyService = Depends(service_provider),
     ) -> ProvenanceSummaryResponse:
         return svc.provenance_summary(as_of=as_of)
@@ -305,7 +305,7 @@ def create_app_and_mcp(
     def api_suggest_rules(
         q: str = Query(""),
         jurisdiction: str = Query("pa"),
-        as_of: date = Query(date(2026, 11, 29)),
+        as_of: date = Query(default_factory=date.today),
         svc: PolicyService = Depends(service_provider),
     ) -> list[RuleSuggestionItem]:
         return svc.suggest_rules(query=q, jurisdiction=jurisdiction, as_of=as_of)
@@ -313,7 +313,7 @@ def create_app_and_mcp(
     @app.get("/api/v1/manual/terms", response_model=list[TermHelpItem])
     def api_list_terms(
         jurisdiction: str = Query("pa"),
-        as_of: date = Query(date(2026, 11, 29)),
+        as_of: date = Query(default_factory=date.today),
         svc: PolicyService = Depends(service_provider),
     ) -> list[TermHelpItem]:
         return svc.list_terms(jurisdiction=jurisdiction, as_of=as_of)
@@ -394,7 +394,7 @@ def create_app_and_mcp(
         raw_pay_cents: int = Query(..., ge=0),
         frequency: PayFrequency = Query("biweekly"),
         jurisdiction: str = Query("us"),
-        as_of: date = Query(date(2026, 11, 27)),
+        as_of: date = Query(default_factory=date.today),
         conversion_mode: PayConversionMode = Query("strict_jurisdiction"),
         svc: PolicyService = Depends(service_provider),
     ) -> PayConversionTrace:
@@ -483,7 +483,7 @@ def create_app_and_mcp(
     async def api_upload_document_zero_ocr(
         file: UploadFile = File(...),
         jurisdiction: str = Form("phl"),
-        as_of_date: date = Form(date(2026, 11, 29)),
+        as_of_date: date = Form(default_factory=date.today),
         document_type: str = Form("paystub"),
         application_stage: Literal["initial", "renewal", "change", "expedited"] = Form("initial"),
         extraction_mode: Literal["multimodal_zero_ocr", "pre_classified"] = Form("pre_classified"),

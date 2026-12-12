@@ -368,7 +368,7 @@ class ChatRequest(BaseModel):
     message: str = Field(..., min_length=1)
     history: list[ChatMessage] = Field(default_factory=list)
     jurisdiction: str = "pa"
-    as_of_date: date = Field(default_factory=lambda: date(2026, 11, 29))
+    as_of_date: date = Field(default_factory=date.today)
     compare_as_of_date: date | None = None
     audience: AudienceLens = "caseworker"
     program: str | None = None
@@ -489,7 +489,7 @@ class TermHelpItem(BaseModel):
 class RuleMapRequest(BaseModel):
     program: str = "SNAP"
     jurisdiction: str = "pa"
-    as_of_date: date = Field(default_factory=lambda: date(2026, 11, 29))
+    as_of_date: date = Field(default_factory=date.today)
     compare_as_of_date: date | None = date(2025, 11, 15)
     members: PersonRoster
     case: DwellingAndCaseFacts

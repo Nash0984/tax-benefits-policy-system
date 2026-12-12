@@ -12,7 +12,11 @@ from pydantic import BaseModel, Field
 
 from policy_system import __version__
 from policy_system.notices.generator import load_verified_glossary_subset
-from policy_system.persistence.repository import ParameterRecord, PolicyRepositoryProtocol
+from policy_system.persistence.repository import (
+    ParameterRecord,
+    PolicyRepositoryProtocol,
+    verify_parameter_against_quote,
+)
 
 MONITORED_CFR_TITLES: tuple[int, ...] = (7, 20, 26, 42, 45)
 TRACKED_FR_DOCUMENT_NUMBERS: tuple[str, ...] = (
@@ -29,6 +33,7 @@ WindowClassification = Literal[
     "EXPIRING_SOON_NO_SUCCESSOR",
     "EXPIRED_NO_SUCCESSOR",
     "SCHEDULED_FUTURE",
+    "UNVERIFIED",
 ]
 
 
@@ -109,6 +114,13 @@ class ParameterWindowAuditReport(BaseModel):
     deprecated_retired_count: int = 0
     pending_agency_publication_count: int = 0
     pending_agency_publications: list[dict[str, str]] = Field(default_factory=list)
+    # Rows whose stored quote fails its SHA-256 check or does not contain the stored figure.
+    unverified_count: int = 0
+    unverified: list[ParameterWindowItem] = Field(default_factory=list)
+    verification_scope: str = (
+        "Quote checks test stored evidence integrity and value attestation, "
+        "not whether the source remains legally current."
+    )
     expiring_soon: list[ParameterWindowItem] = Field(default_factory=list)
     expired: list[ParameterWindowItem] = Field(default_factory=list)
     scheduled_future: list[ParameterWindowItem] = Field(default_factory=list)
@@ -148,7 +160,8 @@ class FederalRegisterDocumentCheck(BaseModel):
 
 class RegulatoryStalenessReport(BaseModel):
     as_of_date: date
-    live_api_status: Literal["LIVE_VERIFIED", "OFFLINE_SKIPPED"]
+    # NOT_REQUESTED: the read-only report; no request went to eCFR or the Federal Register.
+    live_api_status: Literal["LIVE_VERIFIED", "OFFLINE_SKIPPED", "NOT_REQUESTED"]
     offline_detail: str | None = None
     checked_cfr_items: int = 0
     current_cfr_count: int = 0
@@ -182,6 +195,22 @@ def audit_sql_parameter_windows(
         series_list.sort(key=lambda r: r.effective_from)
 
     active_count = 0
+    unverified: list[ParameterWindowItem] = [
+        ParameterWindowItem(
+            param_id=rec.param_id,
+            jurisdiction_code=rec.jurisdiction_code,
+            param_key=rec.param_key,
+            dimension=rec.dimension,
+            effective_from=rec.effective_from,
+            effective_to=rec.effective_to,
+            checked_date=rec.checked_date,
+            citation=rec.citation,
+            source_url=rec.source_url,
+            status="UNVERIFIED",
+        )
+        for rec in all_params
+        if not verify_parameter_against_quote(rec)[0]
+    ]
     expiring_soon: list[ParameterWindowItem] = []
     expired: list[ParameterWindowItem] = []
     scheduled_future: list[ParameterWindowItem] = []
@@ -272,6 +301,8 @@ def audit_sql_parameter_windows(
         deprecated_retired_count=deprecated_count,
         pending_agency_publication_count=len(pending_pubs),
         pending_agency_publications=pending_pubs,
+        unverified_count=len(unverified),
+        unverified=unverified,
         expiring_soon=expiring_soon,
         expired=expired,
         scheduled_future=scheduled_future,
@@ -437,6 +468,7 @@ def check_regulatory_sources(
     http_port: RegulatoryHttpPort | None = None,
     allow_offline_fallback: bool = False,
     record_audit: bool = False,
+    live: bool = True,
 ) -> RegulatoryStalenessReport:
     """
     Runs both the offline SQL parameter window audit and the live eCFR + Federal Register
@@ -445,6 +477,16 @@ def check_regulatory_sources(
     When allow_offline_fallback=True (web UI /studio banner mode), returns OFFLINE_SKIPPED.
     """
     windows = audit_sql_parameter_windows(repo, as_of_date=as_of_date, warn_within_days=warn_within_days)
+    if not live:
+        return RegulatoryStalenessReport(
+            as_of_date=as_of_date,
+            live_api_status="NOT_REQUESTED",
+            offline_detail=(
+                "No request was sent to eCFR or the Federal Register. A signed-in administrator "
+                "can run the live check."
+            ),
+            parameter_windows=windows,
+        )
     adapter = http_port or UrllibRegulatoryHttpAdapter()
     subset = load_verified_glossary_subset()
     fr_nums = sorted(

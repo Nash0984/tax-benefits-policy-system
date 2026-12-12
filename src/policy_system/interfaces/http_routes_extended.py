@@ -128,20 +128,45 @@ def register_extended_api_and_mcp_routes(
 ) -> None:
     @app.get("/api/v1/staleness/windows", response_model=ParameterWindowAuditReport)
     def api_audit_parameter_windows(
-        as_of: date = Query(date(2026, 12, 1)),
+        as_of: date | None = Query(None),
         warn_days: int = Query(60, ge=1, le=365),
         svc: PolicyService = Depends(service_provider),
     ) -> ParameterWindowAuditReport:
-        return svc.audit_windows(as_of_date=as_of, warn_within_days=warn_days)
+        return svc.audit_windows(as_of_date=as_of or date.today(), warn_within_days=warn_days)
 
     @app.get("/api/v1/staleness/sources", response_model=RegulatoryStalenessReport)
-    def api_check_regulatory_sources(
-        as_of: date = Query(date(2026, 12, 1)),
+    def api_regulatory_source_scope(
+        as_of: date | None = Query(None),
         warn_days: int = Query(60, ge=1, le=365),
         svc: PolicyService = Depends(service_provider),
     ) -> RegulatoryStalenessReport:
+        """Read-only: reports stored windows and sends nothing to eCFR or the Federal Register."""
         return svc.check_sources(
-            as_of_date=as_of,
+            as_of_date=as_of or date.today(),
+            warn_within_days=warn_days,
+            live=False,
+        )
+
+    @app.post("/api/v1/staleness/sources", response_model=RegulatoryStalenessReport)
+    def api_check_regulatory_sources_live(
+        request: Request,
+        as_of: date | None = Query(None),
+        warn_days: int = Query(60, ge=1, le=365),
+        svc: PolicyService = Depends(service_provider),
+    ) -> RegulatoryStalenessReport:
+        """Asks eCFR and the Federal Register for changes; only a signed-in administrator may."""
+        principal = svc.authorize_optional_request(
+            request,
+            required_aal="AAL2",
+            allowed_roles={"program_admin", "platform_admin"},
+        )
+        if principal is None:
+            raise HTTPException(
+                status_code=401,
+                detail="Sign in as a program or platform administrator to run the live check.",
+            )
+        return svc.check_sources(
+            as_of_date=as_of or date.today(),
             warn_within_days=warn_days,
             allow_offline_fallback=True,
         )
