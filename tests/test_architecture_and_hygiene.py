@@ -95,6 +95,13 @@ SKIPPED_FOLDER_NAMES = frozenset(
 )
 
 
+def _is_in_skipped_directory(path: Path) -> bool:
+    return any(
+        part in SKIPPED_FOLDER_NAMES or part.endswith(".egg-info")
+        for part in path.relative_to(REPO_ROOT).parts
+    )
+
+
 FORBIDDEN_TENANT_RX = re.compile(r"tenant", flags=re.IGNORECASE)
 VERSION_STAMPED_FILENAME_RX = re.compile(r"(?:^|[_-])v\d+(?:[._-]\d+)*(?:[_.-]|$)", flags=re.IGNORECASE)
 ROWCOUNT_STAMPED_EXPORT_RX = re.compile(r"_\d{2,}\.(?:csv|json|svg)$", flags=re.IGNORECASE)
@@ -131,11 +138,10 @@ class ScreamingArchitectureAndHygieneGuardTests(unittest.TestCase):
             self.assertRegex(name, r"^\d{3}_[a-z0-9_]+\.sql$")
 
     def test_zero_version_stamped_or_rowcount_stamped_filenames(self) -> None:
-        skip_dirs = SKIPPED_FOLDER_NAMES
         offenders: list[str] = []
         for folder in ("src", "tests", "docs", "exports", "conformance", "migrations"):
             for path in sorted((REPO_ROOT / folder).rglob("*")):
-                if any(part in skip_dirs or part.endswith(".egg-info") for part in path.parts):
+                if _is_in_skipped_directory(path):
                     continue
                 if path.is_relative_to(VENDORED_USWDS):
                     continue
@@ -224,11 +230,10 @@ class ScreamingArchitectureAndHygieneGuardTests(unittest.TestCase):
 
     def test_zero_non_ascii_bytes_across_entire_repository(self) -> None:
         offenders: list[str] = []
-        skip_dirs = SKIPPED_FOLDER_NAMES
         for path in sorted(REPO_ROOT.rglob("*")):
             if not path.is_file() or path.suffix not in TEXT_EXTENSIONS:
                 continue
-            if any(part in skip_dirs or part.endswith(".egg-info") for part in path.parts):
+            if _is_in_skipped_directory(path):
                 continue
             if path.is_relative_to(VENDORED_USWDS) or path.is_relative_to(RESEARCH_EVIDENCE):
                 continue
@@ -242,13 +247,12 @@ class ScreamingArchitectureAndHygieneGuardTests(unittest.TestCase):
     def test_zero_legacy_agency_terminology_violations(self) -> None:
         offenders: list[str] = []
         this_file = Path(__file__).resolve()
-        skip_dirs = SKIPPED_FOLDER_NAMES
         for path in sorted(REPO_ROOT.rglob("*")):
             if not path.is_file() or path.suffix not in TEXT_EXTENSIONS:
                 continue
             if path.resolve() == this_file:
                 continue
-            if any(part in skip_dirs or part.endswith(".egg-info") for part in path.parts):
+            if _is_in_skipped_directory(path):
                 continue
             text = path.read_text(encoding="utf-8")
             m = FORBIDDEN_TENANT_RX.search(text)
@@ -260,7 +264,6 @@ class ScreamingArchitectureAndHygieneGuardTests(unittest.TestCase):
     def test_zero_banned_buzzwords_in_code_sql_templates_and_docs(self) -> None:
         offenders: list[str] = []
         this_file = Path(__file__).resolve()
-        skip_dirs = SKIPPED_FOLDER_NAMES
         for path in sorted(REPO_ROOT.rglob("*")):
             if not path.is_file() or path.suffix not in TEXT_EXTENSIONS:
                 continue
@@ -273,7 +276,7 @@ class ScreamingArchitectureAndHygieneGuardTests(unittest.TestCase):
                 # Holds GitHub main's glossary rows, locked by their projection_sha256; the
                 # plain-language entry that tells writers to replace "utilize" names the word.
                 continue
-            if any(part in skip_dirs or part.endswith(".egg-info") for part in path.parts):
+            if _is_in_skipped_directory(path):
                 continue
             if path.is_relative_to(RESEARCH_EVIDENCE):
                 continue
