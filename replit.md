@@ -18,11 +18,12 @@ does not migrate or modify a database.
 
 ## Run outside Replit
 
-Install the project using its existing dependency declarations, then start it with the same
+Install the project with the exact versions in `uv.lock`, then start it with the same
 development mode:
 
 ```bash
-python -m pip install -e .
+uv sync --locked
+source .venv/bin/activate
 env -u DATABASE_URL policy-system serve --seed-sql-dev --host 0.0.0.0 --port 8000
 ```
 
@@ -31,7 +32,7 @@ schema and seed migrations as described in `README.md`. LLM provider credentials
 
 ## Development verification
 
-Install the existing development extras with `python -m pip install -e '.[dev]'`.
+Install the development extras from the lock file with `uv sync --locked --extra dev`.
 Tests must not use the application's database. To include the partner-storage checks, start
 an isolated UTF-8 PostgreSQL instance on a private Unix socket:
 

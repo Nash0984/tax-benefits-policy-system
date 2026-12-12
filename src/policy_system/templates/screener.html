@@ -44,7 +44,7 @@
   </div>
 
   <div style="overflow-x:auto;">
-    <div class="usa-table-container--scrollable" tabindex="0"><table class="usa-table usa-table--compact usa-table--borderless data-table" id="roster-table">
+    <div class="usa-table-container--scrollable" role="region" aria-label="Household members"><table class="usa-table usa-table--compact usa-table--borderless data-table" id="roster-table">
       <thead>
         <tr>
           <th>ID</th>
@@ -225,7 +225,10 @@
     </div>
     <p style="margin:0.45rem 0;">{{ card.explanation }}</p>
     {% if card.worksheet %}
-    <div class="usa-table-container--scrollable" tabindex="0"><table class="usa-table usa-table--compact usa-table--borderless data-table">
+    <div class="usa-table-container--scrollable" role="region" aria-label="{{ card.program }} worksheet"><table class="usa-table usa-table--compact usa-table--borderless data-table">
+      <thead>
+        <tr><th scope="col">Step</th><th scope="col">Amount</th><th scope="col">Source</th></tr>
+      </thead>
       <tbody>
         {% for w in card.worksheet %}
         <tr>
@@ -256,17 +259,19 @@
         var wagesStr = m.monthly_wages_cents == null ? "" : String((m.monthly_wages_cents / 100).toFixed(2));
         var invStr = String(((m.annual_investment_income_cents || 0) / 100).toFixed(0));
         var scStr = String(((m.schedule_c_expenses_cents || 0) / 100).toFixed(0));
+        // Each cell input names its column and person, since a table cell gives it no label.
+        var who = PolicyApp.escapeHtml(m.person_id || "person " + (idx + 1));
         return '<tr data-idx="' + idx + '">' +
-          '<td><input class="usa-input" type="text" data-f="person_id" value="' + PolicyApp.escapeHtml(m.person_id) + '" style="width:74px;" /></td>' +
-          '<td><input class="usa-input" type="number" data-f="age" value="' + (m.age == null ? 30 : m.age) + '" min="0" max="110" style="width:58px;" /></td>' +
-          '<td><input class="usa-input" type="text" data-f="spouse_id" value="' + PolicyApp.escapeHtml(m.spouse_id || "") + '" placeholder="none" style="width:72px;" /></td>' +
-          '<td><input class="usa-input" type="text" data-f="parent_ids" value="' + PolicyApp.escapeHtml((m.parent_ids || []).join(",")) + '" placeholder="p1" style="width:74px;" /></td>' +
-          '<td><input class="usa-input" type="text" data-f="claimed_as_dependent_by" value="' + PolicyApp.escapeHtml(m.claimed_as_dependent_by || "") + '" placeholder="none" style="width:72px;" /></td>' +
-          '<td><input type="checkbox" data-f="purchases_and_prepares_together" ' + (m.purchases_and_prepares_together !== false ? "checked" : "") + ' /></td>' +
-          '<td><input type="checkbox" data-f="is_elderly_or_disabled" ' + (m.is_elderly_or_disabled ? "checked" : "") + ' /></td>' +
-          '<td><input class="usa-input" type="text" data-f="wages" value="' + PolicyApp.escapeHtml(wagesStr) + '" placeholder="Leave blank if unknown" style="width:92px;" /></td>' +
-          '<td><input class="usa-input" type="number" data-f="invest" value="' + PolicyApp.escapeHtml(invStr) + '" min="0" style="width:82px;" /></td>' +
-          '<td><input class="usa-input" type="number" data-f="schedc" value="' + PolicyApp.escapeHtml(scStr) + '" min="0" style="width:86px;" /></td>' +
+          '<td><input class="usa-input" type="text" data-f="person_id" aria-label="ID for ' + who + '" value="' + PolicyApp.escapeHtml(m.person_id) + '" style="width:74px;" /></td>' +
+          '<td><input class="usa-input" type="number" data-f="age" aria-label="Age for ' + who + '" value="' + (m.age == null ? 30 : m.age) + '" min="0" max="110" style="width:58px;" /></td>' +
+          '<td><input class="usa-input" type="text" data-f="spouse_id" aria-label="Spouse ID for ' + who + '" value="' + PolicyApp.escapeHtml(m.spouse_id || "") + '" placeholder="none" style="width:72px;" /></td>' +
+          '<td><input class="usa-input" type="text" data-f="parent_ids" aria-label="Parent IDs for ' + who + '" value="' + PolicyApp.escapeHtml((m.parent_ids || []).join(",")) + '" placeholder="p1" style="width:74px;" /></td>' +
+          '<td><input class="usa-input" type="text" data-f="claimed_as_dependent_by" aria-label="Claimed by for ' + who + '" value="' + PolicyApp.escapeHtml(m.claimed_as_dependent_by || "") + '" placeholder="none" style="width:72px;" /></td>' +
+          '<td><input type="checkbox" data-f="purchases_and_prepares_together" aria-label="Buys and prepares food with the household (SNAP) for ' + who + '" ' + (m.purchases_and_prepares_together !== false ? "checked" : "") + ' /></td>' +
+          '<td><input type="checkbox" data-f="is_elderly_or_disabled" aria-label="Elderly or disabled for ' + who + '" ' + (m.is_elderly_or_disabled ? "checked" : "") + ' /></td>' +
+          '<td><input class="usa-input" type="text" data-f="wages" aria-label="Monthly wages in dollars for ' + who + '" value="' + PolicyApp.escapeHtml(wagesStr) + '" placeholder="Leave blank if unknown" style="width:92px;" /></td>' +
+          '<td><input class="usa-input" type="number" data-f="invest" aria-label="Investment income in dollars per year for ' + who + '" value="' + PolicyApp.escapeHtml(invStr) + '" min="0" style="width:82px;" /></td>' +
+          '<td><input class="usa-input" type="number" data-f="schedc" aria-label="Schedule C expenses in dollars per year for ' + who + '" value="' + PolicyApp.escapeHtml(scStr) + '" min="0" style="width:86px;" /></td>' +
           '<td>' + (roster.length > 1 ? '<button type="button" class="usa-button usa-button--outline btn-sm" data-remove="' + idx + '">Remove</button>' : "") + '</td>' +
           '</tr>';
       }).join("");
@@ -482,7 +487,9 @@
           '<h3 style="margin:0;">' + PolicyApp.escapeHtml(c.program) + '</h3><span class="badge ' + cls + '">' +
           PolicyApp.escapeHtml(c.badge_text) + "</span></div><p style=\"margin:0.45rem 0;\">" +
           PolicyApp.escapeHtml(c.explanation) + "</p>" +
-          (ws ? '<div class="usa-table-container--scrollable" tabindex="0"><table class="usa-table usa-table--compact usa-table--borderless data-table"><tbody>' + ws + "</tbody></table></div>" : "") + "</div>";
+          (ws ? '<div class="usa-table-container--scrollable" role="region" aria-label="' + PolicyApp.escapeHtml(c.program) + ' worksheet"><table class="usa-table usa-table--compact usa-table--borderless data-table">' +
+            '<thead><tr><th scope="col">Step</th><th scope="col">Amount</th><th scope="col">Source</th></tr></thead><tbody>' +
+            ws + "</tbody></table></div>" : "") + "</div>";
       }).join("");
     });
 

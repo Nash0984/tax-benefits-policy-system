@@ -2,6 +2,7 @@ from __future__ import annotations
 
 import io
 import json
+import tempfile
 import time
 import unittest
 import zipfile
@@ -26,6 +27,8 @@ from policy_system.notices.generator import (
     resolve_peer_entry_v3,
     validate_spanish_contraction_swaps,
 )
+from policy_system.notices.glossary_engine import main as glossary_engine_main
+from policy_system.notices.glossary_engine import resolve_inside_base
 from policy_system.persistence.seed_repository import SeedSqlMemoryRepository
 from policy_system.quality_control.fns380_review import (
     FNS380JurisdictionInapplicableError,
@@ -55,6 +58,7 @@ from policy_system.security.authorization import (
     UserProgramScope,
     verify_rls_catalog_coverage_from_sql,
 )
+from policy_system.settings import PACKAGE_DIR
 
 
 class _MockRegulatoryHttpPort:
@@ -644,6 +648,43 @@ class TestNoticesGlossaryAndQualityControl(unittest.TestCase):
         self.assertEqual(r_pa_snapqcs.status_code, 200)
         self.assertIn("$TRAIL$2027$42$PENNSYLVANIA$1", r_pa_snapqcs.json()["upload_text"])
 
+
+    def test_41_glossary_engine_file_paths_stay_inside_the_base_folder(self) -> None:
+        with tempfile.TemporaryDirectory() as tmpd:
+            base = Path(tmpd) / "work"
+            base.mkdir()
+            letter = base / "letter.txt"
+            letter.write_text("Your SNAP case is closed.", encoding="utf-8")
+            outside = Path(tmpd) / "outside.txt"
+            outside.write_text("Not for the linter.", encoding="utf-8")
+            (base / "link.txt").symlink_to(outside)
+
+            # Relative paths read from the base folder; the resolved file stays inside it.
+            self.assertEqual(resolve_inside_base("letter.txt", base), letter.resolve())
+            for escaping in ("../outside.txt", str(outside), "link.txt"):
+                with self.assertRaises(PermissionError, msg=escaping):
+                    resolve_inside_base(escaping, base)
+
+            # --decode @file, --lint-files and --output all refuse paths outside --base-dir.
+            schema = ["--schema-dir", str(PACKAGE_DIR / "data" / "glossary")]
+            with self.assertRaises(PermissionError):
+                glossary_engine_main([*schema, "--base-dir", str(base), "--decode", "@../outside.txt"])
+            with self.assertRaises(PermissionError):
+                glossary_engine_main([*schema, "--base-dir", str(base), "--lint-files", "../outside.txt"])
+            with self.assertRaises(PermissionError):
+                glossary_engine_main(
+                    [*schema, "--base-dir", str(base), "--lint-files", "letter.txt", "--output", "../report.json"]
+                )
+            self.assertFalse((Path(tmpd) / "report.json").exists())
+
+            # A folder lint reads every notice file inside the folder and writes the report there.
+            (base / "link.txt").unlink()
+            rc = glossary_engine_main(
+                [*schema, "--base-dir", str(base), "--lint-files", ".", "--fail-on", "none", "--output", "out/report.json"]
+            )
+            self.assertEqual(rc, 0)
+            report = json.loads((base / "out" / "report.json").read_text(encoding="utf-8"))
+            self.assertEqual([f["file"] for f in report["files"]], ["letter.txt"])
 
 if __name__ == "__main__":
     unittest.main()

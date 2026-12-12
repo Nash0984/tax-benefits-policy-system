@@ -88,7 +88,9 @@ def is_case_sensitive_match_token(tok: str, entry: dict[str, Any] | None = None)
         return True
     if tok.isupper() and any(ch.isalpha() for ch in tok):
         return True
-    if re.search(r"[a-z][A-Z]|[A-Z]{2,}[a-z]", tok):
+    # camelCase, or two capitals then a lowercase letter ("SNAPed"). Two capitals are enough:
+    # any longer run of capitals before a lowercase letter ends in two capitals as well.
+    if re.search(r"[a-z][A-Z]|[A-Z]{2}[a-z]", tok):
         return True
     return False
 

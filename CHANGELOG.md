@@ -3,6 +3,26 @@
 This file follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and
 [Semantic Versioning 2.0.0](https://semver.org/spec/v2.0.0.html).
 
+## [5.0.1] - 2026-12-12
+
+Fixes made after 5.0.0 was merged.
+
+### Fixed
+
+- The SNAP homeless shelter deduction was stored as $143, the figure printed in 7 CFR
+  273.10(e)(1)(i)(G). Migration 018 stores the FNS cost-of-living figures under 7 CFR
+  273.9(d)(6)(i): $198.99 from October 1, 2025 and $205.66 from October 1, 2026.
+- Basic Health Program and ACA household pruning crashed (a list was used before it was set).
+- Staff routes now require each 4.4.0 role's minimum sign-in level and refuse walkthrough
+  accounts. Chat consent covers one question, and that question is sent once.
+- Each evaluation reads one recorded version of the rules for its result, chapters and proofs.
+- The integration catalog labels each route from the checks the route runs.
+- SonarCloud findings: file paths kept inside a base folder, a loop bound on the rule map,
+  six text patterns that could backtrack, accessible table regions and labels, MD5 marked as
+  a storage checksum only, and a random CI database password.
+- CI installs Tesseract and the PostgreSQL server tools, runs on Node 24 actions and installs
+  from `uv.lock`; the Docker image installs from the same lock file.
+
 ## [5.0.0] - 2026-12-12
 
 One Navigator again. Two lines grew from the 2.0.0 package of November 30, 2026: this
@@ -42,10 +62,8 @@ older clients can break on. Against each parent there is such a change:
   check under the suite's warnings-as-errors setting.
 - A held-for-review result could be issued as a denial notice.
 
+
 ### Known gaps
 
-- The SNAP homeless shelter deduction is stored as $143 (the figure written in 7 CFR
-  273.10(e)(1)(i)(G)). The FNS cost-of-living memos set $198.99 for FY2026 and $205.66 for
-  FY2027.
 - The Navigator does not yet read the shared rules release in
   `Nash0984/benefit-and-tax-rules`; see "Shared rules" in the README.

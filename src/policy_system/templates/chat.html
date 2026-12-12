@@ -191,20 +191,25 @@
         payload.provider = choice.provider;
         payload.model = choice.model;
         payload.external_provider_consent = !choice.local && consentBox.checked;
+        // Consent covers this one question only; the next question needs a new tick.
+        consentBox.checked = false;
       }
       if (attachBox.checked && presetCase) {
         payload.members = presetMembers;
         payload.case = presetCase;
       }
 
-      statusEl.textContent = "Connecting SSE stream (/api/v1/chat/stream)...";
+      // The progress stream runs the same turn, so it is skipped when the question goes to an
+      // outside company: that company receives each consented question once.
+      var sendsOutside = payload.external_provider_consent === true;
+      statusEl.textContent = sendsOutside ? "Sending this question..." : "Connecting SSE stream (/api/v1/chat/stream)...";
       try {
-        var streamRes = await fetch("/api/v1/chat/stream", {
+        var streamRes = sendsOutside ? null : await fetch("/api/v1/chat/stream", {
           method: "POST",
           headers: { "Content-Type": "application/json" },
           body: JSON.stringify(payload)
         });
-        if (streamRes.ok && streamRes.body && window.TextDecoder) {
+        if (streamRes && streamRes.ok && streamRes.body && window.TextDecoder) {
           var reader = streamRes.body.getReader();
           var decoder = new TextDecoder();
           var buffer = "";

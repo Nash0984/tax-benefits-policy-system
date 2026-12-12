@@ -8,6 +8,7 @@ migrations 010, 011 and 013, plus the navigation rows of 014 and the partner lis
 from __future__ import annotations
 
 import json
+import re
 from dataclasses import dataclass, field
 from datetime import UTC, date, datetime
 from pathlib import Path
@@ -283,10 +284,20 @@ def document_rule_migration_paths(directory: Path | None = None) -> list[Path]:
     )
 
 
+# "INSERT INTO table (columns) VALUES rest". The optional column list carries its own trailing
+# space, so two space runs never sit side by side. The rest keeps its leading space; the
+# caller strips it.
+_INSERT_HEADER_RE = re.compile(
+    r"^\s*INSERT\s+INTO\s+([a-z_]+)\s*(?:\([^)]*\)\s*)?VALUES(.*)$",
+    re.IGNORECASE | re.DOTALL,
+)
+# A trailing ON CONFLICT clause. The look-behind starts the match only at the first space of
+# a run, so a long run of spaces is scanned once instead of once per space.
+_ON_CONFLICT_TAIL_RE = re.compile(r"(?<!\s)\s+ON\s+CONFLICT\b[^']*$", re.IGNORECASE)
+
+
 def parse_document_rule_seed(sql_texts: list[str]) -> DocumentRuleSeed:
     """Parse INSERT ... VALUES rows from the migrations; other statements are ignored."""
-    import re
-
     from policy_system.persistence.seed_repository import (
         _parse_daterange,
         _split_sql_statements,
@@ -309,19 +320,15 @@ def parse_document_rule_seed(sql_texts: list[str]) -> DocumentRuleSeed:
     def optional(token: str) -> str | None:
         return None if token.upper() == "NULL" else text(token)
 
-    header_re = re.compile(
-        r"^\s*INSERT\s+INTO\s+([a-z_]+)\s*(?:\([^)]*\))?\s*VALUES\s*(.*)$",
-        re.IGNORECASE | re.DOTALL,
-    )
     seed = DocumentRuleSeed()
     for sql_text in sql_texts:
         for statement in _split_sql_statements(sql_text):
-            match = header_re.match(statement)
+            match = _INSERT_HEADER_RE.match(statement)
             if match is None:
                 continue
             table = match.group(1).lower()
             # A trailing ON CONFLICT clause has a parenthesized column list, not a row.
-            values = re.sub(r"\s+ON\s+CONFLICT\b[^']*$", "", match.group(2), flags=re.IGNORECASE)
+            values = _ON_CONFLICT_TAIL_RE.sub("", match.group(2).lstrip())
             for row in _split_sql_tuples(values):
                 if table in ("document_verification_rules", "recovered_document_verification_rules"):
                     eff_from, eff_to = _parse_daterange(row[6])

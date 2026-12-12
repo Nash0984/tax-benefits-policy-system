@@ -168,7 +168,7 @@
     {% if detail and detail.param_rows %}
     <div class="card stack">
       <h3>Active Quote-Verified Parameters Attached ({{ detail.param_rows | length }})</h3>
-      <div class="usa-table-container--scrollable" tabindex="0"><table class="usa-table usa-table--compact usa-table--borderless data-table">
+      <div class="usa-table-container--scrollable" role="region" aria-label="Parameters attached to this rule"><table class="usa-table usa-table--compact usa-table--borderless data-table">
         <thead>
           <tr>
             <th>Key &amp; Dimension</th>

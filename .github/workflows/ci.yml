@@ -10,17 +10,25 @@ jobs:
   static-and-conformance:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
         with:
           node-version: "22"
-      - uses: actions/setup-python@v5
+      - uses: actions/setup-python@v7
         with:
           python-version: "3.11"
-      - name: Install package and verification dependencies
+      - uses: astral-sh/setup-uv@v7
+        with:
+          version: "0.11.32"
+      - name: Install package, Tesseract OCR and PostgreSQL server tools
         run: |
-          python -m pip install --upgrade pip
-          pip install -e ".[dev]"
+          sudo apt-get update && sudo apt-get install -y --no-install-recommends tesseract-ocr postgresql
+          # initdb and pg_ctl are not on PATH by default; the PostgreSQL-backed tests start
+          # their own throwaway cluster with them.
+          echo "/usr/lib/postgresql/$(ls /usr/lib/postgresql | sort -V | tail -n 1)/bin" >> "$GITHUB_PATH"
+          # Exact versions and hashes from uv.lock; --locked fails if the lock is out of date.
+          uv sync --locked --extra dev
+          echo "$PWD/.venv/bin" >> "$GITHUB_PATH"
       - name: Run Ruff linter and strict Mypy typecheck
         run: |
           ruff check src/ tests/
@@ -50,15 +58,25 @@ jobs:
           --health-timeout=5s
           --health-retries=10
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-python@v5
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
         with:
           python-version: "3.11"
+      - uses: astral-sh/setup-uv@v7
+        with:
+          version: "0.11.32"
       - name: Install package and PostgreSQL client tools
         run: |
           sudo apt-get update && sudo apt-get install -y --no-install-recommends postgresql-client
-          python -m pip install --upgrade pip
-          pip install -e ".[dev]"
+          # Exact versions and hashes from uv.lock; --locked fails if the lock is out of date.
+          uv sync --locked --extra dev
+          echo "$PWD/.venv/bin" >> "$GITHUB_PATH"
+      - name: Make a one-time password for the runtime database role
+        run: |
+          # A new random password each run, hidden in the log, so none is stored in this file.
+          runtime_password="$(openssl rand -hex 24)"
+          echo "::add-mask::${runtime_password}"
+          echo "RUNTIME_DB_PASSWORD=${runtime_password}" >> "$GITHUB_ENV"
       - name: Create segregated FTI database and run policy-system db-sync
         env:
           PGPASSWORD: ci_pg19_password
@@ -67,12 +85,16 @@ jobs:
         run: |
           psql -h 127.0.0.1 -U postgres -d policy_operational -c "CREATE DATABASE policy_fti;"
           policy-system db-sync
-          psql -h 127.0.0.1 -U postgres -d policy_operational -c "ALTER ROLE policy_app_runtime WITH PASSWORD 'runtime_pw';"
-          psql -h 127.0.0.1 -U postgres -d policy_fti -c "ALTER ROLE policy_app_runtime WITH PASSWORD 'runtime_pw';"
+          # psql fills :'pw' in as a quoted literal. It does that for statements read from
+          # standard input; it does not do it for -c.
+          for db in policy_operational policy_fti; do
+            echo "ALTER ROLE policy_app_runtime WITH PASSWORD :'pw';" \
+              | psql -h 127.0.0.1 -U postgres -d "$db" -v ON_ERROR_STOP=1 -v pw="${RUNTIME_DB_PASSWORD}"
+          done
       - name: Verify pooled PostgreSQL 19 runtime, RLS isolation, and FTI 1098-T / 13614-C persistence
         env:
-          DATABASE_URL: postgresql://policy_app_runtime:runtime_pw@127.0.0.1:5432/policy_operational
-          FTI_DATABASE_URL: postgresql://policy_app_runtime:runtime_pw@127.0.0.1:5432/policy_fti
+          DATABASE_URL: postgresql://policy_app_runtime:${{ env.RUNTIME_DB_PASSWORD }}@127.0.0.1:5432/policy_operational
+          FTI_DATABASE_URL: postgresql://policy_app_runtime:${{ env.RUNTIME_DB_PASSWORD }}@127.0.0.1:5432/policy_fti
         run: |
           policy-system info
           python - << 'PY'
@@ -113,7 +135,7 @@ jobs:
               hmac_signature_sha256="b" * 64,
               ed25519_sig_b64u="sig-test",
               target_endpoint_url="https://api.compass.state.pa.us/intake",
-              status="submitted",
+              status="ACCEPTED",
               http_status=202,
               agency_receipt_id="rcpt-pg19-1",
               contains_fti=False,

@@ -1,4 +1,4 @@
-# Tax and Benefits Policy Navigator (`v5.0.0`)
+# Tax and Benefits Policy Navigator (`v5.0.1`)
 
 Bi-temporal Rules-as-Code, formal neurosymbolic `QF_LIA` verification, and tax-to-benefits decision engine covering **all 61 US jurisdictions** (`50` states, `DC`, `5` territories, `4` municipal/county jurisdictions, and the federal baseline), **`40` declarative `QF_LIA` Rule IR programs**, **`1,404` bi-temporal policy chapters**, and **`7,310` SHA-256 primary-source quote-attested parameters**.
 
@@ -23,7 +23,7 @@ path, with no second rules engine in this app:
 
 A check on December 12, 2026 found the federal SNAP allotments, standard deductions,
 shelter cap and minimum benefit for FY2026 and FY2027 equal to the FNS cost-of-living
-memos. The homeless shelter deduction differs (see the changelog).
+memos. The homeless shelter deduction was $143 and is now corrected by migration 018 (see the changelog).
 
 ## Screaming Domain Architecture (`src/policy_system/`)
 

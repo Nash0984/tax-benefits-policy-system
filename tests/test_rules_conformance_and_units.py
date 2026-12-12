@@ -447,7 +447,10 @@ class TestPrimarySourcePolicySystem(unittest.TestCase):
             )
             self.assertEqual(snap.monthly_amount_cents, expected_cents)
 
-    # Suite 5: SNAP Deductions (Medical > $35, Dependent Care, Child Support Paid, $143 Homeless)
+    # Suite 5: SNAP Deductions (Medical > $35, Dependent Care, Child Support Paid, Homeless).
+    # This suite loads the raw 002 seed, which still holds the $143 printed in 7 CFR
+    # 273.10(e)(1)(i)(G); migration 018 replaces it with the FNS figures
+    # (tests/test_snap_homeless_shelter_deduction.py).
     def test_05_snap_medical_dependent_care_child_support_and_homeless_deductions(self) -> None:
         # 3p PA household: $2,500 wages + $0 unearned
         # Child support paid = $200/mo -> subtracted from gross or deductions per 7 CFR
@@ -1248,7 +1251,7 @@ class TestPrimarySourcePolicySystem(unittest.TestCase):
         # 1. Verify all 8 server-rendered workspaces return HTTP 200 & zero static files exist
         ov_res = client.get("/", params={"jurisdiction": "phl", "as_of": "2026-11-29"})
         self.assertEqual(ov_res.status_code, 200)
-        self.assertIn("v5.0.0", ov_res.text)
+        self.assertIn("v5.0.1", ov_res.text)
         self.assertIn("Every stored figure matches its quote", ov_res.text)
 
         self.assertEqual(
@@ -1267,6 +1270,15 @@ class TestPrimarySourcePolicySystem(unittest.TestCase):
             ).status_code,
             200,
         )
+        # The household size bounds the rule map's member loop: 8 is the largest size accepted.
+        for size, status in ((8, 200), (9, 422), (0, 422)):
+            self.assertEqual(
+                client.get(
+                    "/rule-map",
+                    params={"jurisdiction": "pa", "as_of": "2026-11-29", "household_size": size},
+                ).status_code,
+                status,
+            )
         self.assertEqual(
             client.get(
                 "/screener", params={"preset": "snap_pa_bbce_working_family_3p_fy2027"}

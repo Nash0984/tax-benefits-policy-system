@@ -13,6 +13,7 @@ from __future__ import annotations
 import argparse
 import hashlib
 import json
+import os
 import re
 import sys
 import urllib.error
@@ -137,24 +138,38 @@ def fetch_live_federal_register_docs(doc_numbers: list[str], timeout: float = 8.
 _LINTABLE_SUFFIXES = (".txt", ".md", ".html")
 
 
-def _collect_lint_targets(paths: list[str]) -> list[Path]:
+def resolve_inside_base(raw_path: str | Path, base_dir: str | Path | None = None) -> Path:
+    """Resolve a path the caller typed and refuse it unless it stays inside the base folder.
+
+    The base folder is the current working directory unless the caller names another one.
+    Relative paths are read from the base folder. Symbolic links and ".." are resolved first,
+    so neither can reach a file outside the base folder.
+    """
+    base = os.path.realpath(base_dir if base_dir is not None else os.getcwd())
+    candidate = os.path.realpath(os.path.join(base, os.fspath(raw_path)))
+    if os.path.commonpath([base, candidate]) != base:
+        raise PermissionError(f"Path is outside the allowed folder {base}: {raw_path}")
+    return Path(candidate)
+
+
+def _collect_lint_targets(paths: list[str], base_dir: str | Path | None = None) -> list[Path]:
     out: list[Path] = []
     seen: set[Path] = set()
     for raw_p in paths:
-        p = Path(raw_p)
+        p = resolve_inside_base(raw_p, base_dir)
         if p.is_dir():
             for child in sorted(p.rglob("*")):
                 if child.is_file() and child.suffix.lower() in _LINTABLE_SUFFIXES:
                     if child.name.lower() == "readme.md":
                         continue
-                    rp = child.resolve()
+                    # A symbolic link inside the folder can still point outside it.
+                    rp = resolve_inside_base(child, base_dir)
                     if rp not in seen:
                         seen.add(rp)
-                        out.append(child)
+                        out.append(rp)
         elif p.is_file():
-            rp = p.resolve()
-            if rp not in seen:
-                seen.add(rp)
+            if p not in seen:
+                seen.add(p)
                 out.append(p)
         else:
             raise FileNotFoundError(f"Path not found: {raw_p}")
@@ -246,8 +261,13 @@ def lint_files_batch(
     as_of_date: str = "2026-12-01",
     check_caper: bool = False,
     fail_on: str = "error",
+    base_dir: str | Path | None = None,
 ) -> dict[str, Any]:
-    targets = _collect_lint_targets(paths)
+    """Lint every notice file under ``paths``.
+
+    Each path must stay inside ``base_dir`` (the current working directory when not given).
+    """
+    targets = _collect_lint_targets(paths, base_dir)
     file_entries: list[dict[str, Any]] = []
     total_errors = 0
     total_warnings = 0
@@ -277,7 +297,7 @@ def lint_files_batch(
 
         if not passed:
             failed_files += 1
-        uri, is_rel = _to_repo_relative_uri(target)
+        uri, is_rel = _to_repo_relative_uri(target, Path(base_dir) if base_dir is not None else None)
         file_entries.append({
             "file": uri,
             "is_repo_relative": is_rel,
@@ -474,6 +494,11 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--lint-files", nargs="+", default=None, help="Lint one or more files or directories for CI")
     parser.add_argument("--format", choices=("json", "sarif", "text", "github"), default="json", help="Output format for --lint-files")
     parser.add_argument("--output", default=None, help="Optional file path to write --lint-files output")
+    parser.add_argument(
+        "--base-dir",
+        default=None,
+        help="Folder that --lint-files, --decode @file and --output must stay inside (default: current folder)",
+    )
     parser.add_argument("--mode", choices=AUDIENCES, default="resident", help="Audience mode for --lint-files")
     parser.add_argument("--caper", action="store_true", help="Enforce 7-element adverse-action CAPER completeness in --lint-files")
     parser.add_argument("--fail-on", choices=("error", "warning", "none"), default="error", help="CI failure threshold for --lint-files")
@@ -518,13 +543,17 @@ def main(argv: list[str] | None = None) -> int:
     if args.check_windows:
         print(json.dumps(repo.evaluate_parameter_windows(args.as_of), indent=2))
     if args.decode is not None:
-        raw_in = Path(args.decode[1:]).read_text(encoding='utf-8') if args.decode.startswith('@') else args.decode
+        raw_in = (
+            resolve_inside_base(args.decode[1:], args.base_dir).read_text(encoding='utf-8')
+            if args.decode.startswith('@')
+            else args.decode
+        )
         print(json.dumps(decode_received_text_v4(raw_in, repo, args.lang, args.jur, args.as_of), indent=2, ensure_ascii=True))
     if args.lint_files:
         batch = lint_files_batch(
             args.lint_files, repo, mode=args.mode, language=args.lang,
             jurisdiction_code=args.jur, as_of_date=args.as_of,
-            check_caper=args.caper, fail_on=args.fail_on,
+            check_caper=args.caper, fail_on=args.fail_on, base_dir=args.base_dir,
         )
         if args.format == 'sarif':
             rendered_out = json.dumps(format_batch_sarif(batch), indent=2, ensure_ascii=True)
@@ -536,7 +565,7 @@ def main(argv: list[str] | None = None) -> int:
             clean_batch = dict(batch, files=[{k: v for k, v in fe.items() if k not in ('regions', 'doc_region', 'is_repo_relative')} for fe in batch['files']])
             rendered_out = json.dumps(clean_batch, indent=2, ensure_ascii=True)
         if args.output:
-            out_file = Path(args.output)
+            out_file = resolve_inside_base(args.output, args.base_dir)
             out_file.parent.mkdir(parents=True, exist_ok=True)
             out_file.write_text((rendered_out + "\n") if rendered_out and not rendered_out.endswith("\n") else rendered_out, encoding="utf-8")
         elif rendered_out:

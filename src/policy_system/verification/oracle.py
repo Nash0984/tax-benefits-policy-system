@@ -74,8 +74,7 @@ def canonicalize_jcs(value: Any) -> bytes:
         if isinstance(v, float):
             if not math.isfinite(v):
                 raise ValueError("RFC 8785 prohibits NaN and Infinity in JSON numbers.")
-            if v == 0.0:
-                return "0"
+            # Whole numbers, including 0.0 and -0.0, print as integers ("0"), as RFC 8785 requires.
             if v.is_integer() and abs(v) < (1 << 53):
                 return str(int(v))
             return json.dumps(v, allow_nan=False)

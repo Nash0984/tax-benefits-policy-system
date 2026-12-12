@@ -407,7 +407,9 @@ class GcsKmsPresignedStorageAdapter:
                 f"GCS Bucket Lock COMPLIANCE active on {ticket.object_key} until {existing.worm_retain_until.isoformat()}."
             )
 
-        etag = f'"{hashlib.md5(raw_bytes).hexdigest()}"'
+        # GCS reports md5Hash for each object and an MD5-style ETag for simple uploads, so the
+        # offline ETag copies that format. Integrity is checked with sha256_digest, never with this.
+        etag = f'"{hashlib.md5(raw_bytes, usedforsecurity=False).hexdigest()}"'
         if self.live_http:
             send_headers = dict(provided_headers or ticket.required_headers)
             resp = self._client().put(ticket.upload_url, content=raw_bytes, headers=send_headers)

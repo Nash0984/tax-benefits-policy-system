@@ -709,6 +709,11 @@ def verify_answer_entailment(
     )
 
 
+# Citation tags at the start of a piece, then the rest. The rest must start with a non-space
+# character, so the space after the last tag belongs to the tags alone.
+_LEADING_CITE_TAGS = re.compile(r"^((?:\[cite:[a-z0-9-]+\]\s*)+)(\S.*)?$")
+
+
 def _claim_sentences(text: str) -> list[str]:
     """Split answer sentences while keeping trailing citation tags attached."""
     sentences: list[str] = []
@@ -716,10 +721,10 @@ def _claim_sentences(text: str) -> list[str]:
         piece = raw_piece.strip()
         if not piece:
             continue
-        prefix = re.match(r"^((?:\[cite:[a-z0-9-]+\]\s*)+)(.*)$", piece)
+        prefix = _LEADING_CITE_TAGS.match(piece)
         if prefix and sentences:
             sentences[-1] = f"{sentences[-1]} {prefix.group(1).strip()}"
-            remainder = prefix.group(2).strip()
+            remainder = (prefix.group(2) or "").strip()
             if remainder:
                 sentences.append(remainder)
         else:

@@ -240,7 +240,7 @@ class VendorNeutralHardeningTests(unittest.TestCase):
                 return httpx.Response(200, headers={**hdrs, "content-length": str(len(raw))})
             if req.method == "PUT":
                 raw = req.content
-                etag = f'"{hashlib.md5(raw).hexdigest()}"'
+                etag = f'"{hashlib.md5(raw, usedforsecurity=False).hexdigest()}"'
                 saved_hdrs = {k.lower(): v for k, v in req.headers.items()}
                 saved_hdrs["etag"] = etag
                 wire_store[key_path] = (raw, saved_hdrs)

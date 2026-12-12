@@ -48,7 +48,7 @@
       <a class="usa-button usa-button--outline btn-sm" href="/documents?{{ ctx_qs }}">+ Evaluate New Proof</a>
     </div>
     {% if pending_docs %}
-    <div class="usa-table-container--scrollable" tabindex="0"><table class="usa-table usa-table--compact usa-table--borderless data-table">
+    <div class="usa-table-container--scrollable" role="region" aria-label="Documents waiting for confirmation"><table class="usa-table usa-table--compact usa-table--borderless data-table">
       <thead>
         <tr>
           <th>Record ID</th>
@@ -120,7 +120,7 @@
     </div>
     <div id="staff-submissions-body" style="overflow-x:auto;">
       {% if agency_submissions %}
-      <div class="usa-table-container--scrollable" tabindex="0"><table class="usa-table usa-table--compact usa-table--borderless data-table">
+      <div class="usa-table-container--scrollable" role="region" aria-label="Signed agency submission ledger"><table class="usa-table usa-table--compact usa-table--borderless data-table">
         <thead>
           <tr>
             <th>Submission ID</th>
@@ -154,10 +154,11 @@
   <div class="card stack" id="agency-adapters-matrix">
     <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:0.5rem;">
       <h3 style="margin:0;">61-Jurisdiction Submission Adapters</h3>
+      <label class="usa-sr-only" for="staff-adapter-filter">Filter adapters by jurisdiction or portal</label>
       <input class="usa-input" type="text" id="staff-adapter-filter" placeholder="Filter jurisdiction or portal..." style="width:210px;" />
     </div>
     <div style="max-height:280px; overflow-y:auto; overflow-x:auto;">
-      <div class="usa-table-container--scrollable" tabindex="0"><table class="usa-table usa-table--compact usa-table--borderless data-table" id="staff-adapters-table">
+      <div class="usa-table-container--scrollable" role="region" aria-label="Submission adapters"><table class="usa-table usa-table--compact usa-table--borderless data-table" id="staff-adapters-table">
         <thead>
           <tr>
             <th>Jur</th>
@@ -303,7 +304,7 @@
           if (!rows.length) {
             ledgerBody.innerHTML = '<p class="muted" style="margin:0;">No signed agency portal submissions recorded yet for this agency.</p>';
           } else {
-            ledgerBody.innerHTML = '<div class="usa-table-container--scrollable" tabindex="0"><table class="usa-table usa-table--compact usa-table--borderless data-table"><thead><tr><th>Submission ID</th><th>Portal</th><th>Protocol</th><th>Status</th><th>Receipt ID</th><th>Inspect</th></tr></thead><tbody>' +
+            ledgerBody.innerHTML = '<div class="usa-table-container--scrollable" role="region" aria-label="Signed agency submission ledger"><table class="usa-table usa-table--compact usa-table--borderless data-table"><thead><tr><th>Submission ID</th><th>Portal</th><th>Protocol</th><th>Status</th><th>Receipt ID</th><th>Inspect</th></tr></thead><tbody>' +
               rows.slice(0, 10).map(function(s) {
                 var cls = (s.status === "ACCEPTED" || s.status === "PREVIEW_ONLY") ? "ok" : "warn";
                 return '<tr><td class="mono">' + PolicyApp.escapeHtml(s.submission_id) + '</td>' +

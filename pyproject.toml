@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "tax-benefits-policy-system"
-version = "5.0.0"
+version = "5.0.1"
 description = "Bi-temporal 61-jurisdiction Tax and Benefits Policy Navigator, QF_LIA Rules-as-Code compiler, PercepLog zero-OCR sufficiency planner, Proof-Carrying MCP Oracle, and Statutory Diff Simulator."
 readme = "README.md"
 requires-python = ">=3.11"
