@@ -34,6 +34,7 @@ from policy_system.rules.household_units import PersonFact
 from policy_system.rules.rule_ir import (
     IRProgramName,
 )
+from policy_system.rules_corpus.published_rule_contracts import PublishedRuleEvaluation
 from policy_system.verification.prover import (
     BenefitCliffProof,
     Z3DenialProof,
@@ -100,6 +101,7 @@ class HumanCenteredEvaluationResponse(BaseModel):
     household_units: HouseholdUnitExplainer
     copy_ready_case_narrative: str | None = None
     audit_event_id: str | None = None
+    published_rule_evaluation: PublishedRuleEvaluation | None = None
 
 
 class PortalPacketExportRequest(BaseModel):

@@ -762,6 +762,11 @@ def generate_statutory_notice(
         raise ValueError(
             f"Program '{program}' has no verified determination in '{case.jurisdiction}'."
         )
+    if det.status == "RULE_REVIEW_REQUIRED":
+        raise ValueError(
+            f"A published rule check for '{program}' must be resolved before a notice can "
+            "be issued; notice generation failed closed."
+        )
 
     proof: Z3DenialProof | None = None
     if det.status == "INELIGIBLE":

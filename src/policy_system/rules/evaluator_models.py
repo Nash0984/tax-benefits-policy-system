@@ -1,12 +1,16 @@
 from __future__ import annotations
 
 from datetime import date, datetime
-from typing import Literal
+from typing import Annotated, Literal
 
-from pydantic import BaseModel, Field
+from pydantic import AliasChoices, BaseModel, Field
 
 from policy_system.rules.household_units import LegalUnitPartition
 from policy_system.rules.non_financial_and_assets import FinancialAccountAsset, VehicleAsset
+from policy_system.rules_corpus.published_rule_contracts import (
+    PublishedRuleEvaluation,
+    PublishedRuleFact,
+)
 
 UtilityAllowanceTier = Literal["hcsua", "lua", "tua", "none"]
 
@@ -69,6 +73,19 @@ class DwellingAndCaseFacts(BaseModel):
     certification_start_date: date | None = None
     months_into_certification: int = 0
     prior_certified_monthly_gross_cents: int | None = None
+    # Typed facts for locally published corpus rules, by program code then fact key.
+    # GitHub main called this field axiom_facts; both names are accepted.
+    published_rule_facts: dict[
+        Annotated[str, Field(min_length=1, max_length=120)],
+        Annotated[
+            dict[Annotated[str, Field(min_length=1, max_length=120)], PublishedRuleFact],
+            Field(max_length=128),
+        ],
+    ] = Field(
+        default_factory=dict,
+        max_length=128,
+        validation_alias=AliasChoices("published_rule_facts", "axiom_facts"),
+    )
 
 
 class WorksheetLine(BaseModel):
@@ -87,6 +104,7 @@ class ProgramDetermination(BaseModel):
         "NO_VERIFIED_AUTHORITY",
         "CONSENT_REQUIRED",
         "OUT_OF_SCOPE",
+        "RULE_REVIEW_REQUIRED",
     ]
     monthly_amount_cents: int = 0
     annual_amount_cents: int = 0
@@ -123,5 +141,6 @@ class MultiProgramEvaluation(BaseModel):
     as_of_date: date
     units: LegalUnitPartition
     results: list[ProgramDetermination]
+    published_rule_evaluation: PublishedRuleEvaluation | None = None
 
 

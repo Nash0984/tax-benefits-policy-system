@@ -1,5 +1,7 @@
 from __future__ import annotations
 
+from datetime import UTC, datetime
+
 from policy_system.persistence.repository import PolicyRepositoryProtocol
 from policy_system.rules.evaluator_benefits import EvaluatorBenefitsMixin
 from policy_system.rules.evaluator_models import (
@@ -25,6 +27,8 @@ from policy_system.rules.household_units import (
     PersonFact,
     partition_household_units,
 )
+from policy_system.rules_corpus.published_rule_contracts import PublishedRuleEvaluation
+from policy_system.rules_corpus.published_rule_evaluation import evaluate_published_rules
 
 
 class MultiProgramEvaluator(EvaluatorBenefitsMixin, EvaluatorTaxMixin):
@@ -43,12 +47,24 @@ class MultiProgramEvaluator(EvaluatorBenefitsMixin, EvaluatorTaxMixin):
     ) -> MultiProgramEvaluation:
         units = partition_household_units(members)
         chain = self._repo.jurisdiction_chain(case.jurisdiction)
+        published_rule_evaluation = evaluate_published_rules(
+            self._repo,
+            jurisdiction=case.jurisdiction,
+            policy_date=case.as_of_date,
+            recorded_at=case.as_of_recorded or datetime.now(UTC),
+            case_fields=case.model_dump(
+                include=case.model_fields_set, exclude={"published_rule_facts"},
+            ),
+            program_facts=case.published_rule_facts,
+            member_ids={member.person_id for member in members},
+        )
         if not chain:
             return MultiProgramEvaluation(
                 jurisdiction=case.jurisdiction,
                 jurisdiction_chain=[],
                 as_of_date=case.as_of_date,
                 units=units,
+                published_rule_evaluation=published_rule_evaluation,
                 results=[
                     ProgramDetermination(
                         program="Cross Program",
@@ -94,6 +110,7 @@ class MultiProgramEvaluator(EvaluatorBenefitsMixin, EvaluatorTaxMixin):
             results.append(self._eval_phl_wage_tax_refund(by_id, units, pa_sp_det, case))
 
         results.extend(self._eval_extended_ir_programs(members, case, {r.program for r in results}))
+        _hold_results_with_open_rule_checks(results, published_rule_evaluation)
 
         return MultiProgramEvaluation(
             jurisdiction=case.jurisdiction,
@@ -101,6 +118,7 @@ class MultiProgramEvaluator(EvaluatorBenefitsMixin, EvaluatorTaxMixin):
             as_of_date=case.as_of_date,
             units=units,
             results=results,
+            published_rule_evaluation=published_rule_evaluation,
         )
 
 
@@ -117,7 +135,10 @@ class MultiProgramEvaluator(EvaluatorBenefitsMixin, EvaluatorTaxMixin):
             evaluate_concrete,
         )
 
-        if any(m.monthly_wages_cents is None or m.monthly_unearned_income_cents is None for m in members):
+        if not members or any(
+            m.monthly_wages_cents is None or m.monthly_unearned_income_cents is None
+            for m in members
+        ):
             return []
 
         primary = next((m for m in members if m.is_primary_applicant), members[0])
@@ -526,3 +547,39 @@ __all__ = [
     "resolve_snap_hcsua_param",
     "resolve_snap_utility_allowance",
 ]
+
+
+def _hold_results_with_open_rule_checks(
+    results: list[ProgramDetermination],
+    published: PublishedRuleEvaluation,
+) -> None:
+    """Withhold an amount when a published corpus rule for that program fails or is open.
+
+    A check names the program it reconciles in calculation_program. Any status other than
+    SAT keeps the calculator's amount from being issued.
+    """
+    for determination in results:
+        checks = [
+            check for check in published.checks
+            if check.calculation_program == determination.program
+        ]
+        blocked = [check for check in checks if check.status != "SAT"]
+        if not blocked:
+            continue
+        determination.status = (
+            "MISSING_FACTS"
+            if all(check.status == "MISSING_FACT" for check in blocked)
+            else "RULE_REVIEW_REQUIRED"
+        )
+        determination.monthly_amount_cents = 0
+        determination.annual_amount_cents = 0
+        determination.missing_fields.extend(
+            fact for check in blocked for fact in check.missing_facts
+        )
+        determination.reason = (
+            "Published rule checks must be resolved before this calculation can be used. "
+            + " ".join(check.explanation for check in blocked)
+        )
+        determination.citations = sorted(set(
+            determination.citations + [cite for check in checks for cite in check.citations]
+        ))
