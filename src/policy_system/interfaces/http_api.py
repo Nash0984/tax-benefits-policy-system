@@ -123,6 +123,9 @@ def create_app_and_mcp(
     """
     Creates the server-rendered multi-page FastAPI application and MCP server.
     """
+    from policy_system.interfaces.http_document_check_routes import (
+        create_document_check_router,
+    )
     from policy_system.interfaces.web_ui import create_web_router
 
     @asynccontextmanager
@@ -812,6 +815,7 @@ def create_app_and_mcp(
 
 
     register_extended_api_and_mcp_routes(app, mcp, service_provider)
+    app.include_router(create_document_check_router(service_provider, mcp))
     return app, mcp
 
 

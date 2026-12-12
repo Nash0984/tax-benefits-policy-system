@@ -21,6 +21,7 @@ dependencies = [
     "psycopg_pool>=3.2.0",
     "pydantic>=2.9.0",
     "pypdf>=4.0.0",
+    "pypdfium2>=5.15.2",
     "python-multipart>=0.0.9",
     "pyyaml>=6.0.2",
     "uvicorn[standard]>=0.32.0",
@@ -88,6 +89,6 @@ strict = true
 mypy_path = "src"
 
 [[tool.mypy.overrides]]
-module = ["mcp", "mcp.*", "ortools", "ortools.*", "psycopg_pool", "psycopg_pool.*", "uvicorn", "uvicorn.*", "z3", "z3.*"]
+module = ["mcp", "mcp.*", "ortools", "ortools.*", "psycopg_pool", "psycopg_pool.*", "pypdfium2", "pypdfium2.*", "uvicorn", "uvicorn.*", "z3", "z3.*"]
 ignore_missing_imports = true
 

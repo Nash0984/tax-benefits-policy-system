@@ -179,8 +179,24 @@ def main(argv: list[str] | None = None) -> int:
     )
     sync_cmd.add_argument("--schema-only", action="store_true", help="Apply 001_schema.sql without 002_seed_programs.sql")
 
+    verification_cmd = sub.add_parser(
+        "check-verification-rules",
+        help="Read-only PostgreSQL check of the packaged document verification rules (migrations 010 and 011)",
+    )
+    verification_cmd.add_argument("--as-of", type=_dt_date.fromisoformat, default=_dt_date.today())
+    verification_cmd.add_argument(
+        "--jurisdiction",
+        help="Also check query availability for this jurisdiction and its ancestors",
+    )
+
     args = parser.parse_args(argv)
     command = args.command or "serve"
+    if command == "check-verification-rules":
+        from policy_system.intake.verification_rule_reconciliation import (
+            run_verification_rule_check,
+        )
+
+        return run_verification_rule_check(args.as_of, args.jurisdiction)
     use_seed_dev = bool(getattr(args, "seed_sql_dev", False))
     use_single_db = bool(getattr(args, "single_db_dev", False))
     if use_seed_dev:
