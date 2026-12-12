@@ -1,24 +1,26 @@
 {% extends "base.html" %}
-{% block title %}Household Screener ({{ ctx_jurisdiction | upper }}) | Tax and Benefits Policy Navigator{% endblock %}
+{% block title %}Household screener ({{ ctx_jurisdiction | upper }}){% endblock %}
 {% block extra_context_inputs %}
 <input type="hidden" name="preset" value="{{ selected_preset }}" />
 {% endblock %}
-{% block content %}
-<div class="page-header">
+{% block page_header %}
+<div class="page-intro page-header">
   <h1>40-Program Household Screener, Ex Parte Renewal &amp; Portal Packet Builder</h1>
-  <p>
+  <p class="usa-intro">
     Multi-program eligibility evaluation across all 61 jurisdictions with a live multi-person roster builder. Partitions one physical
     household into SNAP (7 CFR sec. 273.1), IRS Tax (26 U.S.C. sec. 152), and Medicaid MAGI (42 CFR sec. 435.603)
     units, runs QF_LIA 1-cent cliff proofs, and checks fiscal-year USDA FNS QC error tolerances.
   </p>
 </div>
+{% endblock %}
+{% block content %}
 
 <div class="card stack" style="margin-bottom:1rem;">
   <form method="get" action="/screener" style="display:flex; gap:0.65rem; flex-wrap:wrap; align-items:flex-end;">
     <input type="hidden" name="audience" value="{{ ctx_audience }}" />
     <div class="form-group" style="flex:3; min-width:280px;">
-      <label for="preset-select">Load Sample Household Scenario</label>
-      <select name="preset" id="preset-select" onchange="this.form.submit()">
+      <label class="usa-label" for="preset-select">Load Sample Household Scenario</label>
+      <select class="usa-select" name="preset" id="preset-select" onchange="this.form.submit()">
         {% for vec in vectors %}
         <option value="{{ vec.id }}" {{ 'selected' if vec.id == selected_preset else '' }}>
           [{{ vec.jurisdiction | upper }} | {{ vec.as_of_date }}] {{ vec.program }} - {{ vec.description[:85] }}
@@ -26,7 +28,7 @@
         {% endfor %}
       </select>
     </div>
-    <button type="submit" class="secondary">Load Scenario</button>
+    <button type="submit" class="usa-button usa-button--outline">Load Scenario</button>
   </form>
   {% if selected_vector %}
   <div class="muted">
@@ -39,14 +41,14 @@
   <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:0.5rem;">
     <h3 style="margin:0;">Dynamic Household Roster (<span id="member-count">{{ initial_members | length }}</span> Member(s))</h3>
     <div style="display:flex; gap:0.45rem; flex-wrap:wrap;">
-      <button type="button" class="secondary btn-sm" id="btn-add-adult">+ Add Adult / Spouse</button>
-      <button type="button" class="secondary btn-sm" id="btn-add-child">+ Add Child Dependent</button>
-      <button type="button" class="secondary btn-sm" id="btn-send-to-chat">Ask Policy Chat About This Household</button>
+      <button type="button" class="usa-button usa-button--outline btn-sm" id="btn-add-adult">+ Add Adult / Spouse</button>
+      <button type="button" class="usa-button usa-button--outline btn-sm" id="btn-add-child">+ Add Child Dependent</button>
+      <button type="button" class="usa-button usa-button--outline btn-sm" id="btn-send-to-chat">Ask Policy Chat About This Household</button>
     </div>
   </div>
 
   <div style="overflow-x:auto;">
-    <table class="data-table" id="roster-table">
+    <div class="usa-table-container--scrollable" tabindex="0"><table class="usa-table usa-table--compact usa-table--borderless data-table" id="roster-table">
       <thead>
         <tr>
           <th>ID</th>
@@ -63,26 +65,26 @@
         </tr>
       </thead>
       <tbody id="roster-tbody"></tbody>
-    </table>
+    </table></div>
   </div>
 
   <div class="card" style="background:var(--surface-alt); padding:0.75rem;">
     <strong>Integer-Cent Pay Frequency Converter (USDA FNS QC / 7 CFR sec. 273.10(c)(2)(i)):</strong>
     <div class="form-row" style="margin-top:0.35rem; margin-bottom:0;">
       <div class="form-group">
-        <label for="conv-raw">Gross Paycheck ($)</label>
-        <input type="number" id="conv-raw" value="1209.30" min="0" step="0.01" />
+        <label class="usa-label" for="conv-raw">Gross Paycheck ($)</label>
+        <input class="usa-input" type="number" id="conv-raw" value="1209.30" min="0" step="0.01" />
       </div>
       <div class="form-group">
-        <label for="conv-freq">Pay Frequency</label>
-        <select id="conv-freq">
+        <label class="usa-label" for="conv-freq">Pay Frequency</label>
+        <select class="usa-select" id="conv-freq">
           <option value="biweekly">Biweekly (x 2.15)</option>
           <option value="weekly">Weekly (x 4.3)</option>
           <option value="semimonthly">Semimonthly (x 2.0)</option>
           <option value="monthly">Monthly (x 1.0)</option>
         </select>
       </div>
-      <button type="button" class="secondary btn-sm" id="btn-convert-pay">Convert &amp; Apply to Member 1</button>
+      <button type="button" class="usa-button usa-button--outline btn-sm" id="btn-convert-pay">Convert &amp; Apply to Member 1</button>
       <span class="mono muted" id="conv-result"></span>
     </div>
   </div>
@@ -90,42 +92,42 @@
   <h3 style="margin-bottom:0.2rem;">Dwelling, Tax &amp; Municipal Property Facts</h3>
   <div class="form-row">
     <div class="form-group">
-      <label for="case-rent">Monthly Rent / Mortgage ($)</label>
-      <input type="number" id="case-rent" value="{{ ((initial_case.monthly_rent_or_mortgage_cents or 0) / 100) | round(2) }}" min="0" step="25" />
+      <label class="usa-label" for="case-rent">Monthly Rent / Mortgage ($)</label>
+      <input class="usa-input" type="number" id="case-rent" value="{{ ((initial_case.monthly_rent_or_mortgage_cents or 0) / 100) | round(2) }}" min="0" step="25" />
     </div>
     <div class="form-group">
-      <label for="case-assessed">Property Assessed Value ($)</label>
-      <input type="number" id="case-assessed" value="{{ ((initial_case.property_assessed_value_cents or 25000000) / 100) | round(0) | int }}" min="0" step="5000" />
+      <label class="usa-label" for="case-assessed">Property Assessed Value ($)</label>
+      <input class="usa-input" type="number" id="case-assessed" value="{{ ((initial_case.property_assessed_value_cents or 25000000) / 100) | round(0) | int }}" min="0" step="5000" />
     </div>
     <div class="form-group">
-      <label for="case-years">Years Owned &amp; Occupied</label>
-      <input type="number" id="case-years" value="{{ initial_case.years_owned_and_occupied if initial_case.years_owned_and_occupied is not none else 14 }}" min="0" max="99" />
+      <label class="usa-label" for="case-years">Years Owned &amp; Occupied</label>
+      <input class="usa-input" type="number" id="case-years" value="{{ initial_case.years_owned_and_occupied if initial_case.years_owned_and_occupied is not none else 14 }}" min="0" max="99" />
     </div>
     <div class="form-group">
-      <label for="case-spike">1-Yr Assessment Increase (%)</label>
-      <input type="number" id="case-spike" value="{{ ((initial_case.assessment_increase_1yr_bps or 6000) / 100) | int }}" min="0" step="5" />
+      <label class="usa-label" for="case-spike">1-Yr Assessment Increase (%)</label>
+      <input class="usa-input" type="number" id="case-spike" value="{{ ((initial_case.assessment_increase_1yr_bps or 6000) / 100) | int }}" min="0" step="5" />
     </div>
     <div class="form-group">
-      <label for="qc-ext-wages">QC External Wage Match ($/mo)</label>
-      <input type="number" id="qc-ext-wages" value="{{ (((initial_members[0].monthly_wages_cents or 0) + 3000) / 100) | round(2) }}" min="0" step="10" />
+      <label class="usa-label" for="qc-ext-wages">QC External Wage Match ($/mo)</label>
+      <input class="usa-input" type="number" id="qc-ext-wages" value="{{ (((initial_members[0].monthly_wages_cents or 0) + 3000) / 100) | round(2) }}" min="0" step="10" />
     </div>
     <div class="form-group">
-      <label for="qc-internet">Internet Fee Inside Shelter ($/mo)</label>
-      <input type="number" id="qc-internet" value="0" min="0" step="5" />
+      <label class="usa-label" for="qc-internet">Internet Fee Inside Shelter ($/mo)</label>
+      <input class="usa-input" type="number" id="qc-internet" value="0" min="0" step="5" />
     </div>
   </div>
   <div class="form-row" style="align-items:center;">
-    <label><input type="checkbox" id="case-sua" {{ 'checked' if initial_case.has_heating_cooling_or_liheap_gt_20 else '' }} /> Heating/Cooling or LIHEAP &gt; $20</label>
-    <label><input type="checkbox" id="case-consent" {{ 'checked' if initial_case.irc_7216_consent_signed else '' }} /> IRC sec. 7216 Consent Signed</label>
-    <label><input type="checkbox" id="case-owner" {{ 'checked' if initial_case.is_homeowner_primary_residence else '' }} /> Primary Residence Homeowner</label>
-    <label><input type="checkbox" id="case-taxes-ok" {{ 'checked' if initial_case.real_estate_taxes_current_or_in_payment_agreement is not sameas false else '' }} /> Property Taxes Current or in OOPA</label>
+    <label class="usa-label"><input type="checkbox" id="case-sua" {{ 'checked' if initial_case.has_heating_cooling_or_liheap_gt_20 else '' }} /> Heating/Cooling or LIHEAP &gt; $20</label>
+    <label class="usa-label"><input type="checkbox" id="case-consent" {{ 'checked' if initial_case.irc_7216_consent_signed else '' }} /> IRC sec. 7216 Consent Signed</label>
+    <label class="usa-label"><input type="checkbox" id="case-owner" {{ 'checked' if initial_case.is_homeowner_primary_residence else '' }} /> Primary Residence Homeowner</label>
+    <label class="usa-label"><input type="checkbox" id="case-taxes-ok" {{ 'checked' if initial_case.real_estate_taxes_current_or_in_payment_agreement is not sameas false else '' }} /> Property Taxes Current or in OOPA</label>
   </div>
   <div style="display:flex; gap:0.55rem; flex-wrap:wrap; align-items:center;">
-    <button type="button" id="btn-evaluate-live">Evaluate All Programs, Proofs &amp; QC</button>
-    <button type="button" class="secondary" id="btn-ex-parte-live">Run Ex Parte Renewal &amp; Grade-6 Notices</button>
-    <button type="button" class="secondary" id="btn-portal-packet-live">Export Pre-Filled State Portal Packet</button>
-    <button type="button" class="secondary" id="btn-agency-submit-live">Submit / Preview Signed Agency Packet</button>
-    <button type="button" class="secondary" id="btn-lifecycle-optimize-live">Check Lifecycle Clocks &amp; Optimize Elections (Z3)</button>
+    <button class="usa-button" type="button" id="btn-evaluate-live">Evaluate All Programs, Proofs &amp; QC</button>
+    <button type="button" class="usa-button usa-button--outline" id="btn-ex-parte-live">Run Ex Parte Renewal &amp; Grade-6 Notices</button>
+    <button type="button" class="usa-button usa-button--outline" id="btn-portal-packet-live">Export Pre-Filled State Portal Packet</button>
+    <button type="button" class="usa-button usa-button--outline" id="btn-agency-submit-live">Submit / Preview Signed Agency Packet</button>
+    <button type="button" class="usa-button usa-button--outline" id="btn-lifecycle-optimize-live">Check Lifecycle Clocks &amp; Optimize Elections (Z3)</button>
   </div>
 </div>
 
@@ -220,7 +222,7 @@
     </div>
     <p style="margin:0.45rem 0;">{{ card.explanation }}</p>
     {% if card.worksheet %}
-    <table class="data-table">
+    <div class="usa-table-container--scrollable" tabindex="0"><table class="usa-table usa-table--compact usa-table--borderless data-table">
       <tbody>
         {% for w in card.worksheet %}
         <tr>
@@ -230,7 +232,7 @@
         </tr>
         {% endfor %}
       </tbody>
-    </table>
+    </table></div>
     {% endif %}
   </div>
   {% endfor %}
@@ -238,7 +240,7 @@
 
 <script id="initial-roster-json" type="application/json">{{ initial_members | json_script | safe }}</script>
 {% endblock %}
-{% block scripts %}
+{% block page_scripts %}
 <script>
   (function() {
     var roster = JSON.parse(document.getElementById("initial-roster-json").textContent || "[]");
@@ -252,17 +254,17 @@
         var invStr = String(((m.annual_investment_income_cents || 0) / 100).toFixed(0));
         var scStr = String(((m.schedule_c_expenses_cents || 0) / 100).toFixed(0));
         return '<tr data-idx="' + idx + '">' +
-          '<td><input type="text" data-f="person_id" value="' + PolicyApp.escapeHtml(m.person_id) + '" style="width:74px;" /></td>' +
-          '<td><input type="number" data-f="age" value="' + (m.age == null ? 30 : m.age) + '" min="0" max="110" style="width:58px;" /></td>' +
-          '<td><input type="text" data-f="spouse_id" value="' + PolicyApp.escapeHtml(m.spouse_id || "") + '" placeholder="none" style="width:72px;" /></td>' +
-          '<td><input type="text" data-f="parent_ids" value="' + PolicyApp.escapeHtml((m.parent_ids || []).join(",")) + '" placeholder="p1" style="width:74px;" /></td>' +
-          '<td><input type="text" data-f="claimed_as_dependent_by" value="' + PolicyApp.escapeHtml(m.claimed_as_dependent_by || "") + '" placeholder="none" style="width:72px;" /></td>' +
+          '<td><input class="usa-input" type="text" data-f="person_id" value="' + PolicyApp.escapeHtml(m.person_id) + '" style="width:74px;" /></td>' +
+          '<td><input class="usa-input" type="number" data-f="age" value="' + (m.age == null ? 30 : m.age) + '" min="0" max="110" style="width:58px;" /></td>' +
+          '<td><input class="usa-input" type="text" data-f="spouse_id" value="' + PolicyApp.escapeHtml(m.spouse_id || "") + '" placeholder="none" style="width:72px;" /></td>' +
+          '<td><input class="usa-input" type="text" data-f="parent_ids" value="' + PolicyApp.escapeHtml((m.parent_ids || []).join(",")) + '" placeholder="p1" style="width:74px;" /></td>' +
+          '<td><input class="usa-input" type="text" data-f="claimed_as_dependent_by" value="' + PolicyApp.escapeHtml(m.claimed_as_dependent_by || "") + '" placeholder="none" style="width:72px;" /></td>' +
           '<td><input type="checkbox" data-f="purchases_and_prepares_together" ' + (m.purchases_and_prepares_together !== false ? "checked" : "") + ' /></td>' +
           '<td><input type="checkbox" data-f="is_elderly_or_disabled" ' + (m.is_elderly_or_disabled ? "checked" : "") + ' /></td>' +
-          '<td><input type="text" data-f="wages" value="' + PolicyApp.escapeHtml(wagesStr) + '" placeholder="Leave blank if unknown" style="width:92px;" /></td>' +
-          '<td><input type="number" data-f="invest" value="' + PolicyApp.escapeHtml(invStr) + '" min="0" style="width:82px;" /></td>' +
-          '<td><input type="number" data-f="schedc" value="' + PolicyApp.escapeHtml(scStr) + '" min="0" style="width:86px;" /></td>' +
-          '<td>' + (roster.length > 1 ? '<button type="button" class="secondary btn-sm" data-remove="' + idx + '">Remove</button>' : "") + '</td>' +
+          '<td><input class="usa-input" type="text" data-f="wages" value="' + PolicyApp.escapeHtml(wagesStr) + '" placeholder="Leave blank if unknown" style="width:92px;" /></td>' +
+          '<td><input class="usa-input" type="number" data-f="invest" value="' + PolicyApp.escapeHtml(invStr) + '" min="0" style="width:82px;" /></td>' +
+          '<td><input class="usa-input" type="number" data-f="schedc" value="' + PolicyApp.escapeHtml(scStr) + '" min="0" style="width:86px;" /></td>' +
+          '<td>' + (roster.length > 1 ? '<button type="button" class="usa-button usa-button--outline btn-sm" data-remove="' + idx + '">Remove</button>' : "") + '</td>' +
           '</tr>';
       }).join("");
 
@@ -470,7 +472,7 @@
           '<h3 style="margin:0;">' + PolicyApp.escapeHtml(c.program) + '</h3><span class="badge ' + cls + '">' +
           PolicyApp.escapeHtml(c.badge_text) + "</span></div><p style=\"margin:0.45rem 0;\">" +
           PolicyApp.escapeHtml(c.explanation) + "</p>" +
-          (ws ? '<table class="data-table"><tbody>' + ws + "</tbody></table>" : "") + "</div>";
+          (ws ? '<div class="usa-table-container--scrollable" tabindex="0"><table class="usa-table usa-table--compact usa-table--borderless data-table"><tbody>' + ws + "</tbody></table></div>" : "") + "</div>";
       }).join("");
     });
 
@@ -655,16 +657,16 @@
           ' | <strong>Signing:</strong> <span class="mono">' + PolicyApp.escapeHtml((active.auth_schemes || []).join(", ")) + '</span></div>' +
           '<div class="form-row" style="margin-top:0.5rem;">' +
           '<div class="form-group" style="flex:2;">' +
-          '<label for="sub-7216-token">IRC sec. 7216 Consent Token (Required when FTI is included; <a href="/tax-consent" target="_blank" rel="noopener">Issue Token</a>)</label>' +
-          '<input type="text" id="sub-7216-token" placeholder="irc7216.v1.<payload>.<sig>" />' +
+          '<label class="usa-label" for="sub-7216-token">IRC sec. 7216 Consent Token (Required when FTI is included; <a href="/tax-consent" target="_blank" rel="noopener">Issue Token</a>)</label>' +
+          '<input class="usa-input" type="text" id="sub-7216-token" placeholder="irc7216.v1.<payload>.<sig>" />' +
           '</div>' +
           '<div class="form-group" style="flex:1;">' +
-          '<label for="sub-idem-key">Optional Idempotency Key</label>' +
-          '<input type="text" id="sub-idem-key" placeholder="auto-generated sha256" />' +
+          '<label class="usa-label" for="sub-idem-key">Optional Idempotency Key</label>' +
+          '<input class="usa-input" type="text" id="sub-idem-key" placeholder="auto-generated sha256" />' +
           '</div></div>' +
           '<div style="display:flex; gap:0.55rem; flex-wrap:wrap; align-items:center;">' +
-          '<button type="button" id="btn-sub-dry-run">Generate Signed Preview (Dry Run)</button>' +
-          '<button type="button" class="secondary" id="btn-sub-dispatch"' + (active.endpoint_configured ? '' : ' disabled title="Configure POLICY_AGENCY_SUBMISSION_ENDPOINTS_JSON for live dispatch"') + '>Dispatch Signed Submission</button>' +
+          '<button class="usa-button" type="button" id="btn-sub-dry-run">Generate Signed Preview (Dry Run)</button>' +
+          '<button type="button" class="usa-button usa-button--outline" id="btn-sub-dispatch"' + (active.endpoint_configured ? '' : ' disabled title="Configure POLICY_AGENCY_SUBMISSION_ENDPOINTS_JSON for live dispatch"') + '>Dispatch Signed Submission</button>' +
           '</div>' +
           '<div id="sub-dispatch-result"></div>';
         try {

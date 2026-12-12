@@ -1,0 +1,69 @@
+<!DOCTYPE html>
+<html lang="en" {{ site.html_attributes }}>
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>{% block title %}Tax and benefit rules with sources{% endblock %} | {{ site.service_name }}</title>
+  {% block meta %}{% endblock %}
+  <link rel="icon" href="data:," />
+  <link rel="stylesheet" href="/static/uswds/css/uswds.min.css" />
+  <link rel="stylesheet" href="/static/project.css" />
+  <script src="/static/uswds/js/uswds-init.min.js"></script>
+  <script>document.documentElement.className += " js";</script>
+  {% block head_extra %}{% endblock %}
+  <link rel="stylesheet" href="/static/brand-tokens.css" />
+  {% block brand_extra %}{% endblock %}
+</head>
+<body{% block body_attributes %}{% endblock %}>
+  <a class="usa-skipnav skip-link" href="#main-content">Skip to main content</a>
+  <div class="usa-overlay"></div>
+  <header class="usa-header usa-header--extended site-header">
+    <div class="usa-navbar">
+      <div class="usa-logo">
+        {{ site.identity_markup }}
+        <span class="brand-tag">v{{ site.version }}</span>
+      </div>
+      <button type="button" class="usa-menu-btn menu-button" id="menu-button" aria-expanded="false" aria-controls="site-nav">Menu</button>
+    </div>
+    <nav class="usa-nav site-nav" id="site-nav" aria-label="Primary navigation">
+      <button type="button" class="usa-nav__close"><span class="usa-sr-only">Close menu</span><svg class="usa-icon" aria-hidden="true" focusable="false" role="img"><use href="/static/uswds/img/sprite.svg#close"></use></svg></button>
+      <ul class="usa-nav__primary usa-accordion primary-links">
+        {% for link in site.goal_links %}
+        <li class="usa-nav__primary-item"><a class="usa-nav__link{{ ' usa-current' if link.current else '' }}" href="{{ link.href }}"{{ ' aria-current="page"' | safe if link.current else '' }} data-brand-direction="{{ link.direction }}">{{ link.label }}</a></li>
+        {% endfor %}
+        <li class="usa-nav__primary-item workspace-nav">
+          <button type="button" class="usa-accordion__button usa-nav__link{{ ' usa-current' if site.workspace_current else '' }}" aria-expanded="false" aria-controls="workspace-links"><span>All tools</span></button>
+          <ul id="workspace-links" class="usa-nav__submenu workspace-links" hidden>
+            {% for link in site.workspace_links %}
+            <li class="usa-nav__submenu-item"><a{{ ' class="usa-current"' | safe if link.current else '' }} href="{{ link.href }}"{{ ' aria-current="page"' | safe if link.current else '' }} data-brand-direction="{{ link.direction }}">{{ link.label }}</a></li>
+            {% endfor %}
+          </ul>
+        </li>
+        <li class="usa-nav__primary-item sign-in-nav"><a class="usa-nav__link{{ ' usa-current' if site.sign_in_current else '' }}" href="/sign-in"{{ ' aria-current="page"' | safe if site.sign_in_current else '' }}>{{ ('Signed in: ' ~ site.signed_in_label) if site.signed_in_label else 'Sign in' }}</a></li>
+      </ul>
+    </nav>
+  </header>
+  <div class="brand-context container" aria-label="Product area"><span>{{ site.service_name }}</span> / {{ site.area_label }}</div>
+  {% block main %}
+  <main id="main-content" class="grid-container" tabindex="-1">
+    {% block content %}{% endblock %}
+  </main>
+  {% endblock %}
+  {% block footer %}
+  <footer class="usa-footer site-footer">
+    <div class="grid-container usa-footer__secondary-section">
+      <p><strong>Independent tool.</strong> It is not a government website and is not run by any agency. Results are estimates for screening and research. The agency that runs each program makes the final decision.</p>
+      <p>Do not enter names, Social Security numbers or other personal details. The tool does not need them.</p>
+      <ul class="footer-links usa-list usa-list--unstyled">
+        <li><a href="/#about">About and sources</a></li>
+        <li><a href="/#technical-details">Technical details</a></li>
+        <li><a href="/developer">Connect software through the API or MCP</a></li>
+        <li><a href="/docs">API documentation</a></li>
+      </ul>
+    </div>
+  </footer>
+  {% endblock %}
+  {% block scripts %}{% endblock %}
+  <script src="/static/uswds/js/uswds.min.js"></script>
+</body>
+</html>

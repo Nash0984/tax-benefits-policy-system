@@ -1,32 +1,27 @@
 {% extends "base.html" %}
-{% block title %}Staff Operations Console ({{ ctx_jurisdiction | upper }}) | Tax and Benefits Policy Navigator{% endblock %}
-{% block content %}
-{% set ctx_qs = "jurisdiction=" ~ ctx_jurisdiction ~ "&as_of=" ~ ctx_as_of ~ "&audience=" ~ ctx_audience %}
-<div class="page-header">
-  <div style="display:flex; justify-content:space-between; align-items:flex-start; flex-wrap:wrap; gap:0.75rem;">
-    <div>
-      <h1>Agency Staff Operations, Renewal &amp; Quality Control Console</h1>
-      <p style="margin-bottom:0;">
+{% block title %}Staff workspace ({{ ctx_jurisdiction | upper }}){% endblock %}
+{% block page_header %}
+<div class="page-intro page-header">
+  <h1>Agency Staff Operations, Renewal &amp; Quality Control Console</h1>
+  <p class="usa-intro">
         Human-in-the-loop verification queue, individual-level Medicaid &amp; SNAP ex parte renewal runner,
         pre-issuance FNS-380-1 quality control checks, and hash-chained audit verification.
         <strong>Calculation is not authorization:</strong> official eligibility decisions remain with the administering public agency.
       </p>
-    </div>
-    <div class="card" style="padding:0.55rem 0.85rem; background:var(--surface-alt);">
-      <div style="font-size:0.82rem;">
-        <strong>Agency RLS Partition:</strong> <span class="mono">{{ staff_agency_id }}</span><br />
-        <strong>Signed-In Operator:</strong> <span class="mono">{{ staff_operator_sub }}</span> ({{ staff_role_code }})
-      </div>
-    </div>
-  </div>
+  <div class="usa-summary-box workspace-identity"><div class="usa-summary-box__body"><p class="usa-summary-box__text"><strong>Agency RLS Partition:</strong> <span class="mono">{{ staff_agency_id }}</span><br />
+        <strong>Signed-In Operator:</strong> <span class="mono">{{ staff_operator_sub }}</span> ({{ staff_role_code }})</p></div></div>
 </div>
+{% endblock %}
+{% block content %}
+{% set ctx_qs = "jurisdiction=" ~ ctx_jurisdiction ~ "&as_of=" ~ ctx_as_of ~ "&audience=" ~ ctx_audience %}
+
 
 <div class="grid-3" style="margin-bottom:1rem;">
   <div class="card">
     <div class="muted">Pending Worker Document Holds</div>
     <div class="stat-value">{{ pending_docs | length }} Held / {{ doc_telemetry.total_evaluated }} Total</div>
     <div style="margin-top:0.35rem;">
-      <a class="btn btn-sm" href="/review-queue?{{ ctx_qs }}">Open Worker Review Queue</a>
+      <a class="usa-button btn-sm" href="/review-queue?{{ ctx_qs }}">Open Worker Review Queue</a>
     </div>
   </div>
   <div class="card">
@@ -54,10 +49,10 @@
   <div class="card stack" id="document-work">
     <div style="display:flex; justify-content:space-between; align-items:center;">
       <h3 style="margin:0;">Held Documents Awaiting Human Confirmation</h3>
-      <a class="btn secondary btn-sm" href="/documents?{{ ctx_qs }}">+ Evaluate New Proof</a>
+      <a class="usa-button usa-button--outline btn-sm" href="/documents?{{ ctx_qs }}">+ Evaluate New Proof</a>
     </div>
     {% if pending_docs %}
-    <table class="data-table">
+    <div class="usa-table-container--scrollable" tabindex="0"><table class="usa-table usa-table--compact usa-table--borderless data-table">
       <thead>
         <tr>
           <th>Record ID</th>
@@ -74,11 +69,11 @@
           <td>{{ item.document_type }}</td>
           <td class="mono">{{ item.jurisdiction | upper }}</td>
           <td class="mono">{{ (item.confidence_bps / 100) | round(1) }}%</td>
-          <td><a class="btn btn-sm" href="/review-queue?{{ ctx_qs }}">Review</a></td>
+          <td><a class="usa-button btn-sm" href="/review-queue?{{ ctx_qs }}">Review</a></td>
         </tr>
         {% endfor %}
       </tbody>
-    </table>
+    </table></div>
     {% else %}
     <p class="muted" style="margin:0;">
       No low-confidence or unconfirmed document holds are currently queued. Upload or inspect proof on
@@ -96,26 +91,26 @@
     </p>
     <div class="form-row" style="margin-bottom:0;">
       <div class="form-group">
-        <label for="st-adult-age">Primary Age</label>
-        <input type="number" id="st-adult-age" value="33" min="18" max="99" />
+        <label class="usa-label" for="st-adult-age">Primary Age</label>
+        <input class="usa-input" type="number" id="st-adult-age" value="33" min="18" max="99" />
       </div>
       <div class="form-group">
-        <label for="st-child-age">Child Age (Blank = None)</label>
-        <input type="number" id="st-child-age" value="7" min="0" max="18" />
+        <label class="usa-label" for="st-child-age">Child Age (Blank = None)</label>
+        <input class="usa-input" type="number" id="st-child-age" value="7" min="0" max="18" />
       </div>
       <div class="form-group">
-        <label for="st-att-inc">Attested Pay ($/mo)</label>
-        <input type="number" id="st-att-inc" value="1850" min="0" step="25" />
+        <label class="usa-label" for="st-att-inc">Attested Pay ($/mo)</label>
+        <input class="usa-input" type="number" id="st-att-inc" value="1850" min="0" step="25" />
       </div>
       <div class="form-group">
-        <label for="st-elec-inc">Electronic Match ($/mo)</label>
-        <input type="number" id="st-elec-inc" value="1980" min="0" step="25" />
+        <label class="usa-label" for="st-elec-inc">Electronic Match ($/mo)</label>
+        <input class="usa-input" type="number" id="st-elec-inc" value="1980" min="0" step="25" />
       </div>
     </div>
     <div class="form-row" style="align-items:center; margin-bottom:0;">
-      <label><input type="checkbox" id="st-snap-active" checked /> Active SNAP Case File on Record</label>
-      <label><input type="checkbox" id="st-abd-flag" /> Primary is Aged (65+) / Blind / Disabled (AVS Check)</label>
-      <button type="button" id="btn-staff-ex-parte">Run Ex Parte Renewal Check</button>
+      <label class="usa-label"><input type="checkbox" id="st-snap-active" checked /> Active SNAP Case File on Record</label>
+      <label class="usa-label"><input type="checkbox" id="st-abd-flag" /> Primary is Aged (65+) / Blind / Disabled (AVS Check)</label>
+      <button class="usa-button" type="button" id="btn-staff-ex-parte">Run Ex Parte Renewal Check</button>
     </div>
     <div id="staff-ex-parte-output" class="muted" style="font-size:0.86rem;"></div>
   </div>
@@ -125,11 +120,11 @@
   <div class="card stack" id="agency-submissions-ledger">
     <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:0.5rem;">
       <h3 style="margin:0;">Signed Agency Submission Ledger</h3>
-      <button type="button" class="secondary btn-sm" id="btn-refresh-submissions">Refresh Ledger</button>
+      <button type="button" class="usa-button usa-button--outline btn-sm" id="btn-refresh-submissions">Refresh Ledger</button>
     </div>
     <div id="staff-submissions-body" style="overflow-x:auto;">
       {% if agency_submissions %}
-      <table class="data-table">
+      <div class="usa-table-container--scrollable" tabindex="0"><table class="usa-table usa-table--compact usa-table--borderless data-table">
         <thead>
           <tr>
             <th>Submission ID</th>
@@ -148,11 +143,11 @@
             <td class="mono">{{ sub.adapter_protocol }}</td>
             <td><span class="badge {{ 'ok' if sub.status in ('ACCEPTED', 'PREVIEW_ONLY') else 'warn' }}">{{ sub.status }}</span></td>
             <td class="mono">{{ sub.agency_receipt_id or 'Preview' }}</td>
-            <td><button type="button" class="secondary btn-sm" data-inspect-sub="{{ sub.submission_id }}">Inspect</button></td>
+            <td><button type="button" class="usa-button usa-button--outline btn-sm" data-inspect-sub="{{ sub.submission_id }}">Inspect</button></td>
           </tr>
           {% endfor %}
         </tbody>
-      </table>
+      </table></div>
       {% else %}
       <p class="muted" style="margin:0;">No signed agency portal submissions recorded yet for this agency.</p>
       {% endif %}
@@ -163,10 +158,10 @@
   <div class="card stack" id="agency-adapters-matrix">
     <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:0.5rem;">
       <h3 style="margin:0;">61-Jurisdiction Submission Adapters</h3>
-      <input type="text" id="staff-adapter-filter" placeholder="Filter jurisdiction or portal..." style="width:210px;" />
+      <input class="usa-input" type="text" id="staff-adapter-filter" placeholder="Filter jurisdiction or portal..." style="width:210px;" />
     </div>
     <div style="max-height:280px; overflow-y:auto; overflow-x:auto;">
-      <table class="data-table" id="staff-adapters-table">
+      <div class="usa-table-container--scrollable" tabindex="0"><table class="usa-table usa-table--compact usa-table--borderless data-table" id="staff-adapters-table">
         <thead>
           <tr>
             <th>Jur</th>
@@ -185,7 +180,7 @@
           </tr>
           {% endfor %}
         </tbody>
-      </table>
+      </table></div>
     </div>
   </div>
 </div>
@@ -193,15 +188,15 @@
 <div class="card">
   <h3 style="margin-top:0;">Direct Caseworker &amp; Supervisor Shortcuts</h3>
   <div style="display:flex; gap:0.55rem; flex-wrap:wrap;">
-    <a class="btn secondary" href="/screener?{{ ctx_qs }}">40-Program Household Screener &amp; Portal Packets</a>
-    <a class="btn secondary" href="/notices?{{ ctx_qs }}">Grade-6 Bilingual Statutory Notices</a>
-    <a class="btn secondary" href="/cliffs?{{ ctx_qs }}">1-Cent Benefit Cliff Explorer</a>
-    <a class="btn secondary" href="/tax-consent?{{ ctx_qs }}">IRC Sec. 7216 Tax Consent Token</a>
-    <a class="btn secondary" href="/studio?{{ ctx_qs }}">Policy Studio &amp; Rollover Diff</a>
+    <a class="usa-button usa-button--outline" href="/screener?{{ ctx_qs }}">40-Program Household Screener &amp; Portal Packets</a>
+    <a class="usa-button usa-button--outline" href="/notices?{{ ctx_qs }}">Grade-6 Bilingual Statutory Notices</a>
+    <a class="usa-button usa-button--outline" href="/cliffs?{{ ctx_qs }}">1-Cent Benefit Cliff Explorer</a>
+    <a class="usa-button usa-button--outline" href="/tax-consent?{{ ctx_qs }}">IRC Sec. 7216 Tax Consent Token</a>
+    <a class="usa-button usa-button--outline" href="/studio?{{ ctx_qs }}">Policy Studio &amp; Rollover Diff</a>
   </div>
 </div>
 {% endblock %}
-{% block scripts %}
+{% block page_scripts %}
 <script>
   (function() {
     var btn = document.getElementById("btn-staff-ex-parte");
@@ -312,7 +307,7 @@
           if (!rows.length) {
             ledgerBody.innerHTML = '<p class="muted" style="margin:0;">No signed agency portal submissions recorded yet for this agency.</p>';
           } else {
-            ledgerBody.innerHTML = '<table class="data-table"><thead><tr><th>Submission ID</th><th>Portal</th><th>Protocol</th><th>Status</th><th>Receipt ID</th><th>Inspect</th></tr></thead><tbody>' +
+            ledgerBody.innerHTML = '<div class="usa-table-container--scrollable" tabindex="0"><table class="usa-table usa-table--compact usa-table--borderless data-table"><thead><tr><th>Submission ID</th><th>Portal</th><th>Protocol</th><th>Status</th><th>Receipt ID</th><th>Inspect</th></tr></thead><tbody>' +
               rows.slice(0, 10).map(function(s) {
                 var cls = (s.status === "ACCEPTED" || s.status === "PREVIEW_ONLY") ? "ok" : "warn";
                 return '<tr><td class="mono">' + PolicyApp.escapeHtml(s.submission_id) + '</td>' +
@@ -320,8 +315,8 @@
                   '<td class="mono">' + PolicyApp.escapeHtml(s.adapter_protocol) + '</td>' +
                   '<td><span class="badge ' + cls + '">' + PolicyApp.escapeHtml(s.status) + '</span></td>' +
                   '<td class="mono">' + PolicyApp.escapeHtml(s.agency_receipt_id || "Preview") + '</td>' +
-                  '<td><button type="button" class="secondary btn-sm" data-inspect-sub="' + PolicyApp.escapeHtml(s.submission_id) + '">Inspect</button></td></tr>';
-              }).join("") + '</tbody></table>';
+                  '<td><button type="button" class="usa-button usa-button--outline btn-sm" data-inspect-sub="' + PolicyApp.escapeHtml(s.submission_id) + '">Inspect</button></td></tr>';
+              }).join("") + '</tbody></table></div>';
             ledgerBody.querySelectorAll("[data-inspect-sub]").forEach(function(b) {
               b.addEventListener("click", function() { inspectSubmission(b.getAttribute("data-inspect-sub")); });
             });

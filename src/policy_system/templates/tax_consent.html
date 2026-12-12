@@ -1,13 +1,15 @@
 {% extends "base.html" %}
-{% block title %}Sec. 7216 Consent - Tax and Benefits Policy Navigator{% endblock %}
-{% block content %}
-<div class="page-header">
+{% block title %}Consent to use tax information{% endblock %}
+{% block page_header %}
+<div class="page-intro page-header">
   <h1>Optional Tax Return Information Consent (26 U.S.C. sec. 7216)</h1>
-  <p>
+  <p class="usa-intro">
     Your choice to let a tax site use or share tax info for other help.
     This standalone screen is separate from Form 8879 e-file authorization and Terms of Service.
   </p>
 </div>
+{% endblock %}
+{% block content %}
 
 <div class="notice-bar">
   <strong>Voluntary Choice (26 CFR sec. 301.7216-3 / Rev. Proc. 2013-14):</strong>
@@ -36,41 +38,41 @@
       <input type="hidden" name="standalone_after_8879_confirmed" value="1" />
       <div class="form-row">
         <div class="form-group">
-          <label for="tc-taxpayer">Taxpayer Full Name</label>
-          <input type="text" id="tc-taxpayer" name="taxpayer_name" required
+          <label class="usa-label" for="tc-taxpayer">Taxpayer Full Name</label>
+          <input class="usa-input" type="text" id="tc-taxpayer" name="taxpayer_name" required
                  value="{{ form_data.taxpayer_name }}" placeholder="e.g., Jordan Rivera" />
         </div>
         <div class="form-group">
-          <label for="tc-year">Tax Year</label>
-          <input type="number" id="tc-year" name="tax_year" min="2020" max="2035"
+          <label class="usa-label" for="tc-year">Tax Year</label>
+          <input class="usa-input" type="number" id="tc-year" name="tax_year" min="2020" max="2035"
                  value="{{ form_data.tax_year }}" />
         </div>
       </div>
 
       <div class="form-row">
         <div class="form-group">
-          <label for="tc-site">Tax Preparer or VITA Site Name</label>
-          <input type="text" id="tc-site" name="preparer_or_site_name" required
+          <label class="usa-label" for="tc-site">Tax Preparer or VITA Site Name</label>
+          <input class="usa-input" type="text" id="tc-site" name="preparer_or_site_name" required
                  value="{{ form_data.preparer_or_site_name }}" />
         </div>
         <div class="form-group">
-          <label for="tc-recipient">Recipient (For Consent to Disclose)</label>
-          <input type="text" id="tc-recipient" name="recipient_name" required
+          <label class="usa-label" for="tc-recipient">Recipient (For Consent to Disclose)</label>
+          <input class="usa-input" type="text" id="tc-recipient" name="recipient_name" required
                  value="{{ form_data.recipient_name }}" />
         </div>
       </div>
 
       <div class="form-row">
         <div class="form-group">
-          <label for="tc-purpose">Specific Purpose of Use or Disclosure</label>
-          <textarea id="tc-purpose" name="purpose" rows="2" required>{{ form_data.purpose }}</textarea>
+          <label class="usa-label" for="tc-purpose">Specific Purpose of Use or Disclosure</label>
+          <textarea class="usa-textarea" id="tc-purpose" name="purpose" rows="2" required>{{ form_data.purpose }}</textarea>
         </div>
       </div>
 
       <div class="form-row">
         <div class="form-group">
-          <label for="tc-duration">Consent Duration</label>
-          <select id="tc-duration" name="duration_days">
+          <label class="usa-label" for="tc-duration">Consent Duration</label>
+          <select class="usa-select" id="tc-duration" name="duration_days">
             <option value="365" {{ 'selected' if form_data.duration_days == 365 else '' }}>365 days (1 year statutory default)</option>
             <option value="90" {{ 'selected' if form_data.duration_days == 90 else '' }}>90 days</option>
             <option value="180" {{ 'selected' if form_data.duration_days == 180 else '' }}>180 days</option>
@@ -78,8 +80,8 @@
           </select>
         </div>
         <div class="form-group">
-          <label for="tc-sig">Taxpayer Electronic Signature (Required Only If Granting)</label>
-          <input type="text" id="tc-sig" name="taxpayer_electronic_signature"
+          <label class="usa-label" for="tc-sig">Taxpayer Electronic Signature (Required Only If Granting)</label>
+          <input class="usa-input" type="text" id="tc-sig" name="taxpayer_electronic_signature"
                  value="{{ form_data.taxpayer_electronic_signature }}"
                  placeholder="Type full name to sign" />
         </div>
@@ -87,7 +89,7 @@
 
       <div class="card" style="background:var(--surface-alt); margin-bottom:0.8rem;">
         <div class="stack" style="gap:0.65rem;">
-          <label style="display:flex; align-items:flex-start; gap:0.5rem; font-size:0.88rem;">
+          <label class="usa-label" style="display:flex; align-items:flex-start; gap:0.5rem; font-size:0.88rem;">
             <input type="checkbox" name="consent_to_use" value="1"
                    {{ 'checked' if form_data.consent_to_use else '' }} />
             <span>
@@ -96,7 +98,7 @@
               information internally to screen for benefits and state/local tax credits.
             </span>
           </label>
-          <label style="display:flex; align-items:flex-start; gap:0.5rem; font-size:0.88rem;">
+          <label class="usa-label" style="display:flex; align-items:flex-start; gap:0.5rem; font-size:0.88rem;">
             <input type="checkbox" name="consent_to_disclose" value="1"
                    {{ 'checked' if form_data.consent_to_disclose else '' }} />
             <span>
@@ -110,8 +112,8 @@
       </div>
 
       <div style="display:flex; gap:0.6rem; flex-wrap:wrap;">
-        <button type="submit" name="action" value="grant">Grant Selected Consent &amp; Issue Token</button>
-        <button type="submit" name="action" value="decline" class="secondary">
+        <button class="usa-button" type="submit" name="action" value="grant">Grant Selected Consent &amp; Issue Token</button>
+        <button type="submit" name="action" value="decline" class="usa-button usa-button--outline">
           Decline Consent (Continue Tax Prep Only)
         </button>
       </div>
@@ -133,7 +135,7 @@
       </p>
       <p>{{ receipt.plain_language_summary }}</p>
 
-      <table class="data-table">
+      <div class="usa-table-container--scrollable" tabindex="0"><table class="usa-table usa-table--compact usa-table--borderless data-table">
         <tbody>
           <tr><th>Consent ID</th><td class="mono">{{ receipt.consent_id }}</td></tr>
           <tr><th>Consent to Use</th><td>{{ 'Yes' if receipt.consent_to_use else 'No' }}</td></tr>
@@ -143,16 +145,16 @@
           <tr><th>Signing Key ID (kid)</th><td class="mono">{{ receipt.kid or 'None' }}</td></tr>
           <tr><th>Audit Event SHA-256</th><td class="mono">{{ receipt.audit_event_sha256 or 'Recorded' }}</td></tr>
         </tbody>
-      </table>
+      </table></div>
 
       {% if receipt.irc_7216_consent_token %}
       <div style="margin-top:0.8rem;">
-        <label for="issued-token" style="font-size:0.82rem; font-weight:600; color:var(--muted);">
+        <label class="usa-label" for="issued-token" style="font-size:0.82rem; font-weight:600; color:var(--muted);">
           Signed irc_7216_consent_token (Verify offline via /.well-known/oracle-jwks.json)
         </label>
-        <textarea id="issued-token" rows="4" readonly class="mono" style="margin-top:0.25rem;">{{ receipt.irc_7216_consent_token }}</textarea>
+        <textarea id="issued-token" rows="4" readonly class="usa-textarea mono" style="margin-top:0.25rem;">{{ receipt.irc_7216_consent_token }}</textarea>
         <div style="margin-top:0.5rem; display:flex; gap:0.5rem; align-items:center; flex-wrap:wrap;">
-          <a class="btn btn-sm" href="/screener?{{ ctx_qs }}">Use Token in Household Screener</a>
+          <a class="usa-button btn-sm" href="/screener?{{ ctx_qs }}">Use Token in Household Screener</a>
           <span class="badge ok" id="token-saved-badge">Saved for Screener Handoff</span>
         </div>
       </div>
@@ -177,7 +179,7 @@
   </div>
 </div>
 {% endblock %}
-{% block scripts %}
+{% block page_scripts %}
 <script>
   (function() {
     var el = document.getElementById("issued-token");

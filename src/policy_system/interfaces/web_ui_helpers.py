@@ -22,6 +22,7 @@ from policy_system.interfaces.http_api import (
     AudienceLens,
     PolicyService,
 )
+from policy_system.interfaces.site_pages import PAGE_PATHS, build_site_shell
 from policy_system.persistence.repository import (
     PolicyChapterRecord,
     verify_parameter_against_quote,
@@ -435,16 +436,25 @@ def _base_template_context(
     prov = svc.provenance_summary(as_of=as_of)
     chat_st = svc.chat_status()
     chain = svc._repo.jurisdiction_chain(resolved_jur)
+    principal = _try_resolve_browser_principal(svc, request)
     return {
+        "site": build_site_shell(
+            svc._repo,
+            PAGE_PATHS.get(active_page, "/"),
+            signed_in_label=(
+                f"{principal.agency_id} ({principal.role_code})" if principal else None
+            ),
+        ),
         "active_page": active_page,
         "jurisdictions": jurs,
         "ctx_jurisdiction": resolved_jur,
         "ctx_chain": chain,
         "ctx_as_of": as_of.isoformat(),
         "ctx_audience": audience,
+        "ctx_qs": f"jurisdiction={resolved_jur}&as_of={as_of.isoformat()}&audience={audience}",
         "provenance": prov,
         "chat_status": chat_st,
-        "active_principal": _try_resolve_browser_principal(svc, request),
+        "active_principal": principal,
     }
 
 

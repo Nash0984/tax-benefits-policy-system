@@ -1,44 +1,66 @@
 {% extends "base.html" %}
-{% block title %}Policy Studio ({{ ctx_jurisdiction | upper }}) | Tax and Benefits Policy Navigator{% endblock %}
+{% block title %}Propose a rule change ({{ ctx_jurisdiction | upper }}){% endblock %}
 {% block extra_context_inputs %}
 <input type="hidden" name="slug" value="{{ selected_chapter.slug if selected_chapter else '' }}" />
 {% endblock %}
-{% block content %}
-<div class="page-header">
-  <h1>Bi-Temporal Policy Studio &amp; QF_LIA Consistency Gate</h1>
-  <p>
-    Load any active chapter from the repository, inspect its quote-attested parameters, verify
-    QF_LIA consistency invariants, and publish non-destructive bi-temporal chapter revisions.
-  </p>
+{% block page_header %}
+<div class="page-intro page-header">
+  <h1>Propose a rule change</h1>
+  <p class="usa-intro">Check stored rule dates, load a manual chapter, test a change against the program's limits and publish it as a new dated version. Publishing never overwrites the earlier version.</p>
 </div>
+{% endblock %}
+{% block content %}
 
+<section class="margin-bottom-4" aria-labelledby="studio-access-heading">
+  <h2 id="studio-access-heading">Who can publish</h2>
+  <p>Anyone can load a chapter and run the consistency check. Publishing needs a policy editor signed in with strong sign-in (program or platform administrator). <a href="/sign-in?next=/studio">Sign in</a> before publishing.</p>
+</section>
+
+<section id="policy-monitor" class="margin-bottom-4" aria-labelledby="policy-monitor-heading">
+  <h2 id="policy-monitor-heading">Check policy dates and sources</h2>
+  <p>These counts read the stored rule dates. They do not change policy or make an eligibility decision. <a href="/studio/imported-sources">Compare imported policy source records</a> with their pinned versions (Owner access required).</p>
 {% if window_audit %}
-<div class="grid-3" style="margin-bottom:1rem;">
+<div class="grid-3">
   <div class="card">
-    <div class="muted">Active SQL Parameters ({{ window_audit.as_of_date }})</div>
+    <div class="muted">Stored figures in effect on {{ window_audit.as_of_date }}</div>
     <div class="stat-value">{{ window_audit.active_count }} / {{ window_audit.total_parameters_checked }}</div>
-    <div><span class="badge ok">Quote SHA-256 Attested</span></div>
+    <div><span class="badge ok">Each has a stored source quote</span></div>
   </div>
   <div class="card">
-    <div class="muted">Expiring Within {{ window_audit.warn_within_days }} Days</div>
+    <div class="muted">Ending within {{ window_audit.warn_within_days }} days</div>
     <div class="stat-value">{{ window_audit.expiring_soon_count }}</div>
     <div>
       <span class="badge {{ 'warn' if window_audit.expiring_soon_count > 0 else 'ok' }}">
-        {{ 'Successor Review Needed' if window_audit.expiring_soon_count > 0 else 'Contiguous Windows Clear' }}
+        {{ 'A next version needs review' if window_audit.expiring_soon_count > 0 else 'No figure ends soon' }}
       </span>
     </div>
   </div>
   <div class="card">
-    <div class="muted">Expired Without Successor</div>
+    <div class="muted">Ended with no next version</div>
     <div class="stat-value">{{ window_audit.expired_count }}</div>
     <div>
       <span class="badge {{ 'err' if window_audit.expired_count > 0 else 'ok' }}">
-        {{ 'Fail-Closed Active' if window_audit.expired_count > 0 else 'Zero Expired Gaps' }}
+        {{ 'Checks stop for these figures' if window_audit.expired_count > 0 else 'No gaps' }}
       </span>
     </div>
   </div>
 </div>
 {% endif %}
+  {% if window_audit and (window_audit.expiring_soon or window_audit.expired) %}
+  <details class="margin-top-2">
+    <summary>Figures that end soon or have ended ({{ (window_audit.expiring_soon | length) + (window_audit.expired | length) }})</summary>
+    <ul class="usa-list">
+      {% for item in window_audit.expiring_soon %}
+      <li>{{ item.jurisdiction_code | upper }} &middot; {{ item.param_key }} &middot; {{ item.dimension }}: ends {{ item.effective_to }} ({{ item.citation }})</li>
+      {% endfor %}
+      {% for item in window_audit.expired %}
+      <li>{{ item.jurisdiction_code | upper }} &middot; {{ item.param_key }} &middot; {{ item.dimension }}: ended {{ item.effective_to }} ({{ item.citation }})</li>
+      {% endfor %}
+    </ul>
+  </details>
+  {% endif %}
+</section>
+
 
 <div class="card" style="margin-bottom:1rem;">
   <form method="get" action="/studio" style="display:flex; gap:0.65rem; flex-wrap:wrap; align-items:flex-end;">
@@ -46,8 +68,8 @@
     <input type="hidden" name="as_of" value="{{ ctx_as_of }}" />
     <input type="hidden" name="audience" value="{{ ctx_audience }}" />
     <div class="form-group" style="flex:3; min-width:260px;">
-      <label for="studio-chapter-select">Select Active Repository Chapter ({{ chapters | length }} loaded for {{ ctx_jurisdiction | upper }} as of {{ ctx_as_of }})</label>
-      <select name="slug" id="studio-chapter-select" onchange="this.form.submit()">
+      <label class="usa-label" for="studio-chapter-select">Select Active Repository Chapter ({{ chapters | length }} loaded for {{ ctx_jurisdiction | upper }} as of {{ ctx_as_of }})</label>
+      <select class="usa-select" name="slug" id="studio-chapter-select" onchange="this.form.submit()">
         {% for ch in chapters %}
         <option value="{{ ch.slug }}" {{ 'selected' if selected_chapter and ch.slug == selected_chapter.slug else '' }}>
           [{{ ch.jurisdiction_code | upper }} | {{ ch.program }}] {{ ch.slug }} - {{ ch.title }}
@@ -55,7 +77,7 @@
         {% endfor %}
       </select>
     </div>
-    <button type="submit" class="secondary">Load Chapter from Repository</button>
+    <button type="submit" class="usa-button usa-button--outline">Load Chapter from Repository</button>
   </form>
 </div>
 
@@ -65,68 +87,68 @@
     {% if selected_chapter %}
     <div class="form-row">
       <div class="form-group">
-        <label for="st-slug">Chapter Slug</label>
-        <input type="text" id="st-slug" value="{{ selected_chapter.slug }}" />
+        <label class="usa-label" for="st-slug">Chapter Slug</label>
+        <input class="usa-input" type="text" id="st-slug" value="{{ selected_chapter.slug }}" />
       </div>
       <div class="form-group">
-        <label for="st-program">Program</label>
-        <input type="text" id="st-program" value="{{ selected_chapter.program }}" />
+        <label class="usa-label" for="st-program">Program</label>
+        <input class="usa-input" type="text" id="st-program" value="{{ selected_chapter.program }}" />
       </div>
       <div class="form-group">
-        <label for="st-jur">Jurisdiction Code</label>
-        <input type="text" id="st-jur" value="{{ selected_chapter.jurisdiction_code }}" />
+        <label class="usa-label" for="st-jur">Jurisdiction Code</label>
+        <input class="usa-input" type="text" id="st-jur" value="{{ selected_chapter.jurisdiction_code }}" />
       </div>
     </div>
 
     <div class="form-row">
       <div class="form-group">
-        <label for="st-cite">Statutory / Regulatory Citation</label>
-        <input type="text" id="st-cite" value="{{ selected_chapter.citation }}" />
+        <label class="usa-label" for="st-cite">Statutory / Regulatory Citation</label>
+        <input class="usa-input" type="text" id="st-cite" value="{{ selected_chapter.citation }}" />
       </div>
       <div class="form-group">
-        <label for="st-eff-from">Effective From</label>
-        <input type="date" id="st-eff-from" value="{{ selected_chapter.effective_from }}" />
+        <label class="usa-label" for="st-eff-from">Effective From</label>
+        <input class="usa-input" type="date" id="st-eff-from" value="{{ selected_chapter.effective_from }}" />
       </div>
       <div class="form-group">
-        <label for="st-eff-to">Effective To (Exclusive)</label>
-        <input type="date" id="st-eff-to" value="{{ selected_chapter.effective_to if selected_chapter.effective_to else '2027-10-01' }}" />
+        <label class="usa-label" for="st-eff-to">Effective To (Exclusive)</label>
+        <input class="usa-input" type="date" id="st-eff-to" value="{{ selected_chapter.effective_to if selected_chapter.effective_to else '2027-10-01' }}" />
       </div>
     </div>
 
     <div class="form-group">
-      <label for="st-title">Chapter Title</label>
-      <input type="text" id="st-title" value="{{ selected_chapter.title }}" />
+      <label class="usa-label" for="st-title">Chapter Title</label>
+      <input class="usa-input" type="text" id="st-title" value="{{ selected_chapter.title }}" />
     </div>
 
     <div class="form-group">
-      <label for="st-summary">Plain-Language Resident Summary</label>
-      <textarea id="st-summary" rows="2">{{ selected_chapter.public_summary }}</textarea>
+      <label class="usa-label" for="st-summary">Plain-Language Resident Summary</label>
+      <textarea class="usa-textarea" id="st-summary" rows="2">{{ selected_chapter.public_summary }}</textarea>
     </div>
 
     <div class="form-group">
-      <label for="st-guide">Practitioner Guidance</label>
-      <textarea id="st-guide" rows="2">{{ selected_chapter.practitioner_guide }}</textarea>
+      <label class="usa-label" for="st-guide">Practitioner Guidance</label>
+      <textarea class="usa-textarea" id="st-guide" rows="2">{{ selected_chapter.practitioner_guide }}</textarea>
     </div>
 
     <div class="form-group">
-      <label for="st-verbatim">Verbatim Governing Authority (Must Be Copied Directly from Source)</label>
-      <textarea id="st-verbatim" rows="4">{{ selected_chapter.verbatim_authority }}</textarea>
+      <label class="usa-label" for="st-verbatim">Verbatim Governing Authority (Must Be Copied Directly from Source)</label>
+      <textarea class="usa-textarea" id="st-verbatim" rows="4">{{ selected_chapter.verbatim_authority }}</textarea>
     </div>
 
     <div class="form-row">
       <div class="form-group" style="flex:2;">
-        <label for="st-url">Primary Source URL</label>
-        <input type="text" id="st-url" value="{{ selected_chapter.source_url }}" />
+        <label class="usa-label" for="st-url">Primary Source URL</label>
+        <input class="usa-input" type="text" id="st-url" value="{{ selected_chapter.source_url }}" />
       </div>
       <div class="form-group">
-        <label for="st-gross-bps">Candidate SNAP Gross Limit (bps)</label>
-        <input type="number" id="st-gross-bps" value="20000" step="500" />
+        <label class="usa-label" for="st-gross-bps">Candidate SNAP Gross Limit (bps)</label>
+        <input class="usa-input" type="number" id="st-gross-bps" value="20000" step="500" />
       </div>
     </div>
 
     <div style="display:flex; gap:0.5rem; flex-wrap:wrap;">
-      <button type="button" id="btn-publish">Verify &amp; Publish Bi-Temporal Revision</button>
-      <button type="button" class="secondary" id="btn-test-reject">Test Invalid 90% SNAP Gross Limit (Expect QF_LIA Reject)</button>
+      <button class="usa-button" type="button" id="btn-publish">Verify &amp; Publish Bi-Temporal Revision</button>
+      <button type="button" class="usa-button usa-button--outline" id="btn-test-reject">Test Invalid 90% SNAP Gross Limit (Expect QF_LIA Reject)</button>
     </div>
     {% else %}
     <div class="muted">No active chapters found for this jurisdiction and date.</div>
@@ -146,7 +168,7 @@
     {% if detail and detail.param_rows %}
     <div class="card stack">
       <h3>Active Quote-Verified Parameters Attached ({{ detail.param_rows | length }})</h3>
-      <table class="data-table">
+      <div class="usa-table-container--scrollable" tabindex="0"><table class="usa-table usa-table--compact usa-table--borderless data-table">
         <thead>
           <tr>
             <th>Key &amp; Dimension</th>
@@ -167,13 +189,13 @@
           </tr>
           {% endfor %}
         </tbody>
-      </table>
+      </table></div>
     </div>
     {% endif %}
   </div>
 </div>
 {% endblock %}
-{% block scripts %}
+{% block page_scripts %}
 <script>
   (function() {
     var pubBtn = document.getElementById("btn-publish");
@@ -208,7 +230,7 @@
           "<strong>Citation:</strong> <span class=\"mono\">" + PolicyApp.escapeHtml(res.citation) + "</span><br />" +
           "<strong>Effective Window:</strong> <span class=\"mono\">[" + PolicyApp.escapeHtml(res.effective_from) + ", " + PolicyApp.escapeHtml(res.effective_to || "open") + ")</span></p>" +
           '<div class="quote-box">"' + PolicyApp.escapeHtml(res.verbatim_authority) + '"</div>' +
-          '<a class="btn secondary btn-sm" href="/navigator/' + encodeURIComponent(res.jurisdiction_code) + '/' + encodeURIComponent(res.slug) + '?as_of=' + encodeURIComponent(res.effective_from) + '">View Active Revision in Navigator</a>';
+          '<a class="usa-button usa-button--outline btn-sm" href="/navigator/' + encodeURIComponent(res.jurisdiction_code) + '/' + encodeURIComponent(res.slug) + '?as_of=' + encodeURIComponent(res.effective_from) + '">View Active Revision in Navigator</a>';
       } catch (err) {
         outEl.innerHTML =
           '<div><span class="badge err">Blocked by QF_LIA Consistency Verifier</span></div>' +

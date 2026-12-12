@@ -1,0 +1,180 @@
+{% extends "layout.html" %}
+{% block title %}API and MCP setup{% endblock %}
+{% block meta %}
+  <meta name="description" content="Connect to the policy service through its REST API, local MCP tools, or configured OAuth-protected MCP endpoint." />
+{% endblock %}
+{% block head_extra %}
+  <link rel="stylesheet" href="/static/styles.css" />
+{% endblock %}
+{% block brand_extra %}
+  <link rel="stylesheet" href="/static/branding.css" />
+{% endblock %}
+{% block main %}
+  <main id="main-content" tabindex="-1">
+    <div class="container">
+      <div class="page-intro">
+        <h1>Connect to the policy service</h1>
+        <p class="lead">Use the REST API, a local MCP process, or the hosted MCP endpoint when it is configured. Each connection exposes registered policy operations with its own access rules.</p>
+      </div>
+
+      <section aria-labelledby="rest-heading">
+        <h2 id="rest-heading">REST API</h2>
+        <ol>
+          <li>Install the Python package with <code>python -m pip install .</code>.</li>
+          <li>Start the application with <code>policy-system serve</code> and a configured PostgreSQL database. Use <code>policy-system serve --seed-sql-dev</code> only for local development.</li>
+          <li>Open <a href="/docs">the live OpenAPI reference</a> to see the routes and schemas currently served by this instance.</li>
+          <li>Send JSON to the same host under <code>/api/v1/</code>. Use HTTPS outside local development.</li>
+        </ol>
+        <p>For a calculation that never requests an audit write, use <code>POST /api/v1/evaluate/ephemeral</code>.
+          General audit logging is off by default. <code>POST /api/v1/evaluate</code> can write inputs
+          and results when an operator explicitly enables it; MCP tool calls suppress audit writes
+          for their request context.</p>
+        <p>Public document extraction uses <code>POST /api/v1/documents/analyze</code> with the raw
+          PDF or image as the request body and its media type as <code>Content-Type</code>. It does
+          not create a staff session or retain the upload. Use <code>POST /api/v1/qc/convert-pay</code>
+          with a JSON body for pay conversion so pay values do not appear in request URLs.</p>
+      </section>
+
+      <section class="section" aria-labelledby="mcp-heading">
+        <h2 id="mcp-heading">Connect an MCP client</h2>
+        <p>Choose the connection that fits how the client runs. Both use the same registered policy tools and resources.</p>
+        <h3>Local connection</h3>
+        <ol>
+          <li>Install the package and configure the database as above.</li>
+          <li>Configure your MCP client to start <code>policy-system mcp</code> as a local process.</li>
+          <li>For development data only, add <code>--seed-sql-dev</code> to the command.</li>
+          <li>Use the client's discovery function to request the current tool and resource list.</li>
+        </ol>
+        <h3>Hosted connection</h3>
+        <p id="mcp-http-status">Checking whether this server has a hosted MCP endpoint.</p>
+        <ol>
+          <li>Set <code>POLICY_SYSTEM_MCP_RESOURCE_URL</code> to the public HTTPS production address ending in <code>/mcp</code>, and set <code>AUTH0_DOMAIN</code>.</li>
+          <li>Configure an Auth0 API with that exact identifier and the <code>policy:use</code> permission. Use an OAuth access token whose audience is that identifier.</li>
+          <li>Register MCP clients through the OAuth provider; this app does not offer open client registration.</li>
+        </ol>
+        <p>Remote MCP exposes its registered tools, not document uploads or the staff review queue; use the signed-in workspace for those. MCP tool calls do not write request data or results to the audit ledger.</p>
+      </section>
+
+      <section class="section" aria-labelledby="model-setup-heading">
+        <h2 id="model-setup-heading">Optional model providers</h2>
+        <p>Model assistance is off unless a person selects a provider for that request. The preferred local option is Ollama on the application host, discovered through <code>POLICY_SYSTEM_OLLAMA_URL</code> (default <code>http://127.0.0.1:11434</code>). The local server must already be running with a model available; the app does not download models or switch providers automatically.</p>
+        <p>External providers are listed only when their server-side credential is configured. The user must select the named provider and confirm before their question, chat history, or household evaluation details are sent. Personal document text is not sent. Keep credentials in the host's secret store, never in browser code.</p>
+      </section>
+
+      <section class="section" aria-labelledby="staff-setup-heading">
+        <h2 id="staff-setup-heading">Protected staff workspace</h2>
+        <ul>
+          <li><strong>Authentication:</strong> Auth0 Universal Login and encrypted, HttpOnly session cookies. API clients may supply Auth0 access tokens. Roles and organizations are checked by the server, not accepted from browser labels.</li>
+          <li><strong>Staff sessions:</strong> Available to <code>owner</code>, <code>caseworker</code>, <code>reviewer</code>, and <code>supervisor</code>. An Owner satisfies requested staff-role guards, but organization and record-access checks still apply.</li>
+          <li><strong>Policy publication:</strong> Requires an Owner in <code>AUTH0_OWNER_ORGANIZATION_ID</code>.</li>
+          <li><strong>Shared data:</strong> Signing out clears browser access, not the organization's workspace. Authorized clearing, more than 30 minutes of inactivity, or a process stop removes the in-memory data.</li>
+        </ul>
+        <details>
+          <summary>Configure authentication and document processing</summary>
+          <div class="details-body">
+            <p>Configure <code>AUTH0_DOMAIN</code>, <code>AUTH0_CLIENT_ID</code>, <code>AUTH0_CLIENT_SECRET</code>, <code>SESSION_SECRET</code>, <code>APP_BASE_URL</code>, <code>AUTH0_AUDIENCE</code>, and <code>AUTH0_OWNER_ORGANIZATION_ID</code> on the host. Keep secrets server-side. Register the published origin followed by <code>/auth/callback</code> as the Auth0 callback URL and the origin as an allowed logout URL.</p>
+            <p>Enable Auth0 API role-based access control and its access-token permissions claim. Roles set for each organization must grant exactly one of <code>staff:owner</code>, <code>staff:caseworker</code>, <code>staff:reviewer</code>, <code>staff:supervisor</code>, or <code>staff:partner</code>. Configure the application's organization login experience. Verify these assignments with genuine logins before opening protected access.</p>
+            <p>Install Tesseract OCR 5 or later and make <code>tesseract</code> available on <code>PATH</code>. PDF text extraction and image OCR run on the host in process memory.</p>
+          </div>
+        </details>
+        <p>The staff, partner and policy-editor pages use server-managed Auth0 sign-in;
+          no identity-provider browser package or browser-accessible token is needed. Public scanning and calculation do not require sign-in.
+          Partner records additionally require PostgreSQL migration <code>004_partner_certifications.sql</code>;
+          a connected rules database alone does not create those tables.</p>
+      </section>
+
+      <section class="section" aria-labelledby="registered-heading">
+        <h2 id="registered-heading">Interfaces registered on this server</h2>
+        <p>This list is generated from the live OpenAPI routes and the MCP tool registration.
+          Each REST method shows whether it is public or requires a signed-in role.</p>
+        <div id="catalog-status" aria-live="polite"><p class="loading">Loading registered interfaces.</p></div>
+        <div id="catalog-output"></div>
+      </section>
+
+      <details class="section">
+        <summary id="migration-heading">Optional audit storage setup</summary>
+        <div class="details-body">
+          <p>General audit logging stays off unless explicitly enabled. If persistent audit verification is needed, review <code>003_audit_hash_chain.sql</code> alongside the schema and seeds before applying it through the operator-managed database process. Startup does not apply this migration.</p>
+        </div>
+      </details>
+    </div>
+  </main>
+{% endblock %}
+{% block footer %}
+  <footer class="usa-footer site-footer">
+    <div class="grid-container usa-footer__secondary-section">
+      <p><strong>Independent tool.</strong> API and MCP users are responsible for protecting any data they submit.</p>
+      <ul class="footer-links">
+        <li><a href="/capabilities">Capabilities</a></li>
+        <li><a href="/docs">API documentation</a></li>
+      </ul>
+    </div>
+  </footer>
+{% endblock %}
+{% block scripts %}
+  <script src="/static/common.js"></script>
+  <script>
+    (function () {
+      "use strict";
+      PolicyUI.initGlobalHeader();
+      var status = document.getElementById("catalog-status");
+      var output = document.getElementById("catalog-output");
+      function section(title, items) {
+        var block = document.createElement("section");
+        block.className = "section";
+        var heading = document.createElement("h3");
+        heading.textContent = title;
+        block.appendChild(heading);
+        var list = document.createElement("ul");
+        items.forEach(function (item) {
+          var row = document.createElement("li");
+          row.textContent = item;
+          list.appendChild(row);
+        });
+        block.appendChild(list);
+        return block;
+      }
+      function loadCatalog() {
+        status.textContent = "Loading registered interfaces.";
+        output.replaceChildren();
+        fetch("/api/v1/integration-catalog", { headers: { Accept: "application/json" } })
+          .then(function (response) {
+            if (!response.ok) throw new Error("The catalog returned status " + response.status + ".");
+            return response.json();
+          })
+          .then(function (catalog) {
+            status.textContent = "Loaded the registered interfaces.";
+            output.appendChild(section("REST routes and access", catalog.rest.map(function (route) {
+              var operations = route.operations.map(function (operation) {
+                return operation.method + " (" + operation.access + ")";
+              });
+              return route.path + " &mdash; " + operations.join(", ");
+            })));
+          output.appendChild(section("MCP tools", catalog.mcp_tools));
+          output.appendChild(section("MCP resources", catalog.mcp_resources));
+          var transport = document.createElement("p");
+          transport.textContent = "Available MCP connections: " + catalog.mcp_transport + " &middot; Local command: " + catalog.mcp_command;
+          output.appendChild(transport);
+          var httpStatus = document.getElementById("mcp-http-status");
+          if (catalog.mcp_http_endpoint) {
+            httpStatus.textContent = "Hosted Streamable HTTP is enabled at " + catalog.mcp_http_endpoint + ". Sign in through Auth0 OAuth and request the policy:use scope.";
+          } else {
+            httpStatus.textContent = "Hosted Streamable HTTP is not configured on this server. Local standard input/output remains available.";
+          }
+          })
+          .catch(function (error) {
+            status.replaceChildren(document.createTextNode(
+              "Registered interfaces could not be loaded. " + error.message + " "
+            ));
+            var retry = document.createElement("button");
+            retry.type = "button";
+            retry.className = "button-secondary";
+            retry.textContent = "Retry loading interfaces";
+            retry.addEventListener("click", loadCatalog);
+            status.appendChild(retry);
+          });
+      }
+      loadCatalog();
+    })();
+  </script>
+{% endblock %}

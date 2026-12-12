@@ -56,6 +56,14 @@ policy_system = [
     "data/glossary/*.json",
     "templates/*.html",
     "templates/partials/*.html",
+    "static/*",
+    "static/uswds/*",
+    "static/uswds/css/*",
+    "static/uswds/js/*",
+    "static/uswds/fonts/*/*",
+    "static/uswds/img/*",
+    "static/uswds/img/usa-icons/*",
+    "static/uswds/img/usa-icons-bg/*",
 ]
 
 [tool.pytest.ini_options]

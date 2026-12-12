@@ -123,6 +123,9 @@ def create_app_and_mcp(
     """
     Creates the server-rendered multi-page FastAPI application and MCP server.
     """
+    from policy_system.interfaces.brand_routes import create_brand_router
+    from policy_system.interfaces.public_directory_api import create_public_directory_router
+    from policy_system.interfaces.site_page_routes import create_site_page_router
     from policy_system.interfaces.web_ui import create_web_router
 
     @asynccontextmanager
@@ -134,7 +137,7 @@ def create_app_and_mcp(
                 on_shutdown()
 
     app = FastAPI(
-        title="Living Policy Manual & Multi-Program Rules Engine",
+        title="Tax and Benefits Policy Navigator",
         version=__version__,
         lifespan=_lifespan,
     )
@@ -243,8 +246,10 @@ def create_app_and_mcp(
         return body
 
     app.include_router(create_web_router(service_provider))
+    app.include_router(create_brand_router(service_provider))
+    app.include_router(create_site_page_router(service_provider))
     mcp = create_mcp_server(
-        name="Living Policy Manual MCP",
+        name="Tax and Benefits Policy Navigator MCP",
         instructions=(
             "Authoritative bi-temporal policy manual and deterministic 40-program "
             "evaluator. Never guess unverified rules; return NO_VERIFIED_AUTHORITY."
@@ -811,6 +816,7 @@ def create_app_and_mcp(
         return cast(dict[str, Any], jsonable_encoder(res))
 
 
+    app.include_router(create_public_directory_router(service_provider, mcp))
     register_extended_api_and_mcp_routes(app, mcp, service_provider)
     return app, mcp
 

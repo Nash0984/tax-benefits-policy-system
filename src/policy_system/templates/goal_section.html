@@ -1,0 +1,45 @@
+{% extends "layout.html" %}
+{% block title %}{{ section.title }}{% endblock %}
+{% block main %}
+  <main id="main-content" class="grid-container" tabindex="-1">
+    <div>
+      <div class="page-intro">
+        <p><a href="/">Home</a> / {{ section.title }}</p>
+        <h1>{{ section.title }}</h1>
+        <p class="usa-intro">{{ section.description }}</p>
+        <p>Start with the action that matches your question. Public tools can support your own
+          work or help you explain a rule to someone else; protected actions check actual access.</p>
+      </div>
+      <div id="goal-tasks">{{ goal_tasks }}</div>
+      <aside class="usa-alert usa-alert--info margin-top-4" aria-labelledby="goal-privacy-heading">
+        <div class="usa-alert__body">
+          <h2 id="goal-privacy-heading" class="usa-alert__heading margin-top-0">Before entering information</h2>
+          <p class="usa-alert__text">Check the chosen tool's data-handling instructions before entering facts. Public
+            calculations do not need names or personal identifiers. Results and drafts are not
+            official agency decisions.</p>
+        </div>
+      </aside>
+      <section aria-labelledby="related-goals-heading">
+        <h2 id="related-goals-heading">Related tasks</h2>
+        <ul class="usa-list">{% for item in related_sections %}<li><a href="{{ item.path }}">{{ item.title }}</a></li>{% endfor %}</ul>
+        <p><a href="/tasks">Search all tools and official next steps</a></p>
+      </section>
+    </div>
+  </main>
+{% endblock %}
+{% block footer %}
+  <footer class="usa-footer site-footer">
+    <div class="grid-container usa-footer__secondary-section">
+      <p><strong>Independent tool.</strong> This is not a government website. Agencies make final decisions.</p>
+      <ul class="footer-links usa-list usa-list--unstyled">
+        <li><a href="/developer">Developers: API and MCP</a></li>
+        <li><a href="/admin/brand-options">Administration</a></li>
+        <li><a href="/#about">About and sources</a></li>
+      </ul>
+    </div>
+  </footer>
+{% endblock %}
+{% block scripts %}
+  <script src="/static/common.js"></script>
+  <script>PolicyUI.initGlobalHeader();</script>
+{% endblock %}

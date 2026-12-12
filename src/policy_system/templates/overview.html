@@ -1,176 +1,253 @@
 {% extends "base.html" %}
-{% block title %}Overview ({{ ctx_jurisdiction | upper }}) | Tax and Benefits Policy Navigator{% endblock %}
+{% block title %}Tax and benefit rules with sources{% endblock %}
+{% block meta %}
+  <meta name="description" content="Check what a household may qualify for and look up tax and benefit rules, with the source for every figure." />
+{% endblock %}
+{% block body_attributes %} class="home-page"{% endblock %}
+{% block page_header %}
+<div class="page-intro home-intro">
+  <p class="eyebrow">Tools for people seeking tax and benefits help</p>
+  <h1>Find help and know what to do next.</h1>
+  <p class="usa-intro">Explore what a household may qualify for, check documents against program requirements, and find practical next steps.</p>
+  <p class="home-outcome border-top-1px border-base padding-top-2">For households and the people supporting them, including caseworkers, tax preparers, community partners and policy editors. Software can connect through the API or MCP.</p>
+</div>
+
+<section class="home-wayfinding" aria-labelledby="wayfinding-heading">
+  <h2 id="wayfinding-heading">Start with one task</h2>
+  <ul class="usa-card-group home-goal-list">
+    {% for section in site.directory.goal_sections %}
+    <li class="usa-card tablet:grid-col-6 desktop:grid-col-4">
+      <div class="usa-card__container">
+        <div class="usa-card__header">
+          <h3 class="usa-card__heading"><a class="usa-link" href="{{ section.path }}">{{ section.title }}</a></h3>
+        </div>
+        <div class="usa-card__body">
+          <p>{{ section.description }}</p>
+        </div>
+      </div>
+    </li>
+    {% endfor %}
+  </ul>
+  <div class="usa-alert usa-alert--info usa-alert--slim margin-top-2">
+    <div class="usa-alert__body">
+      <p class="usa-alert__text">Start with public tools; they need no sign-in. Protected actions check your actual organization access. Estimates and review drafts are not agency decisions.</p>
+    </div>
+  </div>
+</section>
+{% endblock %}
 {% block content %}
-{% set ctx_qs = "jurisdiction=" ~ ctx_jurisdiction ~ "&as_of=" ~ ctx_as_of ~ "&audience=" ~ ctx_audience %}
-<div class="page-header">
-  <h1>Multi-Program Tax &amp; Benefits Policy Platform (v4.4.0)</h1>
-  <p>
-    Bi-temporal 61-jurisdiction statutory manual, quote-verified policy chat, interactive rule graph,
-    40-program household screener, ex parte renewal engine, 1-cent cliff explorer, and Grade-6 bilingual notices
-    as of <span class="mono">{{ ctx_as_of }}</span>.
-  </p>
-</div>
-
-<div class="grid-3">
-  <div class="card">
-    <div class="muted">Active Coverage ({{ ctx_as_of }})</div>
-    <div class="stat-value">{{ provenance.jurisdiction_count }} Jurisdictions / {{ provenance.programs_covered | length }} Programs</div>
-    <div class="muted">{{ provenance.active_chapter_count }} active statutory chapters loaded</div>
-  </div>
-  <div class="card">
-    <div class="muted">Primary-Source Parameter Attestation</div>
-    <div class="stat-value">{{ provenance.quote_verified_parameter_count }} / {{ provenance.active_parameter_count }}</div>
-    <div>
-      {% if provenance.all_quotes_verified %}
-      <span class="badge ok">100% SHA-256 &amp; Verbatim Quote Verified</span>
-      {% else %}
-      <span class="badge err">Quote Mismatch Detected</span>
-      {% endif %}
-      {% if audit_status.valid %}
-      <span class="badge info">Audit Chain Verified ({{ audit_status.checked_events }} events)</span>
-      {% endif %}
-    </div>
-  </div>
-  <div class="card">
-    <div class="muted">Chat Synthesis &amp; Model Setting</div>
-    <div class="stat-value" style="font-size:1.1rem;">
-      {{ chat_status.active_model if chat_status.active_model else ("Default: " ~ chat_status.default_claude_model) }}
-    </div>
-    <div class="muted">
-      {% if chat_status.llm_configured %}
-      Live LLM + MCP Entailment ({{ chat_status.active_provider }})
-      {% else %}
-      Deterministic Rules Mode (Live LLM provider optional)
-      {% endif %}
-    </div>
-  </div>
-</div>
-
-<div class="card" style="margin-top:1rem;">
-  <h3>Covered Programs (Click to Open in Navigator)</h3>
+<section class="home-coverage margin-top-4" aria-labelledby="coverage-heading">
+  <h2 id="coverage-heading">Programs you can check</h2>
+  <p>On {{ ctx_as_of }}, the stored rules cover {{ provenance.jurisdiction_count }} jurisdictions, {{ provenance.programs_covered | length }} programs and {{ provenance.active_chapter_count }} manual chapters. Choose a program to read its rules. <a class="usa-link" href="/capabilities#service-coverage">Read coverage limits and location details</a>.</p>
   <div class="pill-row">
     {% for prog in provenance.programs_covered %}
     <a class="pill" href="/navigator?{{ ctx_qs }}&amp;program={{ prog | urlencode }}">{{ prog }}</a>
     {% endfor %}
   </div>
-</div>
+</section>
 
-<div class="grid-3" style="margin-top:1rem;">
-  <div class="card">
-    <h3>1. Grounded Policy Chat</h3>
-    <p class="muted">
-      Streams real-time SSE answers over stored rule text and checks every figure against SHA-256
-      attested primary-source quotes.
-    </p>
-    <a class="btn" href="/chat?{{ ctx_qs }}">Open Policy Chat</a>
+<section class="margin-top-4" aria-labelledby="checks-heading">
+  <h2 id="checks-heading">Checks on the stored rules</h2>
+  <div class="grid-3">
+    <div class="card">
+      <div class="muted">Figures that match their source quote</div>
+      <div class="stat-value">{{ provenance.quote_verified_parameter_count }} of {{ provenance.active_parameter_count }}</div>
+      {% if provenance.all_quotes_verified %}
+      <span class="badge ok">Every stored figure matches its quote</span>
+      {% else %}
+      <span class="badge err">Some figures do not match their quote</span>
+      {% endif %}
+    </div>
+    <div class="card">
+      <div class="muted">Audit record</div>
+      <div class="stat-value">{{ audit_status.checked_events }} events</div>
+      {% if audit_status.valid %}
+      <span class="badge info">Unbroken chain of recorded events</span>
+      {% else %}
+      <span class="badge err">The audit chain needs review</span>
+      {% endif %}
+    </div>
+    <div class="card">
+      <div class="muted">How policy answers are written</div>
+      <div class="stat-value" style="font-size:1.125rem;">
+        {% if chat_status.llm_configured %}Stored rules, with an optional outside model{% else %}Stored rules only{% endif %}
+      </div>
+      <div class="muted">
+        {% if chat_status.llm_configured %}
+        An outside AI model ({{ chat_status.active_provider }}) writes answers only when you choose it on the policy question page. Your question is then sent to that provider.
+        {% else %}
+        No outside AI model is set up. Answers come from the stored rule text.
+        {% endif %}
+      </div>
+    </div>
   </div>
-  <div class="card">
-    <h3>2. Bi-Temporal Manual Navigator</h3>
-    <p class="muted">
-      Browse verbatim eCFR, IRS Revenue Procedure, USDA FNS COLA, PA Schedule SP, and municipal
-      authority across fiscal-year (Oct 1) and tax-year (Jan 1) windows.
-    </p>
-    <a class="btn" href="/navigator?{{ ctx_qs }}">Browse Manual</a>
-  </div>
-  <div class="card">
-    <h3>3. Interactive Rule Map</h3>
-    <p class="muted">
-      Inspect topological worksheet dependencies, compare FY2027 vs FY2026 COLA figures, and check
-      1-cent QF_LIA benefit cliffs.
-    </p>
-    <a class="btn" href="/rule-map?{{ ctx_qs }}">Inspect Rule Map</a>
-  </div>
-  <div class="card">
-    <h3>4. 40-Program Screener &amp; Renewals</h3>
-    <p class="muted">
-      Build multi-person households, partition SNAP/IRS/MAGI units under IRC 152 and 42 CFR 435.603,
-      compute TY2025/TY2026 regular tax, and run FNS QC checks.
-    </p>
-    <a class="btn" href="/screener?{{ ctx_qs }}">Run Screener</a>
-  </div>
-  <div class="card">
-    <h3>5. Joint Benefit Cliff Explorer</h3>
-    <p class="muted">
-      Sweep monthly wages across SNAP, Medicaid, CHIP, EITC, CTC/ACTC, PA Schedule SP, and
-      Philadelphia Wage Tax Refund to pinpoint exact 1-cent net-resource cliffs.
-    </p>
-    <a class="btn" href="/cliffs?{{ ctx_qs }}">Explore Cliffs</a>
-  </div>
-  <div class="card">
-    <h3>6. Plain-Language Notices</h3>
-    <p class="muted">
-      Generate deterministic 7 CFR 273.10(g) and 42 CFR 431.210 notices bound to the SHA-256
-      vendored Glossary v4.0.0 Bilingual readability gate.
-    </p>
-    <a class="btn" href="/notices?{{ ctx_qs }}">Generate Notices</a>
-  </div>
-  <div class="card">
-    <h3>7. Document Upload &amp; Sufficiency</h3>
-    <p class="muted">
-      Upload PDFs or mobile camera photos (zero OCR), check legibility, verify per-program CP-SAT
-      adequacy (SNAP vs VITA ID, PR birth records, TX 60-day pay), and map W-2 Boxes 18-20.
-    </p>
-    <a class="btn" href="/documents?{{ ctx_qs }}">Open Document Sufficiency</a>
-  </div>
-  <div class="card">
-    <h3>8. Worker Review Queue &amp; Telemetry</h3>
-    <p class="muted">
-      Review low-confidence or unconfirmed proof holds, segregate IRS Pub. 1075 FTI tax forms, and
-      track live first-pass sufficiency rates across all 61 jurisdictions.
-    </p>
-    <a class="btn" href="/review-queue?{{ ctx_qs }}">Open Review Queue</a>
-  </div>
-</div>
+</section>
 
-<div class="grid-2" style="margin-top:1rem;">
+<section class="margin-top-4" aria-labelledby="workspaces-heading">
+  <h2 id="workspaces-heading">Workspaces</h2>
+  <div class="grid-3">
+    <div class="card">
+      <h3>Ask a policy question</h3>
+      <p class="muted">Get an answer from the stored rule text, with every figure checked against its source quote.</p>
+      <a class="usa-button" href="/chat?{{ ctx_qs }}">Ask a question</a>
+    </div>
+    <div class="card">
+      <h3>Read the policy manual</h3>
+      <p class="muted">Read federal, state and city rules as they stood on any date, with the quoted source for each figure.</p>
+      <a class="usa-button" href="/navigator?{{ ctx_qs }}">Open the manual</a>
+    </div>
+    <div class="card">
+      <h3>Compare rule versions</h3>
+      <p class="muted">See how a program's worksheet steps depend on each other and compare figures across years.</p>
+      <a class="usa-button" href="/rule-map?{{ ctx_qs }}">Open the rule map</a>
+    </div>
+    <div class="card">
+      <h3>40-Program Screener &amp; Renewals</h3>
+      <p class="muted">Enter a household once and check 40 tax and benefit programs, renewals without a new form and quality checks.</p>
+      <a class="usa-button" href="/screener?{{ ctx_qs }}">Check a household</a>
+    </div>
+    <div class="card">
+      <h3>Income change comparison</h3>
+      <p class="muted">Raise one person's wages step by step and see where a program stops or starts paying.</p>
+      <a class="usa-button" href="/cliffs?{{ ctx_qs }}">Compare income changes</a>
+    </div>
+    <div class="card">
+      <h3>Plain-language notices</h3>
+      <p class="muted">Draft English, Spanish or side-by-side notices that pass a reading-level check. Drafts are not agency notices.</p>
+      <a class="usa-button" href="/notices?{{ ctx_qs }}">Draft a notice</a>
+    </div>
+    <div class="card">
+      <h3>Document checks</h3>
+      <p class="muted">See which program proof a document meets, what is missing and which W-2 boxes feed each tax program.</p>
+      <a class="usa-button" href="/documents?{{ ctx_qs }}">Check a document</a>
+    </div>
+    <div class="card">
+      <h3>Document review queue</h3>
+      <p class="muted">Review document checks that need a person, with tax return information kept apart.</p>
+      <a class="usa-button" href="/review-queue?{{ ctx_qs }}">Open the review queue</a>
+    </div>
+  </div>
+</section>
+
+<section class="home-more usa-summary-box margin-top-4" aria-labelledby="home-more-heading">
+  <div class="usa-summary-box__body">
+    <p class="eyebrow">Beyond the starting points</p>
+    <h2 class="usa-summary-box__heading margin-top-0" id="home-more-heading">Find a focused tool or workspace</h2>
+    <div class="usa-summary-box__text">
+      <p>Search every public check, staff workflow, partner action and policy-maintenance tool in one directory.</p>
+      <nav class="home-supporting-links" aria-label="More service areas">
+        <ul class="usa-list">
+          <li><a class="usa-link" href="/tasks">Browse all tools and workspaces</a></li>
+          <li><a class="usa-link" href="/capabilities">Explore dated service coverage</a></li>
+          <li><a class="usa-link" href="/developer">Connect software through the API or MCP</a></li>
+          <li><a class="usa-link" href="/admin/brand-options">Platform brand administration</a></li>
+        </ul>
+      </nav>
+    </div>
+  </div>
+</section>
+
+<div class="grid-2 margin-top-4">
   <div class="card">
-    <h3>Jurisdiction Hierarchy (Live Counts as of {{ ctx_as_of }})</h3>
-    <table class="data-table">
+    <h2 class="font-sans-md">Jurisdictions on {{ ctx_as_of }}</h2>
+    <div class="usa-table-container--scrollable" tabindex="0"><table class="usa-table usa-table--compact usa-table--borderless data-table">
+      <caption class="usa-sr-only">Each jurisdiction, where its rules come from, and how many manual chapters it has</caption>
       <thead>
         <tr>
-          <th>Code</th>
-          <th>Jurisdiction</th>
-          <th>Resolution Chain</th>
-          <th>Chapters (Own / Total)</th>
+          <th scope="col">Code</th>
+          <th scope="col">Jurisdiction</th>
+          <th scope="col">Rules come from</th>
+          <th scope="col">Chapters (own of total)</th>
         </tr>
       </thead>
       <tbody>
         {% for row in jurisdiction_rows %}
         <tr>
           <td class="mono">
-            <a href="/navigator?jurisdiction={{ row.record.code }}&amp;as_of={{ ctx_as_of }}&amp;audience={{ ctx_audience }}">
-              {{ row.record.code | upper }}
-            </a>
+            <a href="/navigator?jurisdiction={{ row.record.code }}&amp;as_of={{ ctx_as_of }}&amp;audience={{ ctx_audience }}">{{ row.record.code | upper }}</a>
           </td>
           <td>{{ row.record.name }} <span class="muted">({{ row.record.level }})</span></td>
           <td class="mono">{{ row.chain_str }}</td>
-          <td class="mono">{{ row.own_chapter_count }} / {{ row.inherited_chapter_count }}</td>
+          <td class="mono">{{ row.own_chapter_count }} of {{ row.inherited_chapter_count }}</td>
         </tr>
         {% endfor %}
       </tbody>
-    </table>
+    </table></div>
   </div>
 
   <div class="card">
-    <h3>Sample Household Scenarios ({{ vectors | length }} Verified Cases)</h3>
+    <h2 class="font-sans-md">Sample Household Scenarios ({{ vectors | length }} checked cases)</h2>
+    <p class="muted">Each sample has a known correct result. Load one into the screener to see how it works.</p>
     <div class="stack" style="max-height:420px; overflow-y:auto;">
       {% for vec in vectors %}
-      <div class="rule-node" style="cursor:default;">
-        <div style="display:flex; justify-content:space-between; align-items:center; gap:0.5rem;">
+      <div class="rule-node">
+        <div style="display:flex; justify-content:space-between; align-items:center; gap:0.5rem; flex-wrap:wrap;">
           <div>
             <span class="badge info">{{ vec.jurisdiction | upper }}</span>
             <strong>{{ vec.program }}</strong>
             <span class="mono muted">{{ vec.as_of_date }}</span>
           </div>
-          <a class="btn secondary btn-sm" href="/screener?preset={{ vec.id }}&amp;audience={{ ctx_audience }}">
-            Load in Screener
-          </a>
+          <a class="usa-button usa-button--outline btn-sm" href="/screener?preset={{ vec.id }}&amp;audience={{ ctx_audience }}">Load in screener</a>
         </div>
-        <div style="font-size:0.86rem; margin-top:0.25rem;">{{ vec.description }}</div>
+        <div style="margin-top:0.25rem;">{{ vec.description }}</div>
         <div class="muted mono">{{ vec.citation }}</div>
       </div>
       {% endfor %}
     </div>
+  </div>
+</div>
+
+<section class="home-assurance margin-top-4" aria-labelledby="about">
+  <h2 id="about">How to use your results</h2>
+  <div class="usa-alert usa-alert--warning">
+    <div class="usa-alert__body">
+      <p class="usa-alert__text">Use estimates to explore options, not as an eligibility decision. Review your facts and the cited source before acting. The agency running each program makes the final decision.</p>
+    </div>
+  </div>
+  <p class="margin-top-2"><strong>This is an independent service, not a government website and not run by any agency.</strong> Do not enter names, Social Security numbers or other personal details.</p>
+  <div class="usa-accordion usa-accordion--bordered">
+    <h3 class="usa-accordion__heading margin-top-0">
+      <button type="button" class="usa-accordion__button" aria-expanded="false" aria-controls="sources-checked">How sources and coverage limits are checked</button>
+    </h3>
+    <div id="sources-checked" class="usa-accordion__content usa-prose" hidden>
+      <p>Calculations use stored rules for the selected policy date. Inspect the cited wording and recorded check dates; a calculation does not fetch government sites live. Policy editors can run applicable source-evidence checks against approved linked sources. A matching excerpt is an integrity check, not proof that a rule is legally correct, complete, accepted by an agency or current.</p>
+      <p>Sources include federal and state law, regulations, tax publications, agency notices and local program rules. Check the dated, program-specific notes in <a href="/capabilities#service-coverage">service coverage</a> before relying on a check.</p>
+    </div>
+  </div>
+</section>
+
+<div class="usa-accordion usa-accordion--bordered deep-info margin-top-4" id="technical-details">
+  <h2 class="usa-accordion__heading margin-top-0">
+    <button type="button" class="usa-accordion__button" aria-expanded="false" aria-controls="technical-panel">Technical details, policy-question method and abbreviations</button>
+  </h2>
+  <div id="technical-panel" class="usa-accordion__content usa-prose" hidden>
+    <h3 id="abbreviations">Abbreviations used in this tool</h3>
+    <dl class="abbreviations">
+      <dt>ACTC</dt><dd>Additional Child Tax Credit, the refundable part of the Child Tax Credit</dd>
+      <dt>AMI</dt><dd>Area median income</dd>
+      <dt>CFR</dt><dd>Code of Federal Regulations</dd>
+      <dt>CHIP</dt><dd>Children's Health Insurance Program</dd>
+      <dt>CTC</dt><dd>Child Tax Credit</dd>
+      <dt>EITC</dt><dd>Earned Income Tax Credit</dd>
+      <dt>FNS</dt><dd>Food and Nutrition Service, the federal agency that runs SNAP</dd>
+      <dt>FPL</dt><dd>Federal poverty level</dd>
+      <dt>IRS</dt><dd>Internal Revenue Service</dd>
+      <dt>LIHEAP</dt><dd>Low Income Home Energy Assistance Program</dd>
+      <dt>LOOP</dt><dd>Longtime Owner Occupants Program, a Philadelphia property tax program</dd>
+      <dt>MAGI</dt><dd>Modified adjusted gross income, the income measure for Medicaid and CHIP</dd>
+      <dt>QC</dt><dd>Quality control, the review of SNAP payments for errors</dd>
+      <dt>SNAP</dt><dd>Supplemental Nutrition Assistance Program, which helps people buy food</dd>
+      <dt>SUA</dt><dd>Standard utility allowance, a set amount for utility costs in SNAP</dd>
+      <dt>VITA</dt><dd>Volunteer Income Tax Assistance, the IRS free tax help program</dd>
+    </dl>
+    <h3 id="how-it-works">How this works</h3>
+    <p>Stored quote checks compare a fingerprint [SHA-256 hash] and confirm that the quoted text contains the figure. On {{ ctx_as_of }}, {{ provenance.quote_verified_parameter_count }} of {{ provenance.active_parameter_count }} active figures pass. Recorded check dates show when a person reported reviewing the source. These checks do not establish legal correctness or replace a person's review of the authority.</p>
+    <p>Each rule version has start and end dates. An edit adds a version rather than replacing the old one [bi-temporal records]. Household checks use written program formulas, not AI-generated amounts. A math solver [Z3, linear integer arithmetic, QF_LIA] checks limits and proposed changes.</p>
+    <h3>Other systems can use the same rules</h3>
+    <ul>
+      <li>Web API [REST, JSON]: every page uses the endpoints under <code>/api/v1</code>. See the <a href="/docs">API documentation</a>.</li>
+      <li>AI assistant connection [Model Context Protocol (MCP) server]: assistants can search rules, check a household and ask policy questions. Start it with <code>policy-system mcp</code>.</li>
+    </ul>
   </div>
 </div>
 {% endblock %}

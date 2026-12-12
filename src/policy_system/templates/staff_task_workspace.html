@@ -1,0 +1,1844 @@
+{% extends "layout.html" %}
+{% block title %}{{ staff_title }}{% endblock %}
+{% block meta %}
+  <meta name="description" content="Sign in with your organization to review documents, sampled cases, and quality-control exports using your assigned staff access." />
+{% endblock %}
+{% block head_extra %}
+  <link rel="stylesheet" href="/static/styles.css" />
+  <link rel="stylesheet" href="/static/staff-task-views.css" />
+  <link rel="stylesheet" href="/static/axiom-evaluation.css" />
+{% endblock %}
+{% block brand_extra %}
+  <link rel="stylesheet" href="/static/branding.css" />
+{% endblock %}
+{% block body_attributes %}{% if staff_view %} data-staff-view="{{ staff_view }}"{% endif %}{% endblock %}
+{% block main %}
+  <main id="main-content" tabindex="-1">
+    <div class="container">
+      <div class="page-intro task-intro">
+        <h1>{{ staff_title }}</h1>
+        <p class="lead">Use the assigned staff workflow for document review, sampled-case corrections, or SNAP quality-control exports. The service checks your organization and role.</p>
+      </div>
+      <nav aria-label="Staff tasks" class="section">
+        <ul class="footer-links">
+          <li><a href="/staff/documents">Document review</a></li>
+          <li><a href="/staff/case-reviews">Sampled cases and corrections</a></li>
+          <li><a href="/staff/qc-exports">USDA QC exports</a></li>
+          <li><a href="/staff">Full staff workspace</a></li>
+          <li><a href="/case-review">Public checks and case-review tools</a></li>
+        </ul>
+      </nav>
+      <p class="field-hint">Staff task pages share your organization session. Unsubmitted entries do not carry over.</p>
+      <div class="alert alert-warning">
+        <p class="alert-heading"><strong>Session-only handling</strong></p>
+        <ul aria-label="Session data handling">
+          <li><strong>Files:</strong> Processed on this service's server, not on your device or an external AI provider. They are not saved to disk.</li>
+          <li><strong>Shared workspace:</strong> Extracted text and review work stay in memory shared within your organization. An authorized supervisor or Owner can clear it; otherwise it expires after more than 30 minutes without activity or when the process stops.</li>
+          <li><strong>Sign out:</strong> Signing out clears this page, not the shared organization workspace.</li>
+          <li><strong>Identifiers:</strong> Enter a name or identifier only when required for your authorized document-review task.</li>
+        </ul>
+      </div>
+      <div id="staff-status" role="status" aria-live="polite" class="section">Checking staff sign-in setup.</div>
+      <section id="sign-in-panel" class="section" aria-labelledby="sign-in-heading" hidden>
+        <h2 id="sign-in-heading">Sign in</h2>
+        <a id="staff-sign-in-link" class="button-secondary" href="/auth/login">Sign in with Auth0</a>
+      </section>
+      <div id="staff-auth-controls" hidden>
+        <button type="button" class="button-secondary" id="sign-out">Sign out</button>
+      </div>
+      <section id="workspace" class="section" aria-labelledby="workspace-heading" hidden>
+        <h2 id="workspace-heading">Your session</h2>
+        <p id="staff-identity"></p>
+        <ul aria-label="Workspace retention and access">
+          <li>One in-memory review workspace is shared by each organization&rsquo;s approved staff.</li>
+          <li>It expires after more than 30 minutes without activity.</li>
+          <li>A supervisor or Owner can clear its documents, extracted text, review decisions, and corrective actions for everyone.</li>
+        </ul>
+        <div class="button-group">
+          <button type="button" class="button-secondary" id="end-session" hidden>Clear the organization workspace</button>
+        </div>
+
+        <section id="document-work" class="section" aria-labelledby="documents-heading" hidden>
+          <h3 id="documents-heading">Scan and review documents</h3>
+          <p><strong>Files:</strong> PDF, PNG, JPEG, or TIFF; up to 12 MiB and 12 PDF pages. Text recognition checks the selected source rule for relevant facts. It does not determine agency acceptance or household eligibility.</p>
+          <form id="upload-form">
+            <fieldset>
+              <legend>Transient intake</legend>
+              <p>Keep documents for one household together. These numbered intakes and their evidence remain only in the active memory workspace.</p>
+              <div class="field">
+                <label for="staff-document-intake">Intake</label>
+                <select id="staff-document-intake" required>
+                  <option value="">Create or choose an intake</option>
+                </select>
+              </div>
+              <button type="button" id="staff-create-intake" class="button-secondary">Start a new intake</button>
+            </fieldset>
+            <div id="staff-evidence-scope"></div>
+            <fieldset>
+              <legend>Verification context</legend>
+              <div class="field">
+                <label for="staff-document-program">Program</label>
+                <select id="staff-document-program" required>
+                  <option value="">Choose a program</option>
+                </select>
+              </div>
+              <div class="field">
+                <label for="staff-document-jurisdiction">Jurisdiction</label>
+                <select id="staff-document-jurisdiction" required disabled>
+                  <option value="">Choose a jurisdiction</option>
+                </select>
+              </div>
+              <div class="field">
+                <label for="staff-document-date">Date the policy applies</label>
+                <input id="staff-document-date" type="date" required />
+              </div>
+              <div class="field">
+                <label for="staff-document-purpose">Verification purpose</label>
+                <select id="staff-document-purpose" required>
+                  <option value="">Choose a purpose</option>
+                </select>
+              </div>
+              <div class="field">
+                <label for="staff-document-stage">Review stage</label>
+                <select id="staff-document-stage" required>
+                  <option value="">Choose a stage</option>
+                </select>
+              </div>
+              <p class="field-hint" id="staff-document-coverage" role="status">
+                Select a program, jurisdiction, date, purpose, and stage to check stored source coverage.
+              </p>
+            </fieldset>
+            <div class="field">
+              <label for="document-file">Choose a document</label>
+              <input id="document-file" type="file" accept=".pdf,.png,.jpg,.jpeg,.tif,.tiff,application/pdf,image/png,image/jpeg,image/tiff" required />
+            </div>
+            <button type="submit" id="upload-button">Scan and check against the rule</button>
+          </form>
+          <div id="document-list" class="section" aria-live="polite"></div>
+          <section id="household-evaluation" class="section" aria-labelledby="evaluation-heading" hidden>
+            <h4 id="evaluation-heading">Review a household using confirmed pay</h4>
+            <p>Enter one row per household member. Use a non-identifying member number; leave unknown facts unanswered for review.</p>
+            <form id="evaluation-form">
+              <div class="field">
+                <label for="staff-jurisdiction">Jurisdiction</label>
+                <select id="staff-jurisdiction" required>
+                  <option value="">Choose a jurisdiction</option>
+                </select>
+              </div>
+              <div class="field">
+                <label for="staff-date">Date the policy rules apply</label>
+                <input id="staff-date" type="date" required />
+              </div>
+              <fieldset>
+                <legend>Household members</legend>
+                <p class="field-hint">Do not enter names. Member numbers are used only to connect household relationships during this session.</p>
+                <div class="field-row">
+                  <div class="field">
+                    <label for="staff-primary-applicant">Primary applicant</label>
+                    <select id="staff-primary-applicant" required></select>
+                  </div>
+                  <div class="field">
+                    <label for="confirmed-pay-member">Member whose wages this document replaces</label>
+                    <select id="confirmed-pay-member" required></select>
+                  </div>
+                </div>
+                <div id="household-members" aria-live="polite"></div>
+                <button type="button" class="button-secondary" id="add-household-member">Add household member</button>
+              </fieldset>
+              <div class="field">
+                <label for="staff-rent">Monthly rent or mortgage, in dollars</label>
+                <input id="staff-rent" type="number" min="0" step="0.01" />
+                <span class="field-hint">Leave blank if unknown. Enter 0 if there is none.</span>
+              </div>
+              <div class="field">
+                <label for="staff-utilities">Pays heating or cooling costs, or received more than $20 in LIHEAP?</label>
+                <select id="staff-utilities">
+                  <option value="">Unknown</option>
+                  <option value="true">Yes</option>
+                  <option value="false">No</option>
+                </select>
+              </div>
+              <div class="field">
+                <label for="staff-tax-liability">Annual federal income tax liability, in dollars</label>
+                <input id="staff-tax-liability" type="number" min="0" step="0.01" required />
+                <span class="field-hint">Enter 0 if there is none.</span>
+              </div>
+              <div class="check">
+                <input id="confirm-replace-wages" type="checkbox" required />
+                <label id="confirm-replace-wages-label" for="confirm-replace-wages">I confirm the reviewed pay amount replaces the selected member&rsquo;s monthly wages for this calculation only.</label>
+              </div>
+              <button type="submit" id="evaluate-button">Run household rules without saving</button>
+            </form>
+            <div id="evaluation-result" class="section" aria-live="polite"></div>
+          </section>
+        </section>
+
+        <section id="review-work" class="section" aria-labelledby="review-heading" hidden>
+          <h3 id="review-heading">Independent review queue</h3>
+          <div id="supervisor-controls" hidden>
+            <form id="sample-form">
+              <div class="field">
+                <label for="sample-size">Number of cases to select at random</label>
+                <input id="sample-size" type="number" min="1" max="100" step="1" required />
+              </div>
+              <div class="field">
+                <label for="reviewer-subject">Reviewer account ID (optional)</label>
+                <input id="reviewer-subject" type="text" maxlength="200" />
+                <span class="field-hint">Leave blank to make selected cases available to any reviewer in this organization.</span>
+              </div>
+              <button type="submit">Select random cases</button>
+            </form>
+            <button type="button" class="button-secondary" id="load-report">Load session report</button>
+            <div id="report-result" aria-live="polite"></div>
+          </div>
+          <div id="review-queue-items" class="section" aria-live="polite"></div>
+        </section>
+
+        <section id="quality-control-work" class="section" aria-labelledby="qc-export-heading" hidden>
+          <h3 id="qc-export-heading">Prepare USDA SNAP-QCS export</h3>
+          <p>Create a variable-length file for the authorized agency process. FNS-380 and FNS-380-1 use Active; FNS-245 uses Negative. This app does not submit files to USDA or decide case findings.</p>
+          <div class="alert alert-warning">
+            <p><strong>Use only information required for your review.</strong> These fields may contain household identifiers. Export input is processed in memory, not saved to the database or server files, and not sent to a model. Your browser saves downloaded files to your device.</p>
+          </div>
+          <form id="qc-export-form">
+            <fieldset>
+              <legend>File details</legend>
+              <div class="field">
+                <label for="qc-case-type">USDA SNAP-QCS case type</label>
+                <select id="qc-case-type" required>
+                  <option value="Active">Active &mdash; FNS-380 and FNS-380-1</option>
+                  <option value="Negative">Negative &mdash; FNS-245</option>
+                </select>
+              </div>
+              <div class="field-row">
+                <div class="field">
+                  <label for="qc-fiscal-year">Fiscal year</label>
+                  <input id="qc-fiscal-year" type="text" inputmode="numeric"
+                    autocomplete="off" pattern="[0-9]{4}" maxlength="4" required />
+                </div>
+                <div class="field">
+                  <label for="qc-state-fips">State FIPS code</label>
+                  <input id="qc-state-fips" type="text" inputmode="numeric"
+                    autocomplete="off" pattern="[0-9]{2}" maxlength="2" required />
+                </div>
+              </div>
+              <div class="field">
+                <label for="qc-state-name">State name</label>
+                <input id="qc-state-name" type="text" maxlength="64" autocomplete="off" required />
+                <span class="field-hint">Use the state name or abbreviation authorized for this SNAP-QCS account.</span>
+              </div>
+            </fieldset>
+            <div id="qc-review-list" aria-live="polite"></div>
+            <div class="button-group">
+              <button type="button" class="button-secondary" id="qc-add-review">Add review</button>
+              <button type="submit" id="qc-export-download">Validate and download</button>
+              <button type="button" class="button-secondary" id="qc-export-clear">Clear export fields</button>
+            </div>
+          </form>
+          <div id="qc-export-status" class="section" role="status" aria-live="polite" tabindex="-1"></div>
+          <datalist id="qc-field-catalog"></datalist>
+          <details>
+            <summary>What the export validator checks</summary>
+            <div class="details-body">
+              <p><strong>Catalog:</strong> USDA SNAP-QCS database version 10.18, generated December 2, 2026.</p>
+              <p><strong>Checks:</strong> Field IDs, allowed form type, list-row numbering, lengths, required identifiers, FNS-245 code choices and conditional requirements, notice and timing consistency, variance pairs, and prior-approval acknowledgments.</p>
+              <p><strong>Limits:</strong> The validator does not verify case facts, reproduce the full agency QC review, or guarantee USDA acceptance.</p>
+              <p><strong>Document differences:</strong> The USDA guide lists two lengths for each FNS-380 ExpType field; this app uses the owner-selected 100-character limit. The guide&rsquo;s trailer example omits a row count, but its field list defines one; this app includes the owner-selected row count.</p>
+              <p><a href="https://snapqcs.fns.usda.gov/Get380Schema.aspx" target="_blank"
+                rel="noopener noreferrer">Open the current USDA SNAP-QCS upload guide</a>.</p>
+              <ul>
+                <li><a href="https://snapqcs.fns.usda.gov/Welcome/Doc/FNS380WithInstructions.pdf"
+                  target="_blank" rel="noopener noreferrer">FNS-380 instructions</a></li>
+                <li><a href="https://snapqcs.fns.usda.gov/Welcome/Doc/FNS380-1WithInstructions.pdf"
+                  target="_blank" rel="noopener noreferrer">FNS-380-1 Active Review Schedule</a></li>
+                <li><a href="https://snapqcs.fns.usda.gov/Welcome/Doc/FNS-245WithInstructions.pdf"
+                  target="_blank" rel="noopener noreferrer">FNS-245 Negative Review Schedule</a></li>
+              </ul>
+            </div>
+          </details>
+        </section>
+      </section>
+    </div>
+  </main>
+{% endblock %}
+{% block footer %}
+  <footer class="usa-footer site-footer">
+    <div class="grid-container usa-footer__secondary-section">
+      <p>Every protected request checks your organization and assigned role.</p>
+      <ul aria-label="Protected access rules">
+        <li>Owners can use staff review tools within their organization. Record access checks still apply.</li>
+        <li>Policy publishing and brand administration also require the configured owner organization.</li>
+        <li>Partner records have separate access rules. A role shown in the browser does not grant record access.</li>
+      </ul>
+      <ul class="footer-links">
+        <li><a href="/developer">Read setup and data-handling guidance</a></li>
+        <li><a href="/capabilities">Explore capabilities</a></li>
+      </ul>
+    </div>
+  </footer>
+{% endblock %}
+{% block scripts %}
+  <script src="/static/common.js"></script>
+  <script src="/static/auth.js"></script>
+  <script src="/static/axiom-evaluation.js"></script>
+  <script src="/static/evidence-review.js"></script>
+  <script src="/static/qc-export.js"></script>
+  <script>
+    (function () {
+      "use strict";
+      PolicyUI.initGlobalHeader();
+      var status = document.getElementById("staff-status");
+      var signInPanel = document.getElementById("sign-in-panel");
+      var workspace = document.getElementById("workspace");
+      var documentList = document.getElementById("document-list");
+      var reviewQueue = document.getElementById("review-queue-items");
+      var selectedDocumentId = null;
+      var principal = null;
+      var activeSession = false;
+      var householdMemberIds = [];
+      var nextHouseholdMemberNumber = 1;
+      var authGeneration = 0;
+      var evaluationGeneration = 0;
+      var recertificationCaseFacts = new Map();
+
+      function clearEvaluationResult(message) {
+        evaluationGeneration += 1;
+        var result = document.getElementById("evaluation-result");
+        if (!result.childElementCount) return;
+        result.replaceChildren(el(
+          "p",
+          message || "The household facts changed. The previous result was cleared; run the rules again.",
+          "alert alert-info"
+        ));
+      }
+
+      function clearDisplayedCaseData() {
+        activeSession = false;
+        principal = null;
+        evaluationGeneration += 1;
+        recertificationCaseFacts.clear();
+        if (window.PolicyQCExport) window.PolicyQCExport.clear();
+        selectedDocumentId = null;
+        workspace.hidden = true;
+        document.getElementById("quality-control-work").hidden = true;
+        documentList.replaceChildren();
+        reviewQueue.replaceChildren();
+        document.getElementById("evaluation-result").replaceChildren();
+        document.getElementById("report-result").replaceChildren();
+        document.getElementById("upload-form").reset();
+        document.getElementById("staff-document-intake").replaceChildren(
+          new Option("Create or choose an intake", "")
+        );
+        document.getElementById("evaluation-form").reset();
+        document.getElementById("sample-form").reset();
+        document.getElementById("household-evaluation").hidden = true;
+        document.getElementById("household-members").replaceChildren();
+        householdMemberIds = [];
+        nextHouseholdMemberNumber = 1;
+        addHouseholdMember(false);
+      }
+
+      async function synchronizeIdentity() {
+        var generation = ++authGeneration;
+        var signInLink = document.getElementById("staff-sign-in-link");
+        signInLink.href = window.PolicyAuth.loginUrl();
+        clearDisplayedCaseData();
+        signInPanel.hidden = false;
+        document.getElementById("staff-auth-controls").hidden = true;
+        try {
+          var me = await api("/api/v1/staff/me");
+          if (generation !== authGeneration) return;
+          principal = me;
+          signInPanel.hidden = true;
+          document.getElementById("staff-auth-controls").hidden = false;
+          await api("/api/v1/staff/session", { method: "POST" });
+          if (generation !== authGeneration) return;
+          await loadWorkspaces();
+        } catch (error) {
+          if (generation !== authGeneration) return;
+          clearDisplayedCaseData();
+          signInPanel.hidden = error.status !== 401;
+          document.getElementById("staff-auth-controls").hidden = true;
+          showMessage(error.status === 401
+            ? "Sign in with Auth0 to open your organization&rsquo;s staff workspace."
+            : error.message, error.status === 403 ? "alert-warning" : "alert-error");
+        }
+      }
+
+      function el(tag, text, className) {
+        var item = document.createElement(tag);
+        if (text) item.textContent = text;
+        if (className) item.className = className;
+        return item;
+      }
+
+      function money(cents) {
+        return new Intl.NumberFormat("en-US", { style: "currency", currency: "USD" }).format((cents || 0) / 100);
+      }
+
+      function dollarsToCents(value, allowNegative) {
+        if (
+          value === "" ||
+          !Number.isFinite(Number(value)) ||
+          (!allowNegative && Number(value) < 0)
+        ) return null;
+        return Math.round(Number(value) * 100);
+      }
+
+      function addField(parent, labelText, id, type, options, hint) {
+        var field = el("div", null, "field");
+        var label = el("label", labelText);
+        label.htmlFor = id;
+        var control = document.createElement(type);
+        control.id = id;
+        if (type === "input") {
+          control.type = options.type || "text";
+          if (options.min != null) control.min = options.min;
+          if (options.max != null) control.max = options.max;
+          if (options.step != null) control.step = options.step;
+          if (control.type === "number") control.inputMode = "decimal";
+        } else if (type === "select") {
+          options.forEach(function (option) {
+            control.add(new Option(option.label, option.value));
+          });
+        }
+        field.append(label, control);
+        if (hint) field.appendChild(el("span", hint, "field-hint"));
+        parent.appendChild(field);
+        return control;
+      }
+
+      function caseFactLabel(name) {
+        return ({
+          income_source_changed: "whether the income source changed",
+          prior_income_cents: "prior income amount",
+          current_income_cents: "current income amount",
+          actual_utility_expense_applies: "whether actual utility costs apply",
+          prior_utility_expense_cents: "prior actual utility expense",
+          current_utility_expense_cents: "current actual utility expense",
+          medical_expenses_previously_reported: "whether medical expenses were previously reported",
+          prior_medical_expense_cents: "prior recurring medical expense",
+          current_medical_expense_cents: "current recurring medical expense",
+          information_incomplete: "whether information is incomplete",
+          information_inaccurate: "whether information is inaccurate",
+          information_inconsistent: "whether information is inconsistent",
+          information_outdated: "whether information is outdated"
+        })[name] || name;
+      }
+
+      function addCaseFactChoice(parent, label, id, value, options) {
+        var control = addField(parent, label, id, "select", options, "Leave unknown when not known.");
+        if (value === true || value === false) control.value = String(value);
+        return control;
+      }
+
+      function addCaseFactAmount(parent, label, id, value, hint) {
+        var control = addField(parent, label, id, "input", {
+          type: "number", min: "0", step: "0.01"
+        }, hint || "Leave blank when unknown.");
+        control.autocomplete = "off";
+        if (value != null) control.value = (value / 100).toFixed(2);
+        control.addEventListener("input", function () {
+          control.setCustomValidity("");
+        });
+        return control;
+      }
+
+      function appendSnapRecertificationFacts(form, context, documentId, initialValues) {
+        if (!context || context.program !== "SNAP" || context.case_stage !== "recertification" ||
+            !["gross_nonexempt_income", "medical_expense", "utility_expense"]
+              .includes(context.verification_purpose)) {
+          return null;
+        }
+        var values = initialValues || {};
+        var fieldset = document.createElement("fieldset");
+        fieldset.className = "section";
+        fieldset.appendChild(el("legend", "Prior and current SNAP case facts"));
+        fieldset.appendChild(el(
+          "p",
+          "Leave unknown facts blank. Enter amounts only, not names or case identifiers. " +
+            "Facts are used for this check and stay in this page's memory."
+        ));
+        var controls = {};
+        var prefix = "recheck-" + documentId + "-case-";
+        var booleanOptions = [
+          { label: "Unknown", value: "" },
+          { label: "Yes", value: "true" },
+          { label: "No", value: "false" }
+        ];
+        if (context.verification_purpose === "gross_nonexempt_income") {
+          controls.income_source_changed = addCaseFactChoice(
+            fieldset, "Did the income source change?",
+            prefix + "income-source-changed", values.income_source_changed, booleanOptions
+          );
+          controls.prior_income_cents = addCaseFactAmount(
+            fieldset, "Prior income amount, dollars",
+            prefix + "prior-income", values.prior_income_cents,
+            "Use the same income period as the current amount."
+          );
+          controls.current_income_cents = addCaseFactAmount(
+            fieldset, "Current income amount, dollars",
+            prefix + "current-income", values.current_income_cents,
+            "Use the same income period as the prior amount."
+          );
+        } else if (context.verification_purpose === "medical_expense") {
+          controls.medical_expenses_previously_reported = addCaseFactChoice(
+            fieldset, "Were these medical expenses previously reported?",
+            prefix + "medical-reported", values.medical_expenses_previously_reported,
+            booleanOptions
+          );
+          controls.prior_medical_expense_cents = addCaseFactAmount(
+            fieldset, "Prior recurring medical expense, monthly dollars",
+            prefix + "prior-medical-expense", values.prior_medical_expense_cents
+          );
+          controls.current_medical_expense_cents = addCaseFactAmount(
+            fieldset, "Current recurring medical expense, monthly dollars",
+            prefix + "current-medical-expense", values.current_medical_expense_cents
+          );
+        } else {
+          controls.actual_utility_expense_applies = addCaseFactChoice(
+            fieldset, "Utility expense treatment",
+            prefix + "utility-treatment", values.actual_utility_expense_applies, [
+              { label: "Unknown", value: "" },
+              { label: "Actual utility expenses", value: "true" },
+              { label: "Standard utility allowance", value: "false" }
+            ]
+          );
+          controls.prior_utility_expense_cents = addCaseFactAmount(
+            fieldset, "Prior actual utility expense, monthly dollars",
+            prefix + "prior-utility-expense", values.prior_utility_expense_cents
+          );
+          controls.current_utility_expense_cents = addCaseFactAmount(
+            fieldset, "Current actual utility expense, monthly dollars",
+            prefix + "current-utility-expense", values.current_utility_expense_cents
+          );
+        }
+        var informationFieldset = document.createElement("fieldset");
+        informationFieldset.className = "section";
+        informationFieldset.appendChild(el("legend", "Information quality"));
+        [
+          ["information_incomplete", "Is the information incomplete?"],
+          ["information_inaccurate", "Is the information inaccurate?"],
+          ["information_inconsistent", "Is the information inconsistent?"],
+          ["information_outdated", "Is the information outdated?"]
+        ].forEach(function (item) {
+          controls[item[0]] = addCaseFactChoice(
+            informationFieldset, item[1], prefix + item[0], values[item[0]], booleanOptions
+          );
+        });
+        fieldset.appendChild(informationFieldset);
+        form.appendChild(fieldset);
+        return function () {
+          var facts = {};
+          Object.entries(controls).forEach(function (entry) {
+            var name = entry[0];
+            var control = entry[1];
+            if (control.tagName === "SELECT") {
+              facts[name] = control.value === "" ? null : control.value === "true";
+            } else if (control.value === "") {
+              facts[name] = null;
+            } else {
+              var cents = Math.round(Number(control.value) * 100);
+              if (!Number.isSafeInteger(cents) || cents < 0) {
+                control.setCustomValidity(
+                  "Enter a nonnegative amount with no more than two decimal places."
+                );
+              }
+              facts[name] = cents;
+            }
+          });
+          return facts;
+        };
+      }
+
+      function householdLabel(memberId) {
+        return "Member " + String(Number(memberId.slice("member-".length)));
+      }
+
+      function updateHouseholdSelectors() {
+        var primary = document.getElementById("staff-primary-applicant");
+        var payMember = document.getElementById("confirmed-pay-member");
+        var primaryValue = primary.value;
+        var payValue = payMember.value;
+        primary.replaceChildren(new Option("Choose a primary applicant", ""));
+        payMember.replaceChildren(new Option("Choose the member on this pay document", ""));
+        householdMemberIds.forEach(function (memberId) {
+          var label = householdLabel(memberId);
+          primary.add(new Option(label, memberId));
+          payMember.add(new Option(label, memberId));
+        });
+        if (householdMemberIds.includes(primaryValue)) primary.value = primaryValue;
+        if (householdMemberIds.includes(payValue)) payMember.value = payValue;
+        var selected = payMember.value;
+        document.getElementById("confirm-replace-wages-label").textContent =
+          "I confirm the reviewed pay amount replaces " +
+          (selected ? householdLabel(selected) : "the selected member") +
+          "&rsquo;s monthly wages for this calculation only.";
+        householdMemberIds.forEach(function (memberId) {
+          var spouse = document.getElementById("member-spouse-" + memberId);
+          var dependent = document.getElementById("member-dependent-" + memberId);
+          var spouseValue = spouse.value;
+          var dependentValue = dependent.value;
+          spouse.replaceChildren(new Option("Unknown", ""), new Option("No spouse in this roster", "__none__"));
+          dependent.replaceChildren(
+            new Option("Unknown", ""),
+            new Option("Not claimed by a member here", "__none__")
+          );
+          householdMemberIds.filter(function (otherId) { return otherId !== memberId; }).forEach(function (otherId) {
+            var label = householdLabel(otherId);
+            spouse.add(new Option(label, otherId));
+            dependent.add(new Option(label, otherId));
+          });
+          if ([...spouse.options].some(function (option) { return option.value === spouseValue; })) spouse.value = spouseValue;
+          if ([...dependent.options].some(function (option) { return option.value === dependentValue; })) dependent.value = dependentValue;
+          var parentList = document.getElementById("member-parents-" + memberId);
+          var selectedParents = new Set(
+            Array.from(parentList.querySelectorAll("input:checked")).map(function (input) { return input.value; })
+          );
+          parentList.replaceChildren();
+          householdMemberIds.filter(function (otherId) { return otherId !== memberId; }).forEach(function (otherId) {
+            var wrap = el("div", null, "check");
+            var checkbox = document.createElement("input");
+            checkbox.type = "checkbox";
+            checkbox.id = "parent-" + memberId + "-" + otherId;
+            checkbox.value = otherId;
+            checkbox.checked = selectedParents.has(otherId);
+            var label = el("label", householdLabel(otherId));
+            label.htmlFor = checkbox.id;
+            wrap.append(checkbox, label);
+            parentList.appendChild(wrap);
+          });
+        });
+        document.querySelectorAll(".remove-household-member").forEach(function (button) {
+          button.disabled = householdMemberIds.length === 1;
+        });
+      }
+
+      function createHouseholdMember(memberId, number) {
+        var member = document.createElement("fieldset");
+        member.className = "household-member";
+        member.dataset.memberId = memberId;
+        member.appendChild(el("legend", "Member " + number));
+        var facts = el("div", null, "household-facts");
+        addField(facts, "Age in years", "member-age-" + memberId, "input", {
+          type: "number", min: "0", max: "120", step: "1"
+        }, "Leave blank if unknown.");
+        addField(facts, "Monthly wages, in dollars", "member-wages-" + memberId, "input", {
+          type: "number", min: "0", step: "0.01"
+        }, "The selected member&rsquo;s amount is replaced by confirmed document pay. Leave blank if unknown.");
+        addField(facts, "Monthly unearned income, in dollars", "member-unearned-" + memberId, "input", {
+          type: "number", min: "0", step: "0.01"
+        }, "Leave blank if unknown. Enter 0 if there is none.");
+        addField(facts, "Annual investment income, in dollars", "member-investment-" + memberId, "input", {
+          type: "number", min: "0", step: "0.01"
+        }, "Leave blank if unknown. Enter 0 if there is none.");
+        addField(facts, "Annual self-employment net profit, in dollars", "member-profit-" + memberId, "input", {
+          type: "number", step: "0.01"
+        }, "Leave blank if unknown. Enter 0 if there is none.");
+        addField(facts, "Annual self-employment expenses, in dollars", "member-expenses-" + memberId, "input", {
+          type: "number", min: "0", step: "0.01"
+        }, "Leave blank if unknown. Enter 0 if there are none.");
+        addField(facts, "Spouse in this roster", "member-spouse-" + memberId, "select", [
+          { label: "Unknown", value: "" },
+          { label: "No spouse in this roster", value: "__none__" }
+        ]);
+        var parentField = el("div", null, "field");
+        var parentLabel = el("span", "Parent members in this roster");
+        parentLabel.className = "label";
+        parentField.appendChild(parentLabel);
+        var parentStatus = document.createElement("select");
+        parentStatus.id = "member-parent-status-" + memberId;
+        parentStatus.append(
+          new Option("Unknown", ""),
+          new Option("Known: no parent in this roster", "none"),
+          new Option("Known: select parent members", "members")
+        );
+        parentField.appendChild(parentStatus);
+        parentField.appendChild(el("span", "Select every parent in this roster when known.", "field-hint"));
+        var parents = el("div", null, "parent-member-list");
+        parents.id = "member-parents-" + memberId;
+        parentField.appendChild(parents);
+        facts.appendChild(parentField);
+        addField(facts, "Claimed as a dependent by", "member-dependent-" + memberId, "select", [
+          { label: "Unknown", value: "" },
+          { label: "Not claimed by a member here", value: "__none__" }
+        ]);
+        addField(facts, "Purchases and prepares food with this household", "member-meals-" + memberId, "select", [
+          { label: "Unknown", value: "" },
+          { label: "Yes", value: "true" },
+          { label: "No", value: "false" }
+        ]);
+        [
+          ["Is a student", "student"],
+          ["Is elderly or disabled", "elderly"],
+          ["Has self-employment inventory or employees", "business"],
+          ["Has rental or K-1 income", "rental"]
+        ].forEach(function (item) {
+          addField(facts, item[0], "member-" + item[1] + "-" + memberId, "select", [
+            { label: "Unknown", value: "" },
+            { label: "Yes", value: "true" },
+            { label: "No", value: "false" }
+          ]);
+        });
+        member.appendChild(facts);
+        var remove = el("button", "Remove " + householdLabel(memberId), "button-secondary remove-household-member");
+        remove.type = "button";
+        remove.addEventListener("click", function () {
+          if (householdMemberIds.length <= 1) return;
+          householdMemberIds = householdMemberIds.filter(function (id) { return id !== memberId; });
+          member.remove();
+          updateHouseholdSelectors();
+          document.getElementById("add-household-member").focus();
+        });
+        member.appendChild(remove);
+        document.getElementById("household-members").appendChild(member);
+        updateHouseholdSelectors();
+      }
+
+      function addHouseholdMember(focusNewMember) {
+        var number = nextHouseholdMemberNumber++;
+        var memberId = "member-" + number;
+        householdMemberIds.push(memberId);
+        createHouseholdMember(memberId, number);
+        if (focusNewMember) document.getElementById("member-age-" + memberId).focus();
+      }
+
+      function buildHouseholdMember(memberId) {
+        var value = function (field) {
+          return document.getElementById("member-" + field + "-" + memberId).value;
+        };
+        var age = value("age");
+        var facts = {
+          person_id: memberId,
+          age: age === "" ? null : Number(age),
+          is_primary_applicant: document.getElementById("staff-primary-applicant").value === memberId,
+          monthly_wages_cents: dollarsToCents(value("wages")),
+          monthly_unearned_income_cents: dollarsToCents(value("unearned")),
+          annual_investment_income_cents: dollarsToCents(value("investment")),
+          schedule_c_net_profit_cents: dollarsToCents(value("profit"), true),
+          schedule_c_expenses_cents: dollarsToCents(value("expenses")),
+          spouse_id: value("spouse") === "__none__" ? null : value("spouse"),
+          parent_ids: [],
+          claimed_as_dependent_by: value("dependent") === "__none__" ? null : value("dependent"),
+          purchases_and_prepares_together: value("meals") === "" ? null : value("meals") === "true",
+          is_student: value("student") === "true",
+          is_elderly_or_disabled: value("elderly") === "true",
+          has_schedule_c_inventory_or_employees: value("business") === "true",
+          has_rental_or_k1_income: value("rental") === "true",
+          unresolved_facts: []
+        };
+        var unresolved = facts.unresolved_facts;
+        if (value("spouse") === "") unresolved.push("spouse_id");
+        if (value("dependent") === "") unresolved.push("claimed_as_dependent_by");
+        var parentStatus = document.getElementById("member-parent-status-" + memberId).value;
+        var parentChecks = Array.from(
+          document.querySelectorAll("#member-parents-" + memberId + " input:checked")
+        ).map(function (input) { return input.value; });
+        if (parentStatus === "") {
+          unresolved.push("parent_ids");
+        } else if (parentStatus === "members") {
+          if (!parentChecks.length) throw new Error("Select at least one parent member or mark the relationship as unknown.");
+          facts.parent_ids = parentChecks;
+        }
+        [
+          ["student", "is_student"],
+          ["elderly", "is_elderly_or_disabled"],
+          ["business", "has_schedule_c_inventory_or_employees"],
+          ["rental", "has_rental_or_k1_income"]
+        ].forEach(function (item) {
+          if (value(item[0]) === "") unresolved.push(item[1]);
+        });
+        return facts;
+      }
+
+      function appendTextList(parent, heading, values) {
+        if (!values || !values.length) return;
+        parent.appendChild(el("h6", heading));
+        var list = document.createElement("ul");
+        values.forEach(function (value) { list.appendChild(el("li", value)); });
+        parent.appendChild(list);
+      }
+
+      function evaluationView(response) {
+        var view = el("section", null, "section evaluation-review");
+        view.appendChild(el("h5", "Review-only rule results"));
+        view.appendChild(el(
+          "p",
+          "This is an informational rules review, not an agency decision or authorization. No audit record is written."
+        ));
+        if (response.headline_summary) view.appendChild(el("p", response.headline_summary));
+        if (response.next_best_action) {
+          var next = el("p");
+          next.append(el("strong", "Next review step: "), document.createTextNode(response.next_best_action));
+          view.appendChild(next);
+        }
+        appendTextList(view, "Missing facts to review", response.missing_fields_summary);
+        if (response.application_qc) {
+          var quality = el("section", null, "section application-quality-review");
+          quality.appendChild(el("h6", "Application-level result checks"));
+          quality.appendChild(el("p", response.application_qc.scope_note));
+          quality.appendChild(el(
+            "p",
+            "Overall check: " + response.application_qc.overall_status +
+            " &middot; Checked: " + response.application_qc.checked_count +
+            " &middot; Incomplete: " + response.application_qc.incomplete_count +
+            " &middot; Needs review: " + response.application_qc.review_count
+          ));
+          var details = document.createElement("details");
+          details.appendChild(el("summary", "Results by program"));
+          var resultList = document.createElement("ul");
+          (response.application_qc.results || []).forEach(function (result) {
+            var item = el("li");
+            item.appendChild(el(
+              "strong",
+              result.program + " &mdash; " + result.status + " (" + result.determination_status + ")"
+            ));
+            var checks = document.createElement("ul");
+            (result.checks || []).forEach(function (check) {
+              checks.appendChild(el("li", check.status + ": " + check.message));
+            });
+            item.appendChild(checks);
+            resultList.appendChild(item);
+          });
+          details.appendChild(resultList);
+          quality.appendChild(details);
+          view.appendChild(quality);
+        }
+        if (response.household_units) {
+          var units = el("section", null, "section");
+          units.appendChild(el("h6", "How the rules counted this household"));
+          [
+            response.household_units.snap_unit_summary,
+            response.household_units.irs_tax_unit_summary,
+            response.household_units.medicaid_magi_unit_summary
+          ].filter(Boolean).forEach(function (summary) { units.appendChild(el("p", summary)); });
+          view.appendChild(units);
+        }
+        (response.program_cards || []).forEach(function (card) {
+          var article = el("article", null, "section program-review-card");
+          article.appendChild(el("h6", card.program + ": " + (card.badge_text || card.status)));
+          article.appendChild(el("p", "Status: " + card.status));
+          article.appendChild(el("p", card.explanation));
+          article.appendChild(el(
+            "p",
+            "Estimated monthly amount: " + card.monthly_display + " &middot; Annual amount: " + card.annual_display
+          ));
+          appendTextList(article, "Facts still needed for this program", card.missing_fields);
+          if (card.worksheet && card.worksheet.length) {
+            var tableWrap = el("div", null, "table-wrap");
+            var table = el("table", null, "stack");
+            table.appendChild(el("caption", "Rule worksheet"));
+            var thead = document.createElement("thead");
+            var header = document.createElement("tr");
+            ["Step", "Amount", "Rule"].forEach(function (label) {
+              var th = el("th", label);
+              th.scope = "col";
+              header.appendChild(th);
+            });
+            thead.appendChild(header);
+            var tbody = document.createElement("tbody");
+            card.worksheet.forEach(function (line) {
+              var row = document.createElement("tr");
+              [line.label, money(line.amount_cents), line.citation].forEach(function (text, index) {
+                var cell = el("td", text);
+                if (index === 0) cell.dataset.label = "Step";
+                if (index === 1) {
+                  cell.dataset.label = "Amount";
+                  cell.className = "num";
+                }
+                if (index === 2) cell.dataset.label = "Rule";
+                row.appendChild(cell);
+              });
+              tbody.appendChild(row);
+            });
+            table.append(thead, tbody);
+            tableWrap.appendChild(table);
+            article.appendChild(tableWrap);
+          }
+          if (card.authority_drawers && card.authority_drawers.length) {
+            var sources = document.createElement("details");
+            sources.appendChild(el("summary", "Authority and source links"));
+            card.authority_drawers.forEach(function (authority) {
+              var source = el("section", null, "authority-review");
+              source.appendChild(el("h6", authority.title));
+              source.appendChild(el("p", authority.citation));
+              source.appendChild(el(
+                "p",
+                "Effective " + authority.effective_from +
+                (authority.effective_to ? " through " + authority.effective_to : "")
+              ));
+              source.appendChild(el("blockquote", authority.verbatim_authority));
+              try {
+                var sourceUrl = new URL(authority.source_url);
+                if (sourceUrl.protocol === "https:" || sourceUrl.protocol === "http:") {
+                  var link = el("a", "Open authority source");
+                  link.href = sourceUrl.href;
+                  link.target = "_blank";
+                  link.rel = "noopener noreferrer";
+                  source.appendChild(link);
+                }
+              } catch (_error) {
+                source.appendChild(el("p", "No valid authority link is available."));
+              }
+              sources.appendChild(source);
+            });
+            article.appendChild(sources);
+          } else {
+            article.appendChild(el("p", "No authority source is on file for this program."));
+          }
+          view.appendChild(article);
+        });
+        view.appendChild(PolicyAxiomEvaluation.render(response.axiom_evaluation));
+        return view;
+      }
+
+      async function api(path, options) {
+        var generation = authGeneration;
+        var settings = Object.assign({
+          credentials: "same-origin",
+          headers: { Accept: "application/json" }
+        }, options || {});
+        settings.headers = Object.assign({}, settings.headers || {}, { Accept: "application/json" });
+        var response = await window.PolicyAuth.request(path, settings);
+        var body = response.status === 204 ? {} : await response.json();
+        if (generation !== authGeneration) throw new Error("Your signed-in identity changed. The previous request was discarded.");
+        if (response.status === 401) clearDisplayedCaseData();
+        if (!response.ok) {
+          var failure = new Error(PolicyUI.errorFromResponse(response.status, body));
+          failure.status = response.status;
+          throw failure;
+        }
+        return body;
+      }
+
+      var documentScopes = [];
+      var intakeSelect = document.getElementById("staff-document-intake");
+      var uploadEvidenceScope = PolicyEvidence.scopeFields(
+        document.getElementById("staff-evidence-scope"), "staff-evidence", null,
+        function () { return intakeSelect.value; }
+      );
+      async function loadIntakes(selected) {
+        var intakes = await api("/api/v1/staff/intakes");
+        var previous = selected || intakeSelect.value;
+        intakeSelect.replaceChildren(new Option("Create or choose an intake", ""));
+        intakes.forEach(function (intake) {
+          intakeSelect.add(new Option(intake.label, intake.intake_id));
+        });
+        intakeSelect.value = previous;
+      }
+      document.getElementById("staff-create-intake").addEventListener("click", async function () {
+        this.disabled = true;
+        try {
+          var intake = await api("/api/v1/staff/intakes", { method: "POST" });
+          await loadIntakes(intake.intake_id);
+          await loadDocuments();
+          document.getElementById("staff-evidence-member").focus();
+        } catch (error) { showMessage(error.message, "alert-error"); }
+        finally { this.disabled = false; }
+      });
+      function localDateString() {
+        var today = new Date();
+        return today.getFullYear() + "-" +
+          String(today.getMonth() + 1).padStart(2, "0") + "-" +
+          String(today.getDate()).padStart(2, "0");
+      }
+      async function updateDocumentRuleCoverage() {
+        var program = document.getElementById("staff-document-program").value;
+        var jurisdiction = document.getElementById("staff-document-jurisdiction").value;
+        var asOf = document.getElementById("staff-document-date").value;
+        var purpose = document.getElementById("staff-document-purpose").value;
+        var stage = document.getElementById("staff-document-stage").value;
+        var coverage = document.getElementById("staff-document-coverage");
+        if (!program || !jurisdiction || !asOf || !purpose || !stage) {
+          coverage.textContent = "Select a program, jurisdiction, date, purpose, and stage to check source coverage.";
+          return;
+        }
+        var params = new URLSearchParams({
+          program: program, jurisdiction: jurisdiction, as_of_date: asOf,
+          verification_purpose: purpose, case_stage: stage
+        });
+        coverage.textContent = "Checking the stored source-linked rule.";
+        try {
+          var response = await fetch("/api/v1/document-verification/rules?" + params.toString(), {
+            headers: { Accept: "application/json" }, cache: "no-store"
+          });
+          var rules = await response.json();
+          if (!response.ok) throw new Error(PolicyUI.errorFromResponse(response.status, rules));
+          coverage.textContent = rules.length
+            ? "A stored source-linked rule is available: " + rules[0].citation + ". A person must decide whether the document supports it."
+            : "No source-backed document rule is stored for this selection. The scan will not mark evidence as verified.";
+        } catch (error) {
+          coverage.textContent = "Rule coverage could not be checked: " + error.message;
+        }
+      }
+      fetch("/api/v1/document-verification/catalog", {
+        headers: { Accept: "application/json" }, cache: "no-store"
+      }).then(function (response) {
+        if (!response.ok) throw new Error("Program list could not be loaded.");
+        return response.json();
+      }).then(function (catalog) {
+        documentScopes = catalog.scopes || [];
+        var purposeSelect = document.getElementById("staff-document-purpose");
+        purposeSelect.replaceChildren(new Option("Choose a purpose", ""));
+        (catalog.verification_purposes || []).forEach(function (item) {
+          purposeSelect.add(new Option(item.label, item.value));
+        });
+        var stageSelect = document.getElementById("staff-document-stage");
+        stageSelect.replaceChildren(new Option("Choose a stage", ""));
+        (catalog.case_stages || []).forEach(function (item) {
+          stageSelect.add(new Option(item.label, item.value));
+        });
+        var programSelect = document.getElementById("staff-document-program");
+        programSelect.replaceChildren(new Option("Choose a program", ""));
+        Array.from(new Set(documentScopes.map(function (scope) { return scope.program; })))
+          .sort(function (a, b) { return a.localeCompare(b); })
+          .forEach(function (program) { programSelect.add(new Option(program, program)); });
+        programSelect.addEventListener("change", function () {
+          var jurisdictionSelect = document.getElementById("staff-document-jurisdiction");
+          var jurisdictions = Array.from(new Set(documentScopes.filter(function (scope) {
+            return scope.program === programSelect.value;
+          }).map(function (scope) { return scope.jurisdiction; }))).sort();
+          jurisdictionSelect.replaceChildren(new Option("Choose a jurisdiction", ""));
+          jurisdictions.forEach(function (code) {
+            jurisdictionSelect.add(new Option(code.toUpperCase(), code));
+          });
+          jurisdictionSelect.disabled = jurisdictions.length === 0;
+          updateDocumentRuleCoverage();
+        });
+        ["staff-document-jurisdiction", "staff-document-date",
+          "staff-document-purpose", "staff-document-stage"].forEach(function (id) {
+          document.getElementById(id).addEventListener("change", updateDocumentRuleCoverage);
+        });
+      }).catch(function (error) {
+        document.getElementById("staff-document-coverage").textContent = error.message;
+      });
+      document.getElementById("staff-document-date").value = localDateString();
+
+      function showMessage(message, kind) {
+        status.replaceChildren(el("p", message, "alert " + (kind || "alert-info")));
+      }
+
+      function showSignInSetupFailure(message, kind) {
+        showMessage(
+          message + " Reload to retry sign-in setup; unsaved page entries will be lost.",
+          kind || "alert-error"
+        );
+        var retry = el("button", "Reload to retry", "button-secondary");
+        retry.type = "button";
+        retry.addEventListener("click", function () { window.location.reload(); });
+        status.appendChild(retry);
+      }
+
+      async function loadWorkspaces() {
+        var session = await api("/api/v1/staff/session");
+        activeSession = true;
+        document.getElementById("staff-identity").textContent = "Signed in as " + principal.role + " for this organization.";
+        workspace.hidden = false;
+        document.getElementById("document-work").hidden = !["owner", "caseworker", "supervisor"].includes(principal.role);
+        document.getElementById("review-work").hidden = !["owner", "reviewer", "supervisor"].includes(principal.role);
+        var canExportQC = ["owner", "caseworker", "reviewer", "supervisor"].includes(principal.role);
+        document.getElementById("quality-control-work").hidden = !canExportQC;
+        document.getElementById("supervisor-controls").hidden = !["owner", "supervisor"].includes(principal.role);
+        document.getElementById("end-session").hidden = !["owner", "supervisor"].includes(principal.role);
+        if (canExportQC && window.PolicyQCExport) {
+          await window.PolicyQCExport.load({
+            api: api,
+            getGeneration: function () { return authGeneration; }
+          });
+        }
+        if (["owner", "caseworker", "supervisor"].includes(principal.role)) {
+          await loadIntakes();
+          await loadDocuments();
+        }
+        if (["owner", "reviewer", "supervisor"].includes(principal.role)) await loadQueue();
+        if (!session.document_count) showMessage("Secure session started. No files or review records have been added.", "alert-info");
+        else showMessage("Secure session is active. " + session.document_count + " document(s) are held in memory.", "alert-success");
+      }
+
+      async function authenticate() {
+        try {
+          var data = await fetch("/api/v1/staff/config", { headers: { Accept: "application/json" } }).then(function (response) {
+            if (!response.ok) throw new Error("Staff sign-in configuration could not be checked.");
+            return response.json();
+          });
+          if (!data.configured) {
+            document.getElementById("staff-sign-in-link").hidden = true;
+            showSignInSetupFailure(
+              "Auth0 sign-in is not configured for this deployment. Staff records remain unavailable until the Auth0 application and API settings are configured.",
+              "alert-warning"
+            );
+            return;
+          }
+          await synchronizeIdentity();
+        } catch (error) {
+          showSignInSetupFailure(error.message, "alert-error");
+          signInPanel.hidden = false;
+        }
+      }
+
+      function renderDocument(record) {
+        var card = el("article", null, "section document-card");
+        card.id = "document-" + record.document_id;
+        card.tabIndex = -1;
+        card.appendChild(el("h4", "Document " + record.document_id.slice(0, 8)));
+        card.appendChild(el("p", "Type: " + PolicyUI.documentTypeLabel(record.document_type) +
+          " &middot; Method: " + PolicyUI.documentMethodLabel(record.extraction_method) +
+          " &middot; Status: " + PolicyUI.statusLabel(record.state)));
+        if (record.evidence_scope) {
+          var scope = record.evidence_scope;
+          card.appendChild(el("p", "Intake " + scope.intake_id.slice(0, 8) +
+            " &middot; " + scope.member_id + " &middot; " + scope.fact_reference + " &middot; " +
+            scope.fact_period_start + " through " + scope.fact_period_end));
+        } else {
+          card.appendChild(el("p", "Associate this document with an intake, member, fact reference, and evidence period before confirmation."));
+        }
+        PolicyEvidence.renderConflicts(card, record);
+        if (record.document_types && record.document_types.length > 1) {
+          card.appendChild(el("p", "Other possible document categories: " +
+            record.document_types.slice(1).map(PolicyUI.documentTypeLabel).join(", ") +
+            ". These are scan suggestions, not proof."));
+        }
+        if (record.extraction_quality && record.extraction_quality.guidance) {
+          card.appendChild(el("p", "Text check: " + record.extraction_quality.guidance));
+        }
+        var details = document.createElement("details");
+        var summary = el("summary", "Review extracted text");
+        details.appendChild(summary);
+        var text = el("pre", record.extracted_text);
+        text.className = "copy-text";
+        details.appendChild(text);
+        card.appendChild(details);
+        if (record.verification_assessment) {
+          var assessment = record.verification_assessment;
+          var ruleCheck = el("section", null, "alert alert-info");
+          ruleCheck.setAttribute("aria-label", "Document evidence rule check");
+          ruleCheck.appendChild(el("h5", "Rule check: " +
+            String(assessment.status || "unknown").replaceAll("_", " ").toLowerCase()));
+          ruleCheck.appendChild(el("p", assessment.summary || "No assessment summary is available."));
+          if (assessment.source_scope_note) {
+            ruleCheck.appendChild(el("p", "Coverage: " + assessment.source_scope_note));
+          }
+          if (assessment.citation) ruleCheck.appendChild(el("p", "Source: " + assessment.citation));
+          if (assessment.source_url) {
+            try {
+              var sourceUrl = new URL(assessment.source_url);
+              if (sourceUrl.protocol === "https:") {
+                var link = el("a", "Open the governing source");
+                link.href = sourceUrl.href;
+                link.target = "_blank";
+                link.rel = "noopener noreferrer";
+                ruleCheck.appendChild(link);
+              }
+            } catch (_error) {}
+          }
+          if (assessment.source_quote) {
+            var sourceDetails = document.createElement("details");
+            sourceDetails.appendChild(el("summary", "Read the source text used by this check"));
+            sourceDetails.appendChild(el("p", assessment.source_quote));
+            ruleCheck.appendChild(sourceDetails);
+          }
+          if (Array.isArray(assessment.requirements) && assessment.requirements.length) {
+            var checkedRequirements = document.createElement("ol");
+            checkedRequirements.setAttribute("aria-label", "Requirements checked");
+            assessment.requirements.forEach(function (requirement) {
+              var item = document.createElement("li");
+              item.appendChild(el("strong", requirement.rule_key + ": "));
+              item.appendChild(el(
+                "span",
+                String(requirement.status || "").replaceAll("_", " ").toLowerCase()
+              ));
+              if (requirement.candidate_fields && requirement.candidate_fields.length) {
+                item.appendChild(el(
+                  "p",
+                  "Candidate facts: " + requirement.candidate_fields.join(", ")
+                ));
+              }
+              if (requirement.source_scope_note) {
+                item.appendChild(el("p", "Source scope: " + requirement.source_scope_note));
+              }
+              item.appendChild(el("p", "Source: " + requirement.citation));
+              if (requirement.effective_from) {
+                item.appendChild(el(
+                  "p",
+                  "Effective " + PolicyUI.formatPeriod(
+                    requirement.effective_from, requirement.effective_to
+                  )
+                ));
+              }
+              try {
+                var requirementUrl = new URL(requirement.source_url);
+                if (requirementUrl.protocol === "https:" &&
+                    !requirementUrl.username && !requirementUrl.password) {
+                  var requirementLink = el("a", "Open this requirement's source");
+                  requirementLink.href = requirementUrl.href;
+                  requirementLink.target = "_blank";
+                  requirementLink.rel = "noopener noreferrer";
+                  item.appendChild(requirementLink);
+                }
+              } catch (_error) {}
+              if (requirement.source_quote) {
+                var requirementSource = document.createElement("details");
+                requirementSource.appendChild(el("summary", "Read the source text"));
+                requirementSource.appendChild(el("blockquote", requirement.source_quote));
+                item.appendChild(requirementSource);
+              }
+              checkedRequirements.appendChild(item);
+            });
+            ruleCheck.appendChild(checkedRequirements);
+          }
+          if (Array.isArray(assessment.case_fact_assessments) &&
+              assessment.case_fact_assessments.length) {
+            var caseChecks = document.createElement("section");
+            caseChecks.className = "section";
+            caseChecks.setAttribute("aria-label", "SNAP recertification case-fact checks");
+            caseChecks.appendChild(el("h5", "SNAP recertification case-fact check"));
+            caseChecks.appendChild(el(
+              "p",
+              "This checks only whether entered facts meet a stored verification condition. " +
+                "It does not decide whether a document is acceptable or whether anyone is eligible."
+            ));
+            assessment.case_fact_assessments.forEach(function (item) {
+              var check = document.createElement("section");
+              check.className = "section";
+              check.appendChild(el(
+                "h6",
+                item.rule_key + ": " +
+                  String(item.status || "").replaceAll("_", " ").toLowerCase()
+              ));
+              check.appendChild(el("p", item.summary));
+              if (item.threshold_cents != null) {
+                check.appendChild(el(
+                  "p", "Stored rule threshold: " + money(item.threshold_cents)
+                ));
+              }
+              if (item.unresolved_facts && item.unresolved_facts.length) {
+                check.appendChild(el(
+                  "p",
+                  "Facts still unknown: " +
+                    item.unresolved_facts.map(caseFactLabel).join(", ")
+                ));
+              }
+              caseChecks.appendChild(check);
+            });
+            ruleCheck.appendChild(caseChecks);
+          }
+          card.appendChild(ruleCheck);
+        }
+        if (record.verification_context ||
+            ["owner", "caseworker", "supervisor"].includes(principal.role)) {
+          var context = record.verification_context;
+          if (context) card.appendChild(el(
+            "p",
+            "Verification context: " + context.program + " &middot; " +
+            String(context.jurisdiction).toUpperCase() + " &middot; " + context.as_of_date +
+            " &middot; " + context.verification_purpose.replaceAll("_", " ") +
+            " &middot; " + context.case_stage.replaceAll("_", " ")
+          ));
+          if (["owner", "caseworker", "supervisor"].includes(principal.role) &&
+              ((!record.sampled_for_review && !record.review_decision) ||
+                ["correction_required", "recheck_requested"].includes(record.review_decision))) {
+            var correctionForm = document.createElement("form");
+            correctionForm.className = "section";
+            correctionForm.appendChild(el("h5", "Correct candidates and rerun the check"));
+            if (!context) {
+              correctionForm.appendChild(el("p", "This document has no rule context. Choose the program, jurisdiction, policy date, purpose, and stage in the upload form above before rechecking it here."));
+            }
+            if (record.review_decision) {
+              correctionForm.appendChild(el("p", "This item was returned for correction. Rechecking returns it to staff confirmation; a supervisor must select it again for independent review."));
+            }
+            correctionForm.appendChild(el(
+              "p",
+              "This updates only the in-memory candidate facts and assessment. It clears any prior confirmation, so facts must be confirmed again before calculation."
+            ));
+            var correctionIntakeField = el("div", null, "field");
+            var correctionIntakeLabel = el("label", "Intake for this document");
+            var correctionIntake = document.createElement("select");
+            correctionIntake.id = "recheck-intake-" + record.document_id;
+            correctionIntake.required = true;
+            correctionIntakeLabel.htmlFor = correctionIntake.id;
+            Array.from(intakeSelect.options).forEach(function (option) {
+              correctionIntake.add(new Option(option.textContent, option.value));
+            });
+            correctionIntake.value = record.evidence_scope ? record.evidence_scope.intake_id : "";
+            correctionIntakeField.append(correctionIntakeLabel, correctionIntake);
+            correctionForm.appendChild(correctionIntakeField);
+            var correctedScope = PolicyEvidence.scopeFields(
+              correctionForm, "recheck-scope-" + record.document_id, record.evidence_scope,
+              function () { return correctionIntake.value; }
+            );
+            var correctedOtherFacts = PolicyEvidence.otherCandidateFields(
+              correctionForm, "recheck-" + record.document_id, record.candidate_fields
+            );
+            var typeWrap = document.createElement("div");
+            typeWrap.className = "field";
+            var typeLabel = el("label", "Recognized document type");
+            var typeSelect = document.createElement("select");
+            typeSelect.required = true;
+            typeSelect.id = "recheck-type-" + record.document_id;
+            [
+              ["paystub", "Pay statement"],
+              ["award_notice", "Benefit award notice"],
+              ["utility_bill", "Utility bill"],
+              ["property_tax_record", "Property tax record"],
+              ["rent_certificate", "Rent certificate"],
+              ["lease_or_rent_receipt", "Lease or rent receipt"],
+              ["medical_expense", "Medical expense record"],
+              ["relationship_document", "Relationship document"],
+              ["age_record", "Age record"],
+              ["identity_document", "Identity document"],
+              ["citizenship_immigration_document", "Citizenship or immigration record"],
+              ["disability_record", "Disability record"],
+              ["business_income_record", "Business income record"],
+              ["death_certificate", "Death certificate"],
+              ["employer_work_location_record", "Employer or work-location record"],
+              ["community_engagement_record", "Community engagement record"],
+              ["school_enrollment_record", "School or training enrollment record"],
+              ["tax_document", "Tax document"],
+              ["unknown", "Not identified"]
+            ].forEach(function (choice) {
+              typeSelect.add(new Option(choice[1], choice[0]));
+            });
+            typeSelect.value = record.document_type || "unknown";
+            typeLabel.htmlFor = typeSelect.id;
+            typeWrap.append(typeLabel, typeSelect);
+            correctionForm.appendChild(typeWrap);
+            var payWrap = document.createElement("div");
+            payWrap.className = "field";
+            var payLabel = el("label", "Gross pay for one pay period, in dollars");
+            var payInput = document.createElement("input");
+            payInput.type = "number";
+            payInput.min = "0";
+            payInput.step = "0.01";
+            payInput.inputMode = "decimal";
+            payInput.id = "recheck-pay-" + record.document_id;
+            var payCandidate = record.pay_candidate || {};
+            if (payCandidate.gross_pay_cents != null) {
+              payInput.value = String(payCandidate.gross_pay_cents / 100);
+            }
+            payLabel.htmlFor = payInput.id;
+            payWrap.append(payLabel, payInput);
+            correctionForm.appendChild(payWrap);
+            var frequencyWrap = document.createElement("div");
+            frequencyWrap.className = "field";
+            var frequencyLabel = el("label", "Pay frequency");
+            var frequencySelect = document.createElement("select");
+            frequencySelect.id = "recheck-frequency-" + record.document_id;
+            frequencySelect.add(new Option("Choose a pay frequency", ""));
+            [
+              ["weekly", "Weekly"],
+              ["biweekly", "Every two weeks"],
+              ["semimonthly", "Twice a month"],
+              ["monthly", "Monthly"]
+            ].forEach(function (choice) {
+              frequencySelect.add(new Option(choice[1], choice[0]));
+            });
+            frequencySelect.value = payCandidate.pay_frequency || "";
+            frequencyLabel.htmlFor = frequencySelect.id;
+            frequencyWrap.append(frequencyLabel, frequencySelect);
+            correctionForm.appendChild(frequencyWrap);
+            var readCaseFacts = appendSnapRecertificationFacts(
+              correctionForm,
+              context,
+              record.document_id,
+              recertificationCaseFacts.get(record.document_id)
+            );
+            var recheckButton = el("button", "Rerun the source check");
+            correctionForm.appendChild(recheckButton);
+            correctionForm.addEventListener("submit", async function (event) {
+              event.preventDefault();
+              if (!correctionForm.reportValidity()) return;
+              var candidateFields;
+              var evidenceScope;
+              try {
+                candidateFields = correctedOtherFacts();
+                evidenceScope = correctedScope();
+                if (!evidenceScope.intake_id) throw new Error("Choose an intake above first.");
+              } catch (error) {
+                showMessage(error.message, "alert-error");
+                return;
+              }
+              if (payInput.value !== "") {
+                var cents = Math.round(Number(payInput.value) * 100);
+                if (!Number.isSafeInteger(cents) || cents < 0) {
+                  showMessage("Enter a nonnegative gross-pay amount or leave it blank.", "alert-error");
+                  payInput.focus();
+                  return;
+                }
+                candidateFields.gross_pay_cents = cents;
+              }
+              var caseFacts = readCaseFacts ? readCaseFacts() : null;
+              if (!correctionForm.reportValidity()) return;
+              recheckButton.disabled = true;
+              try {
+                var recheckContext = context || {
+                  program: document.getElementById("staff-document-program").value,
+                  jurisdiction: document.getElementById("staff-document-jurisdiction").value,
+                  as_of_date: document.getElementById("staff-document-date").value,
+                  verification_purpose: document.getElementById("staff-document-purpose").value,
+                  case_stage: document.getElementById("staff-document-stage").value
+                };
+                if (Object.values(recheckContext).some(function (value) { return !value; })) {
+                  throw new Error("Choose every rule-context field in the upload form above.");
+                }
+                await api("/api/v1/staff/documents/" + record.document_id + "/reassess", {
+                  method: "POST",
+                  headers: { "Content-Type": "application/json" },
+                  body: JSON.stringify(Object.assign({}, recheckContext, {
+                    document_type: typeSelect.value,
+                    candidate_fields: candidateFields,
+                    evidence_scope: evidenceScope,
+                    pay_frequency: frequencySelect.value || null,
+                    case_facts: caseFacts
+                  }))
+                });
+                if (caseFacts) {
+                  recertificationCaseFacts.set(record.document_id, caseFacts);
+                }
+                clearEvaluationResult(
+                  "Corrected candidates were rechecked. Confirm the facts again before using them in a calculation."
+                );
+                await loadDocuments();
+              } catch (error) {
+                showMessage(error.message, "alert-error");
+              } finally {
+                recheckButton.disabled = false;
+              }
+            });
+            card.appendChild(correctionForm);
+          }
+        }
+        if (["owner", "caseworker", "supervisor"].includes(principal.role) &&
+            !record.worker_confirmed_by && record.evidence_scope &&
+            (principal.role !== "caseworker" || !record.conflicts.some(function (conflict) {
+              return conflict.restricted_source_count > 0;
+            })) &&
+            !record.sampled_for_review && !record.review_decision) {
+          var confirmation = document.createElement("form");
+          confirmation.className = "section";
+          confirmation.appendChild(el("h5", "Confirm the reviewed document facts"));
+          confirmation.appendChild(el("p", "Review every candidate and the original evidence. Correct recognition errors above and recheck. For genuine differences, explain your decision below; the conflicting candidates remain visible."));
+          var pay = record.pay_candidate || {};
+          var amountField = document.createElement("div");
+          amountField.className = "field";
+          var amountLabel = el("label", "Gross pay for one pay period, in dollars");
+          var amount = document.createElement("input");
+          amount.type = "number";
+          amount.min = "0";
+          amount.step = "0.01";
+          amount.inputMode = "decimal";
+          amount.required = false;
+          amount.id = "gross-" + record.document_id;
+          amount.value = pay.gross_pay_cents == null ? "" : String(pay.gross_pay_cents / 100);
+          amountLabel.htmlFor = amount.id;
+          amountField.append(amountLabel, amount);
+          confirmation.appendChild(amountField);
+          var frequencyField = document.createElement("div");
+          frequencyField.className = "field";
+          var frequencyLabel = el("label", "Pay frequency");
+          var frequency = document.createElement("select");
+          frequency.id = "frequency-" + record.document_id;
+          frequency.add(new Option("Choose a pay frequency", ""));
+          Object.entries({
+            weekly: "Weekly", biweekly: "Every two weeks",
+            semimonthly: "Twice a month", monthly: "Monthly"
+          }).forEach(function (item) {
+            frequency.add(new Option(item[1], item[0]));
+          });
+          frequency.value = pay.pay_frequency || "";
+          frequencyLabel.htmlFor = frequency.id;
+          frequencyField.append(frequencyLabel, frequency);
+          confirmation.appendChild(frequencyField);
+          var conflictReason = null;
+          if (record.conflicts && record.conflicts.length) {
+            var reasonField = el("div", null, "field");
+            var reasonLabel = el("label", "Explain the conflict and the value you are confirming");
+            conflictReason = document.createElement("textarea");
+            conflictReason.id = "conflict-reason-" + record.document_id;
+            conflictReason.required = true;
+            conflictReason.maxLength = 1000;
+            reasonLabel.htmlFor = conflictReason.id;
+            reasonField.append(reasonLabel, conflictReason);
+            confirmation.appendChild(reasonField);
+          }
+          var confirmButton = el("button", "Confirm reviewed facts");
+          confirmation.appendChild(confirmButton);
+          confirmation.addEventListener("submit", async function (event) {
+            event.preventDefault();
+            confirmButton.disabled = true;
+            try {
+              var amountCents = dollarsToCents(amount.value);
+              var frequencyValue = frequency.value;
+              var body = {
+                confirmed: true, evidence_revision: record.evidence_revision,
+                conflict_review_reason: conflictReason ? conflictReason.value : null
+              };
+              if (amount.value !== "" || frequencyValue !== "") {
+                if (amountCents == null || !frequencyValue) throw new Error("Enter both gross pay and pay frequency, or leave both blank.");
+                body.gross_pay_cents = amountCents;
+                body.pay_frequency = frequencyValue;
+              }
+              await api("/api/v1/staff/documents/" + record.document_id + "/confirm", {
+                method: "POST",
+                headers: { "Content-Type": "application/json" },
+                body: JSON.stringify(body)
+              });
+              clearEvaluationResult("Confirmed document pay facts changed. Run the household rules again.");
+              await loadDocuments();
+            } catch (error) {
+              showMessage(error.message, "alert-error");
+            } finally {
+              confirmButton.disabled = false;
+            }
+          });
+          card.appendChild(confirmation);
+        }
+        if (record.confirmed_pay && ["owner", "caseworker", "supervisor"].includes(principal.role)) {
+          card.appendChild(el("p", "Confirmed gross pay: " + money(record.confirmed_pay.gross_pay_cents) +
+            " per pay period. Pay frequency: " + ({
+              weekly: "weekly", biweekly: "every two weeks",
+              semimonthly: "twice a month", monthly: "monthly"
+            }[record.confirmed_pay.pay_frequency] || "not identified") + "."));
+          var evaluateButton = el("button", "Evaluate household with confirmed pay", "button-secondary");
+          evaluateButton.type = "button";
+          evaluateButton.addEventListener("click", function () {
+            if (selectedDocumentId !== record.document_id) {
+              clearEvaluationResult("A different document was selected. Run the household rules again.");
+            }
+            selectedDocumentId = record.document_id;
+            document.getElementById("household-evaluation").hidden = false;
+            document.getElementById("confirmed-pay-member").value = record.evidence_scope.member_id;
+            document.getElementById("household-evaluation").scrollIntoView({ block: "start" });
+            document.getElementById("confirmed-pay-member").focus();
+          });
+          card.appendChild(evaluateButton);
+        }
+        if (record.evaluation) {
+          var resultSummary = el("details");
+          resultSummary.appendChild(el("summary", "View review-only rule results"));
+          resultSummary.appendChild(evaluationView(record.evaluation));
+          card.appendChild(resultSummary);
+        }
+        documentList.appendChild(card);
+      }
+
+      function focusLinkedDocument() {
+        if (!/^#document-[0-9a-f]{32}$/.test(window.location.hash)) return;
+        var source = document.getElementById(window.location.hash.slice(1));
+        if (source && !source.closest("[hidden]")) {
+          source.scrollIntoView({ block: "start" });
+          source.focus();
+        }
+      }
+
+      async function loadDocuments() {
+        var records = await api("/api/v1/staff/documents");
+        if (selectedDocumentId) {
+          var selected = records.find(function (record) { return record.document_id === selectedDocumentId; });
+          if (!selected || !selected.confirmed_pay) {
+            selectedDocumentId = null;
+            document.getElementById("household-evaluation").hidden = true;
+            clearEvaluationResult("Related evidence changed. Review and confirm the facts again.");
+          }
+        }
+        documentList.replaceChildren();
+        if (!records.length) documentList.appendChild(el("p", "No documents have been added in this session."));
+        records.forEach(renderDocument);
+        focusLinkedDocument();
+      }
+
+      async function loadQueue() {
+        var records = await api("/api/v1/staff/documents");
+        reviewQueue.replaceChildren();
+        var sampled = records.filter(function (record) { return record.sampled_for_review; });
+        if (!sampled.length) {
+          reviewQueue.appendChild(el("p", "No sampled review cases are available to your role."));
+          return;
+        }
+        sampled.forEach(function (record) {
+          var card = el("article", null, "section");
+          if (principal.role === "reviewer") {
+            card.id = "document-" + record.document_id;
+            card.tabIndex = -1;
+          }
+          card.appendChild(el("h4", "Review case " + record.document_id.slice(0, 8)));
+          PolicyEvidence.renderConflicts(card, record);
+          card.appendChild(el("p", "Status: " + record.state + " &middot; Document type: " + record.document_type));
+          card.appendChild(el("p", record.extracted_text.slice(0, 1500)));
+          if (record.evaluation) card.appendChild(el("pre", JSON.stringify(record.evaluation, null, 2), "copy-text"));
+          if (!record.review_decision) {
+            var form = document.createElement("form");
+            var decisionField = document.createElement("div");
+            decisionField.className = "field";
+            var label = el("label", "Review outcome");
+            var select = document.createElement("select");
+            select.required = true;
+            select.add(new Option("Choose an outcome", ""));
+            select.add(new Option("Accept", "accepted"));
+            if (record.conflict_status === "CONFLICT_REQUIRES_STAFF_REVIEW" || !record.worker_confirmed_by ||
+                record.conflicts.some(function (conflict) { return conflict.restricted_source_count > 0; })) {
+              select.options[1].disabled = true;
+            }
+            select.add(new Option("Correction required", "correction_required"));
+            select.add(new Option("Request another review", "recheck_requested"));
+            label.htmlFor = "decision-" + record.document_id;
+            select.id = label.htmlFor;
+            decisionField.append(label, select);
+            form.appendChild(decisionField);
+            var noteField = document.createElement("div");
+            noteField.className = "field";
+            var noteLabel = el("label", "Review note (optional)");
+            var note = document.createElement("textarea");
+            note.id = "note-" + record.document_id;
+            note.maxLength = 2000;
+            noteLabel.htmlFor = note.id;
+            noteField.append(noteLabel, note);
+            form.appendChild(noteField);
+            var submit = el("button", "Save review decision");
+            form.appendChild(submit);
+            form.addEventListener("submit", async function (event) {
+              event.preventDefault();
+              submit.disabled = true;
+              try {
+                await api("/api/v1/staff/review-queue/" + record.document_id + "/decision", {
+                  method: "POST",
+                  headers: { "Content-Type": "application/json" },
+                  body: JSON.stringify({ decision: select.value, note: note.value })
+                });
+                await loadQueue();
+              } catch (error) {
+                showMessage(error.message, "alert-error");
+              } finally {
+                submit.disabled = false;
+              }
+            });
+            card.appendChild(form);
+          } else {
+            card.appendChild(el("p", "Review decision: " + record.review_decision));
+          }
+          if (["owner", "supervisor"].includes(principal.role) && record.state === "corrective_action") {
+            var actionForm = document.createElement("form");
+            var actionWrap = document.createElement("div");
+            actionWrap.className = "field";
+            var actionLabel = el("label", "Corrective action");
+            var actionText = document.createElement("textarea");
+            actionText.required = true;
+            actionText.maxLength = 2000;
+            actionText.id = "action-" + record.document_id;
+            actionLabel.htmlFor = actionText.id;
+            actionWrap.append(actionLabel, actionText);
+            actionForm.appendChild(actionWrap);
+            var saveAction = el("button", "Record corrective action");
+            actionForm.appendChild(saveAction);
+            actionForm.addEventListener("submit", async function (event) {
+              event.preventDefault();
+              try {
+                await api("/api/v1/staff/corrective-actions", {
+                  method: "POST",
+                  headers: { "Content-Type": "application/json" },
+                  body: JSON.stringify({ document_id: record.document_id, action: actionText.value })
+                });
+                await loadQueue();
+              } catch (error) {
+                showMessage(error.message, "alert-error");
+              }
+            });
+            card.appendChild(actionForm);
+          }
+          reviewQueue.appendChild(card);
+        });
+        focusLinkedDocument();
+      }
+
+      document.getElementById("upload-form").addEventListener("submit", async function (event) {
+        event.preventDefault();
+        var fileInput = document.getElementById("document-file");
+        var file = fileInput.files && fileInput.files[0];
+        if (!file) return;
+        if (!this.reportValidity()) return;
+        var button = document.getElementById("upload-button");
+        button.disabled = true;
+        showMessage("Reading the document locally and checking for facts relevant to the selected stored rule. This may take a short time.", "alert-info");
+        try {
+          var bytes = await file.arrayBuffer();
+          var params = new URLSearchParams({
+            program: document.getElementById("staff-document-program").value,
+            jurisdiction: document.getElementById("staff-document-jurisdiction").value,
+            as_of_date: document.getElementById("staff-document-date").value,
+            verification_purpose: document.getElementById("staff-document-purpose").value,
+            case_stage: document.getElementById("staff-document-stage").value
+          });
+          await api("/api/v1/staff/documents?" + params.toString(), {
+            method: "POST",
+            headers: {
+              "Content-Type": file.type || "application/octet-stream",
+              "X-Evidence-Scope": JSON.stringify(uploadEvidenceScope())
+            },
+            body: bytes
+          });
+          fileInput.value = "";
+          clearEvaluationResult("New evidence was added. Review any conflicts before calculating again.");
+          await loadDocuments();
+          showMessage("Document was processed in the active session. Review the extracted text and confirm facts before evaluation.", "alert-success");
+        } catch (error) {
+          fileInput.value = "";
+          showMessage(error.message, "alert-error");
+        } finally {
+          button.disabled = false;
+        }
+      });
+
+      document.getElementById("evaluation-form").addEventListener("submit", async function (event) {
+        event.preventDefault();
+        if (!selectedDocumentId || !this.reportValidity()) return;
+        var generation = ++evaluationGeneration;
+        var button = document.getElementById("evaluate-button");
+        button.disabled = true;
+        var result = document.getElementById("evaluation-result");
+        result.replaceChildren(el("p", "Running existing rules without writing to the audit ledger.", "loading"));
+        try {
+          if (!householdMemberIds.length) throw new Error("Add at least one household member.");
+          if (!document.getElementById("staff-primary-applicant").value) throw new Error("Choose the primary applicant.");
+          if (!document.getElementById("confirmed-pay-member").value) throw new Error("Choose the member whose wages this document replaces.");
+          var members = householdMemberIds.map(buildHouseholdMember);
+          var caseFacts = {
+            jurisdiction: document.getElementById("staff-jurisdiction").value,
+            as_of_date: document.getElementById("staff-date").value,
+            monthly_rent_or_mortgage_cents: dollarsToCents(document.getElementById("staff-rent").value),
+            has_heating_cooling_or_liheap_gt_20:
+              document.getElementById("staff-utilities").value === ""
+                ? null
+                : document.getElementById("staff-utilities").value === "true",
+            federal_income_tax_liability_cents: dollarsToCents(document.getElementById("staff-tax-liability").value)
+          };
+          var response = await api("/api/v1/staff/documents/" + selectedDocumentId + "/evaluate", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({
+              members: members,
+              case: caseFacts,
+              member_id: document.getElementById("confirmed-pay-member").value,
+              confirm_replace_monthly_wages: document.getElementById("confirm-replace-wages").checked
+            })
+          });
+          if (generation !== evaluationGeneration) return;
+          result.replaceChildren(evaluationView(response));
+          await loadDocuments();
+        } catch (error) {
+          if (generation === evaluationGeneration) {
+            result.replaceChildren(el("p", error.message, "alert alert-error"));
+          }
+        } finally {
+          button.disabled = false;
+        }
+      });
+      document.getElementById("evaluation-form").addEventListener("input", function () {
+        clearEvaluationResult();
+      });
+      document.getElementById("evaluation-form").addEventListener("change", function () {
+        clearEvaluationResult();
+      });
+
+      document.getElementById("sample-form").addEventListener("submit", async function (event) {
+        event.preventDefault();
+        try {
+          var payload = {
+            sample_size: Number(document.getElementById("sample-size").value),
+            reviewer_subject: document.getElementById("reviewer-subject").value.trim() || null
+          };
+          var result = await api("/api/v1/staff/review-queue/sample", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify(payload)
+          });
+          showMessage("Selected " + result.sampled_count + " case(s) for review.", "alert-success");
+          await loadQueue();
+        } catch (error) {
+          showMessage(error.message, "alert-error");
+        }
+      });
+
+      document.getElementById("load-report").addEventListener("click", async function () {
+        try {
+          var report = await api("/api/v1/staff/reports");
+          document.getElementById("report-result").replaceChildren(el("pre", JSON.stringify(report, null, 2), "copy-text"));
+        } catch (error) {
+          showMessage(error.message, "alert-error");
+        }
+      });
+
+      async function endWorkspace(signOut, clearWorkspace) {
+        try {
+          ++authGeneration;
+          if (activeSession && clearWorkspace) {
+            await api("/api/v1/staff/workspace/clear", { method: "POST" });
+            var currentPrincipal = principal;
+            clearDisplayedCaseData();
+            principal = currentPrincipal;
+            await api("/api/v1/staff/session", { method: "POST" });
+            activeSession = true;
+            await loadWorkspaces();
+            showMessage("The organization workspace was cleared. A new empty workspace is active.", "alert-info");
+            return;
+          } else if (activeSession) {
+            await api("/api/v1/staff/session", { method: "DELETE" });
+          }
+          clearDisplayedCaseData();
+          showMessage(
+            clearWorkspace
+              ? "The organization workspace and its in-memory records have been cleared."
+              : signOut
+                ? "You signed out. The shared workspace remains available to your organization until cleared or expired."
+                : "Your access to the shared workspace has ended.",
+            "alert-info"
+          );
+        } catch (error) {
+          showMessage(error.message, "alert-error");
+        }
+        if (signOut) window.location.assign(window.PolicyAuth.logoutUrl());
+      }
+
+      document.getElementById("end-session").addEventListener("click", async function () {
+        var confirmed = window.confirm(
+          "Clear this organization&rsquo;s shared workspace? This removes its in-memory documents, confirmations, review cases and corrective actions for everyone in the organization. The action cannot be undone. Your sign-in stays active and a new empty workspace starts."
+        );
+        if (!confirmed) return;
+        var button = this;
+        button.disabled = true;
+        try {
+          await endWorkspace(false, true);
+        } finally {
+          button.disabled = false;
+        }
+      });
+      document.getElementById("sign-out").addEventListener("click", function () { endWorkspace(true, false); });
+      if (window.PolicyQCExport) {
+        window.PolicyQCExport.init({
+          api: api,
+          getGeneration: function () { return authGeneration; }
+        });
+      }
+      document.getElementById("add-household-member").addEventListener("click", function () {
+        addHouseholdMember(true);
+      });
+      document.getElementById("confirmed-pay-member").addEventListener("change", updateHouseholdSelectors);
+      addHouseholdMember(false);
+
+      fetch("/api/v1/jurisdictions", { headers: { Accept: "application/json" } })
+        .then(function (response) {
+          if (!response.ok) throw new Error("Jurisdictions could not be loaded.");
+          return response.json();
+        })
+        .then(function (items) {
+          items.forEach(function (item) {
+            document.getElementById("staff-jurisdiction").add(
+              new Option(item.name + " (" + item.code.toUpperCase() + ")", item.code)
+            );
+          });
+        })
+        .catch(function () {
+          showMessage("Jurisdictions could not be loaded. The staff workspace cannot evaluate a case.", "alert-error");
+        });
+      authenticate();
+    })();
+  </script>
+{% endblock %}
