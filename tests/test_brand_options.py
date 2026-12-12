@@ -246,13 +246,13 @@ def test_payload_rejects_markup_arbitrary_tokens_and_case_fields(connection):
             BrandDirection.model_validate({
                 "service_name": "Policy tools", "tagline": "Rule sources", **change,
             })
-    for update in ({"revision": -1}, {"revision": True}, {"tenant": "org_a"}):
+    for update in ({"revision": -1}, {"revision": True}, {"organization": "org_a"}):
         with pytest.raises(ValidationError):
             BrandConfiguration.model_validate(update)
     with pytest.raises(ValidationError):
         AreaBrand.model_validate({"direction": "not_supported"})
     with pytest.raises(ValidationError):
-        BrandConfiguration.model_validate({"composition": {"new_tenant": {}}})
+        BrandConfiguration.model_validate({"composition": {"new_area": {}}})
     assert read_brand_configuration(BrandRepository(connection)).revision == 0
 
 
