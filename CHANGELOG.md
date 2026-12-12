@@ -3,6 +3,16 @@
 This file follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and
 [Semantic Versioning 2.0.0](https://semver.org/spec/v2.0.0.html).
 
+## [Unreleased]
+
+### Changed
+
+- The Navigator is hosted on Vercel at `https://tax-benefits-policy-system.vercel.app`
+  and no longer on Render. It runs on Python 3.12, starts with its built-in rule data when
+  no database is set, and imports its own code from `src/` on Vercel.
+- `GET /api/build` reads Vercel's `VERCEL_GIT_COMMIT_SHA` (then Railway's
+  `RAILWAY_GIT_COMMIT_SHA`). It no longer reads Render's `RENDER_GIT_COMMIT`.
+
 ## [5.0.1] - 2026-12-12
 
 Fixes made after 5.0.0 was merged.
