@@ -2,7 +2,6 @@ from __future__ import annotations
 
 import json
 import re
-from collections.abc import Iterator
 from datetime import UTC, date, datetime
 from typing import TYPE_CHECKING, Any, Literal, cast
 
@@ -38,14 +37,12 @@ else:
 
 
 from policy_system.interfaces.chat_llm_clients import (
-    EXTERNAL_PROVIDERS,
     MCP_CHAT_TOOLS_SPEC,
     AnthropicToolClient,
     GeminiToolClient,
     LLMClientProtocol,
     OpenAIToolClient,
     _HttpLLMClientBase,
-    configured_provider_options,
     discover_env_llm_client,
     enforce_no_ssn,
     extract_quote_attested_numbers,
@@ -86,10 +83,14 @@ from policy_system.interfaces.chat_models import (
     find_nearest_background_chapters,
     rank_chapters_over_stored_rules,
 )
+from policy_system.interfaces.chat_provider_choice import ChatProviderChoiceMixin
 from policy_system.interfaces.chat_rule_map import ChatRuleMapMixin
+from policy_system.interfaces.chat_streaming import ChatStreamingMixin
 
 
-class GroundedPolicyChatOrchestrator(ChatRuleMapMixin):
+class GroundedPolicyChatOrchestrator(
+    ChatProviderChoiceMixin, ChatStreamingMixin, ChatRuleMapMixin
+):
     """
     Executes multi-step MCP tool retrieval + deterministic household evaluation
     and enforces post-generation primary-source quote + symbolic entailment checks.
@@ -105,54 +106,6 @@ class GroundedPolicyChatOrchestrator(ChatRuleMapMixin):
         self._repo = service._repo
         self._explicit_llm = llm_client
         self._settings = settings or load_settings()
-
-    def _active_llm(self) -> LLMClientProtocol | None:
-        """Only a client handed to the service; no provider is picked up from the environment."""
-        return self._explicit_llm
-
-    def _selected_llm(self, req: ChatRequest) -> LLMClientProtocol | None:
-        if req.provider == "none":
-            return self._active_llm()
-        return discover_env_llm_client(
-            provider=req.provider,
-            settings=self._settings,
-            model=req.model,
-        )
-
-    def resolve_selected_llm(self, req: ChatRequest) -> LLMClientProtocol | None:
-        """Resolves only the named provider and requires per-request consent for an outside one."""
-        if req.provider in EXTERNAL_PROVIDERS and not req.external_provider_consent:
-            raise ValueError(
-                "EXTERNAL_PROVIDER_CONSENT_REQUIRED: Confirm before this outside AI company "
-                "receives your question, conversation history, or attached household results."
-            )
-        llm = self._selected_llm(req)
-        if (
-            llm is not None
-            and llm.provider_name in EXTERNAL_PROVIDERS
-            and not req.external_provider_consent
-        ):
-            raise ValueError(
-                "EXTERNAL_PROVIDER_CONSENT_REQUIRED: Confirm before this outside AI company "
-                "receives your question, conversation history, or attached household results."
-            )
-        if req.require_llm and llm is None:
-            raise RuntimeError(
-                "LLM_PROVIDER_UNCONFIGURED: Select a configured model provider to require "
-                "model-assisted answers."
-            )
-        return llm
-
-    def provider_status(self) -> ChatProviderStatus:
-        providers = configured_provider_options(self._settings)
-        llm = self._active_llm()
-        return ChatProviderStatus(
-            llm_configured=llm is not None or any(item.available for item in providers),
-            active_provider=llm.provider_name if llm else None,
-            active_model=llm.model_name if llm else None,
-            default_claude_model=self._settings.default_claude_model,
-            providers=providers,
-        )
 
     def suggest_rules(
         self,
@@ -961,46 +914,6 @@ class GroundedPolicyChatOrchestrator(ChatRuleMapMixin):
                 "Escalate that question to policy staff."
             )
         return paras
-
-    def stream_turn_sse(self, req: ChatRequest) -> Iterator[str]:
-        def _sse(event: str, data: dict[str, Any]) -> str:
-            return f"event: {event}\ndata: {json.dumps(data)}\n\n"
-
-        yield _sse(
-            "status",
-            {
-                "text": (
-                    "Reading attached household case | searching manual | running rules engine"
-                    if req.members and req.case
-                    else "Searching verified manual | checking active rules"
-                )
-            },
-        )
-        turn = self.run_turn(req)
-        for tr in turn.tool_traces:
-            yield _sse("tool_trace", jsonable_encoder(tr))
-
-        if turn.status == "VERIFIED":
-            for p_idx, para in enumerate(turn.answer_paragraphs):
-                words = para.split(" ")
-                chunk_buf: list[str] = []
-                for w in words:
-                    chunk_buf.append(w)
-                    if len(chunk_buf) >= 4:
-                        yield _sse(
-                            "token",
-                            {"paragraph_index": p_idx, "delta": " ".join(chunk_buf) + " "},
-                        )
-                        chunk_buf = []
-                if chunk_buf:
-                    yield _sse(
-                        "token",
-                        {"paragraph_index": p_idx, "delta": " ".join(chunk_buf)},
-                    )
-
-        yield _sse("entailment", jsonable_encoder(turn.entailment_check))
-        yield _sse("done", jsonable_encoder(turn))
-
 
 
 __all__ = [

@@ -477,14 +477,6 @@ class ChatProviderStatus(BaseModel):
         default_factory=lambda: ["ollama", "anthropic", "gemini", "openai"]
     )
     providers: list[ChatProviderOption] = Field(default_factory=list)
-    supported_env_vars: list[str] = Field(
-        default_factory=lambda: [
-            "POLICY_SYSTEM_OLLAMA_URL",
-            "ANTHROPIC_API_KEY",
-            "GEMINI_API_KEY",
-            "OPENAI_API_KEY",
-        ]
-    )
     mcp_tools: list[str] = Field(
         default_factory=lambda: [
             "search_living_policy_manual",

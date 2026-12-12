@@ -423,7 +423,7 @@ def configured_provider_options(settings: PolicySystemSettings) -> list[ChatProv
                     "Outside company: your question is sent to it only when you choose it and "
                     "agree for that question."
                     if configured
-                    else f"Not set up; {env_name} is not set."
+                    else "Not set up on this server."
                 ),
             )
         )
