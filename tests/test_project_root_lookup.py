@@ -25,6 +25,10 @@ class ProjectRootLookupTests(unittest.TestCase):
             package_dir.mkdir(parents=True)
             self.assertEqual(find_project_root(package_dir, checkout), checkout)
 
+    @unittest.skipUnless(
+        (Path(__file__).resolve().parents[1] / "migrations").is_dir(),
+        "runs only from a source checkout, which holds migrations/",
+    )
     def test_this_checkout_finds_the_seed_migration(self) -> None:
         self.assertTrue((REPO_ROOT_DIR / "migrations" / "002_seed_programs.sql").is_file())
 
