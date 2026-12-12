@@ -97,6 +97,7 @@ from policy_system.quality_control.pre_issuance import (
 from policy_system.rules.evaluator import (
     DemandDrivenFieldPlan,
 )
+from policy_system.rules_corpus.rules_corpus_routes import include_rules_corpus_routes
 from policy_system.security.authentication import (
     AALLevel,
     OIDCPrincipal,
@@ -812,6 +813,7 @@ def create_app_and_mcp(
 
 
     register_extended_api_and_mcp_routes(app, mcp, service_provider)
+    include_rules_corpus_routes(app, service_provider)
     return app, mcp
 
 

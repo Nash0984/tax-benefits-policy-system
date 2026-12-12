@@ -80,6 +80,8 @@ from policy_system.persistence.repository import (
     PolicyRepositoryProtocol,
     verify_parameter_against_quote,
 )
+from policy_system.policy_sources.policy_authoring import PolicyAuthoringService
+from policy_system.policy_sources.source_evidence import SourceTextRetriever
 from policy_system.quality_control.fns380_review import (
     FNS380CaseReviewRecord,
     build_qc_case_review_from_evaluations,
@@ -161,6 +163,7 @@ class PolicyService:
         storage: ObjectStoragePort | None = None,
         oidc_verifier: OIDCTokenVerifier | None = None,
         strict_auth: bool | None = None,
+        source_retriever: SourceTextRetriever | None = None,
     ) -> None:
         rls_ddl_check = verify_rls_catalog_coverage_from_sql()
         if not rls_ddl_check.passed:
@@ -193,6 +196,9 @@ class PolicyService:
             self,
             llm_client=llm_client,
             settings=settings,
+        )
+        self.policy_authoring = PolicyAuthoringService(
+            repo, settings=settings, source_retriever=source_retriever,
         )
 
     def authorize_optional_request(
@@ -456,7 +462,10 @@ class PolicyService:
             jurisdiction=req.case.jurisdiction,
             as_of_date=req.case.as_of_date,
             as_of_recorded=recorded_ts,
-            input_payload=cast(dict[str, Any], jsonable_encoder(req)),
+            input_payload=cast(
+                dict[str, Any],
+                jsonable_encoder(req, exclude={"case": {"published_rule_facts"}}),
+            ),
             decision_output=cast(dict[str, Any], jsonable_encoder(response)),
             citations_used=all_citations,
         )
@@ -824,6 +833,7 @@ class PolicyService:
             program_cards=cards,
             household_units=units_explainer,
             copy_ready_case_narrative=narrative,
+            published_rule_evaluation=ev.published_rule_evaluation,
         )
 
 
