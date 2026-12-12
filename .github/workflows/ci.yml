@@ -17,7 +17,7 @@ jobs:
       - uses: actions/setup-python@v7
         with:
           python-version: "3.11"
-      - uses: astral-sh/setup-uv@v7
+      - uses: astral-sh/setup-uv@37802adc94f370d6bfd71619e3f0bf239e1f3b78 # v7.6.0
         with:
           version: "0.11.32"
       - name: Install package, Tesseract OCR and PostgreSQL server tools
@@ -62,12 +62,14 @@ jobs:
       - uses: actions/setup-python@v7
         with:
           python-version: "3.11"
-      - uses: astral-sh/setup-uv@v7
+      - uses: astral-sh/setup-uv@37802adc94f370d6bfd71619e3f0bf239e1f3b78 # v7.6.0
         with:
           version: "0.11.32"
-      - name: Install package and PostgreSQL client tools
+      - name: Install package, Tesseract OCR and PostgreSQL client and server tools
         run: |
-          sudo apt-get update && sudo apt-get install -y --no-install-recommends postgresql-client
+          # The job ends with the full test suite, which needs the same tools as the first job.
+          sudo apt-get update && sudo apt-get install -y --no-install-recommends postgresql-client tesseract-ocr postgresql
+          echo "/usr/lib/postgresql/$(ls /usr/lib/postgresql | sort -V | tail -n 1)/bin" >> "$GITHUB_PATH"
           # Exact versions and hashes from uv.lock; --locked fails if the lock is out of date.
           uv sync --locked --extra dev
           echo "$PWD/.venv/bin" >> "$GITHUB_PATH"

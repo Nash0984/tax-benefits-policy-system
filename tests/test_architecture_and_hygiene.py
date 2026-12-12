@@ -87,6 +87,14 @@ BANNED_BUZZWORD_RX = re.compile(
 # The vendored U.S. Web Design System package keeps its upstream file names and license text.
 VENDORED_USWDS = PKG_ROOT / "static" / "uswds"
 
+# Folders that tools create next to the code: installed packages, caches and build output.
+# They are not part of the repository, so the hygiene checks never read them.
+SKIPPED_FOLDER_NAMES = frozenset(
+    {".git", ".venv", "venv", "node_modules", ".mypy_cache", ".pytest_cache", ".ruff_cache",
+     "__pycache__", "build", "dist"}
+)
+
+
 FORBIDDEN_TENANT_RX = re.compile(r"tenant", flags=re.IGNORECASE)
 VERSION_STAMPED_FILENAME_RX = re.compile(r"(?:^|[_-])v\d+(?:[._-]\d+)*(?:[_.-]|$)", flags=re.IGNORECASE)
 ROWCOUNT_STAMPED_EXPORT_RX = re.compile(r"_\d{2,}\.(?:csv|json|svg)$", flags=re.IGNORECASE)
@@ -123,7 +131,7 @@ class ScreamingArchitectureAndHygieneGuardTests(unittest.TestCase):
             self.assertRegex(name, r"^\d{3}_[a-z0-9_]+\.sql$")
 
     def test_zero_version_stamped_or_rowcount_stamped_filenames(self) -> None:
-        skip_dirs = {".mypy_cache", ".pytest_cache", ".ruff_cache", "__pycache__", "build", "dist"}
+        skip_dirs = SKIPPED_FOLDER_NAMES
         offenders: list[str] = []
         for folder in ("src", "tests", "docs", "exports", "conformance", "migrations"):
             for path in sorted((REPO_ROOT / folder).rglob("*")):
@@ -216,7 +224,7 @@ class ScreamingArchitectureAndHygieneGuardTests(unittest.TestCase):
 
     def test_zero_non_ascii_bytes_across_entire_repository(self) -> None:
         offenders: list[str] = []
-        skip_dirs = {".mypy_cache", ".pytest_cache", ".ruff_cache", "__pycache__", "build", "dist"}
+        skip_dirs = SKIPPED_FOLDER_NAMES
         for path in sorted(REPO_ROOT.rglob("*")):
             if not path.is_file() or path.suffix not in TEXT_EXTENSIONS:
                 continue
@@ -234,7 +242,7 @@ class ScreamingArchitectureAndHygieneGuardTests(unittest.TestCase):
     def test_zero_legacy_agency_terminology_violations(self) -> None:
         offenders: list[str] = []
         this_file = Path(__file__).resolve()
-        skip_dirs = {".mypy_cache", ".pytest_cache", ".ruff_cache", "__pycache__", "build", "dist"}
+        skip_dirs = SKIPPED_FOLDER_NAMES
         for path in sorted(REPO_ROOT.rglob("*")):
             if not path.is_file() or path.suffix not in TEXT_EXTENSIONS:
                 continue
@@ -252,7 +260,7 @@ class ScreamingArchitectureAndHygieneGuardTests(unittest.TestCase):
     def test_zero_banned_buzzwords_in_code_sql_templates_and_docs(self) -> None:
         offenders: list[str] = []
         this_file = Path(__file__).resolve()
-        skip_dirs = {".mypy_cache", ".pytest_cache", ".ruff_cache", "__pycache__", "build", "dist"}
+        skip_dirs = SKIPPED_FOLDER_NAMES
         for path in sorted(REPO_ROOT.rglob("*")):
             if not path.is_file() or path.suffix not in TEXT_EXTENSIONS:
                 continue
