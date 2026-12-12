@@ -9,7 +9,23 @@ from pathlib import Path
 from pydantic import BaseModel, Field
 
 PACKAGE_DIR: Path = Path(__file__).resolve().parent
-REPO_ROOT_DIR: Path = PACKAGE_DIR.parents[1]
+
+
+def find_project_root(package_dir: Path, working_dir: Path) -> Path:
+    """Return the folder that holds migrations/ and conformance/.
+
+    A source checkout or an editable install keeps the package at src/policy_system, two
+    levels below that folder. A regular install (pip install .) copies the package into
+    site-packages and leaves those folders behind, so the server's working folder, the
+    checkout it was started from, is used instead.
+    """
+    for candidate in (package_dir.parents[1], working_dir):
+        if (candidate / "migrations").is_dir():
+            return candidate
+    return package_dir.parents[1]
+
+
+REPO_ROOT_DIR: Path = find_project_root(PACKAGE_DIR, Path.cwd())
 
 DEFAULT_CLAUDE_MODEL = "claude-sonnet-5-5"
 DEFAULT_GEMINI_MODEL = "gemini-2.5-flash"
