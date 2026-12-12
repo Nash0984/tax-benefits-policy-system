@@ -3,11 +3,13 @@ service guidance and the build revision. None of them reads or stores household 
 
 from __future__ import annotations
 
+import inspect
 import re
 from collections.abc import Callable
 from typing import Annotated, Any
 
 from fastapi import APIRouter, HTTPException, Query, Request
+from fastapi.routing import APIRoute
 
 from policy_system.interfaces.navigator_services import NAVIGATOR_SERVICES, NavigatorGuidance
 from policy_system.interfaces.official_next_steps import (
@@ -20,26 +22,63 @@ from policy_system.interfaces.tool_directory import load_tool_directory
 from policy_system.security.mcp_sign_in import MCP_REQUIRED_SCOPE, MCPHTTPConfig
 
 _OPERATIONS = {"GET", "POST", "PUT", "PATCH", "DELETE"}
-_OWNER_PATHS = {
-    "/api/v1/admin/branding",
-    "/api/v1/studio/draft",
-    "/api/v1/studio/chapters",
-    "/api/v1/studio/imported-sources",
-    "/api/v1/studio/axiom-corpus",
-    "/api/v1/studio/axiom-corpus/source-file",
-}
+_OWNER_CHECKS = {"require_source_owner", "require_owner_role", "require_brand_admin"}
+_PUBLIC = "Public"
+# Routes whose Owner check runs inside the handler, so their dependencies do not show it.
+_OWNER_CHECKED_IN_HANDLER = {("/api/v1/studio/draft", "POST")}
 
 
-def _access_for(path: str, method: str) -> str:
+def _dependency_names(dependant: Any) -> set[str]:
+    names: set[str] = set()
+    for dep in getattr(dependant, "dependencies", []):
+        call = getattr(dep, "call", None)
+        if call is not None:
+            names.add(f"{getattr(call, '__module__', '')}.{getattr(call, '__name__', '')}")
+        names |= _dependency_names(dep)
+    return names
+
+
+def _endpoint_checks_agency_sign_in(endpoint: Any) -> bool:
+    try:
+        source = inspect.getsource(endpoint)
+    except (OSError, TypeError):
+        return False
+    return "authorize_optional_request" in source or "authorize_request(" in source
+
+
+def _api_routes(routes: list[Any]) -> list[APIRoute]:
+    """Every APIRoute, including those inside routers that FastAPI keeps as included routers."""
+    found: list[APIRoute] = []
+    for route in routes:
+        if isinstance(route, APIRoute):
+            found.append(route)
+            continue
+        original = getattr(route, "original_router", None)
+        if original is not None:
+            found.extend(_api_routes(list(original.routes)))
+    return found
+
+
+def _access_for_route(route: APIRoute, method: str) -> str:
+    """Describe who may call a route, read from the checks the route itself runs."""
+    path = route.path
     if path == "/api/v1/staff/config":
         return "Public setup information"
-    if path.startswith("/api/v1/staff/"):
+    if path == "/api/v1/studio/chapters" and method == "POST":
+        return "Auth0 Owner in the platform-owner organization, or agency administrator sign-in (AAL3)"
+    if path == "/api/v1/staleness/sources" and method == "POST":
+        return "Agency administrator sign-in (AAL2) or Auth0 Owner in the platform-owner organization"
+    names = _dependency_names(route.dependant)
+    short = {name.rsplit(".", 1)[-1] for name in names}
+    if short & _OWNER_CHECKS or (path, method) in _OWNER_CHECKED_IN_HANDLER:
+        return "Owner sign-in in the platform-owner organization"
+    if "policy_system.security.staff_principal.require_staff_principal" in names:
+        return "Staff sign-in (Auth0, or agency sign-in at the role's level) with an approved staff role"
+    if any(name.startswith("policy_system.security.staff_access.") for name in names):
         return "Auth0 sign-in and an assigned staff role"
-    if path.startswith("/api/v1/partners/"):
-        return "Auth0 sign-in and partner or agency access"
-    if path in _OWNER_PATHS or (path == "/api/v1/staleness/sources" and method == "POST"):
-        return "Auth0 sign-in as Owner in the platform-owner organization"
-    return "Public"
+    if _endpoint_checks_agency_sign_in(route.endpoint):
+        return "Agency sign-in (OIDC); signed-out requests get public results or are refused"
+    return _PUBLIC
 
 
 def _mcp_tool_names(mcp: Any) -> list[str]:
@@ -115,18 +154,23 @@ def create_public_directory_router(
 
     @router.get("/api/v1/integration-catalog")
     def api_integration_catalog(request: Request) -> dict[str, Any]:
-        rest = []
-        for path, path_item in request.app.openapi()["paths"].items():
-            methods = sorted(m.upper() for m in path_item if m.upper() in _OPERATIONS)
-            if not path.startswith("/api/v1/") or not methods:
+        by_path: dict[str, dict[str, str]] = {}
+        for route in _api_routes(list(request.app.routes)):
+            if not route.include_in_schema or not route.path.startswith("/api/v1/"):
                 continue
+            for method in sorted(m for m in (route.methods or set()) if m in _OPERATIONS):
+                # The first route registered for a method is the one FastAPI serves.
+                by_path.setdefault(route.path, {}).setdefault(
+                    method, _access_for_route(route, method),
+                )
+        rest = []
+        for path, access in by_path.items():
+            methods = sorted(access)
             rest.append({
                 "path": path,
                 "methods": methods,
-                "operations": [
-                    {"method": method, "access": _access_for(path, method)} for method in methods
-                ],
-                "access": "; ".join(sorted({_access_for(path, method) for method in methods})),
+                "operations": [{"method": m, "access": access[m]} for m in methods],
+                "access": "; ".join(sorted(set(access.values()))),
             })
         rest.sort(key=lambda item: (item["path"], item["methods"]))
         return {

@@ -23,7 +23,7 @@ path, with no second rules engine in this app:
 
 A check on December 12, 2026 found the federal SNAP allotments, standard deductions,
 shelter cap and minimum benefit for FY2026 and FY2027 equal to the FNS cost-of-living
-memos. The homeless shelter deduction differs (see the changelog).
+memos. The homeless shelter deduction was $143 and is now corrected by migration 018 (see the changelog).
 
 ## Screaming Domain Architecture (`src/policy_system/`)
 

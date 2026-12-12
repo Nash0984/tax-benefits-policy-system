@@ -17,7 +17,9 @@ from collections.abc import Callable
 from typing import TYPE_CHECKING
 
 from fastapi import HTTPException, Request, Response
+from fastapi.concurrency import run_in_threadpool
 
+from policy_system.security.authorization import AAL_RANK, ROLE_MINIMUM_AAL
 from policy_system.security.staff_access import (
     MAX_ACCESS_TOKEN_CHARACTERS,
     STAFF_ROLES,
@@ -34,6 +36,7 @@ if TYPE_CHECKING:
 
 OWNER_ORGANIZATION_ENV = "AUTH0_OWNER_ORGANIZATION_ID"
 SESSION_COOKIE = "policy_oidc_session"
+WALKTHROUGH_SUBJECT_PREFIX = "walkthrough:"
 
 # Each 4.4.0 role code maps to one staff role. Role codes not listed here (applicants,
 # VITA and municipal roles) get no staff role. platform_admin is the Owner only at AAL3.
@@ -49,7 +52,22 @@ STAFF_ROLE_BY_ROLE_CODE: dict[str, str] = {
 
 
 def staff_principal_from_oidc(principal: OIDCPrincipal) -> StaffPrincipal:
-    """Turn a verified 4.4.0 sign-in into a staff member, or refuse with 403."""
+    """Turn a verified 4.4.0 sign-in into a staff member, or refuse with 403.
+
+    The sign-in must meet the role's minimum assurance level (ROLE_MINIMUM_AAL), as on
+    every 4.4.0 route. Walkthrough personas (sample accounts anyone can open when the
+    walkthrough is switched on) never count as staff, because staff routes hold real records.
+    """
+    if principal.sub.startswith(WALKTHROUGH_SUBJECT_PREFIX):
+        raise HTTPException(
+            status_code=403, detail="Walkthrough accounts cannot use staff records.",
+        )
+    floor = ROLE_MINIMUM_AAL.get(principal.role_code)
+    if floor is not None and AAL_RANK[principal.aal_level] < AAL_RANK[floor]:
+        raise HTTPException(
+            status_code=403,
+            detail=f"This role needs a stronger sign-in check ({floor}).",
+        )
     if principal.role_code == "platform_admin":
         if principal.aal_level != "AAL3":
             raise HTTPException(
@@ -104,7 +122,8 @@ async def require_staff_principal(request: Request, response: Response) -> Staff
     if not token:
         raise HTTPException(status_code=401, detail="Sign in as staff to continue.")
     try:
-        verified = verifier.verify_token(token)
+        # A token with an unknown key id makes the verifier fetch keys over the network.
+        verified = await run_in_threadpool(verifier.verify_token, token)
     except (PermissionError, ValueError) as exc:
         raise HTTPException(status_code=401, detail="Sign in as staff again to continue.") from exc
     return staff_principal_from_oidc(verified)

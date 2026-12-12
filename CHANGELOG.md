@@ -42,10 +42,11 @@ older clients can break on. Against each parent there is such a change:
   check under the suite's warnings-as-errors setting.
 - A held-for-review result could be issued as a denial notice.
 
+- The SNAP homeless shelter deduction was stored as $143, the figure printed in 7 CFR
+  273.10(e)(1)(i)(G). Migration 018 stores the FNS cost-of-living figures under 7 CFR
+  273.9(d)(6)(i): $198.99 from October 1, 2025 and $205.66 from October 1, 2026.
+
 ### Known gaps
 
-- The SNAP homeless shelter deduction is stored as $143 (the figure written in 7 CFR
-  273.10(e)(1)(i)(G)). The FNS cost-of-living memos set $198.99 for FY2026 and $205.66 for
-  FY2027.
 - The Navigator does not yet read the shared rules release in
   `Nash0984/benefit-and-tax-rules`; see "Shared rules" in the README.

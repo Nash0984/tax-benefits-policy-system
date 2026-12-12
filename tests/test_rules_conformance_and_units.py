@@ -447,7 +447,10 @@ class TestPrimarySourcePolicySystem(unittest.TestCase):
             )
             self.assertEqual(snap.monthly_amount_cents, expected_cents)
 
-    # Suite 5: SNAP Deductions (Medical > $35, Dependent Care, Child Support Paid, $143 Homeless)
+    # Suite 5: SNAP Deductions (Medical > $35, Dependent Care, Child Support Paid, Homeless).
+    # This suite loads the raw 002 seed, which still holds the $143 printed in 7 CFR
+    # 273.10(e)(1)(i)(G); migration 018 replaces it with the FNS figures
+    # (tests/test_snap_homeless_shelter_deduction.py).
     def test_05_snap_medical_dependent_care_child_support_and_homeless_deductions(self) -> None:
         # 3p PA household: $2,500 wages + $0 unearned
         # Child support paid = $200/mo -> subtracted from gross or deductions per 7 CFR

@@ -113,7 +113,7 @@ jobs:
               hmac_signature_sha256="b" * 64,
               ed25519_sig_b64u="sig-test",
               target_endpoint_url="https://api.compass.state.pa.us/intake",
-              status="submitted",
+              status="ACCEPTED",
               http_status=202,
               agency_receipt_id="rcpt-pg19-1",
               contains_fti=False,

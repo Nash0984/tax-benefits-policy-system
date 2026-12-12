@@ -7,6 +7,7 @@ import unittest
 from typing import Any
 from unittest.mock import patch
 
+from fastapi import HTTPException
 from fastapi.testclient import TestClient
 from pydantic import ValidationError
 
@@ -24,7 +25,12 @@ from policy_system.rules.work_requirement_hours import (
     assess_work_requirement_hours_for_jurisdictions,
     check_form_entry,
 )
-from policy_system.security.staff_principal import StaffPrincipal, require_staff_principal
+from policy_system.security.authentication import OIDCPrincipal
+from policy_system.security.staff_principal import (
+    StaffPrincipal,
+    require_staff_principal,
+    staff_principal_from_oidc,
+)
 
 REPO = SeedSqlMemoryRepository()
 BASE: dict[str, Any] = dict(
@@ -253,26 +259,47 @@ class PartnerApiAccessTests(unittest.TestCase):
         self.assertEqual(response.status_code, 503)
         self.assertIn("PostgreSQL", response.json()["detail"])
 
-    def test_signed_in_roles_map_to_staff_roles(self) -> None:
+    def test_walkthrough_accounts_never_reach_partner_records(self) -> None:
+        # Anyone can open a walkthrough account when the walkthrough is switched on, so its
+        # sample personas are refused on routes that hold real partner records.
         service = PolicyService(REPO)
         app, _ = create_app_and_mcp(lambda: service)
         client = TestClient(app)
         self.addCleanup(client.close)
         with patch.dict(os.environ, {"POLICY_SYSTEM_ENABLE_WALKTHROUGH_AUTH": "1"}):
-            partner_token, _ = service.walkthrough_signer.issue_session_jwt("partner_navigator")
-            vita_token, _ = service.walkthrough_signer.issue_session_jwt("vita_quality_reviewer")
-            partner = client.get(
-                "/api/v1/partners/certifications",
-                headers={"authorization": f"Bearer {partner_token}"},
-            )
-            vita = client.get(
-                "/api/v1/partners/certifications",
-                headers={"authorization": f"Bearer {vita_token}"},
-            )
-        # The partner account passes sign-in and reaches storage, which the seed lacks.
-        self.assertEqual(partner.status_code, 503)
-        self.assertEqual(vita.status_code, 403)
+            for profile in ("partner_navigator", "vita_quality_reviewer"):
+                token, _ = service.walkthrough_signer.issue_session_jwt(profile)
+                response = client.get(
+                    "/api/v1/partners/certifications",
+                    headers={"authorization": f"Bearer {token}"},
+                )
+                with self.subTest(profile=profile):
+                    self.assertEqual(response.status_code, 403)
 
+    def test_signed_in_roles_map_to_staff_roles_at_their_sign_in_level(self) -> None:
+        def principal(role_code: str, aal: str) -> OIDCPrincipal:
+            return OIDCPrincipal(
+                iss="https://idp.example.gov", sub=f"user:{role_code}", aud="policy-system",
+                agency_id="phl-community-works", role_code=role_code, aal_level=aal,
+                auth_time=1, iat=1, exp=2, nonce="n",
+            )
+
+        self.assertEqual(
+            staff_principal_from_oidc(principal("community_navigator", "AAL2")).role, "partner",
+        )
+        self.assertEqual(
+            staff_principal_from_oidc(principal("platform_admin", "AAL3")).role, "owner",
+        )
+        for role_code, aal in (
+            ("supervisor", "AAL1"),          # below the role's AAL2 floor
+            ("program_admin", "AAL2"),       # below the role's AAL3 floor
+            ("platform_admin", "AAL2"),      # the Owner needs AAL3
+            ("vita_quality_reviewer", "AAL2"),  # no staff role
+        ):
+            with self.subTest(role_code=role_code, aal=aal):
+                with self.assertRaises(HTTPException) as raised:
+                    staff_principal_from_oidc(principal(role_code, aal))
+                self.assertEqual(raised.exception.status_code, 403)
 
 if __name__ == "__main__":
     unittest.main()

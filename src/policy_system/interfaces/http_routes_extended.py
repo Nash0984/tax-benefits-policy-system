@@ -171,7 +171,8 @@ def register_extended_api_and_mcp_routes(
         if presents_auth0_credential(request):
             require_policy_owner(await require_staff_principal(request, response))
         else:
-            principal = svc.authorize_optional_request(
+            principal = await run_in_threadpool(
+                svc.authorize_optional_request,
                 request,
                 required_aal="AAL2",
                 allowed_roles={"program_admin", "platform_admin"},

@@ -463,7 +463,10 @@ class PolicyService:
     def _evaluate_household_view(
         self, req: EvaluationRequest, recorded_ts: datetime,
     ) -> tuple[MultiProgramEvaluation, HumanCenteredEvaluationResponse]:
-        raw_eval = self._evaluator.evaluate_all(req.members, req.case)
+        # Pin one recorded time for the whole evaluation, so the result, the cited chapters,
+        # the Z3 snapshot and the proofs all read the same version of the rules.
+        case = req.case.model_copy(update={"as_of_recorded": recorded_ts})
+        raw_eval = self._evaluator.evaluate_all(req.members, case)
         active_chapters = self._repo.list_chapters(
             as_of=req.case.as_of_date,
             jurisdiction=req.case.jurisdiction,
@@ -478,15 +481,15 @@ class PolicyService:
         z3_snap = self.z3_sessions.evaluate_snapshot(
             session_id="eval_oneshot",
             turn_count=1,
-            agency_id=req.case.agency_id if hasattr(req.case, "agency_id") else "aps-policy-core",
+            agency_id=case.agency_id if hasattr(case, "agency_id") else "aps-policy-core",
             members=req.members,
-            case=req.case,
+            case=case,
         )
         response.remaining_unknown_fields = z3_snap.remaining_unknowns
         response.pruned_irrelevant_count = z3_snap.pruned_irrelevant_count
-        response.snap_z3_proof = prove_snap_denial_unsat_core(self._repo, req.members, req.case)
+        response.snap_z3_proof = prove_snap_denial_unsat_core(self._repo, req.members, case)
         response.snap_cliff_proof = solve_snap_gross_income_cliff(
-            self._repo, req.members, req.case
+            self._repo, req.members, case
         )
         return raw_eval, response
 

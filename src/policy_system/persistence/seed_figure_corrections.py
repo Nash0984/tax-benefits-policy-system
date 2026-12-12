@@ -1,4 +1,4 @@
-"""Applies the engine's correction migrations (016, 017) to the in-memory seed repository.
+"""Applies the engine's correction migrations (016, 017, 018) to the in-memory seed repository.
 
 PostgreSQL runs the migration files directly. The seed repository reads the same files, so both
 stores hold the same corrected figures, quotes and links. Each corrected chapter is a new
@@ -18,6 +18,7 @@ from policy_system.persistence.repository import ParameterRecord, PolicyChapterR
 ENGINE_CORRECTION_FILES = (
     "016_engine_figure_corrections.sql",
     "017_engine_source_quote_and_link_corrections.sql",
+    "018_snap_homeless_shelter_deduction.sql",
 )
 CORRECTION_RECORDED_AT = datetime(2026, 12, 12, tzinfo=UTC)
 _SOURCE_URL_UPDATE = re.compile(
