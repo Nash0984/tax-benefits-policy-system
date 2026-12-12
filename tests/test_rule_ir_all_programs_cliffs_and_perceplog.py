@@ -89,8 +89,10 @@ class TestAllProgramsRuleIRCliffsAndPercepLog(unittest.TestCase):
 
     def test_01_corpus_integrity_1404_chapters_7310_quote_verified_parameters(self) -> None:
         self.assertEqual(len(self.repo.jurisdictions), 61)
-        self.assertEqual(len(self.repo.chapters), 1404)
-        self.assertEqual(len(self.repo.parameters), 7310)
+        # Migration 016 replaces 4 chapter versions and their 55 parameter rows bi-temporally,
+        # so the current (open recorded period) counts stay the same.
+        self.assertEqual(sum(1 for _, _, end in self.repo.chapters if end is None), 1404)
+        self.assertEqual(sum(1 for *_, end in self.repo.parameters if end is None), 7310)
 
         for p_rec, _, _, _, _ in self.repo.parameters:
             self.assertTrue(

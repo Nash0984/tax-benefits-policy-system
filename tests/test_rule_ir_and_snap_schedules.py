@@ -1,6 +1,6 @@
 """
 End-to-end verification of QF_LIA Rule IR Core and 53-Jurisdiction SNAP Schedules:
-  1. Consolidated two-file greenfield SQL baseline (`001_schema.sql` + `002_seed_programs.sql`, zero 003+ migration sprawl)
+  1. Two-file SQL baseline (`001_schema.sql` + `002_seed_programs.sql`) followed by numbered migrations
   2. Full 53-jurisdiction primary-source SNAP SUA & BBCE tables + Alaska (Urban, Rural 1, Rural 2 + 6 SUA regions), Hawaii, Guam, USVI, NJ $95 minimum supplement, NC exact cents, and Section 3(u)(2) 18+ caps
   3. Declarative QF_LIA Rule IR compiler (`rule_ir.py`) with unbounded symbolic functional uniqueness + 150+ randomized/boundary Python-vs-Z3 bisimulation proofs
   4. Three-valued Open-World (`Unknown` free-variable) Z3 symbolic pruning across real human-services workflows
@@ -10,6 +10,7 @@ End-to-end verification of QF_LIA Rule IR Core and 53-Jurisdiction SNAP Schedule
 from __future__ import annotations
 
 import random
+import re
 import unittest
 from datetime import date
 from pathlib import Path
@@ -63,7 +64,9 @@ class RuleIRAnd53JurisdictionSnapTests(unittest.TestCase):
 
     def test_01_greenfield_two_file_sql_baseline_and_1473_quote_attestations(self) -> None:
         mig_files = sorted(p.name for p in (REPO_ROOT / "migrations").glob("*.sql"))
-        self.assertEqual(mig_files, ["001_schema.sql", "002_seed_programs.sql"])
+        self.assertEqual(mig_files[:2], ["001_schema.sql", "002_seed_programs.sql"])
+        # Later files are numbered migrations applied in order after the two-file baseline.
+        self.assertTrue(all(re.fullmatch(r"\d{3}_[a-z0-9_]+\.sql", name) for name in mig_files))
         self.assertGreaterEqual(len(self.repo.parameters), 1473)
 
         for p_rec, _es, _ee, _rs, _re in self.repo.parameters:
