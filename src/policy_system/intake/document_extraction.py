@@ -479,9 +479,10 @@ def inspect_upload_bytes_zero_ocr(
                 width, height = img.size
                 gray = img.convert("L")
                 thumb = gray.resize((min(120, max(8, width)), min(120, max(8, height))))
-                px = list(thumb.getdata())
+                flattened = getattr(thumb, "get_flattened_data", None)
+                px = list(flattened() if flattened is not None else thumb.getdata())
                 w_t, h_t = thumb.size
-        except Exception:
+        except (OSError, ValueError, Image.DecompressionBombError):
             return ZeroOcrQualityReport(
                 passed=False,
                 mime_type=mime_type,

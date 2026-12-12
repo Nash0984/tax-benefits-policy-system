@@ -66,11 +66,11 @@ def compute_minimal_abox_recourse(
             ab_rec = p_res[("doc_abawd_monthly_hours_min", "default")]
             req_h = int(ab_rec.value_int)
             cur_h = max(0, int(verified_monthly_hours or 0))
-            var_h = model.NewIntVar(0, 240, "cand_abawd_hours")
-            delta_h = model.NewIntVar(0, 240, "delta_abawd_hours")
-            model.Add(var_h >= req_h)
-            model.Add(delta_h >= var_h - cur_h)
-            model.Add(delta_h >= cur_h - var_h)
+            var_h = model.new_int_var(0, 240, "cand_abawd_hours")
+            delta_h = model.new_int_var(0, 240, "delta_abawd_hours")
+            model.add(var_h >= req_h)
+            model.add(delta_h >= var_h - cur_h)
+            model.add(delta_h >= cur_h - var_h)
             obj_terms.append(delta_h * 10)
             specs.append(
                 {
@@ -90,11 +90,11 @@ def compute_minimal_abox_recourse(
             rec_rec = p_res[("doc_pay_recency_max_days", "default")]
             max_d = int(rec_rec.value_int)
             cur_d = int(document_age_days if document_age_days is not None else max_d + 30)
-            var_d = model.NewIntVar(0, 3650, "cand_doc_age_days")
-            delta_d = model.NewIntVar(0, 3650, "delta_doc_age_days")
-            model.Add(var_d <= max_d)
-            model.Add(delta_d >= cur_d - var_d)
-            model.Add(delta_d >= var_d - cur_d)
+            var_d = model.new_int_var(0, 3650, "cand_doc_age_days")
+            delta_d = model.new_int_var(0, 3650, "delta_doc_age_days")
+            model.add(var_d <= max_d)
+            model.add(delta_d >= cur_d - var_d)
+            model.add(delta_d >= var_d - cur_d)
             obj_terms.append(delta_d * 5)
             specs.append(
                 {
@@ -114,11 +114,11 @@ def compute_minimal_abox_recourse(
             twn_rec = p_res[("doc_twn_variance_tolerance_cents", "default")]
             tol_c = int(twn_rec.value_int)
             cur_var = abs(int(reported_monthly_income_cents or 0) - int(electronic_wage_match_cents or 0))
-            var_v = model.NewIntVar(0, 5_000_000, "cand_twn_variance_cents")
-            delta_v = model.NewIntVar(0, 5_000_000, "delta_twn_variance_cents")
-            model.Add(var_v <= tol_c)
-            model.Add(delta_v >= cur_var - var_v)
-            model.Add(delta_v >= var_v - cur_var)
+            var_v = model.new_int_var(0, 5_000_000, "cand_twn_variance_cents")
+            delta_v = model.new_int_var(0, 5_000_000, "delta_twn_variance_cents")
+            model.add(var_v <= tol_c)
+            model.add(delta_v >= cur_var - var_v)
+            model.add(delta_v >= var_v - cur_var)
             obj_terms.append(delta_v)
             specs.append(
                 {
@@ -136,11 +136,11 @@ def compute_minimal_abox_recourse(
             )
         elif rid in {"vita_photo_id_unexpired", "vita_photo_id_expiration_present"}:
             cur_exp = int(days_until_expiration if days_until_expiration is not None else -1)
-            var_e = model.NewIntVar(-36500, 36500, "cand_days_until_exp")
-            delta_e = model.NewIntVar(0, 73000, "delta_days_until_exp")
-            model.Add(var_e >= 0)
-            model.Add(delta_e >= var_e - cur_exp)
-            model.Add(delta_e >= cur_exp - var_e)
+            var_e = model.new_int_var(-36500, 36500, "cand_days_until_exp")
+            delta_e = model.new_int_var(0, 73000, "delta_days_until_exp")
+            model.add(var_e >= 0)
+            model.add(delta_e >= var_e - cur_exp)
+            model.add(delta_e >= cur_exp - var_e)
             obj_terms.append(delta_e * 5)
             specs.append(
                 {
@@ -162,9 +162,9 @@ def compute_minimal_abox_recourse(
             min_d = int(pr_res[("doc_pr_birth_cert_min_issue_day", "default")].value_int)
             pr_cite = pr_res[("doc_pr_birth_cert_min_issue_year", "default")].citation
             min_ymd = min_y * 10_000 + min_m * 100 + min_d
-            var_ymd = model.NewIntVar(min_ymd, 20351231, "cand_pr_issue_ymd")
-            delta_ymd = model.NewIntVar(0, 500000, "delta_pr_issue_ymd")
-            model.Add(delta_ymd == var_ymd - min_ymd)
+            var_ymd = model.new_int_var(min_ymd, 20351231, "cand_pr_issue_ymd")
+            delta_ymd = model.new_int_var(0, 500000, "delta_pr_issue_ymd")
+            model.add(delta_ymd == var_ymd - min_ymd)
             obj_terms.append(delta_ymd)
             specs.append(
                 {
@@ -190,10 +190,10 @@ def compute_minimal_abox_recourse(
             summary="Provide readable applicant name and required statutory form fields.",
         )
 
-    model.Minimize(sum(obj_terms))
+    model.minimize(sum(obj_terms))
     solver = cp_model.CpSolver()
     solver.parameters.max_time_in_seconds = 1.5
-    status: Any = solver.Solve(model)
+    status: Any = solver.solve(model)
     if status not in (cp_model.OPTIMAL, cp_model.FEASIBLE):
         return AbductiveRecoursePlan(
             feasible=False,
@@ -205,7 +205,7 @@ def compute_minimal_abox_recourse(
 
     actions: list[AbductiveRecourseAction] = []
     for sp in specs:
-        tgt_val = int(solver.Value(sp["var"]))
+        tgt_val = int(solver.value(sp["var"]))
         cur_val = int(sp["cur"])
         s_delta = tgt_val - cur_val
         actions.append(
@@ -224,7 +224,7 @@ def compute_minimal_abox_recourse(
     return AbductiveRecoursePlan(
         feasible=True,
         solver_backend="ORTOOLS_CPSAT_QF_LIA_OPT",
-        objective_l1_cost=int(round(solver.ObjectiveValue())),
+        objective_l1_cost=int(round(solver.objective_value)),
         actions=actions,
         summary=" ".join(a.surgical_rfi_instruction for a in actions),
     )

@@ -183,19 +183,19 @@ def _solve_linear_guards(
     for idx, (rid, lhs_val, op, rhs_val, _) in enumerate(guards):
         bound = max(1_000_000_000, abs(lhs_val) + abs(rhs_val) + 10_000)
         model = cp_model.CpModel()
-        x = model.NewIntVar(-bound, bound, f"v_{idx}")
-        model.Add(x == lhs_val)
-        a_lit = model.NewBoolVar(rid)
+        x = model.new_int_var(-bound, bound, f"v_{idx}")
+        model.add(x == lhs_val)
+        a_lit = model.new_bool_var(rid)
         if op == "<=":
-            model.Add(x <= rhs_val).OnlyEnforceIf(a_lit)
+            model.add(x <= rhs_val).only_enforce_if(a_lit)
         else:
-            model.Add(x >= rhs_val).OnlyEnforceIf(a_lit)
-        model.AddAssumptions([a_lit])
+            model.add(x >= rhs_val).only_enforce_if(a_lit)
+        model.add_assumptions([a_lit])
         cp_solver = cp_model.CpSolver()
-        st: Any = cp_solver.Solve(model)
+        st: Any = cp_solver.solve(model)
         if st == cp_model.INFEASIBLE:
-            core = cp_solver.SufficientAssumptionsForInfeasibility()
-            if a_lit.Index() in core:
+            core = cp_solver.sufficient_assumptions_for_infeasibility()
+            if a_lit.index in core:
                 violated.append(rid)
 
     if violated:

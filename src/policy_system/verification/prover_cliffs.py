@@ -470,8 +470,8 @@ def verify_chapter_parameter_consistency(
         from ortools.sat.python import cp_model
 
         m = cp_model.CpModel()
-        m.Add(m.NewConstant(val) >= lower_bound)
-        return bool(cast(Any, cp_model.CpSolver().Solve(m)) == cp_model.INFEASIBLE)
+        m.add(m.new_constant(val) >= lower_bound)
+        return bool(cast(Any, cp_model.CpSolver().solve(m)) == cp_model.INFEASIBLE)
 
     def _is_unsat_leq(val: int, upper_bound: int) -> bool:
         if _has_z3():
@@ -484,8 +484,8 @@ def verify_chapter_parameter_consistency(
         from ortools.sat.python import cp_model
 
         m = cp_model.CpModel()
-        m.Add(m.NewConstant(val) <= upper_bound)
-        return bool(cast(Any, cp_model.CpSolver().Solve(m)) == cp_model.INFEASIBLE)
+        m.add(m.new_constant(val) <= upper_bound)
+        return bool(cast(Any, cp_model.CpSolver().solve(m)) == cp_model.INFEASIBLE)
 
     for key, val in candidate_params.items():
         if _is_unsat_geq(val, 0):

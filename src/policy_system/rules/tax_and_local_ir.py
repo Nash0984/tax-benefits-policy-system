@@ -188,7 +188,7 @@ def build_state_ctc_rule_ir(
         excess = MaxZero(sub_expr(inc_basis, ConstInt(po_start)))
         reduction = FloorDivConst(scale_expr(po_bps, excess), 10_000) if po_bps > 0 else ConstInt(0)
         if po_bps == 10_000 and po_start > 0:
-            # Cliff threshold (e.g., Maryland $15,000 AGI limit)
+            # Cliff threshold (an AGI limit, such as $15,000)
             base_expr = IteInt(CompareOp("<=", inc_basis, ConstInt(po_start)), ConstInt(max_tot), ConstInt(0))
         else:
             base_expr = MaxZero(sub_expr(ConstInt(max_tot), reduction))
