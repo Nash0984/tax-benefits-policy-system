@@ -253,7 +253,7 @@ class TestNoticesGlossaryAndQualityControl(unittest.TestCase):
         self.assertEqual(rc, 0)
         st_resp = self.client.get("/studio?jurisdiction=pa&as_of=2026-11-29")
         self.assertEqual(st_resp.status_code, 200)
-        self.assertIn("Active SQL Parameters", st_resp.text)
+        self.assertIn("Stored figures in effect on", st_resp.text)
 
     # Suite 37: Live eCFR & Federal Register Staleness Monitor (check-sources) + Air-Gapped Exit Code 2
     def test_37_ecfr_and_federal_register_staleness_monitor_and_offline_exit_code_2(self) -> None:

@@ -1,15 +1,13 @@
 {% extends "base.html" %}
-{% block title %}Sign In &amp; Agency Session | Tax and Benefits Policy Navigator{% endblock %}
+{% block title %}Sign in{% endblock %}
+{% block page_header %}
+<div class="page-intro page-header">
+  <h1>Staff, partner and VITA sign-in</h1>
+  <p class="usa-intro">Sign in with your organization account, or pick a walkthrough account where walkthroughs are turned on. Each session sees only its own agency's records.</p>
+</div>
+{% endblock %}
 {% block content %}
 {% set ctx_qs = "jurisdiction=" ~ ctx_jurisdiction ~ "&as_of=" ~ ctx_as_of ~ "&audience=" ~ ctx_audience %}
-<div class="page-header">
-  <h1>Agency, Partner &amp; VITA Browser Sign-In</h1>
-  <p>
-    Authenticate an OpenID Connect (OIDC / Clerk) browser session or select an agency-isolated
-    synthetic-data walkthrough account. Every session enforces PostgreSQL Row-Level Security
-    on <span class="mono">app.agency_id</span> and NIST SP 800-63B assurance levels.
-  </p>
-</div>
 
 {% if error_message %}
 <div class="notice-bar" style="background:var(--err-bg); color:var(--err-fg); border-color:#efb7b7;">
@@ -29,10 +27,10 @@
       </span>
     </div>
     <div style="display:flex; gap:0.5rem; flex-wrap:wrap;">
-      <a class="btn btn-sm" href="/staff?{{ ctx_qs }}">Open Staff Console</a>
-      <a class="btn secondary btn-sm" href="/partners?{{ ctx_qs }}">Open Partner Portal</a>
+      <a class="usa-button btn-sm" href="/staff?{{ ctx_qs }}">Open Staff Console</a>
+      <a class="usa-button usa-button--outline btn-sm" href="/partners?{{ ctx_qs }}">Open Partner Portal</a>
       <form method="post" action="/sign-out" style="margin:0;">
-        <button type="submit" class="secondary btn-sm">Sign Out</button>
+        <button type="submit" class="usa-button usa-button--outline btn-sm">Sign Out</button>
       </form>
     </div>
   </div>
@@ -69,7 +67,7 @@
       <form method="post" action="/sign-in/walkthrough" style="margin:0;">
         <input type="hidden" name="profile_id" value="{{ prof.profile_id }}" />
         <input type="hidden" name="next_path" value="{{ next_path or prof.default_destination }}" />
-        <button type="submit">Start Session as {{ prof.role_code | replace("_", " ") | title }}</button>
+        <button class="usa-button" type="submit">Start Session as {{ prof.role_code | replace("_", " ") | title }}</button>
       </form>
     </div>
     {% endfor %}
@@ -95,11 +93,11 @@
   <form method="post" action="/sign-in/token" class="stack">
     <input type="hidden" name="next_path" value="{{ next_path or '/staff' }}" />
     <div class="form-group">
-      <label for="raw-jwt-input">Signed OIDC Bearer Token (JWS)</label>
-      <textarea id="raw-jwt-input" name="raw_jwt" rows="3" placeholder="eyJhbGciOiJSUzI1NiIsImtpZCI6..." required></textarea>
+      <label class="usa-label" for="raw-jwt-input">Signed OIDC Bearer Token (JWS)</label>
+      <textarea class="usa-textarea" id="raw-jwt-input" name="raw_jwt" rows="3" placeholder="eyJhbGciOiJSUzI1NiIsImtpZCI6..." required></textarea>
     </div>
     <div>
-      <button type="submit" class="secondary">Verify Token &amp; Establish Browser Session</button>
+      <button type="submit" class="usa-button usa-button--outline">Verify Token &amp; Establish Browser Session</button>
     </div>
   </form>
 </div>

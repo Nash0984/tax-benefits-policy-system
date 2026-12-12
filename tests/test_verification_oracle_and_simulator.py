@@ -245,10 +245,10 @@ class TestVerificationOracleAndSimulator(unittest.TestCase):
         # Fail-closed /staff and /partners returning HTTP 503 when Clerk OIDC env vars are unset
         r_staff = self.client.get("/staff")
         self.assertEqual(r_staff.status_code, 503)
-        self.assertIn("fail-closed", r_staff.text)
+        self.assertIn("Sign-in is not set up here", r_staff.text)
         r_partners = self.client.get("/partners")
         self.assertEqual(r_partners.status_code, 503)
-        self.assertIn("fail-closed", r_partners.text)
+        self.assertIn("Sign-in is not set up here", r_partners.text)
 
         # CLI lint-notices emits valid SARIF v2.1.0
         with tempfile.TemporaryDirectory() as tmpd:

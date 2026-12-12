@@ -38,6 +38,7 @@ from policy_system.persistence.repository_models import (
     segregate_fti_payload,
     verify_parameter_against_quote,
 )
+from policy_system.persistence.site_navigation_store import PostgresSiteNavigationMixin
 
 
 class PolicyRepository(
@@ -45,6 +46,7 @@ class PolicyRepository(
     PostgresPublishedRulesMixin,
     RepositoryIntakeMixin,
     PostgresDocumentRuleQueries,
+    PostgresSiteNavigationMixin,
 ):
     """
     Bi-temporal PostgreSQL adapter using psycopg v3, GiST range containment,

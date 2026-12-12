@@ -1,15 +1,13 @@
 {% extends "base.html" %}
-{% block title %}Neurosymbolic Review Queue, Spatial Overlays &amp; Telemetry | Tax and Benefits Policy Navigator{% endblock %}
+{% block title %}Review flagged document checks{% endblock %}
+{% block page_header %}
+<div class="page-intro page-header">
+  <h1>Review flagged document checks</h1>
+  <p class="usa-intro">Open document checks that need a person, see the marked areas on each page, read what would fix a missing proof and record the review decision.</p>
+</div>
+{% endblock %}
 {% block content %}
 {% set ctx_qs = "jurisdiction=" ~ ctx_jurisdiction ~ "&as_of=" ~ ctx_as_of ~ "&audience=" ~ ctx_audience %}
-<div class="page-header">
-  <h1>Neurosymbolic Review Queue: Spatial Grounding Overlays, Abductive Recourse &amp; FTI Segregation</h1>
-  <p>
-    Combines zero-OCR normalized <span class="mono">0..1000</span> <span class="mono">[ymin, xmin, ymax, xmax]</span>
-    bounding-box SVG overlays, OR-Tools CP-SAT abductive counterfactual cure deltas, presigned SSE-KMS queue
-    telemetry, and HMAC-signed worker override attestations.
-  </p>
-</div>
 
 <div class="grid-3">
   <div class="card">
@@ -62,7 +60,7 @@
     <div class="stack">
       <div>
         <h3 style="margin-bottom:0.35rem;">Grounded Field Coordinates &amp; Rule Entailment</h3>
-        <table class="data-table">
+        <div class="usa-table-container--scrollable" tabindex="0"><table class="usa-table usa-table--compact usa-table--borderless data-table">
           <thead>
             <tr>
               <th>Field</th>
@@ -87,7 +85,7 @@
             </tr>
             {% endfor %}
           </tbody>
-        </table>
+        </table></div>
       </div>
 
       {% if inspected_record.sufficiency.abductive_recourse %}
@@ -108,8 +106,8 @@
         <input type="hidden" name="record_id" value="{{ inspected_id }}" />
         <div class="form-row">
           <div class="form-group">
-            <label for="override-code">Structured Override Rationale (HMAC-Signed if Overriding UNSAT)</label>
-            <select name="override_rationale_code" id="override-code">
+            <label class="usa-label" for="override-code">Structured Override Rationale (HMAC-Signed if Overriding UNSAT)</label>
+            <select class="usa-select" name="override_rationale_code" id="override-code">
               <option value="">None (Standard Confirmation)</option>
               <option value="IMAGE_ARTIFACT_MISREAD">IMAGE_ARTIFACT_MISREAD</option>
               <option value="EMPLOYER_COLLATERAL_CONTACT">EMPLOYER_COLLATERAL_CONTACT</option>
@@ -120,9 +118,9 @@
           </div>
         </div>
         <div style="display:flex; gap:0.4rem; flex-wrap:wrap;">
-          <button type="submit" name="action" value="approve" class="btn-sm">Confirm &amp; Approve</button>
-          <button type="submit" name="action" value="request_reupload" class="secondary btn-sm">Request Surgical Re-Upload</button>
-          <button type="submit" name="action" value="reject" class="secondary btn-sm">Reject</button>
+          <button type="submit" name="action" value="approve" class="usa-button btn-sm">Confirm &amp; Approve</button>
+          <button type="submit" name="action" value="request_reupload" class="usa-button usa-button--outline btn-sm">Request Surgical Re-Upload</button>
+          <button type="submit" name="action" value="reject" class="usa-button usa-button--outline btn-sm">Reject</button>
         </div>
       </form>
     </div>
@@ -134,7 +132,7 @@
   <div class="card">
     <h2>Non-FTI Benefits Submissions (<span class="mono">document_submissions</span>)</h2>
     {% if filtered_submissions %}
-    <table class="data-table">
+    <div class="usa-table-container--scrollable" tabindex="0"><table class="usa-table usa-table--compact usa-table--borderless data-table">
       <thead>
         <tr>
           <th>ID / Type</th>
@@ -167,15 +165,15 @@
           <td>
             <form method="post" action="/review-queue?{{ ctx_qs }}&amp;verdict={{ verdict_filter }}" style="display:flex; gap:0.3rem; flex-wrap:wrap;">
               <input type="hidden" name="record_id" value="{{ sub.submission_id }}" />
-              <button type="submit" name="action" value="approve" class="btn-sm">Approve</button>
-              <button type="submit" name="action" value="request_reupload" class="secondary btn-sm">Re-Upload</button>
-              <button type="submit" name="action" value="reject" class="secondary btn-sm">Reject</button>
+              <button type="submit" name="action" value="approve" class="usa-button btn-sm">Approve</button>
+              <button type="submit" name="action" value="request_reupload" class="usa-button usa-button--outline btn-sm">Re-Upload</button>
+              <button type="submit" name="action" value="reject" class="usa-button usa-button--outline btn-sm">Reject</button>
             </form>
           </td>
         </tr>
         {% endfor %}
       </tbody>
-    </table>
+    </table></div>
     {% else %}
     <p class="muted">No benefits submissions match filter <span class="mono">{{ verdict_filter }}</span>. Evaluate or upload a document in <a href="/documents?{{ ctx_qs }}">Document Sufficiency</a>.</p>
     {% endif %}
@@ -184,7 +182,7 @@
   <div class="card">
     <h2>Segregated FTI Tax Extractions (<span class="mono">fti_tax_extractions</span>)</h2>
     {% if filtered_fti %}
-    <table class="data-table">
+    <div class="usa-table-container--scrollable" tabindex="0"><table class="usa-table usa-table--compact usa-table--borderless data-table">
       <thead>
         <tr>
           <th>ID / Form</th>
@@ -219,14 +217,14 @@
           <td>
             <form method="post" action="/review-queue?{{ ctx_qs }}&amp;verdict={{ verdict_filter }}" style="display:flex; gap:0.3rem; flex-wrap:wrap;">
               <input type="hidden" name="record_id" value="{{ fti.fti_extraction_id }}" />
-              <button type="submit" name="action" value="approve" class="btn-sm">Confirm</button>
-              <button type="submit" name="action" value="request_reupload" class="secondary btn-sm">Re-Upload</button>
+              <button type="submit" name="action" value="approve" class="usa-button btn-sm">Confirm</button>
+              <button type="submit" name="action" value="request_reupload" class="usa-button usa-button--outline btn-sm">Re-Upload</button>
             </form>
           </td>
         </tr>
         {% endfor %}
       </tbody>
-    </table>
+    </table></div>
     {% else %}
     <p class="muted">No FTI tax extractions match filter <span class="mono">{{ verdict_filter }}</span>. Load the Philadelphia W-2 scenario in <a href="/documents?{{ ctx_qs }}&amp;scenario=phl_w2_wage_tax_refund">Document Sufficiency</a>.</p>
     {% endif %}

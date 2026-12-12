@@ -1249,7 +1249,7 @@ class TestPrimarySourcePolicySystem(unittest.TestCase):
         ov_res = client.get("/", params={"jurisdiction": "phl", "as_of": "2026-11-29"})
         self.assertEqual(ov_res.status_code, 200)
         self.assertIn("v4.4.0", ov_res.text)
-        self.assertIn("100% SHA-256", ov_res.text)
+        self.assertIn("Every stored figure matches its quote", ov_res.text)
 
         self.assertEqual(
             client.get(
@@ -1303,7 +1303,9 @@ class TestPrimarySourcePolicySystem(unittest.TestCase):
             client.get("/studio", params={"jurisdiction": "pa", "as_of": "2026-11-29"}).status_code,
             200,
         )
-        self.assertEqual(client.get("/static/styles.css").status_code, 404)
+        # Pages share the vendored USWDS files; the static route never leaves its folder.
+        self.assertEqual(client.get("/static/uswds/css/uswds.min.css").status_code, 200)
+        self.assertEqual(client.get("/static/missing-file.css").status_code, 404)
 
         # 2. Verify new v3 REST endpoints (/convert-pay, /prorate-initial, /cliffs, /notices)
         tx_conv = client.get(

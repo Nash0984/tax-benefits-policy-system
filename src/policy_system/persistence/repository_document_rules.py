@@ -1,8 +1,8 @@
 """Reads source-linked document verification rules and stored reference data.
 
 Two mixins share one contract: `PostgresDocumentRuleQueries` reads the tables created by
-migrations 010 to 013, and `SeedDocumentRuleData` parses the same migration files for the
-in-memory seed repository. Neither mixin writes policy data.
+migrations 010, 011 and 013, plus the navigation rows of 014 and the partner list of 005.
+`SeedDocumentRuleData` parses the same migration files for the in-memory seed repository. Neither mixin writes policy data.
 """
 
 from __future__ import annotations
@@ -28,7 +28,8 @@ if TYPE_CHECKING:
 
 DOCUMENT_RULE_MIGRATION_SUFFIXES = (
     "_document_verification_rules.sql",
-    "_app_reference_data.sql",
+    "_partner_certifications.sql",
+    "_brand_settings_and_site_navigation.sql",
     "_reference_data_files.sql",
 )
 SEED_RECORDED_START = datetime(2026, 1, 1, tzinfo=UTC)

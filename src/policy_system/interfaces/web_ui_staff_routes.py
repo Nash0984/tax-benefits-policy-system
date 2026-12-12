@@ -25,8 +25,9 @@ from policy_system.interfaces.http_api import (
 from policy_system.interfaces.policy_chat import (
     enforce_no_ssn,
 )
+from policy_system.interfaces.site_pages import render_site_page
+from policy_system.interfaces.tool_directory import load_tool_directory
 from policy_system.interfaces.web_ui_helpers import (
-    _TEMPLATES_DIR,
     _base_template_context,
     _build_document_scenario,
     _is_clerk_oidc_configured,
@@ -37,7 +38,6 @@ from policy_system.interfaces.web_ui_helpers import (
     _set_oidc_session_cookie,
     _try_resolve_browser_principal,
 )
-from policy_system.interfaces.workspace_catalog import CAPABILITY_CARDS
 from policy_system.rules.work_requirement_hours import check_form_entry
 from policy_system.security.tax_consent import (
     DEFAULT_DISCLOSURE_PURPOSE,
@@ -45,6 +45,13 @@ from policy_system.security.tax_consent import (
     IRC7216ConsentRequest,
 )
 from policy_system.verification.prover import clone_case_with_updates
+
+
+def _document_reader_provider(svc: PolicyService) -> str | None:
+    """The outside AI model an uploaded file goes to, so the page can say so; None if none."""
+    reader = getattr(svc.documents, "_extractor", None)
+    provider = getattr(reader, "configured_provider", None)
+    return provider if isinstance(provider, str) else None
 
 
 def register_web_intake_and_staff_routes(
@@ -80,6 +87,7 @@ def register_web_intake_and_staff_routes(
                 "eval_result": eval_res,
                 "mapped_case": mapped,
                 "checklist": checklist,
+                "document_reader_provider": _document_reader_provider(svc),
             }
         )
         return _render("documents.html", base)
@@ -195,6 +203,7 @@ def register_web_intake_and_staff_routes(
                 "eval_result": eval_res,
                 "mapped_case": mapped,
                 "checklist": checklist,
+                "document_reader_provider": _document_reader_provider(svc),
             }
         )
         return _render("documents.html", base)
@@ -382,13 +391,15 @@ def register_web_intake_and_staff_routes(
         return _render("tax_consent.html", base)
 
     @router.get("/api/v1/workspaces")
-    def api_list_workspace_capabilities() -> list[dict[str, str]]:
-        return list(CAPABILITY_CARDS)
+    def api_list_workspace_capabilities(
+        svc: PolicyService = Depends(service_provider),
+    ) -> list[dict[str, Any]]:
+        # The same tool cards as /api/v1/tasks, read from migration 014.
+        return list(load_tool_directory(svc._repo).cards)
 
     @router.get("/glossary", response_class=HTMLResponse)
-    def page_public_glossary() -> HTMLResponse:
-        ui_file = _TEMPLATES_DIR / "glossary.html"
-        return HTMLResponse(content=ui_file.read_text(encoding="utf-8"), status_code=200)
+    def page_public_glossary(svc: PolicyService = Depends(service_provider)) -> HTMLResponse:
+        return render_site_page(env, "glossary.html", {}, repo=svc._repo, active_path="/glossary")
 
     @router.get("/sign-in", response_class=HTMLResponse)
     def page_sign_in(
@@ -490,15 +501,19 @@ def register_web_intake_and_staff_routes(
             if _is_walkthrough_auth_enabled():
                 return RedirectResponse(url="/sign-in?next=/staff", status_code=303)
             if not _is_clerk_oidc_configured():
-                body = (
-                    "<!doctype html><html lang='en'><head><meta charset='utf-8'/>"
-                    "<title>Staff Workspace - Configuration Required</title></head><body>"
-                    "<main><h1>Staff Workspace Unavailable</h1>"
-                    "<p>Staff authentication is fail-closed because OIDC / Clerk identity verification "
-                    "is not configured for this environment. Public policy and screening tools remain available.</p>"
-                    "<p><a href='/sign-in'>Sign In</a> | <a href='/'>Return to Tax and Benefits Policy Navigator</a></p></main></body></html>"
+                return render_site_page(
+                    env, "workspace_unavailable.html",
+                    {
+                        "page_title": "Staff workspace unavailable",
+                        "heading": "Staff Workspace Unavailable",
+                        "message": (
+                            "Staff sign-in stays closed because identity verification is not "
+                            "set up for this environment. Public policy and screening tools "
+                            "remain available."
+                        ),
+                    },
+                    repo=svc._repo, active_path="/staff", status_code=503,
                 )
-                return HTMLResponse(content=body, status_code=503)
             if svc.strict_auth:
                 return RedirectResponse(url="/sign-in?next=/staff", status_code=303)
 
@@ -552,15 +567,18 @@ def register_web_intake_and_staff_routes(
             if _is_walkthrough_auth_enabled():
                 return RedirectResponse(url="/sign-in?next=/partners", status_code=303)
             if not _is_clerk_oidc_configured():
-                body = (
-                    "<!doctype html><html lang='en'><head><meta charset='utf-8'/>"
-                    "<title>Partner Workspace - Configuration Required</title></head><body>"
-                    "<main><h1>Partner Workspace Unavailable</h1>"
-                    "<p>Community partner certification sign-in is fail-closed because identity "
-                    "verification is not configured for this environment.</p>"
-                    "<p><a href='/sign-in'>Sign In</a> | <a href='/'>Return to Tax and Benefits Policy Navigator</a></p></main></body></html>"
+                return render_site_page(
+                    env, "workspace_unavailable.html",
+                    {
+                        "page_title": "Partner workspace unavailable",
+                        "heading": "Partner Workspace Unavailable",
+                        "message": (
+                            "Community partner sign-in stays closed because identity "
+                            "verification is not set up for this environment."
+                        ),
+                    },
+                    repo=svc._repo, active_path="/partners", status_code=503,
                 )
-                return HTMLResponse(content=body, status_code=503)
             if svc.strict_auth:
                 return RedirectResponse(url="/sign-in?next=/partners", status_code=303)
 

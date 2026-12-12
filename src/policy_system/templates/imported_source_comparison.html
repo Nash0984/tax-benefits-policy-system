@@ -1,0 +1,209 @@
+{% extends "layout.html" %}
+{% block title %}Imported source comparison{% endblock %}
+{% block meta %}
+  <meta name="description" content="Review imported policy source changes and evidence gaps. Owner access required." />
+{% endblock %}
+{% block head_extra %}
+  <link rel="stylesheet" href="/static/styles.css" />
+  <link rel="stylesheet" href="/static/source-comparison.css" />
+{% endblock %}
+{% block brand_extra %}
+  <link rel="stylesheet" href="/static/branding.css" />
+{% endblock %}
+{% block body_attributes %} class="source-comparison-page"{% endblock %}
+{% block main %}
+  <main id="main-content" tabindex="-1">
+    <div class="container">
+      <div class="page-intro comparison-intro">
+        <p class="eyebrow">Owner workspace &middot; source review</p>
+        <h1>Imported policy comparison</h1>
+        <p class="lead">Compare imported source records with a target revision and inspect changed conditions and missing evidence. Comparison remains read-only; a separate Owner workflow can load pinned representations and consider an individual source-backed rule for activation.</p>
+      </div>
+
+      <section class="comparison-auth" aria-labelledby="comparison-auth-heading">
+        <div class="comparison-auth-copy">
+          <p class="eyebrow">Restricted workspace</p>
+          <h2 id="comparison-auth-heading">Owner sign-in</h2>
+          <p id="comparison-auth-status" class="alert alert-info" role="status" aria-live="polite">Checking sign-in setup.</p>
+        </div>
+        <div class="comparison-auth-controls">
+          <a id="comparison-sign-in" class="button-secondary" href="/auth/login" hidden>Sign in with Auth0</a>
+          <button type="button" class="button-secondary" id="comparison-sign-out" hidden>Sign out</button>
+        </div>
+      </section>
+
+      <section id="comparison-access-message" class="comparison-access" aria-live="polite">
+        <h2>Private source records stay protected</h2>
+        <p>Sign in with the Owner role in the configured policy-owner organization. Imported source data is not requested or displayed until access is confirmed.</p>
+      </section>
+
+      <section id="comparison-workspace" class="comparison-workspace" aria-labelledby="workspace-heading" hidden>
+        <div class="workspace-heading">
+          <div>
+            <p class="eyebrow">Source evidence review</p>
+            <h2 id="workspace-heading">Comparison workspace</h2>
+            <p class="page-note">The initial view reads the packaged import scope only. Run comparison to request a live source check. Unresolved references are searched across JSON, SQL, and axiom source files without executing them.</p>
+            <label for="comparison-repositories">Additional source repositories for unresolved references</label>
+            <input type="text" id="comparison-repositories" aria-describedby="comparison-repositories-help" autocomplete="off" maxlength="2020" />
+            <p id="comparison-repositories-help" class="page-note">Enter owner/repository names separated by commas. Leave blank to search only each import&rsquo;s original repository. These repositories are read only when you run the comparison, and are not saved.</p>
+          </div>
+          <button type="button" id="comparison-run" disabled>Run live comparison</button>
+        </div>
+        <div id="comparison-status" class="comparison-status" role="status" aria-live="polite" tabindex="-1">
+          <p>Waiting for Owner access.</p>
+        </div>
+        <div id="comparison-results" hidden></div>
+        <section id="axiom-corpus-panel" class="axiom-corpus-panel" aria-labelledby="axiom-corpus-heading">
+          <div class="corpus-panel-heading">
+            <div>
+              <p class="eyebrow">Pinned source inventory</p>
+              <h2 id="axiom-corpus-heading">Axiom corpus review</h2>
+              <p class="page-note">Inspect pinned source evidence, load its records into local storage, and consider individual registered or alternate rules for Owner activation. Loading does not approve a rule. An activated rule is one source-backed policy rule, not a complete eligibility decision or benefit amount.</p>
+            </div>
+          </div>
+          <section class="axiom-storage" aria-labelledby="axiom-storage-heading">
+            <div>
+              <p class="eyebrow">Local policy storage</p>
+              <h3 id="axiom-storage-heading">Corpus loading and publications</h3>
+              <p class="page-note">Loading stores all pinned source representations. It does not approve or activate them.</p>
+            </div>
+            <div class="axiom-storage-actions">
+              <button type="button" class="button-secondary" id="axiom-storage-refresh" disabled>Refresh storage status</button>
+              <button type="button" id="axiom-corpus-load" disabled>Load all source representations</button>
+            </div>
+            <div id="axiom-storage-status" class="storage-status" role="status" aria-live="polite">
+              <p>Waiting for Owner access.</p>
+            </div>
+            <div id="axiom-storage-results" hidden></div>
+          </section>
+          <div id="axiom-corpus-status" class="corpus-status" role="status" aria-live="polite" tabindex="-1">
+            <p>Waiting for Owner access.</p>
+          </div>
+          <div id="axiom-corpus-results" hidden>
+            <section class="corpus-overview" aria-labelledby="axiom-corpus-overview-heading">
+              <div class="overview-title">
+                <p class="eyebrow">Corpus at a glance</p>
+                <h3 id="axiom-corpus-overview-heading">Pinned inventory</h3>
+              </div>
+              <dl id="axiom-corpus-summary" class="facts corpus-facts"></dl>
+              <p id="axiom-corpus-coverage-note" class="axiom-coverage-note"></p>
+              <details class="corpus-summary-details">
+                <summary>Full import accounting, working coverage, and evidence gaps</summary>
+                <div id="axiom-corpus-summary-details"></div>
+              </details>
+            </section>
+            <form id="axiom-corpus-filters" class="corpus-filters">
+              <div class="field">
+                <label for="axiom-corpus-collection">Inventory collection</label>
+                <select id="axiom-corpus-collection" name="collection">
+                  <option value="registered">Registered rules</option>
+                  <option value="alternate_rules">Alternate rules</option>
+                  <option value="legacy_axioms">Legacy axioms</option>
+                  <option value="formal_adapter">Formal adapter</option>
+                  <option value="parameters">Parameters</option>
+                  <option value="program_catalog">Program catalog</option>
+                  <option value="parameter_files">Parameter files</option>
+                  <option value="source_files">Pinned source files</option>
+                </select>
+              </div>
+              <div class="field search-field">
+                <label for="axiom-corpus-query">Search this collection</label>
+                <input id="axiom-corpus-query" name="query" type="search" maxlength="120" autocomplete="off" />
+              </div>
+              <button type="submit" class="button-secondary" id="axiom-corpus-search">Search inventory</button>
+            </form>
+            <div class="corpus-results-heading">
+              <div>
+                <h3 id="axiom-corpus-list-heading">Records</h3>
+                <p id="axiom-corpus-count" class="page-note" aria-live="polite"></p>
+              </div>
+              <div class="corpus-pagination" aria-label="Inventory pagination">
+                <button type="button" class="button-secondary" id="axiom-corpus-previous" disabled>Previous</button>
+                <button type="button" class="button-secondary" id="axiom-corpus-next" disabled>Next</button>
+              </div>
+            </div>
+            <div id="axiom-corpus-items" class="axiom-corpus-items" aria-labelledby="axiom-corpus-list-heading"></div>
+          </div>
+          <section id="axiom-activation" class="axiom-activation" aria-labelledby="axiom-activation-heading" hidden>
+            <div class="activation-heading">
+              <p class="eyebrow">Owner review &middot; individual source rule</p>
+              <h3 id="axiom-activation-heading">Prepare a source-backed rule</h3>
+              <p class="page-note">Review the pinned item and provide exact policy terms and evidence. Preliminary checks are required; activation rechecks the proposal and may still be declined. This does not establish complete eligibility or calculate a benefit amount.</p>
+            </div>
+            <div id="axiom-activation-source" class="activation-source"></div>
+            <form id="axiom-activation-form" novalidate>
+              <div class="activation-grid">
+                <div class="field">
+                  <label for="activation-effective-from">Effective start date</label>
+                  <input id="activation-effective-from" name="effective_from" type="date" required />
+                </div>
+                <div class="field">
+                  <label for="activation-effective-to">Effective end date <span class="optional-label">(optional)</span></label>
+                  <input id="activation-effective-to" name="effective_to" type="date" />
+                </div>
+                <div class="field activation-wide">
+                  <label for="activation-expression">Executable expression</label>
+                  <textarea id="activation-expression" name="executable_expression" rows="4" maxlength="32000" required></textarea>
+                  <p class="field-help">An expression may be prefilled only when the selected source record explicitly provides one.</p>
+                </div>
+                <div class="field activation-wide">
+                  <label for="activation-explanation">Transformation explanation</label>
+                  <textarea id="activation-explanation" name="transformation_explanation" rows="3" maxlength="20000" required></textarea>
+                </div>
+                <div class="field activation-wide">
+                  <label for="activation-calculation-program">Existing calculation-program name <span class="optional-label">(optional)</span></label>
+                  <input id="activation-calculation-program" name="calculation_program" type="text" maxlength="200" />
+                  <p class="field-help">Leave blank unless an explicit existing calculation-program name is known.</p>
+                </div>
+              </div>
+              <fieldset class="activation-fieldset">
+                <legend>Authorities and exact quotations</legend>
+                <p class="field-help">At least one authority URL and exact quote are required. The service checks that each quotation appears in its source.</p>
+                <div id="activation-authorities" class="activation-rows"></div>
+                <button type="button" class="button-secondary" id="activation-add-authority">Add authority</button>
+              </fieldset>
+              <fieldset class="activation-fieldset">
+                <legend>Rule bindings</legend>
+                <p class="field-help">Declare only facts or parameters that are explicitly supported. Unknown values stay empty; the form does not suggest policy symbols or units.</p>
+                <div id="activation-bindings" class="activation-rows"></div>
+                <button type="button" class="button-secondary" id="activation-add-binding">Add binding</button>
+              </fieldset>
+              <div class="activation-actions">
+                <button type="button" class="button-secondary" id="activation-check">Check this proposal</button>
+                <button type="button" id="activation-submit" disabled>Review activation confirmation</button>
+                <button type="button" class="button-secondary" id="activation-cancel">Close proposal</button>
+              </div>
+              <div id="activation-check-result" class="activation-result" role="status" aria-live="polite"></div>
+              <div id="activation-confirmation" class="activation-confirmation" hidden>
+                <label><input id="activation-confirm" type="checkbox" /> I have reviewed this source-backed rule and its authority evidence. I understand activation publishes one policy rule, not a full eligibility decision or benefit amount.</label>
+                <p id="activation-confirm-error" class="field-error" role="alert" hidden></p>
+                <button type="button" id="activation-confirm-submit" disabled>Confirm and activate rule</button>
+              </div>
+            </form>
+          </section>
+        </section>
+      </section>
+    </div>
+  </main>
+{% endblock %}
+{% block footer %}
+  <footer class="usa-footer site-footer">
+    <div class="grid-container usa-footer__secondary-section">
+      <p><strong>Independent tool.</strong> It is not a government website and is not run by any agency. Source comparisons are review aids, not policy decisions.</p>
+      <p>Do not enter personal or case information in this workspace.</p>
+      <ul class="footer-links">
+        <li><a href="/">About and sources</a></li>
+        <li><a href="/capabilities">Browse capabilities</a></li>
+        <li><a href="/docs">API documentation</a></li>
+      </ul>
+    </div>
+  </footer>
+{% endblock %}
+{% block scripts %}
+  <script src="/static/common.js"></script>
+  <script src="/static/auth.js"></script>
+  <script src="/static/source-replacements.js"></script>
+  <script src="/static/axiom-activation.js"></script>
+  <script src="/static/source-comparison.js"></script>
+  <script>PolicyUI.initGlobalHeader("/studio/imported-sources");</script>
+{% endblock %}

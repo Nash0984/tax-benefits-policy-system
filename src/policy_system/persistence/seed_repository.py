@@ -20,6 +20,7 @@ from policy_system.persistence.repository import (
 from policy_system.persistence.repository_document_rules import SeedDocumentRuleData
 from policy_system.persistence.seed_chapter_corrections import ChapterCorrectionsSeedMixin
 from policy_system.persistence.seed_figure_corrections import SeedFigureCorrectionsMixin
+from policy_system.persistence.site_navigation_store import SeedSiteNavigationMixin
 
 
 def _split_sql_statements(sql_text: str) -> list[str]:
@@ -152,6 +153,7 @@ class SeedSqlMemoryRepository(
     SeedFigureCorrectionsMixin,
     SeedDocumentRuleData,
     SeedPublishedRulesMixin,
+    SeedSiteNavigationMixin,
 ):
     """
     Explicit SQL-seed repository for automated test suites and explicit `--seed-sql-dev` runs.

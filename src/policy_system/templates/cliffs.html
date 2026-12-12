@@ -1,16 +1,15 @@
 {% extends "base.html" %}
-{% block title %}Joint Cliff Explorer ({{ ctx_jurisdiction | upper }}) | Tax and Benefits Policy Navigator{% endblock %}
+{% block title %}Compare income changes ({{ ctx_jurisdiction | upper }}){% endblock %}
 {% block extra_context_inputs %}
 <input type="hidden" name="preset" value="{{ selected_preset }}" />
 {% endblock %}
-{% block content %}
-<div class="page-header">
-  <h1>Joint Multi-Program Benefit Cliff &amp; Net-Resource Explorer</h1>
-  <p>
-    Sweeps primary earner monthly wages and pinpoints exact 1-cent thresholds where SNAP, Medicaid,
-    CHIP, PA Schedule SP Tax Forgiveness, Philadelphia Wage Tax Refund, or PA-1000 step down.
-  </p>
+{% block page_header %}
+<div class="page-intro page-header">
+  <h1>Compare income changes</h1>
+  <p class="usa-intro">Raise the main earner's monthly wages step by step and see the exact amount where SNAP, Medicaid, CHIP, Pennsylvania tax forgiveness or the Philadelphia wage tax refund changes.</p>
 </div>
+{% endblock %}
+{% block content %}
 
 <div class="card stack" style="margin-bottom:1rem;">
   <form method="get" action="/cliffs" class="form-row" style="margin-bottom:0;">
@@ -18,8 +17,8 @@
     <input type="hidden" name="as_of" value="{{ ctx_as_of }}" />
     <input type="hidden" name="audience" value="{{ ctx_audience }}" />
     <div class="form-group" style="flex:2; min-width:260px;">
-      <label for="cliff-preset">Household Conformance Preset</label>
-      <select name="preset" id="cliff-preset">
+      <label class="usa-label" for="cliff-preset">Household Conformance Preset</label>
+      <select class="usa-select" name="preset" id="cliff-preset">
         {% for vec in vectors %}
         <option value="{{ vec.id }}" {{ 'selected' if vec.id == selected_preset else '' }}>
           [{{ vec.jurisdiction | upper }} | {{ vec.as_of_date }}] {{ vec.program }} - {{ vec.id }}
@@ -28,14 +27,14 @@
       </select>
     </div>
     <div class="form-group">
-      <label for="max-monthly">Max Monthly Wages ($)</label>
-      <input type="number" name="max_monthly_dollars" id="max-monthly" value="{{ max_monthly_dollars }}" min="1000" max="20000" step="500" />
+      <label class="usa-label" for="max-monthly">Max Monthly Wages ($)</label>
+      <input class="usa-input" type="number" name="max_monthly_dollars" id="max-monthly" value="{{ max_monthly_dollars }}" min="1000" max="20000" step="500" />
     </div>
     <div class="form-group">
-      <label for="step-monthly">Sweep Step ($/mo)</label>
-      <input type="number" name="step_dollars" id="step-monthly" value="{{ step_dollars }}" min="50" max="2500" step="50" />
+      <label class="usa-label" for="step-monthly">Sweep Step ($/mo)</label>
+      <input class="usa-input" type="number" name="step_dollars" id="step-monthly" value="{{ step_dollars }}" min="50" max="2500" step="50" />
     </div>
-    <button type="submit">Compute Exact 1-Cent Cliffs</button>
+    <button class="usa-button" type="submit">Compute Exact 1-Cent Cliffs</button>
   </form>
 </div>
 
@@ -53,7 +52,7 @@
 <div class="card" style="margin-bottom:1rem;">
   <h3>Pinpointed 1-Cent Statutory Cliffs ({{ schedule.cliffs | length }} Thresholds Detected)</h3>
   {% if schedule.cliffs %}
-  <table class="data-table">
+  <div class="usa-table-container--scrollable" tabindex="0"><table class="usa-table usa-table--compact usa-table--borderless data-table">
     <thead>
       <tr>
         <th>Cliff Trigger ($/mo)</th>
@@ -78,7 +77,7 @@
       </tr>
       {% endfor %}
     </tbody>
-  </table>
+  </table></div>
   {% else %}
   <p class="muted" style="margin-bottom:0;">No discrete eligibility cliffs occurred across the sampled wage range.</p>
   {% endif %}
@@ -87,7 +86,7 @@
 <div class="card">
   <h3>Sampled Multi-Program Net-Resource Schedule ({{ schedule.samples | length }} Points)</h3>
   <div style="overflow-x:auto;">
-    <table class="data-table">
+    <div class="usa-table-container--scrollable" tabindex="0"><table class="usa-table usa-table--compact usa-table--borderless data-table">
       <thead>
         <tr>
           <th>Monthly Wages</th>
@@ -117,7 +116,7 @@
         </tr>
         {% endfor %}
       </tbody>
-    </table>
+    </table></div>
   </div>
 </div>
 {% endblock %}

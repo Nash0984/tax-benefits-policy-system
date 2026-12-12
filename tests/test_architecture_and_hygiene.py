@@ -79,6 +79,9 @@ BANNED_BUZZWORD_RX = re.compile(
     flags=re.IGNORECASE,
 )
 
+# The vendored U.S. Web Design System package keeps its upstream file names and license text.
+VENDORED_USWDS = PKG_ROOT / "static" / "uswds"
+
 FORBIDDEN_TENANT_RX = re.compile(r"tenant", flags=re.IGNORECASE)
 VERSION_STAMPED_FILENAME_RX = re.compile(r"(?:^|[_-])v\d+(?:[._-]\d+)*(?:[_.-]|$)", flags=re.IGNORECASE)
 ROWCOUNT_STAMPED_EXPORT_RX = re.compile(r"_\d{2,}\.(?:csv|json|svg)$", flags=re.IGNORECASE)
@@ -120,6 +123,8 @@ class ScreamingArchitectureAndHygieneGuardTests(unittest.TestCase):
         for folder in ("src", "tests", "docs", "exports", "conformance", "migrations"):
             for path in sorted((REPO_ROOT / folder).rglob("*")):
                 if any(part in skip_dirs or part.endswith(".egg-info") for part in path.parts):
+                    continue
+                if path.is_relative_to(VENDORED_USWDS):
                     continue
                 if VERSION_STAMPED_FILENAME_RX.search(path.name):
                     offenders.append(path.relative_to(REPO_ROOT).as_posix())
@@ -193,7 +198,7 @@ class ScreamingArchitectureAndHygieneGuardTests(unittest.TestCase):
         )
         self.assertEqual(len(issues), 2)
 
-        # 4. /api/v1/workspaces serves the 21 live workspace capability cards
+        # 4. /api/v1/workspaces serves the live tool cards from migration 014
         repo = SeedSqlMemoryRepository()
         svc = PolicyService(repo)
         app, _ = create_app_and_mcp(lambda: svc)
@@ -201,7 +206,8 @@ class ScreamingArchitectureAndHygieneGuardTests(unittest.TestCase):
         ws_resp = client.get("/api/v1/workspaces")
         self.assertEqual(ws_resp.status_code, 200)
         cards = ws_resp.json()
-        self.assertEqual(len(cards), 21)
+        self.assertEqual(cards, client.get("/api/v1/tasks").json())
+        self.assertEqual(len(cards), 27)
 
     def test_zero_non_ascii_bytes_across_entire_repository(self) -> None:
         offenders: list[str] = []
@@ -210,6 +216,8 @@ class ScreamingArchitectureAndHygieneGuardTests(unittest.TestCase):
             if not path.is_file() or path.suffix not in TEXT_EXTENSIONS:
                 continue
             if any(part in skip_dirs or part.endswith(".egg-info") for part in path.parts):
+                continue
+            if path.is_relative_to(VENDORED_USWDS):
                 continue
             raw = path.read_bytes()
             bad_positions = [idx for idx, b in enumerate(raw) if b > 127]

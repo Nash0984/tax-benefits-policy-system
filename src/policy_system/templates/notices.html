@@ -1,19 +1,17 @@
 {% extends "base.html" %}
-{% block title %}Statutory Notices ({{ ctx_jurisdiction | upper }}) | Tax and Benefits Policy Navigator{% endblock %}
+{% block title %}Draft plain-language notices ({{ ctx_jurisdiction | upper }}){% endblock %}
 {% block extra_context_inputs %}
 <input type="hidden" name="preset" value="{{ selected_preset }}" />
 <input type="hidden" name="program" value="{{ selected_program }}" />
 <input type="hidden" name="lang" value="{{ selected_lang }}" />
 {% endblock %}
-{% block content %}
-<div class="page-header">
-  <h1>Plain-Language Statutory Notice Generator &amp; Glossary v4.0.0 Bilingual Gate</h1>
-  <p>
-    Generates deterministic English, Spanish, and side-by-side bilingual resident notices under
-    7 CFR 272.4(b), 7 CFR 273.10(g), 42 CFR 431.210, and 42 CFR 435.905(b), verified against the
-    SHA-256 Plain Language Public Benefits Glossary v4.0.0 peer schema.
-  </p>
+{% block page_header %}
+<div class="page-intro page-header">
+  <h1>Draft plain-language notices</h1>
+  <p class="usa-intro">Draft English, Spanish or side-by-side notices for approvals, denials and requests for proof. Each draft must pass a reading-level check. Drafts are for review and are not agency notices.</p>
 </div>
+{% endblock %}
+{% block content %}
 
 <div class="card stack" style="margin-bottom:1rem;">
   <form method="get" action="/notices" class="form-row" style="margin-bottom:0;">
@@ -21,8 +19,8 @@
     <input type="hidden" name="as_of" value="{{ ctx_as_of }}" />
     <input type="hidden" name="audience" value="{{ ctx_audience }}" />
     <div class="form-group" style="flex:2; min-width:240px;">
-      <label for="notice-preset">Household Conformance Preset</label>
-      <select name="preset" id="notice-preset">
+      <label class="usa-label" for="notice-preset">Household Conformance Preset</label>
+      <select class="usa-select" name="preset" id="notice-preset">
         {% for vec in vectors %}
         <option value="{{ vec.id }}" {{ 'selected' if vec.id == selected_preset else '' }}>
           [{{ vec.jurisdiction | upper }} | {{ vec.as_of_date }}] {{ vec.program }} - {{ vec.id }}
@@ -31,22 +29,22 @@
       </select>
     </div>
     <div class="form-group">
-      <label for="notice-program">Target Program</label>
-      <select name="program" id="notice-program">
+      <label class="usa-label" for="notice-program">Target Program</label>
+      <select class="usa-select" name="program" id="notice-program">
         {% for prog in available_programs %}
         <option value="{{ prog }}" {{ 'selected' if prog == selected_program else '' }}>{{ prog }}</option>
         {% endfor %}
       </select>
     </div>
     <div class="form-group">
-      <label for="notice-lang">Notice Language</label>
-      <select name="lang" id="notice-lang">
+      <label class="usa-label" for="notice-lang">Notice Language</label>
+      <select class="usa-select" name="lang" id="notice-lang">
         <option value="en" {{ 'selected' if selected_lang == 'en' else '' }}>English (FK &lt;= 6.0)</option>
         <option value="es" {{ 'selected' if selected_lang == 'es' else '' }}>Spanish (FH &gt;= 60.0)</option>
         <option value="bilingual" {{ 'selected' if selected_lang == 'bilingual' else '' }}>Bilingual Side-by-Side</option>
       </select>
     </div>
-    <button type="submit">Render Statutory Notice</button>
+    <button class="usa-button" type="submit">Render Statutory Notice</button>
   </form>
 </div>
 
@@ -108,7 +106,7 @@
     {% if notice.worksheet_lines %}
     <div>
       <h3>How We Checked Your Numbers</h3>
-      <table class="data-table">
+      <div class="usa-table-container--scrollable" tabindex="0"><table class="usa-table usa-table--compact usa-table--borderless data-table">
         <thead>
           <tr>
             <th>Step</th>
@@ -125,7 +123,7 @@
           </tr>
           {% endfor %}
         </tbody>
-      </table>
+      </table></div>
     </div>
     {% endif %}
 

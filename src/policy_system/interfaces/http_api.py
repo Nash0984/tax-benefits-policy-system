@@ -145,9 +145,12 @@ def create_app_and_mcp(
     Remote MCP over streamable HTTP is served at /mcp only when `mcp_http_config` is given or
     POLICY_SYSTEM_MCP_RESOURCE_URL is set; it then requires an OAuth access token.
     """
+    from policy_system.interfaces.brand_routes import create_brand_router
     from policy_system.interfaces.http_document_check_routes import (
         create_document_check_router,
     )
+    from policy_system.interfaces.public_directory_api import create_public_directory_router
+    from policy_system.interfaces.site_page_routes import create_site_page_router
     from policy_system.interfaces.web_ui import create_web_router
 
     mcp_http_config = mcp_http_config or load_mcp_http_config()
@@ -168,7 +171,7 @@ def create_app_and_mcp(
                 on_shutdown()
 
     app = FastAPI(
-        title="Living Policy Manual & Multi-Program Rules Engine",
+        title="Tax and Benefits Policy Navigator",
         version=__version__,
         lifespan=_lifespan,
     )
@@ -283,8 +286,10 @@ def create_app_and_mcp(
 
     app.state.service_provider = service_provider
     app.include_router(partner_api_router)
+    app.include_router(create_brand_router(service_provider))
+    app.include_router(create_site_page_router(service_provider))
     mcp = create_mcp_server(
-        name="Living Policy Manual MCP",
+        name="Tax and Benefits Policy Navigator MCP",
         instructions=(
             "Authoritative bi-temporal policy manual and deterministic 40-program "
             "evaluator. Never guess unverified rules; return NO_VERIFIED_AUTHORITY."
@@ -855,6 +860,7 @@ def create_app_and_mcp(
         return cast(dict[str, Any], jsonable_encoder(res))
 
 
+    app.include_router(create_public_directory_router(service_provider, mcp))
     register_extended_api_and_mcp_routes(app, mcp, service_provider)
     register_engine_mcp_tools(mcp, service_provider)
     app.include_router(create_pay_conversion_router(service_provider))

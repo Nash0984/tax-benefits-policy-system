@@ -1,5 +1,5 @@
 {% extends "base.html" %}
-{% block title %}Rule Map ({{ selected_program }} - {{ ctx_jurisdiction | upper }}) | Tax and Benefits Policy Navigator{% endblock %}
+{% block title %}Compare rule versions ({{ selected_program }}, {{ ctx_jurisdiction | upper }}){% endblock %}
 {% block extra_context_inputs %}
 <input type="hidden" name="program" value="{{ selected_program }}" />
 <input type="hidden" name="compare_as_of" value="{{ compare_as_of }}" />
@@ -7,15 +7,13 @@
 <input type="hidden" name="rent_dollars" value="{{ rent_dollars }}" />
 <input type="hidden" name="household_size" value="{{ household_size }}" />
 {% endblock %}
-{% block content %}
-<div class="page-header">
-  <h1>Interactive Rule Dependency Graph &amp; Bi-Temporal Period Diff</h1>
-  <p>
-    Server-rendered worksheet dependency graph for <strong>{{ rule_map.program }}</strong> across
-    <span class="mono">{{ rule_map.jurisdiction_chain | join(" -> ") }}</span>, comparing
-    <span class="mono">{{ rule_map.as_of_date }}</span> against <span class="mono">{{ compare_as_of }}</span>.
-  </p>
+{% block page_header %}
+<div class="page-intro page-header">
+  <h1>Compare rule versions</h1>
+  <p class="usa-intro">See how the worksheet steps for <strong>{{ rule_map.program }}</strong> depend on each other in {{ rule_map.jurisdiction_chain | join(", then ") }}, and compare {{ rule_map.as_of_date }} with {{ compare_as_of }}.</p>
 </div>
+{% endblock %}
+{% block content %}
 
 <div class="card" style="margin-bottom:1rem;">
   <form method="get" action="/rule-map" id="rule-map-form">
@@ -24,36 +22,36 @@
     <input type="hidden" name="audience" value="{{ ctx_audience }}" />
     <div class="form-row">
       <div class="form-group">
-        <label for="rm-program">Program</label>
-        <select name="program" id="rm-program" onchange="this.form.submit()">
+        <label class="usa-label" for="rm-program">Program</label>
+        <select class="usa-select" name="program" id="rm-program" onchange="this.form.submit()">
           {% for prog in programs %}
           <option value="{{ prog }}" {{ 'selected' if prog == selected_program else '' }}>{{ prog }}</option>
           {% endfor %}
         </select>
       </div>
       <div class="form-group">
-        <label for="rm-compare">Compare Against Date</label>
-        <input type="date" name="compare_as_of" id="rm-compare" value="{{ compare_as_of }}" />
+        <label class="usa-label" for="rm-compare">Compare Against Date</label>
+        <input class="usa-input" type="date" name="compare_as_of" id="rm-compare" value="{{ compare_as_of }}" />
       </div>
       <div class="form-group">
-        <label for="rm-hh-size">Household Size</label>
-        <input type="number" name="household_size" id="rm-hh-size" value="{{ household_size }}" min="1" max="8" />
+        <label class="usa-label" for="rm-hh-size">Household Size</label>
+        <input class="usa-input" type="number" name="household_size" id="rm-hh-size" value="{{ household_size }}" min="1" max="8" />
       </div>
       <div class="form-group">
-        <label for="rm-wages">Monthly Gross Wages ($)</label>
-        <input type="number" name="wages_dollars" id="rm-wages" value="{{ wages_dollars }}" min="0" step="50" />
+        <label class="usa-label" for="rm-wages">Monthly Gross Wages ($)</label>
+        <input class="usa-input" type="number" name="wages_dollars" id="rm-wages" value="{{ wages_dollars }}" min="0" step="50" />
       </div>
       <div class="form-group">
-        <label for="rm-rent">Monthly Rent / Mortgage ($)</label>
-        <input type="number" name="rent_dollars" id="rm-rent" value="{{ rent_dollars }}" min="0" step="50" />
+        <label class="usa-label" for="rm-rent">Monthly Rent / Mortgage ($)</label>
+        <input class="usa-input" type="number" name="rent_dollars" id="rm-rent" value="{{ rent_dollars }}" min="0" step="50" />
       </div>
     </div>
     <div style="display:flex; gap:0.5rem; flex-wrap:wrap; align-items:center;">
-      <button type="submit">Recompute Rule Graph &amp; Diff</button>
-      <a class="btn secondary btn-sm" href="/rule-map?jurisdiction={{ ctx_jurisdiction }}&amp;as_of=2026-11-29&amp;compare_as_of=2026-06-15&amp;program=SNAP&amp;wages_dollars=2600&amp;rent_dollars=1100&amp;household_size=3">
+      <button class="usa-button" type="submit">Recompute Rule Graph &amp; Diff</button>
+      <a class="usa-button usa-button--outline btn-sm" href="/rule-map?jurisdiction={{ ctx_jurisdiction }}&amp;as_of=2026-11-29&amp;compare_as_of=2026-06-15&amp;program=SNAP&amp;wages_dollars=2600&amp;rent_dollars=1100&amp;household_size=3">
         SNAP FY2027 vs FY2026 (PA $479 vs $446)
       </a>
-      <a class="btn secondary btn-sm" href="/rule-map?jurisdiction={{ ctx_jurisdiction }}&amp;as_of=2026-06-15&amp;compare_as_of=2025-06-15&amp;program=EITC&amp;wages_dollars=2000&amp;rent_dollars=900&amp;household_size=3">
+      <a class="usa-button usa-button--outline btn-sm" href="/rule-map?jurisdiction={{ ctx_jurisdiction }}&amp;as_of=2026-06-15&amp;compare_as_of=2025-06-15&amp;program=EITC&amp;wages_dollars=2000&amp;rent_dollars=900&amp;household_size=3">
         EITC TY2026 vs TY2025
       </a>
     </div>
@@ -108,8 +106,8 @@
       "{{ active_node.verbatim_quote }}"
     </div>
     <div style="display:flex; gap:0.5rem; flex-wrap:wrap;">
-      <a class="btn secondary btn-sm" href="{{ active_node.source_url }}" target="_blank" rel="noopener">Official Source</a>
-      <a class="btn secondary btn-sm" href="/navigator?jurisdiction={{ ctx_jurisdiction }}&amp;as_of={{ ctx_as_of }}&amp;audience={{ ctx_audience }}&amp;q={{ active_node.citation | urlencode }}">
+      <a class="usa-button usa-button--outline btn-sm" href="{{ active_node.source_url }}" target="_blank" rel="noopener">Official Source</a>
+      <a class="usa-button usa-button--outline btn-sm" href="/navigator?jurisdiction={{ ctx_jurisdiction }}&amp;as_of={{ ctx_as_of }}&amp;audience={{ ctx_audience }}&amp;q={{ active_node.citation | urlencode }}">
         Open Citation in Navigator
       </a>
     </div>
@@ -121,7 +119,7 @@
 
 <script id="rule-map-json" type="application/json">{{ rule_map | json_script | safe }}</script>
 {% endblock %}
-{% block scripts %}
+{% block page_scripts %}
 <script>
   (function() {
     var rmData = JSON.parse(document.getElementById("rule-map-json").textContent || "{}");
@@ -144,8 +142,8 @@
         '<strong>Downstream Dependents:</strong> <span class="mono">' + PolicyApp.escapeHtml(out.join(", ") || "Terminal Determination") + '</span></div>' +
         '<div class="quote-box"><strong>' + PolicyApp.escapeHtml(node.citation) + ':</strong><br />"' + PolicyApp.escapeHtml(node.verbatim_quote) + '"</div>' +
         '<div style="display:flex; gap:0.5rem; flex-wrap:wrap;">' +
-        '<a class="btn secondary btn-sm" href="' + PolicyApp.escapeHtml(node.source_url) + '" target="_blank" rel="noopener">Official Source</a>' +
-        '<a class="btn secondary btn-sm" href="/navigator?jurisdiction={{ ctx_jurisdiction }}&as_of={{ ctx_as_of }}&audience={{ ctx_audience }}&q=' + encodeURIComponent(node.citation) + '">Open Citation in Navigator</a>' +
+        '<a class="usa-button usa-button--outline btn-sm" href="' + PolicyApp.escapeHtml(node.source_url) + '" target="_blank" rel="noopener">Official Source</a>' +
+        '<a class="usa-button usa-button--outline btn-sm" href="/navigator?jurisdiction={{ ctx_jurisdiction }}&as_of={{ ctx_as_of }}&audience={{ ctx_audience }}&q=' + encodeURIComponent(node.citation) + '">Open Citation in Navigator</a>' +
         '</div>';
     }
 

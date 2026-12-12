@@ -1,20 +1,17 @@
 {% extends "base.html" %}
-{% block title %}Manual Navigator ({{ ctx_jurisdiction | upper }}) | Tax and Benefits Policy Navigator{% endblock %}
+{% block title %}Policy manual ({{ ctx_jurisdiction | upper }}){% endblock %}
 {% block extra_context_inputs %}
 <input type="hidden" name="program" value="{{ filter_program }}" />
 <input type="hidden" name="q" value="{{ filter_q }}" />
 {% endblock %}
+{% block page_header %}
+<div class="page-intro page-header">
+  <h1>Read the policy manual</h1>
+  <p class="usa-intro">Read the rules for {{ ctx_chain | join(", then ") }} as they stood on {{ ctx_as_of }}. Change the date above to see another year's rules, such as SNAP figures for October 2025 to September 2026 or tax year 2026.</p>
+</div>
+{% endblock %}
 {% block content %}
 {% set ctx_qs = "jurisdiction=" ~ ctx_jurisdiction ~ "&as_of=" ~ ctx_as_of ~ "&audience=" ~ ctx_audience %}
-<div class="page-header">
-  <h1>Bi-Temporal Tax and Benefits Policy Navigator Navigator</h1>
-  <p>
-    Server-rendered statutory manual for <span class="mono">{{ ctx_chain | join(" -> ") }}</span> as of
-    <span class="mono">{{ ctx_as_of }}</span>. Switch between SNAP FY2026 (<span class="mono">2026-06-15</span>)
-    and FY2027 (<span class="mono">2026-11-29</span>), or Tax Year 2025 (<span class="mono">2025-06-15</span>)
-    and Tax Year 2026 (<span class="mono">2026-06-15</span>).
-  </p>
-</div>
 
 <div class="card stack" style="margin-bottom:1rem;">
   <form method="get" action="/navigator" style="display:flex; gap:0.6rem; flex-wrap:wrap; align-items:center;">
@@ -22,10 +19,10 @@
     <input type="hidden" name="as_of" value="{{ ctx_as_of }}" />
     <input type="hidden" name="audience" value="{{ ctx_audience }}" />
     <input type="hidden" name="program" value="{{ filter_program }}" />
-    <input type="text" name="q" value="{{ filter_q }}" placeholder="Search stored rule corpus, citations, or source quotes..." style="flex:1; min-width:250px;" />
-    <button type="submit">Search Rule Corpus</button>
+    <input class="usa-input" type="text" name="q" value="{{ filter_q }}" placeholder="Search stored rule corpus, citations, or source quotes..." style="flex:1; min-width:250px;" />
+    <button class="usa-button" type="submit">Search Rule Corpus</button>
     {% if filter_q or filter_program %}
-    <a class="btn secondary" href="/navigator?{{ ctx_qs }}">Clear Filters</a>
+    <a class="usa-button usa-button--outline" href="/navigator?{{ ctx_qs }}">Clear Filters</a>
     {% endif %}
   </form>
 
@@ -70,7 +67,7 @@
   </div>
 </div>
 {% endblock %}
-{% block scripts %}
+{% block page_scripts %}
 <script>
   (function() {
     var listEl = document.getElementById("navigator-chapter-list");

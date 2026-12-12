@@ -1,26 +1,16 @@
 {% extends "base.html" %}
-{% block title %}Community Partner Portal ({{ ctx_jurisdiction | upper }}) | Tax and Benefits Policy Navigator{% endblock %}
+{% block title %}Partner workspace ({{ ctx_jurisdiction | upper }}){% endblock %}
+{% block page_header %}
+<div class="page-intro page-header">
+  <h1>Community Partner Work-Hour Certification &amp; Portal Packet Workspace</h1>
+  <p class="usa-intro">Check a person's monthly work, training or school hours against the 80-hour rule for SNAP (<span class="mono">7 CFR sec. 273.24</span>) and Medicaid (<span class="mono">P.L. 119-21</span>), record the result and prepare a portal packet for review. Nothing is submitted for you. <strong>Calculation is not authorization.</strong></p>
+  <div class="usa-summary-box workspace-identity"><div class="usa-summary-box__body"><p class="usa-summary-box__text"><strong>Partner organization:</strong> <span class="mono">{{ partner_agency_id }}</span><br />
+        <strong>Signed in as:</strong> <span class="mono">{{ partner_operator_sub }}</span> ({{ partner_role_code }})</p></div></div>
+</div>
+{% endblock %}
 {% block content %}
 {% set ctx_qs = "jurisdiction=" ~ ctx_jurisdiction ~ "&as_of=" ~ ctx_as_of ~ "&audience=" ~ ctx_audience %}
-<div class="page-header">
-  <div style="display:flex; justify-content:space-between; align-items:flex-start; flex-wrap:wrap; gap:0.75rem;">
-    <div>
-      <h1>Community Partner Work-Hour Certification &amp; Portal Packet Workspace</h1>
-      <p style="margin-bottom:0;">
-        Verify 80-hour/month community-engagement, training, or half-time education compliance for
-        SNAP (<span class="mono">7 CFR sec. 273.24</span>) and Medicaid (<span class="mono">P.L. 119-21</span>),
-        and prepare non-submitting pre-filled state benefits portal packets across all 61 jurisdictions.
-        <strong>Calculation is not authorization.</strong>
-      </p>
-    </div>
-    <div class="card" style="padding:0.55rem 0.85rem; background:var(--surface-alt);">
-      <div style="font-size:0.82rem;">
-        <strong>Partner Agency ID:</strong> <span class="mono">{{ partner_agency_id }}</span><br />
-        <strong>Signed-In Navigator:</strong> <span class="mono">{{ partner_operator_sub }}</span> ({{ partner_role_code }})
-      </div>
-    </div>
-  </div>
-</div>
+
 
 {% if cert_result %}
 <div class="card stack" style="margin-bottom:1rem; border-left:4px solid {{ '#0b5d38' if cert_result.meets_80_hour_standard else '#824d00' }};">
@@ -55,33 +45,33 @@
     <form method="post" action="/partners?{{ ctx_qs }}" class="stack">
       <div class="form-row" style="margin-bottom:0;">
         <div class="form-group">
-          <label for="pt-case-ref">Partner Case Reference (No SSN)</label>
-          <input type="text" id="pt-case-ref" name="case_reference" value="PARTNER-2026-104" required />
+          <label class="usa-label" for="pt-case-ref">Partner Case Reference (No SSN)</label>
+          <input class="usa-input" type="text" id="pt-case-ref" name="case_reference" value="PARTNER-2026-104" required />
         </div>
         <div class="form-group">
-          <label for="pt-month">Activity Month (YYYY-MM)</label>
-          <input type="text" id="pt-month" name="activity_month" value="{{ ctx_as_of[:7] }}" required />
+          <label class="usa-label" for="pt-month">Activity Month (YYYY-MM)</label>
+          <input class="usa-input" type="text" id="pt-month" name="activity_month" value="{{ ctx_as_of[:7] }}" required />
         </div>
       </div>
       <div class="form-row" style="margin-bottom:0;">
         <div class="form-group">
-          <label for="pt-work-hrs">Paid Work Hours / Mo</label>
-          <input type="number" id="pt-work-hrs" name="paid_work_hours" value="45" min="0" max="400" />
+          <label class="usa-label" for="pt-work-hrs">Paid Work Hours / Mo</label>
+          <input class="usa-input" type="number" id="pt-work-hrs" name="paid_work_hours" value="45" min="0" max="400" />
         </div>
         <div class="form-group">
-          <label for="pt-train-hrs">Work Program / Service Hours / Mo</label>
-          <input type="number" id="pt-train-hrs" name="training_or_service_hours" value="40" min="0" max="400" />
+          <label class="usa-label" for="pt-train-hrs">Work Program / Service Hours / Mo</label>
+          <input class="usa-input" type="number" id="pt-train-hrs" name="training_or_service_hours" value="40" min="0" max="400" />
         </div>
         <div class="form-group">
-          <label for="pt-wages">Verified Monthly Gross Wages ($)</label>
-          <input type="number" id="pt-wages" name="monthly_wages_dollars" value="650" min="0" step="10" />
+          <label class="usa-label" for="pt-wages">Verified Monthly Gross Wages ($)</label>
+          <input class="usa-input" type="number" id="pt-wages" name="monthly_wages_dollars" value="650" min="0" step="10" />
         </div>
       </div>
       <div class="form-row" style="align-items:center; margin-bottom:0;">
-        <label><input type="checkbox" name="half_time_student" value="1" /> Enrolled at Least Half-Time in Approved Education / Career Program</label>
+        <label class="usa-label"><input type="checkbox" name="half_time_student" value="1" /> Enrolled at Least Half-Time in Approved Education / Career Program</label>
       </div>
       <div>
-        <button type="submit">Verify &amp; Log Partner Certification</button>
+        <button class="usa-button" type="submit">Verify &amp; Log Partner Certification</button>
       </div>
     </form>
   </div>
@@ -94,30 +84,30 @@
     </p>
     <div class="form-row" style="margin-bottom:0;">
       <div class="form-group">
-        <label for="pp-adults">Adults in Home</label>
-        <input type="number" id="pp-adults" value="1" min="1" max="6" />
+        <label class="usa-label" for="pp-adults">Adults in Home</label>
+        <input class="usa-input" type="number" id="pp-adults" value="1" min="1" max="6" />
       </div>
       <div class="form-group">
-        <label for="pp-kids">Children (&lt;18)</label>
-        <input type="number" id="pp-kids" value="1" min="0" max="8" />
+        <label class="usa-label" for="pp-kids">Children (&lt;18)</label>
+        <input class="usa-input" type="number" id="pp-kids" value="1" min="0" max="8" />
       </div>
       <div class="form-group">
-        <label for="pp-wages">Monthly Gross Pay ($)</label>
-        <input type="number" id="pp-wages" value="1950" min="0" step="50" />
+        <label class="usa-label" for="pp-wages">Monthly Gross Pay ($)</label>
+        <input class="usa-input" type="number" id="pp-wages" value="1950" min="0" step="50" />
       </div>
       <div class="form-group">
-        <label for="pp-rent">Monthly Rent ($)</label>
-        <input type="number" id="pp-rent" value="950" min="0" step="25" />
+        <label class="usa-label" for="pp-rent">Monthly Rent ($)</label>
+        <input class="usa-input" type="number" id="pp-rent" value="950" min="0" step="25" />
       </div>
     </div>
     <div>
-      <button type="button" id="btn-partner-packet">Build {{ ctx_jurisdiction | upper }} Official Portal Packet</button>
+      <button class="usa-button" type="button" id="btn-partner-packet">Build {{ ctx_jurisdiction | upper }} Official Portal Packet</button>
     </div>
     <div id="partner-packet-output" style="font-size:0.86rem;"></div>
   </div>
 </div>
 {% endblock %}
-{% block scripts %}
+{% block page_scripts %}
 <script>
   (function() {
     var btn = document.getElementById("btn-partner-packet");

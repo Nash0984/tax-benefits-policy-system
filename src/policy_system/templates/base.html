@@ -1,352 +1,55 @@
-<!DOCTYPE html>
-<html lang="en">
-<head>
-  <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>{% block title %}Tax and Benefits Policy Navigator &amp; Rules Engine{% endblock %}</title>
-  <style>
-    :root {
-      --bg: #f6f8fb;
-      --surface: #ffffff;
-      --surface-alt: #f0f4fa;
-      --border: #d7e0ec;
-      --text: #102033;
-      --muted: #526378;
-      --primary: #0f4c81;
-      --primary-hover: #0a355c;
-      --ok-bg: #e6f6ee;
-      --ok-fg: #0b5d38;
-      --warn-bg: #fff4df;
-      --warn-fg: #824d00;
-      --err-bg: #fdeaea;
-      --err-fg: #9c1c1c;
-      --info-bg: #e8f1fb;
-      --info-fg: #0f4c81;
-    }
-    * { box-sizing: border-box; }
-    body {
-      margin: 0;
-      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
-      background: var(--bg);
-      color: var(--text);
-      line-height: 1.5;
-    }
-    a { color: var(--primary); text-decoration: none; }
-    a:hover { text-decoration: underline; }
-    .topbar {
-      background: #0c2340;
-      color: #fff;
-      border-bottom: 1px solid #1d3b61;
-    }
-    .topbar-inner {
-      max-width: 1320px;
-      margin: 0 auto;
-      padding: 0.7rem 1.25rem;
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      flex-wrap: wrap;
-      gap: 0.75rem;
-    }
-    .brand {
-      display: flex;
-      align-items: center;
-      gap: 0.6rem;
-      color: #fff;
-      font-weight: 700;
-      font-size: 1.02rem;
-    }
-    .brand:hover { text-decoration: none; }
-    .brand-tag {
-      font-size: 0.73rem;
-      font-weight: 600;
-      background: rgba(255, 255, 255, 0.16);
-      padding: 0.15rem 0.45rem;
-      border-radius: 4px;
-    }
-    .nav-links {
-      display: flex;
-      gap: 0.3rem;
-      flex-wrap: wrap;
-    }
-    .nav-links a {
-      color: #dbe7f5;
-      padding: 0.36rem 0.68rem;
-      border-radius: 5px;
-      font-size: 0.88rem;
-      font-weight: 500;
-    }
-    .nav-links a:hover, .nav-links a.active {
-      background: rgba(255, 255, 255, 0.18);
-      color: #fff;
-      text-decoration: none;
-    }
-    .context-bar {
-      background: var(--surface);
-      border-bottom: 1px solid var(--border);
-    }
-    .context-bar-inner {
-      max-width: 1320px;
-      margin: 0 auto;
-      padding: 0.6rem 1.25rem;
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      flex-wrap: wrap;
-      gap: 0.75rem;
-    }
-    .context-form {
-      display: flex;
-      align-items: center;
-      flex-wrap: wrap;
-      gap: 0.7rem;
-    }
-    .context-field {
-      display: flex;
-      align-items: center;
-      gap: 0.35rem;
-      font-size: 0.84rem;
-    }
-    .context-field label {
-      font-weight: 600;
-      color: var(--muted);
-    }
-    select, input[type="date"], input[type="text"], input[type="number"], textarea {
-      font: inherit;
-      font-size: 0.88rem;
-      padding: 0.36rem 0.52rem;
-      border: 1px solid #bcc9da;
-      border-radius: 5px;
-      background: #fff;
-      color: var(--text);
-    }
-    textarea { width: 100%; resize: vertical; }
-    button, .btn {
-      display: inline-flex;
-      align-items: center;
-      justify-content: center;
-      gap: 0.35rem;
-      font: inherit;
-      font-size: 0.86rem;
-      font-weight: 600;
-      padding: 0.42rem 0.82rem;
-      border-radius: 5px;
-      border: 1px solid var(--primary);
-      background: var(--primary);
-      color: #fff;
-      cursor: pointer;
-    }
-    button:hover, .btn:hover {
-      background: var(--primary-hover);
-      text-decoration: none;
-    }
-    button.secondary, .btn.secondary {
-      background: #fff;
-      color: var(--primary);
-    }
-    button.secondary:hover, .btn.secondary:hover {
-      background: var(--surface-alt);
-    }
-    .btn-sm {
-      font-size: 0.78rem;
-      padding: 0.25rem 0.55rem;
-    }
-    .container {
-      max-width: 1320px;
-      margin: 0 auto;
-      padding: 1.25rem;
-    }
-    .page-header { margin-bottom: 1rem; }
-    .page-header h1 {
-      margin: 0 0 0.25rem 0;
-      font-size: 1.45rem;
-    }
-    .page-header p {
-      margin: 0;
-      color: var(--muted);
-      font-size: 0.94rem;
-    }
-    .grid-2 { display: grid; grid-template-columns: repeat(auto-fit, minmax(380px, 1fr)); gap: 1rem; }
-    .grid-3 { display: grid; grid-template-columns: repeat(auto-fit, minmax(270px, 1fr)); gap: 1rem; }
-    .stack { display: flex; flex-direction: column; gap: 0.8rem; }
-    .card {
-      background: var(--surface);
-      border: 1px solid var(--border);
-      border-radius: 8px;
-      padding: 1rem;
-    }
-    .card h2, .card h3 { margin-top: 0; margin-bottom: 0.5rem; }
-    .stat-value { font-size: 1.45rem; font-weight: 700; margin: 0.2rem 0; }
-    .muted { color: var(--muted); font-size: 0.85rem; }
-    .mono { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-size: 0.82rem; }
-    .badge {
-      display: inline-block;
-      padding: 0.14rem 0.48rem;
-      border-radius: 4px;
-      font-size: 0.75rem;
-      font-weight: 700;
-    }
-    .badge.ok { background: var(--ok-bg); color: var(--ok-fg); }
-    .badge.warn { background: var(--warn-bg); color: var(--warn-fg); }
-    .badge.err { background: var(--err-bg); color: var(--err-fg); }
-    .badge.info { background: var(--info-bg); color: var(--info-fg); }
-    .notice-bar {
-      background: var(--info-bg);
-      color: var(--info-fg);
-      border: 1px solid #c2daf6;
-      padding: 0.6rem 0.85rem;
-      border-radius: 6px;
-      font-size: 0.87rem;
-      margin-bottom: 1rem;
-    }
-    .quote-box {
-      background: var(--surface-alt);
-      border-left: 3px solid var(--primary);
-      padding: 0.65rem 0.85rem;
-      border-radius: 0 5px 5px 0;
-      font-size: 0.88rem;
-      margin: 0.45rem 0;
-    }
-    .data-table {
-      width: 100%;
-      border-collapse: collapse;
-      font-size: 0.85rem;
-    }
-    .data-table th, .data-table td {
-      text-align: left;
-      padding: 0.48rem 0.55rem;
-      border-bottom: 1px solid var(--border);
-      vertical-align: top;
-    }
-    .data-table th {
-      background: var(--surface-alt);
-      font-weight: 600;
-      color: #22354c;
-    }
-    .rule-node {
-      display: block;
-      border: 1px solid var(--border);
-      border-radius: 6px;
-      padding: 0.65rem 0.8rem;
-      background: #fff;
-      cursor: pointer;
-      color: inherit;
-    }
-    .rule-node:hover { border-color: var(--primary); text-decoration: none; background: #fafcff; }
-    .rule-node.selected {
-      border-color: var(--primary);
-      box-shadow: 0 0 0 2px rgba(15, 76, 129, 0.16);
-      background: #f5f9ff;
-    }
-    .form-row {
-      display: flex;
-      flex-wrap: wrap;
-      gap: 0.75rem;
-      margin-bottom: 0.7rem;
-      align-items: flex-end;
-    }
-    .form-group {
-      display: flex;
-      flex-direction: column;
-      gap: 0.25rem;
-      flex: 1;
-      min-width: 150px;
-    }
-    .form-group label { font-size: 0.8rem; font-weight: 600; color: var(--muted); }
-    .pill-row { display: flex; flex-wrap: wrap; gap: 0.4rem; }
-    .pill {
-      display: inline-block;
-      padding: 0.24rem 0.58rem;
-      border-radius: 999px;
-      border: 1px solid var(--border);
-      background: #fff;
-      font-size: 0.8rem;
-      color: var(--text);
-    }
-    .pill.active {
-      background: var(--primary);
-      border-color: var(--primary);
-      color: #fff;
-    }
-  </style>
-</head>
-<body>
-  {% set ctx_qs = "jurisdiction=" ~ ctx_jurisdiction ~ "&as_of=" ~ ctx_as_of ~ "&audience=" ~ ctx_audience %}
-  <header class="topbar">
-    <div class="topbar-inner">
-      <a class="brand" href="/?{{ ctx_qs }}">
-        <span>Tax and Benefits Policy Navigator</span>
-        <span class="brand-tag">v4.4.0</span>
-      </a>
-      <nav class="nav-links" aria-label="Primary workspaces">
-        <a href="/?{{ ctx_qs }}" class="{{ 'active' if active_page == 'overview' else '' }}">Overview</a>
-        <a href="/chat?{{ ctx_qs }}" class="{{ 'active' if active_page == 'chat' else '' }}">Policy Chat</a>
-        <a href="/navigator?{{ ctx_qs }}" class="{{ 'active' if active_page == 'navigator' else '' }}">Manual Navigator</a>
-        <a href="/rule-map?{{ ctx_qs }}" class="{{ 'active' if active_page == 'rule_map' else '' }}">Rule Map</a>
-        <a href="/screener?{{ ctx_qs }}" class="{{ 'active' if active_page == 'screener' else '' }}">Household Screener</a>
-        <a href="/cliffs?{{ ctx_qs }}" class="{{ 'active' if active_page == 'cliffs' else '' }}">Cliff Explorer</a>
-        <a href="/documents?{{ ctx_qs }}" class="{{ 'active' if active_page == 'documents' else '' }}">Document Sufficiency</a>
-        <a href="/tax-consent?{{ ctx_qs }}" class="{{ 'active' if active_page == 'tax_consent' else '' }}">Sec. 7216 Consent</a>
-        <a href="/review-queue?{{ ctx_qs }}" class="{{ 'active' if active_page == 'review_queue' else '' }}">Review Queue</a>
-        <a href="/notices?{{ ctx_qs }}" class="{{ 'active' if active_page == 'notices' else '' }}">Statutory Notices</a>
-        <a href="/studio?{{ ctx_qs }}" class="{{ 'active' if active_page == 'studio' else '' }}">Policy Studio</a>
-        <a href="/staff?{{ ctx_qs }}" class="{{ 'active' if active_page == 'staff' else '' }}">Staff Console</a>
-        <a href="/partners?{{ ctx_qs }}" class="{{ 'active' if active_page == 'partners' else '' }}">Partner Portal</a>
-        {% if active_principal is defined and active_principal %}
-        <a href="/sign-in?{{ ctx_qs }}" class="{{ 'active' if active_page == 'sign_in' else '' }}" style="background:rgba(230,246,238,0.22); color:#fff;">
-          {{ active_principal.agency_id }} ({{ active_principal.role_code }})
-        </a>
-        {% else %}
-        <a href="/sign-in?{{ ctx_qs }}" class="{{ 'active' if active_page == 'sign_in' else '' }}">Sign In</a>
-        {% endif %}
-      </nav>
-    </div>
-  </header>
-
-  <section class="context-bar">
-    <div class="context-bar-inner">
-      <form class="context-form" method="get" id="global-context-form">
-        <div class="context-field">
-          <label for="ctx-jurisdiction">Jurisdiction</label>
-          <select name="jurisdiction" id="ctx-jurisdiction" onchange="this.form.submit()">
+{% extends "layout.html" %}
+{# Server-rendered workspace pages: the shared shell plus the place, date and audience choice. #}
+{% block head_extra %}
+  <link rel="stylesheet" href="/static/workspace-pages.css" />
+{% endblock %}
+{% block main %}
+<main id="main-content" class="grid-container workspace-page" tabindex="-1">
+  {% block page_header %}{% endblock %}
+  <section class="workspace-settings" aria-labelledby="settings-heading">
+    <form class="usa-form context-form" method="get" id="global-context-form">
+      <h2 id="settings-heading" class="workspace-settings__heading">Choose where and when</h2>
+      <div class="context-fields">
+        <div class="usa-form-group context-field">
+          <label class="usa-label" for="ctx-jurisdiction">Jurisdiction</label>
+          <select class="usa-select" name="jurisdiction" id="ctx-jurisdiction" onchange="this.form.submit()">
             {% for jur in jurisdictions %}
-            <option value="{{ jur.code }}" {{ 'selected' if jur.code == ctx_jurisdiction else '' }}>
-              {{ jur.code | upper }} - {{ jur.name }} ({{ jur.level }})
-            </option>
+            <option value="{{ jur.code }}" {{ 'selected' if jur.code == ctx_jurisdiction else '' }}>{{ jur.name }} ({{ jur.level }})</option>
             {% endfor %}
           </select>
         </div>
-        <div class="context-field">
-          <label for="ctx-as-of">Effective Date</label>
-          <input type="date" name="as_of" id="ctx-as-of" value="{{ ctx_as_of }}" onchange="this.form.submit()" />
+        <div class="usa-form-group context-field">
+          <label class="usa-label" for="ctx-as-of">Rules in effect on</label>
+          <input class="usa-input" type="date" name="as_of" id="ctx-as-of" value="{{ ctx_as_of }}" onchange="this.form.submit()" />
         </div>
-        <div class="context-field">
-          <label for="ctx-audience">Audience Lens</label>
-          <select name="audience" id="ctx-audience" onchange="this.form.submit()">
+        <div class="usa-form-group context-field">
+          <label class="usa-label" for="ctx-audience">Tailor explanations for</label>
+          <select class="usa-select" name="audience" id="ctx-audience" onchange="this.form.submit()">
+            <option value="public" {{ 'selected' if ctx_audience == 'public' else '' }}>Public user, household or advocate</option>
             <option value="caseworker" {{ 'selected' if ctx_audience == 'caseworker' else '' }}>Caseworker</option>
-            <option value="vita_preparer" {{ 'selected' if ctx_audience == 'vita_preparer' else '' }}>VITA Preparer</option>
-            <option value="public" {{ 'selected' if ctx_audience == 'public' else '' }}>Public Resident</option>
-            <option value="policy_editor" {{ 'selected' if ctx_audience == 'policy_editor' else '' }}>Policy Editor</option>
+            <option value="vita_preparer" {{ 'selected' if ctx_audience == 'vita_preparer' else '' }}>Tax preparer (VITA)</option>
+            <option value="policy_editor" {{ 'selected' if ctx_audience == 'policy_editor' else '' }}>Policy editor</option>
           </select>
         </div>
         {% block extra_context_inputs %}{% endblock %}
-        <button type="submit" class="secondary btn-sm">Apply Context</button>
-      </form>
-
-      <div class="muted">
-        Chain: <span class="mono">{{ ctx_chain | join(" -> ") }}</span> |
-        <span class="badge {{ 'ok' if provenance.all_quotes_verified else 'err' }}">
-          {{ provenance.quote_verified_parameter_count }}/{{ provenance.active_parameter_count }} SHA-256 Verified
-        </span>
+        <div class="context-apply">
+          <button type="submit" class="usa-button usa-button--outline">Apply</button>
+        </div>
       </div>
-    </div>
+      <p class="usa-hint context-chain">
+        Rules come from: {{ ctx_chain | join(", then ") }}.
+        <span class="badge {{ 'ok' if provenance.all_quotes_verified else 'err' }}">{{ provenance.quote_verified_parameter_count }} of {{ provenance.active_parameter_count }} stored figures match their source quotes</span>
+      </p>
+    </form>
   </section>
-
-  <main class="container">
-    {% block content %}{% endblock %}
-  </main>
-
+  {% block content %}{% endblock %}
+</main>
+{% endblock %}
+{% block scripts %}
+  <script src="/static/common.js"></script>
   <script>
+    PolicyUI.initMenuState();
+    PolicyUI.initBrandExplainers();
     window.PolicyApp = {
       escapeHtml: function(str) {
         return String(str == null ? "" : str)
@@ -381,6 +84,5 @@
       }
     };
   </script>
-  {% block scripts %}{% endblock %}
-</body>
-</html>
+  {% block page_scripts %}{% endblock %}
+{% endblock %}

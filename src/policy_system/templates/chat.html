@@ -1,19 +1,17 @@
 {% extends "base.html" %}
-{% block title %}Policy Chat ({{ ctx_jurisdiction | upper }}) | Tax and Benefits Policy Navigator{% endblock %}
-{% block content %}
-<div class="page-header">
-  <h1>Grounded Policy Chat &amp; Quote-Attested Verifier</h1>
-  <p>
-    Searches stored rule text and parameter quotes directly without hardcoded keyword lists.
-    Every emitted dollar figure and percentage is checked against SHA-256 attested primary-source
-    quotes or deterministic case worksheets. Never enter Social Security numbers.
-  </p>
+{% block title %}Ask a policy question ({{ ctx_jurisdiction | upper }}){% endblock %}
+{% block page_header %}
+<div class="page-intro page-header">
+  <h1>Ask a policy question</h1>
+  <p class="usa-intro">Ask about the stored rules. Every dollar figure and percentage in an answer is checked against its source quote or the household worksheet. Do not enter Social Security numbers.</p>
 </div>
+{% endblock %}
+{% block content %}
 
-<div class="notice-bar">
-  <strong>Answers:</strong> written from stored rules unless you pick an AI model below for one question |
-  <strong>Quote-SHA256 Entailment Guard:</strong> Enabled |
-  <strong>SSN Blocker:</strong> Enabled
+<div class="usa-alert usa-alert--info usa-alert--slim margin-bottom-3" id="chat-model-notice">
+  <div class="usa-alert__body">
+    <p class="usa-alert__text"><strong>Answers come from the stored rule text.</strong> Nothing you type leaves this service unless you pick an outside AI company under "Answer source" and tick the consent box for that one question. Then that question and any household facts on this page go to that company, and every figure in its answer is checked against the stored source quote. Do not enter names or Social Security numbers; Social Security numbers are blocked.</p>
+  </div>
 </div>
 
 <div class="grid-2">
@@ -25,14 +23,14 @@
       <input type="hidden" name="audience" value="{{ ctx_audience }}" />
 
       <div class="form-group">
-        <label for="chat-q">Question</label>
-        <textarea name="q" id="chat-q" rows="3">{{ initial_question }}</textarea>
+        <label class="usa-label" for="chat-q">Question</label>
+        <textarea class="usa-textarea" name="q" id="chat-q" rows="3">{{ initial_question }}</textarea>
       </div>
 
       <div class="form-row">
         <div class="form-group">
-          <label for="chat-preset">Household Context Preset (from Conformance Vectors)</label>
-          <select name="preset" id="chat-preset" onchange="this.form.submit()">
+          <label class="usa-label" for="chat-preset">Household Context Preset (from Conformance Vectors)</label>
+          <select class="usa-select" name="preset" id="chat-preset" onchange="this.form.submit()">
             {% for vec in vectors %}
             <option value="{{ vec.id }}" {{ 'selected' if vec.id == selected_preset else '' }}>
               [{{ vec.jurisdiction | upper }}] {{ vec.id }} ({{ vec.program }})
@@ -42,7 +40,7 @@
         </div>
       </div>
 
-      <label style="font-size:0.86rem;">
+      <label class="usa-label" style="font-size:0.86rem;">
         <input type="checkbox" name="attach_case" id="chat-attach" value="true" {{ 'checked' if attach_case else '' }} />
         Attach selected household roster ({{ preset_members | length }} member(s)) for deterministic adjudication
       </label>
@@ -73,14 +71,14 @@
       </fieldset>
 
       <div style="display:flex; gap:0.5rem; flex-wrap:wrap;">
-        <button type="submit" id="btn-stream-chat">Stream Grounded Check</button>
-        <button type="button" class="secondary" data-q="What is the EITC Married Filing Jointly phase-out start with children and without children, and the investment income limit?">
+        <button class="usa-button" type="submit" id="btn-stream-chat">Stream Grounded Check</button>
+        <button type="button" class="usa-button usa-button--outline" data-q="What is the EITC Married Filing Jointly phase-out start with children and without children, and the investment income limit?">
           2026 EITC Phase-Outs
         </button>
-        <button type="button" class="secondary" data-q="What are the Philadelphia LOOP 120% AMI income limit and property tax payment rules?">
+        <button type="button" class="usa-button usa-button--outline" data-q="What are the Philadelphia LOOP 120% AMI income limit and property tax payment rules?">
           PHL LOOP Rules
         </button>
-        <button type="button" class="secondary" data-q="Does selling cryptocurrency affect SNAP eligibility?">
+        <button type="button" class="usa-button usa-button--outline" data-q="Does selling cryptocurrency affect SNAP eligibility?">
           Out-of-Scope Fail-Closed Check
         </button>
       </div>
@@ -130,7 +128,7 @@
 <script id="preset-members-json" type="application/json">{{ preset_members | json_script | safe }}</script>
 <script id="preset-case-json" type="application/json">{{ preset_case | json_script | safe }}</script>
 {% endblock %}
-{% block scripts %}
+{% block page_scripts %}
 <script>
   (function() {
     var form = document.getElementById("chat-form");
