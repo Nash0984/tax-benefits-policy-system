@@ -132,10 +132,10 @@ class TestPrimarySourcePolicySystem(unittest.TestCase):
         }
         self.assertEqual(ty25_keys, ty26_keys)
 
-    # Suite 3: 18 Hand-Worked YAML Conformance Vectors (v2 + v3)
+    # Suite 3: 20 Hand-Worked YAML Conformance Vectors (v2 + v3)
     def test_03_hand_worked_conformance_vectors(self) -> None:
         vectors = load_conformance_vectors(VECTORS_YAML_PATH)
-        self.assertEqual(len(vectors), 18)
+        self.assertEqual(len(vectors), 20)
 
         for vec in vectors:
             inp = vec.inputs
@@ -173,6 +173,7 @@ class TestPrimarySourcePolicySystem(unittest.TestCase):
                     monthly_rent_or_mortgage_cents=inp["monthly_rent_or_mortgage_cents"],
                     has_heating_cooling_or_liheap_gt_20=inp["has_heating_cooling_or_liheap_gt_20"],
                     utility_allowance_tier=inp.get("utility_allowance_tier"),
+                    countable_resources_cents=inp.get("countable_resources_cents"),
                 )
                 ev = self.evaluator.evaluate_all(members, case)
                 snap_det = next(r for r in ev.results if r.program == "SNAP")
@@ -1115,7 +1116,7 @@ class TestPrimarySourcePolicySystem(unittest.TestCase):
                 person_id="p1",
                 age=34,
                 is_primary_applicant=True,
-                monthly_wages_cents=320_000,
+                monthly_wages_cents=400_000,
                 monthly_unearned_income_cents=0,
             ),
             PersonFact(
@@ -1139,6 +1140,8 @@ class TestPrimarySourcePolicySystem(unittest.TestCase):
             monthly_rent_or_mortgage_cents=110_000,
             has_heating_cooling_or_liheap_gt_20=True,
         )
+        # $4,000 is over Texas's 165% BBCE limit ($3,757.05 for 3), so the denial does not depend
+        # on the resources the case leaves blank.
         denial_notice = generate_statutory_notice(self.repo, "SNAP", members, tx_case)
         self.assertEqual(denial_notice.notice_type, "DENIAL")
         self.assertTrue(denial_notice.lint_report.passed)

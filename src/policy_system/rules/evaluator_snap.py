@@ -399,6 +399,33 @@ class EvaluatorSnapMixin:
         ]
 
         if not has_elderly_or_disabled and gross_income > max_gross:
+            # Conditional BBCE states (FNS BBCE table: Texas 165% with a $5,000 asset limit,
+            # Nebraska 165% with $25,000 in liquid assets) raise the gross limit only when
+            # resources are at or under the BBCE cap. With resources unknown, the result depends
+            # on a missing fact, so the household is not denied.
+            cond_rec = opt_snap.get(("snap_bbce_conditional_gross_limit_bps", "default"))
+            bbce_cap = opt_snap.get(("bbce_asset_limit_cents", "default"))
+            if (
+                not has_ipv_or_sanction
+                and eff_snap_resources is None
+                and cond_rec is not None
+                and bbce_cap is not None
+                and gross_income <= (fpl_100 * cond_rec.value_int) // 10_000
+            ):
+                return ProgramDetermination(
+                    program="SNAP",
+                    status="MISSING_FACTS",
+                    citations=sorted({gross_cite, cond_rec.citation}),
+                    worksheet=worksheet,
+                    missing_fields=["countable_resources_cents"],
+                    reason=(
+                        "Gross income is over the regular limit but within the "
+                        f"{cond_rec.value_int // 100}% broad-based categorical eligibility limit, "
+                        "which applies only when countable resources are at or under "
+                        f"${bbce_cap.value_int / 100:,.2f}. Enter the household's countable "
+                        "resources."
+                    ),
+                )
             return ProgramDetermination(
                 program="SNAP",
                 status="INELIGIBLE",
