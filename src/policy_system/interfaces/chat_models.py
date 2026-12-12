@@ -431,6 +431,8 @@ class EntailmentCheckResult(BaseModel):
     checked_citations: list[str] = Field(default_factory=list)
     unverified_figures: list[str] = Field(default_factory=list)
     unverified_citations: list[str] = Field(default_factory=list)
+    checked_claims: list[str] = Field(default_factory=list)
+    unverified_claims: list[str] = Field(default_factory=list)
     quote_verified_parameters: int = 0
     quote_failed_parameters: list[str] = Field(default_factory=list)
     notes: list[str] = Field(default_factory=list)

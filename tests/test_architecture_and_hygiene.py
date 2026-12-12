@@ -25,8 +25,10 @@ EXPECTED_DOMAIN_SUBPACKAGES = {
     "notices",
     "partners",
     "persistence",
+    "policy_sources",
     "quality_control",
     "rules",
+    "rules_corpus",
     "security",
     "staff_workspace",
     "verification",
@@ -84,7 +86,7 @@ ROWCOUNT_STAMPED_EXPORT_RX = re.compile(r"_\d{2,}\.(?:csv|json|svg)$", flags=re.
 
 class ScreamingArchitectureAndHygieneGuardTests(unittest.TestCase):
     def test_screaming_architecture_domain_packages_and_asset_consolidation(self) -> None:
-        # 1. Exact 8 domain subpackages under src/policy_system/
+        # 1. Exact domain subpackages under src/policy_system/
         actual_subpackages = {
             d.name
             for d in PKG_ROOT.iterdir()

@@ -59,6 +59,8 @@ policy_system = [
     "py.typed",
     "data/*.json",
     "data/glossary/*.json",
+    "data/rules_corpus/*.json",
+    "data/rules_corpus/*.json.gz",
     "templates/*.html",
     "templates/partials/*.html",
 ]

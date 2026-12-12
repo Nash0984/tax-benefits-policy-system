@@ -190,6 +190,8 @@ def main(argv: list[str] | None = None) -> int:
     verification_cmd.add_argument(
         "--jurisdiction",
         help="Also check query availability for this jurisdiction and its ancestors",
+    )
+
     purge_cmd = sub.add_parser(
         "purge-partner-records",
         help="Count, or with --execute delete, partner records past their retention date",

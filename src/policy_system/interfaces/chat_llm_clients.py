@@ -603,11 +603,16 @@ def verify_answer_entailment(
     authorized_slugs: set[str],
     parameters: list[ParameterRecord] | None = None,
     verbatim_texts: list[str] | None = None,
+    evidence_by_slug: dict[str, list[str]] | None = None,
+    calculation_claims: dict[str, set[str]] | None = None,
 ) -> EntailmentCheckResult:
     """
     Verifies every dollar figure, percentage, and citation slug in answer_text against
     quote-verified primary-source lines (not merely bare parameter integers) plus
     quote-verified household worksheet computations.
+
+    With evidence_by_slug, every answer sentence must also be a whole sentence from the
+    source it cites, or an approved calculation result (GitHub main's claim check).
     """
     quote_verified_count = 0
     quote_failures: list[str] = []
@@ -651,10 +656,15 @@ def verify_answer_entailment(
         else:
             unverified_cites.append(slug)
 
+    checked_claims, unverified_claims = _check_whole_claims(
+        answer_text, authorized_slugs, evidence_by_slug, calculation_claims,
+    )
+
     passed = (
         len(unverified_figs) == 0
         and len(unverified_cites) == 0
         and len(quote_failures) == 0
+        and len(unverified_claims) == 0
     )
     notes: list[str] = []
     if passed:
@@ -679,6 +689,11 @@ def verify_answer_entailment(
                 f"Blocked unverified citation slug(s) absent from active corpus: "
                 f"{', '.join(unverified_cites)}."
             )
+        if unverified_claims:
+            notes.append(
+                "Blocked claims that were not whole source sentences or approved "
+                f"calculation results: {'; '.join(unverified_claims[:5])}."
+            )
 
     return EntailmentCheckResult(
         passed=passed,
@@ -686,10 +701,76 @@ def verify_answer_entailment(
         checked_citations=checked_cites,
         unverified_figures=unverified_figs,
         unverified_citations=unverified_cites,
+        checked_claims=checked_claims,
+        unverified_claims=unverified_claims,
         quote_verified_parameters=quote_verified_count,
         quote_failed_parameters=quote_failures,
         notes=notes,
     )
+
+
+def _claim_sentences(text: str) -> list[str]:
+    """Split answer sentences while keeping trailing citation tags attached."""
+    sentences: list[str] = []
+    for raw_piece in re.split(r"(?<=[.!?])\s+|\n+", text):
+        piece = raw_piece.strip()
+        if not piece:
+            continue
+        prefix = re.match(r"^((?:\[cite:[a-z0-9-]+\]\s*)+)(.*)$", piece)
+        if prefix and sentences:
+            sentences[-1] = f"{sentences[-1]} {prefix.group(1).strip()}"
+            remainder = prefix.group(2).strip()
+            if remainder:
+                sentences.append(remainder)
+        else:
+            sentences.append(piece)
+    return sentences
+
+
+def _normalized_sentences(text: str) -> set[str]:
+    return {
+        re.sub(r"\s+", " ", sentence).strip().casefold()
+        for sentence in _claim_sentences(text)
+        if sentence.strip()
+    }
+
+
+def _check_whole_claims(
+    answer_text: str,
+    authorized_slugs: set[str],
+    evidence_by_slug: dict[str, list[str]] | None,
+    calculation_claims: dict[str, set[str]] | None,
+) -> tuple[list[str], list[str]]:
+    """Each cited sentence must equal a whole source sentence or an approved calculation."""
+    checked: list[str] = []
+    unverified: list[str] = []
+    if evidence_by_slug is None:
+        return checked, unverified
+    quote_marks = " \t\r\n\"'\u201c\u201d\u2018\u2019"
+    for claim in _claim_sentences(answer_text):
+        cited = _CITE_TAG_PATTERN.findall(claim)
+        plain_claim = _CITE_TAG_PATTERN.sub("", claim).strip(quote_marks)
+        normalized_claim = re.sub(r"\s+", " ", plain_claim).strip().casefold()
+        supported = bool(cited) and all(slug in authorized_slugs for slug in cited)
+        if supported:
+            source_sentences = {
+                sentence
+                for slug in cited
+                for source_text in evidence_by_slug.get(slug, [])
+                for sentence in _normalized_sentences(source_text)
+            }
+            supported = bool(normalized_claim) and (
+                normalized_claim in source_sentences
+                or any(
+                    normalized_claim == approved and bool(set(cited) & allowed)
+                    for approved, allowed in (calculation_claims or {}).items()
+                )
+            )
+        if supported:
+            checked.append(plain_claim)
+        else:
+            unverified.append(plain_claim or claim)
+    return checked, unverified
 
 
 def enforce_no_ssn(text: str) -> None:

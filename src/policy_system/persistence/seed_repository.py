@@ -7,6 +7,7 @@ from pathlib import Path
 from typing import Any, cast
 
 from policy_system.persistence.partner_records import PartnerRecordsSeedMixin
+from policy_system.persistence.published_rules_repository import SeedPublishedRulesMixin
 from policy_system.persistence.repository import (
     ChapterRevisionDraft,
     JurisdictionRecord,
@@ -150,6 +151,7 @@ class SeedSqlMemoryRepository(
     ChapterCorrectionsSeedMixin,
     SeedFigureCorrectionsMixin,
     SeedDocumentRuleData,
+    SeedPublishedRulesMixin,
 ):
     """
     Explicit SQL-seed repository for automated test suites and explicit `--seed-sql-dev` runs.

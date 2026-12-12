@@ -57,6 +57,9 @@ def _make_blank_low_contrast_png() -> bytes:
     return buf.getvalue()
 
 
+POLICY_SOURCE_TEXT_READERS = {"src/policy_system/policy_sources/source_evidence.py"}
+
+
 class TestUnifiedDocumentIntelligence(unittest.TestCase):
     def setUp(self) -> None:
         self.repo = SeedSqlMemoryRepository()
@@ -567,7 +570,13 @@ class TestUnifiedDocumentIntelligence(unittest.TestCase):
                 elif isinstance(node, ast.ImportFrom) and node.module:
                     root_mod = node.module.split(".")[0].lower()
                     self.assertNotIn(root_mod, banned_ocr_modules, f"OCR import in {p}")
-                elif isinstance(node, ast.Call) and isinstance(node.func, ast.Attribute):
+                elif (
+                    isinstance(node, ast.Call)
+                    and isinstance(node.func, ast.Attribute)
+                    # Reads the embedded text of published government policy PDFs to check a
+                    # quotation against its source. It never reads applicant documents.
+                    and p.relative_to(repo_root).as_posix() not in POLICY_SOURCE_TEXT_READERS
+                ):
                     self.assertNotEqual(
                         node.func.attr, "extract_text", f"PDF text-extraction call in {p}"
                     )

@@ -323,6 +323,9 @@ TITLES = {
     "NO_VERIFIED_AUTHORITY": (
         "No verified authority is available", "No hay una fuente normativa verificada",
     ),
+    "RULE_REVIEW_REQUIRED": (
+        "A published rule needs review", "Una regla publicada necesita revisi\u00f3n",
+    ),
 }
 
 DISCLAIMER_ES = (

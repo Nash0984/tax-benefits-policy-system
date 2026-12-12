@@ -30,6 +30,7 @@ DraftResult = Literal[
     "OUT_OF_SCOPE",
     "CONSENT_REQUIRED",
     "NO_VERIFIED_AUTHORITY",
+    "RULE_REVIEW_REQUIRED",
 ]
 
 _ENGLISH_TITLES: dict[str, str] = {
@@ -39,6 +40,7 @@ _ENGLISH_TITLES: dict[str, str] = {
     "OUT_OF_SCOPE": "Outside this tool's scope",
     "CONSENT_REQUIRED": "Tax consent is needed",
     "NO_VERIFIED_AUTHORITY": "No verified authority is available",
+    "RULE_REVIEW_REQUIRED": "A published rule needs review",
 }
 
 

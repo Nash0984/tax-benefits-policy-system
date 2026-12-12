@@ -83,8 +83,6 @@ class DocumentRuleRepositoryProtocol(PolicyRepositoryProtocol, Protocol):
 
     def read_app_reference_data(self) -> AppReferenceData: ...
 
-    def list_approved_source_hosts(self) -> frozenset[str]: ...
-
     def list_verification_rule_approved_additions(self) -> dict[str, dict[str, Any]]: ...
 
     def read_glossary_bundle(self) -> dict[str, Any]: ...
@@ -221,10 +219,6 @@ class PostgresDocumentRuleQueries:
             partner_jurisdictions=frozenset(str(row["jurisdiction_code"]) for row in partner),
         )
 
-    def list_approved_source_hosts(self) -> frozenset[str]:
-        rows = self._fetch_dicts("SELECT host FROM approved_source_hosts")
-        return frozenset(str(row["host"]) for row in rows)
-
     def list_verification_rule_approved_additions(self) -> dict[str, dict[str, Any]]:
         rows = self._fetch_dicts(
             "SELECT rule_id::text AS rule_id, additions FROM verification_rule_approved_additions"
@@ -270,7 +264,6 @@ class DocumentRuleSeed:
     capability_cards: list[tuple[int, dict[str, Any]]] = field(default_factory=list)
     workspace_nav: list[tuple[int, dict[str, str]]] = field(default_factory=list)
     partner_jurisdictions: set[str] = field(default_factory=set)
-    source_hosts: set[str] = field(default_factory=set)
     rule_additions: dict[str, dict[str, Any]] = field(default_factory=dict)
     glossary_metadata: dict[str, str] = field(default_factory=dict)
     glossary_jurisdictions: list[tuple[int, dict[str, Any]]] = field(default_factory=list)
@@ -371,8 +364,6 @@ def parse_document_rule_seed(sql_texts: list[str]) -> DocumentRuleSeed:
                     )
                 elif table in ("partner_snap_jurisdictions", "partner_certification_jurisdictions"):
                     seed.partner_jurisdictions.add(text(row[0]))
-                elif table == "approved_source_hosts":
-                    seed.source_hosts.add(text(row[0]))
                 elif table == "verification_rule_approved_additions":
                     seed.rule_additions[text(row[0])] = json.loads(text(row[1]))
                 elif table == "glossary_metadata":
@@ -504,9 +495,6 @@ class SeedDocumentRuleData:
             workspace_nav=[row for _, row in sorted(seed.workspace_nav, key=lambda x: x[0])],
             partner_jurisdictions=frozenset(seed.partner_jurisdictions),
         )
-
-    def list_approved_source_hosts(self) -> frozenset[str]:
-        return frozenset(self.document_rule_seed.source_hosts)
 
     def list_verification_rule_approved_additions(self) -> dict[str, dict[str, Any]]:
         return {key: dict(value) for key, value in self.document_rule_seed.rule_additions.items()}

@@ -101,6 +101,7 @@ from policy_system.quality_control.pre_issuance import (
 from policy_system.rules.evaluator import (
     DemandDrivenFieldPlan,
 )
+from policy_system.rules_corpus.rules_corpus_routes import include_rules_corpus_routes
 from policy_system.security.authentication import (
     AALLevel,
     OIDCPrincipal,
@@ -886,6 +887,11 @@ def create_app_and_mcp(
             "mcp_resources": list(mcp.registered_resources),
         }
 
+    app.include_router(create_document_check_router(service_provider, mcp))
+    include_rules_corpus_routes(app, service_provider)
+
+    # The MCP app is mounted at "/" last: a mount placed earlier would answer every path
+    # registered after it.
     if mcp_http_config is not None:
         mcp_http_app = mcp.streamable_http_app(
             streamable_http_path="/mcp",
@@ -893,7 +899,6 @@ def create_app_and_mcp(
             transport_security=mcp_http_config.transport_security(),
         )
         app.mount("/", mcp_http_app)
-    app.include_router(create_document_check_router(service_provider, mcp))
     return app, mcp
 
 
