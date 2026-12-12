@@ -1,4 +1,5 @@
-"""Figures corrected in migration 016, checked in the seed repository and in PostgreSQL.
+"""Corrections in migrations 016 (figures) and 017 (quotes and links), checked in the seed
+repository and in PostgreSQL.
 
 Sources, checked 2026-12-12:
 - DC: otr.cfo.dc.gov/page/dc-eitc ("For Tax Year 2025, the DC EITC equals 100% of your federal
@@ -6,6 +7,8 @@ Sources, checked 2026-12-12:
 - New Mexico: HCA form ISD 017 for October 1, 2025 to September 30, 2026 ("Heating and Cooling
   Standard Utility Allowance: $419 (HCSUA)").
 - Texas: Texas Works Handbook C-131.2, Two Parents column for TP 08 (3 $251 ... 8 $447).
+- LIHEAP: 42 U.S.C. 8624(b)(2)(B) (uscode.house.gov/us/usc/t42/s8624/).
+- ACTC: 26 U.S.C. 24(d)(1)(B)(i) says $3,000; 24(h)(6) substitutes $2,500.
 """
 
 from __future__ import annotations
@@ -62,6 +65,20 @@ class SeedFigureCorrectionTests(unittest.TestCase):
                 23000,
             )
 
+    def test_quotes_are_the_statutes_words_and_no_dead_code_links_remain(self) -> None:
+        liheap = self.repo.resolve_parameters(
+            "us", date(2026, 11, 1), [("liheap_income_limit_bps", "default")]
+        )[("liheap_income_limit_bps", "default")]
+        self.assertIn("150 percent of the poverty level for such State", liheap.source_quote)
+        self.assertNotIn("No household may be excluded", liheap.source_quote)
+        floor = self.repo.resolve_parameters(
+            "us", date(2026, 6, 1), [("actc_earned_income_floor_cents", "default")]
+        )[("actc_earned_income_floor_cents", "default")]
+        self.assertIn("as exceeds $3,000", floor.source_quote)
+        self.assertIn("(h)(6)", floor.citation)
+        self.assertFalse(any("view.xhtml" in p.source_url for p, *_ in self.repo.parameters))
+        self.assertFalse(any("view.xhtml" in c.source_url for c, _, _ in self.repo.chapters))
+
     def test_the_replaced_figures_stay_readable_as_recorded_history(self) -> None:
         resolved = self.repo.resolve_parameters(
             "dc", date(2025, 6, 30), [("state_eitc_match_bps", "default")], BEFORE_CORRECTION
@@ -113,9 +130,13 @@ class PostgresFigureCorrectionTests(unittest.TestCase):
         cls.addClassCleanup(cls.connection.close)
         for name in ("001_schema.sql", "002_seed_programs.sql"):
             cls.connection.execute((MIGRATIONS / name).read_text(encoding="utf-8"), prepare=False)
-        corrections = (MIGRATIONS / "016_engine_figure_corrections.sql").read_text(encoding="utf-8")
-        cls.connection.execute(corrections, prepare=False)
-        cls.connection.execute(corrections, prepare=False)
+        for _ in range(2):
+            for name in (
+                "016_engine_figure_corrections.sql",
+                "017_engine_source_quote_and_link_corrections.sql",
+            ):
+                text = (MIGRATIONS / name).read_text(encoding="utf-8")
+                cls.connection.execute(text, prepare=False)
 
     def _current_value(self, jurisdiction: str, key: str, dimension: str, as_of: str) -> list[int]:
         rows = self.connection.execute(
@@ -137,6 +158,21 @@ class PostgresFigureCorrectionTests(unittest.TestCase):
                     ),
                     [cents],
                 )
+
+    def test_017_quotes_and_links_are_current(self) -> None:
+        rows = self.connection.execute(
+            "SELECT source_quote, source_url FROM parameters WHERE jurisdiction_code = 'us' "
+            "AND param_key = 'liheap_income_limit_bps' AND upper_inf(recorded_period)"
+        ).fetchall()
+        self.assertEqual(len(rows), 2)
+        for quote, url in rows:
+            self.assertIn("60 percent of the State median income", quote)
+            self.assertEqual(url, "https://uscode.house.gov/us/usc/t42/s8624/")
+        dead = self.connection.execute(
+            "SELECT count(*) FROM parameters WHERE source_url LIKE '%view.xhtml%'"
+        ).fetchone()
+        assert dead is not None
+        self.assertEqual(int(dead[0]), 0)
 
     def test_replaced_rows_are_kept_as_closed_history(self) -> None:
         closed = self.connection.execute(
