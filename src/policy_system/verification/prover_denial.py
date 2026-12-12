@@ -113,6 +113,8 @@ def clone_person_with_updates(
     **updates: Any,
 ) -> PersonFact:
     base = dict(jsonable_encoder(person))
+    # unresolved_facts is left out of serialized output, so carry it over explicitly.
+    base["unresolved_facts"] = set(person.unresolved_facts)
     base.update(updates)
     return PersonFact(**base)
 

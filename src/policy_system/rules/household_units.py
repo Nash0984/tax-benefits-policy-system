@@ -1,9 +1,9 @@
 from __future__ import annotations
 
 from collections import deque
-from typing import Literal
+from typing import Annotated, Literal
 
-from pydantic import BaseModel, Field
+from pydantic import AfterValidator, BaseModel, Field, field_validator
 
 FilingStatus = Literal["single", "head_of_household", "married_filing_jointly"]
 TaxFilerIntent = Literal["filer", "non_filer"]
@@ -22,6 +22,15 @@ JobSeparationReason = Literal[
     "voluntary_quit_without_good_cause",
     "misconduct",
 ]
+UnresolvedFact = Literal[
+    "spouse_id",
+    "parent_ids",
+    "claimed_as_dependent_by",
+    "is_student",
+    "is_elderly_or_disabled",
+    "has_schedule_c_inventory_or_employees",
+    "has_rental_or_k1_income",
+]
 LeaveEventReason = Literal[
     "own_serious_health",
     "bonding_new_child",
@@ -34,8 +43,11 @@ LeaveEventReason = Literal[
 class PersonFact(BaseModel):
     """Household roster member with tri-state facts (None != 0) and full non-financial intake attributes."""
 
-    person_id: str
-    age: int | None = None
+    person_id: str = Field(min_length=1, max_length=100)
+    # Facts the person or worker marked as not known yet. These fields have plain defaults (no
+    # spouse, not a student), so without this set an unanswered question reads as "no".
+    unresolved_facts: set[UnresolvedFact] = Field(default_factory=set, exclude=True)
+    age: int | None = Field(default=None, strict=True, ge=0)
     age_months: int | None = None
     is_primary_applicant: bool = False
     spouse_id: str | None = None
@@ -101,7 +113,7 @@ class PersonFact(BaseModel):
     lowest_employer_self_only_monthly_premium_cents: int | None = None
 
     # Financial & Expense Attributes
-    monthly_wages_cents: int | None = None
+    monthly_wages_cents: int | None = Field(default=None, strict=True, ge=0)
     monthly_unearned_income_cents: int | None = None
     unearned_is_ss_or_pension_exempt_from_pa_sp: bool = True
     pa_nontaxable_sp_eligibility_income_cents: int = 0
@@ -113,6 +125,24 @@ class PersonFact(BaseModel):
     monthly_medical_expenses_cents: int = 0
     monthly_dependent_care_cents: int = 0
     monthly_child_support_paid_cents: int = 0
+
+    @field_validator("person_id")
+    @classmethod
+    def person_id_must_be_trimmed_and_nonblank(cls, value: str) -> str:
+        if not value.strip() or value != value.strip():
+            raise ValueError("Person IDs must be nonblank and cannot start or end with spaces.")
+        return value
+
+
+def validate_household_roster(members: list[PersonFact]) -> list[PersonFact]:
+    """Rejects a roster that repeats a person ID, which would merge two people's facts."""
+    person_ids = [member.person_id for member in members]
+    if len(person_ids) != len(set(person_ids)):
+        raise ValueError("Each household member must have a unique person ID.")
+    return members
+
+
+PersonRoster = Annotated[list[PersonFact], AfterValidator(validate_household_roster)]
 
 
 class LegalUnitPartition(BaseModel):
@@ -162,6 +192,18 @@ def _is_ancestor_or_relative(
     return False
 
 
+def _unresolved_qualifying_child_status(m: PersonFact) -> str | None:
+    """26 U.S.C. 152(c)(3): a person 19 or older is a qualifying child only as a student under 24
+    or when disabled, so an unanswered student or disability question is a missing fact."""
+    if m.age is None or m.age < 19:
+        return None
+    if m.age < 24 and "is_student" in m.unresolved_facts:
+        return f"{m.person_id}.is_student"
+    if "is_elderly_or_disabled" in m.unresolved_facts:
+        return f"{m.person_id}.is_elderly_or_disabled"
+    return None
+
+
 def partition_household_units(
     members: list[PersonFact],
     *,
@@ -177,6 +219,7 @@ def partition_household_units(
          non-filer household construction, plus unborn child count added to family size for pregnant
          members and household members under 42 CFR sec. 435.603(b))
     """
+    validate_household_roster(members)
     if not members:
         return LegalUnitPartition(
             snap_member_ids=[],
@@ -208,6 +251,10 @@ def partition_household_units(
     ]
 
     for m in members:
+        if "spouse_id" in m.unresolved_facts:
+            snap_missing.append(f"{m.person_id}.spouse_id")
+        if "parent_ids" in m.unresolved_facts and (m.age is None or m.age < 22):
+            snap_missing.append(f"{m.person_id}.parent_ids")
         if m.purchases_and_prepares_together is None:
             snap_missing.append(f"{m.person_id}.purchases_and_prepares_together")
         if m.spouse_id and m.spouse_id in by_id:
@@ -247,6 +294,13 @@ def partition_household_units(
         if m.spouse_id == primary.person_id:
             filer_set.add(m.person_id)
     irs_filer_ids = sorted(filer_set)
+    for pid in irs_filer_ids:
+        filer = by_id[pid]
+        if "spouse_id" in filer.unresolved_facts:
+            irs_missing.append(f"{pid}.spouse_id")
+        for field_name in ("has_schedule_c_inventory_or_employees", "has_rental_or_k1_income"):
+            if field_name in filer.unresolved_facts:
+                irs_missing.append(f"{pid}.{field_name}")
 
     adult_claimants = [
         m
@@ -263,11 +317,20 @@ def partition_household_units(
         if m.person_id in filer_set:
             continue
 
+        if "claimed_as_dependent_by" in m.unresolved_facts:
+            irs_missing.append(f"{m.person_id}.claimed_as_dependent_by")
+            continue
+
         if m.claimed_as_dependent_by is not None:
             if m.age is None:
                 if m.claimed_as_dependent_by in filer_set:
                     irs_missing.append(f"{m.person_id}.age")
                 continue
+            if m.claimed_as_dependent_by in filer_set:
+                unresolved_status = _unresolved_qualifying_child_status(m)
+                if unresolved_status is not None:
+                    irs_missing.append(unresolved_status)
+                    continue
             is_qc_age = (
                 m.age < 19
                 or (m.age < 24 and m.is_student)
@@ -303,6 +366,10 @@ def partition_household_units(
 
         if m.age is None:
             irs_missing.append(f"{m.person_id}.age")
+            continue
+        unresolved_status = _unresolved_qualifying_child_status(m)
+        if unresolved_status is not None:
+            irs_missing.append(unresolved_status)
             continue
 
         is_qc_age = (

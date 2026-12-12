@@ -135,6 +135,8 @@ class EvaluatorSnapMixin:
                 missing.append(f"{pid}.monthly_unearned_income_cents")
             else:
                 unearned += p.monthly_unearned_income_cents
+            if "is_elderly_or_disabled" in p.unresolved_facts:
+                missing.append(f"{pid}.is_elderly_or_disabled")
             if (
                 p.is_elderly_or_disabled
                 or p.is_permanently_totally_disabled

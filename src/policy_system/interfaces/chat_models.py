@@ -13,7 +13,7 @@ from policy_system.persistence.repository import (
     PolicyRepositoryProtocol,
 )
 from policy_system.rules.evaluator import DwellingAndCaseFacts
-from policy_system.rules.household_units import PersonFact
+from policy_system.rules.household_units import PersonRoster
 from policy_system.verification.z3_session import (
     RemainingUnknownField,
     Z3ProofVerificationResult,
@@ -372,7 +372,7 @@ class ChatRequest(BaseModel):
     compare_as_of_date: date | None = None
     audience: AudienceLens = "caseworker"
     program: str | None = None
-    members: list[PersonFact] | None = None
+    members: PersonRoster | None = None
     case: DwellingAndCaseFacts | None = None
     session_id: str | None = None
     require_llm: bool = False
@@ -491,7 +491,7 @@ class RuleMapRequest(BaseModel):
     jurisdiction: str = "pa"
     as_of_date: date = Field(default_factory=lambda: date(2026, 11, 29))
     compare_as_of_date: date | None = date(2025, 11, 15)
-    members: list[PersonFact]
+    members: PersonRoster
     case: DwellingAndCaseFacts
 
 

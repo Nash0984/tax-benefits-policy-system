@@ -30,7 +30,7 @@ from policy_system.rules.ex_parte_renewals import (
     DEFAULT_AVS_PROXIMITY_BUFFER_CENTS,
     DEFAULT_REASONABLE_COMPATIBILITY_BPS,
 )
-from policy_system.rules.household_units import PersonFact
+from policy_system.rules.household_units import PersonRoster
 from policy_system.rules.rule_ir import (
     IRProgramName,
 )
@@ -103,13 +103,13 @@ class HumanCenteredEvaluationResponse(BaseModel):
 
 
 class PortalPacketExportRequest(BaseModel):
-    members: list[PersonFact]
+    members: PersonRoster
     case: DwellingAndCaseFacts
     requested_programs: list[str] | None = None
 
 
 class AgencySubmissionRequest(BaseModel):
-    members: list[PersonFact]
+    members: PersonRoster
     case: DwellingAndCaseFacts
     requested_programs: list[str] | None = None
     agency_id: str = "pa_dhs"
@@ -120,12 +120,12 @@ class AgencySubmissionRequest(BaseModel):
 
 
 class LifecycleChangeReportingRequest(BaseModel):
-    members: list[PersonFact]
+    members: PersonRoster
     case: DwellingAndCaseFacts
 
 
 class ExParteRenewalRequest(BaseModel):
-    members: list[PersonFact]
+    members: PersonRoster
     case: DwellingAndCaseFacts
     electronic_monthly_income_cents: int | None = None
     avs_electronic_account_balance_cents: int | None = None
@@ -138,7 +138,7 @@ class ExParteRenewalRequest(BaseModel):
 
 class Z3SessionCreateRequest(BaseModel):
     agency_id: str = "aps-policy-core"
-    members: list[PersonFact]
+    members: PersonRoster
     case: DwellingAndCaseFacts
     session_id: str | None = None
 
@@ -151,20 +151,20 @@ class Z3SessionTurnRequest(BaseModel):
 
 
 class Z3AmbiguityRequest(BaseModel):
-    members: list[PersonFact]
+    members: PersonRoster
     case: DwellingAndCaseFacts
     branches: list[AmbiguityBranchSpec]
 
 
 class Z3OptimizeRequest(BaseModel):
-    members: list[PersonFact]
+    members: PersonRoster
     case: DwellingAndCaseFacts
     options: list[ElectionOptionSpec] | None = None
 
 
 class OpenWorldPruneRequest(BaseModel):
     program: IRProgramName = "SNAP"
-    members: list[PersonFact]
+    members: PersonRoster
     case: DwellingAndCaseFacts
 
 class RuleIREquivalenceRequest(BaseModel):
@@ -198,12 +198,12 @@ class RuleIRRecourseRequest(BaseModel):
 
 class EvaluationRequest(BaseModel):
     audience: AudienceLens = "caseworker"
-    members: list[PersonFact]
+    members: PersonRoster
     case: DwellingAndCaseFacts
 
 
 class QCPreIssuanceRequest(BaseModel):
-    members: list[PersonFact]
+    members: PersonRoster
     case: DwellingAndCaseFacts
     external_wage_match_cents: int | None = None
     internet_fee_included_in_shelter_cents: int = 0
@@ -217,7 +217,7 @@ class ProrateInitialRequest(BaseModel):
 
 
 class JointCliffRequest(BaseModel):
-    members: list[PersonFact]
+    members: PersonRoster
     case: DwellingAndCaseFacts
     max_monthly_wages_cents: int = Field(600_000, ge=50_000, le=2_500_000)
     coarse_step_cents: int = Field(25_000, ge=5_000, le=250_000)
@@ -225,7 +225,7 @@ class JointCliffRequest(BaseModel):
 
 class NoticeGenerationRequest(BaseModel):
     program: str = "SNAP"
-    members: list[PersonFact]
+    members: PersonRoster
     case: DwellingAndCaseFacts
     enforce_lint_gate: bool = True
     language: NoticeLanguageMode = "en"
@@ -241,9 +241,9 @@ class QCFNS380ReviewCreateRequest(BaseModel):
     contact_email: str | None = "household@example.org"
     original_caseworker_sub: str = "worker-01"
     qc_reviewer_sub: str = "qc-01"
-    agency_members: list[PersonFact]
+    agency_members: PersonRoster
     agency_case: DwellingAndCaseFacts
-    qc_verified_members: list[PersonFact]
+    qc_verified_members: PersonRoster
     qc_verified_case: DwellingAndCaseFacts
     section_e_case_narrative: str | None = None
     section_f_worksheet_narrative: str | None = None
@@ -266,7 +266,7 @@ class SNAPQCSValidateRequest(BaseModel):
 
 class DenialProofRequest(BaseModel):
     program: str = "SNAP"
-    members: list[PersonFact]
+    members: PersonRoster
     case: DwellingAndCaseFacts
 
 
@@ -282,16 +282,16 @@ class StatutoryDiffRequestModel(BaseModel):
 class PhlReliefCompareRequest(BaseModel):
     case: DwellingAndCaseFacts
     prior_assessed_value_cents: int
-    members: list[PersonFact] | None = None
+    members: PersonRoster | None = None
 
 
 class DocumentChecklistRequest(BaseModel):
-    members: list[PersonFact]
+    members: PersonRoster
     case: DwellingAndCaseFacts
 
 
 class DocumentMapToCaseRequest(BaseModel):
-    members: list[PersonFact]
+    members: PersonRoster
     case: DwellingAndCaseFacts
     documents: list[PreClassifiedDocument]
 
@@ -306,7 +306,7 @@ class DocumentReviewDecisionRequest(BaseModel):
 
 
 class DemandFieldsRequest(BaseModel):
-    members: list[PersonFact]
+    members: PersonRoster
     case: DwellingAndCaseFacts
     requested_programs: list[str] | None = None
     hint_document_type: str | None = None
@@ -329,7 +329,7 @@ class CreateUploadIntentRequest(BaseModel):
     document: PreClassifiedDocument
     expected_mime_type: AllowedUploadMime = "application/pdf"
     expected_sha256: str
-    members: list[PersonFact] | None = None
+    members: PersonRoster | None = None
     case: DwellingAndCaseFacts | None = None
 
 
