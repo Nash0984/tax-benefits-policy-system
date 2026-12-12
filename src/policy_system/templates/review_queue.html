@@ -1,0 +1,235 @@
+{% extends "base.html" %}
+{% block title %}Neurosymbolic Review Queue, Spatial Overlays &amp; Telemetry | Tax and Benefits Policy Navigator{% endblock %}
+{% block content %}
+{% set ctx_qs = "jurisdiction=" ~ ctx_jurisdiction ~ "&as_of=" ~ ctx_as_of ~ "&audience=" ~ ctx_audience %}
+<div class="page-header">
+  <h1>Neurosymbolic Review Queue: Spatial Grounding Overlays, Abductive Recourse &amp; FTI Segregation</h1>
+  <p>
+    Combines zero-OCR normalized <span class="mono">0..1000</span> <span class="mono">[ymin, xmin, ymax, xmax]</span>
+    bounding-box SVG overlays, OR-Tools CP-SAT abductive counterfactual cure deltas, presigned SSE-KMS queue
+    telemetry, and HMAC-signed worker override attestations.
+  </p>
+</div>
+
+<div class="grid-3">
+  <div class="card">
+    <div class="muted">First-Pass Sufficiency Rate</div>
+    <div class="stat-value">{{ telemetry.first_pass_sufficiency_rate_display }}</div>
+    <div class="muted">
+      {{ telemetry.first_pass_sat_count }} SAT of {{ telemetry.total_evaluated }} evaluated documents
+    </div>
+  </div>
+  <div class="card">
+    <div class="muted">Pending Worker / Preparer Review</div>
+    <div class="stat-value">{{ telemetry.needs_review_count }} Holds / {{ telemetry.unsat_count }} Deficient</div>
+    <div class="muted">Per-field &lt;40% (DOC-010) &amp; &lt;70% (DOC-011) calibrated gates</div>
+  </div>
+  <div class="card">
+    <div class="muted">IRS Pub. 1075 Segregation &amp; CP-SAT Pool</div>
+    <div class="stat-value">{{ telemetry.operational_submissions_count }} Benefits / {{ telemetry.fti_segregated_count }} FTI</div>
+    <div>
+      <span class="badge ok">Last-4 TIN Masked</span>
+      <span class="badge info">RLS + SHA-256 Chain</span>
+      {% if solver_telemetry %}
+      <span class="badge ok">Pool p95: {{ solver_telemetry.p95_wait_ms }}ms</span>
+      {% endif %}
+    </div>
+  </div>
+</div>
+
+<div class="card" style="margin-top:1rem;">
+  <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:0.5rem;">
+    <h2 style="margin:0;">Filter Queue by Sufficiency Verdict</h2>
+    <div class="pill-row">
+      {% for flt in ["ALL", "NEEDS_REVIEW", "UNSAT", "SAT"] %}
+      <a class="pill {{ 'active' if verdict_filter == flt else '' }}"
+         href="/review-queue?{{ ctx_qs }}&amp;verdict={{ flt }}">{{ flt }}</a>
+      {% endfor %}
+    </div>
+  </div>
+</div>
+
+{% if inspected_record %}
+<div class="card" style="margin-top:1rem;">
+  <h2>Split-Screen Zero-OCR Spatial Grounding &amp; Abductive Recourse Inspector (<span class="mono">{{ inspected_id }}</span>)</h2>
+  <div class="grid-2" style="margin-top:0.75rem;">
+    <div>
+      <div class="muted" style="margin-bottom:0.4rem;">
+        Coordinate-Normalized Viewport (<span class="mono">svg viewBox="0 0 1000 1000"</span> | Emerald = SAT, Amber Dashed = Review, Crimson = UNSAT)
+      </div>
+      {{ inspected_record.overlay_svg | safe }}
+    </div>
+    <div class="stack">
+      <div>
+        <h3 style="margin-bottom:0.35rem;">Grounded Field Coordinates &amp; Rule Entailment</h3>
+        <table class="data-table">
+          <thead>
+            <tr>
+              <th>Field</th>
+              <th>Extracted Value</th>
+              <th>Box [ymin, xmin, ymax, xmax]</th>
+              <th>Conf.</th>
+              <th>State</th>
+            </tr>
+          </thead>
+          <tbody>
+            {% for gf in inspected_record.grounded_fields %}
+            <tr>
+              <td><a href="#bbox-{{ inspected_id }}-{{ gf.field_name }}" class="mono">{{ gf.field_name }}</a></td>
+              <td class="mono">{{ gf.raw_display_text }}</td>
+              <td class="mono">{{ gf.box_2d.as_array() if gf.box_2d else "[]" }}</td>
+              <td class="mono">{{ "%.1f"|format(gf.confidence_bps / 100.0) }}%</td>
+              <td>
+                <span class="badge {{ 'ok' if gf.verdict_status == 'SAT' else ('warn' if gf.verdict_status == 'NEEDS_REVIEW' else 'err') }}">
+                  {{ gf.verdict_status }}
+                </span>
+              </td>
+            </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+
+      {% if inspected_record.sufficiency.abductive_recourse %}
+      <div class="quote-box">
+        <strong>CP-SAT Abductive Counterfactual Cure Plan (Minimal Fact Delta):</strong>
+        <ul style="margin:0.4rem 0 0 1.1rem; padding:0;">
+          {% for act in inspected_record.sufficiency.abductive_recourse %}
+          <li>
+            <span class="mono">{{ act.variable_name }}</span>: {{ act.current_value }} -&gt; {{ act.target_value }} ({{ act.unit }}) |
+            {{ act.surgical_rfi_instruction }}
+          </li>
+          {% endfor %}
+        </ul>
+      </div>
+      {% endif %}
+
+      <form method="post" action="/review-queue?{{ ctx_qs }}&amp;verdict={{ verdict_filter }}" class="card" style="background:var(--surface-alt);">
+        <input type="hidden" name="record_id" value="{{ inspected_id }}" />
+        <div class="form-row">
+          <div class="form-group">
+            <label for="override-code">Structured Override Rationale (HMAC-Signed if Overriding UNSAT)</label>
+            <select name="override_rationale_code" id="override-code">
+              <option value="">None (Standard Confirmation)</option>
+              <option value="IMAGE_ARTIFACT_MISREAD">IMAGE_ARTIFACT_MISREAD</option>
+              <option value="EMPLOYER_COLLATERAL_CONTACT">EMPLOYER_COLLATERAL_CONTACT</option>
+              <option value="GOOD_CAUSE_42_CFR_435_952_C_3">GOOD_CAUSE_42_CFR_435_952_C_3</option>
+              <option value="QUESTIONABLE_RESOLVED_PA_578_3">QUESTIONABLE_RESOLVED_PA_578_3</option>
+              <option value="VITA_SOURCE_DOC_VERIFIED">VITA_SOURCE_DOC_VERIFIED</option>
+            </select>
+          </div>
+        </div>
+        <div style="display:flex; gap:0.4rem; flex-wrap:wrap;">
+          <button type="submit" name="action" value="approve" class="btn-sm">Confirm &amp; Approve</button>
+          <button type="submit" name="action" value="request_reupload" class="secondary btn-sm">Request Surgical Re-Upload</button>
+          <button type="submit" name="action" value="reject" class="secondary btn-sm">Reject</button>
+        </div>
+      </form>
+    </div>
+  </div>
+</div>
+{% endif %}
+
+<div class="grid-2" style="margin-top:1rem;">
+  <div class="card">
+    <h2>Non-FTI Benefits Submissions (<span class="mono">document_submissions</span>)</h2>
+    {% if filtered_submissions %}
+    <table class="data-table">
+      <thead>
+        <tr>
+          <th>ID / Type</th>
+          <th>Jurisdiction</th>
+          <th>Confidence</th>
+          <th>Verdict, Citations &amp; Abductive Recourse</th>
+          <th>Worker Action</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for sub in filtered_submissions %}
+        <tr>
+          <td>
+            <a class="mono" href="/review-queue?{{ ctx_qs }}&amp;verdict={{ verdict_filter }}&amp;inspect_id={{ sub.submission_id }}">{{ sub.submission_id }}</a>
+            <div><strong>{{ sub.document_type }}</strong> ({{ sub.grounded_fields | length }} boxes)</div>
+          </td>
+          <td class="mono">{{ sub.jurisdiction_code | upper }}</td>
+          <td class="mono">{{ "%.1f"|format(sub.confidence_bps / 100.0) }}%</td>
+          <td>
+            <span class="badge {{ 'ok' if sub.sufficiency.overall_verdict == 'SAT' else ('warn' if sub.sufficiency.overall_verdict == 'NEEDS_REVIEW' else 'err') }}">
+              {{ sub.sufficiency.overall_verdict }}
+            </span>
+            <div class="muted mono" style="margin-top:0.2rem;">
+              {{ (sub.sufficiency.accepted_citations or [sub.sufficiency.cure_citation]) | join("; ") }}
+            </div>
+            {% for d in sub.sufficiency.deficiency_traces %}
+            <div class="muted" style="color:var(--err-fg);">{{ d }}</div>
+            {% endfor %}
+          </td>
+          <td>
+            <form method="post" action="/review-queue?{{ ctx_qs }}&amp;verdict={{ verdict_filter }}" style="display:flex; gap:0.3rem; flex-wrap:wrap;">
+              <input type="hidden" name="record_id" value="{{ sub.submission_id }}" />
+              <button type="submit" name="action" value="approve" class="btn-sm">Approve</button>
+              <button type="submit" name="action" value="request_reupload" class="secondary btn-sm">Re-Upload</button>
+              <button type="submit" name="action" value="reject" class="secondary btn-sm">Reject</button>
+            </form>
+          </td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+    {% else %}
+    <p class="muted">No benefits submissions match filter <span class="mono">{{ verdict_filter }}</span>. Evaluate or upload a document in <a href="/documents?{{ ctx_qs }}">Document Sufficiency</a>.</p>
+    {% endif %}
+  </div>
+
+  <div class="card">
+    <h2>Segregated FTI Tax Extractions (<span class="mono">fti_tax_extractions</span>)</h2>
+    {% if filtered_fti %}
+    <table class="data-table">
+      <thead>
+        <tr>
+          <th>ID / Form</th>
+          <th>TIN Mask &amp; Consent</th>
+          <th>Key Integer-Cent Boxes</th>
+          <th>Verdict</th>
+          <th>Preparer / QR Action</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for fti in filtered_fti %}
+        <tr>
+          <td>
+            <a class="mono" href="/review-queue?{{ ctx_qs }}&amp;verdict={{ verdict_filter }}&amp;inspect_id={{ fti.fti_extraction_id }}">{{ fti.fti_extraction_id }}</a>
+            <div><strong>{{ fti.form_type }} (TY{{ fti.tax_year }})</strong></div>
+          </td>
+          <td>
+            <div class="mono">{{ fti.masked_tin_display }}</div>
+            <span class="badge {{ 'ok' if fti.irc_7216_consent_signed else 'warn' }}">
+              {{ 'IRC 7216 Signed' if fti.irc_7216_consent_signed else 'Tax-Only (No 7216)' }}
+            </span>
+          </td>
+          <td class="mono">
+            Box 1: {{ fti.w2_box1_wages_cents | fmt_cents }}<br/>
+            Box 19 ({{ fti.w2_box20_locality or 'Local' }}): {{ fti.w2_box19_local_tax_cents | fmt_cents }}
+          </td>
+          <td>
+            <span class="badge {{ 'ok' if fti.sufficiency.overall_verdict == 'SAT' else ('warn' if fti.sufficiency.overall_verdict == 'NEEDS_REVIEW' else 'err') }}">
+              {{ fti.sufficiency.overall_verdict }}
+            </span>
+          </td>
+          <td>
+            <form method="post" action="/review-queue?{{ ctx_qs }}&amp;verdict={{ verdict_filter }}" style="display:flex; gap:0.3rem; flex-wrap:wrap;">
+              <input type="hidden" name="record_id" value="{{ fti.fti_extraction_id }}" />
+              <button type="submit" name="action" value="approve" class="btn-sm">Confirm</button>
+              <button type="submit" name="action" value="request_reupload" class="secondary btn-sm">Re-Upload</button>
+            </form>
+          </td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+    {% else %}
+    <p class="muted">No FTI tax extractions match filter <span class="mono">{{ verdict_filter }}</span>. Load the Philadelphia W-2 scenario in <a href="/documents?{{ ctx_qs }}&amp;scenario=phl_w2_wage_tax_refund">Document Sufficiency</a>.</p>
+    {% endif %}
+  </div>
+</div>
+{% endblock %}

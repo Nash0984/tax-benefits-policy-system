@@ -1,0 +1,176 @@
+{% extends "base.html" %}
+{% block title %}Overview ({{ ctx_jurisdiction | upper }}) | Tax and Benefits Policy Navigator{% endblock %}
+{% block content %}
+{% set ctx_qs = "jurisdiction=" ~ ctx_jurisdiction ~ "&as_of=" ~ ctx_as_of ~ "&audience=" ~ ctx_audience %}
+<div class="page-header">
+  <h1>Multi-Program Tax &amp; Benefits Policy Platform (v4.4.0)</h1>
+  <p>
+    Bi-temporal 61-jurisdiction statutory manual, quote-verified policy chat, interactive rule graph,
+    40-program household screener, ex parte renewal engine, 1-cent cliff explorer, and Grade-6 bilingual notices
+    as of <span class="mono">{{ ctx_as_of }}</span>.
+  </p>
+</div>
+
+<div class="grid-3">
+  <div class="card">
+    <div class="muted">Active Coverage ({{ ctx_as_of }})</div>
+    <div class="stat-value">{{ provenance.jurisdiction_count }} Jurisdictions / {{ provenance.programs_covered | length }} Programs</div>
+    <div class="muted">{{ provenance.active_chapter_count }} active statutory chapters loaded</div>
+  </div>
+  <div class="card">
+    <div class="muted">Primary-Source Parameter Attestation</div>
+    <div class="stat-value">{{ provenance.quote_verified_parameter_count }} / {{ provenance.active_parameter_count }}</div>
+    <div>
+      {% if provenance.all_quotes_verified %}
+      <span class="badge ok">100% SHA-256 &amp; Verbatim Quote Verified</span>
+      {% else %}
+      <span class="badge err">Quote Mismatch Detected</span>
+      {% endif %}
+      {% if audit_status.valid %}
+      <span class="badge info">Audit Chain Verified ({{ audit_status.checked_events }} events)</span>
+      {% endif %}
+    </div>
+  </div>
+  <div class="card">
+    <div class="muted">Chat Synthesis &amp; Model Setting</div>
+    <div class="stat-value" style="font-size:1.1rem;">
+      {{ chat_status.active_model if chat_status.active_model else ("Default: " ~ chat_status.default_claude_model) }}
+    </div>
+    <div class="muted">
+      {% if chat_status.llm_configured %}
+      Live LLM + MCP Entailment ({{ chat_status.active_provider }})
+      {% else %}
+      Deterministic Rules Mode (Live LLM provider optional)
+      {% endif %}
+    </div>
+  </div>
+</div>
+
+<div class="card" style="margin-top:1rem;">
+  <h3>Covered Programs (Click to Open in Navigator)</h3>
+  <div class="pill-row">
+    {% for prog in provenance.programs_covered %}
+    <a class="pill" href="/navigator?{{ ctx_qs }}&amp;program={{ prog | urlencode }}">{{ prog }}</a>
+    {% endfor %}
+  </div>
+</div>
+
+<div class="grid-3" style="margin-top:1rem;">
+  <div class="card">
+    <h3>1. Grounded Policy Chat</h3>
+    <p class="muted">
+      Streams real-time SSE answers over stored rule text and checks every figure against SHA-256
+      attested primary-source quotes.
+    </p>
+    <a class="btn" href="/chat?{{ ctx_qs }}">Open Policy Chat</a>
+  </div>
+  <div class="card">
+    <h3>2. Bi-Temporal Manual Navigator</h3>
+    <p class="muted">
+      Browse verbatim eCFR, IRS Revenue Procedure, USDA FNS COLA, PA Schedule SP, and municipal
+      authority across fiscal-year (Oct 1) and tax-year (Jan 1) windows.
+    </p>
+    <a class="btn" href="/navigator?{{ ctx_qs }}">Browse Manual</a>
+  </div>
+  <div class="card">
+    <h3>3. Interactive Rule Map</h3>
+    <p class="muted">
+      Inspect topological worksheet dependencies, compare FY2027 vs FY2026 COLA figures, and check
+      1-cent QF_LIA benefit cliffs.
+    </p>
+    <a class="btn" href="/rule-map?{{ ctx_qs }}">Inspect Rule Map</a>
+  </div>
+  <div class="card">
+    <h3>4. 40-Program Screener &amp; Renewals</h3>
+    <p class="muted">
+      Build multi-person households, partition SNAP/IRS/MAGI units under IRC 152 and 42 CFR 435.603,
+      compute TY2025/TY2026 regular tax, and run FNS QC checks.
+    </p>
+    <a class="btn" href="/screener?{{ ctx_qs }}">Run Screener</a>
+  </div>
+  <div class="card">
+    <h3>5. Joint Benefit Cliff Explorer</h3>
+    <p class="muted">
+      Sweep monthly wages across SNAP, Medicaid, CHIP, EITC, CTC/ACTC, PA Schedule SP, and
+      Philadelphia Wage Tax Refund to pinpoint exact 1-cent net-resource cliffs.
+    </p>
+    <a class="btn" href="/cliffs?{{ ctx_qs }}">Explore Cliffs</a>
+  </div>
+  <div class="card">
+    <h3>6. Plain-Language Notices</h3>
+    <p class="muted">
+      Generate deterministic 7 CFR 273.10(g) and 42 CFR 431.210 notices bound to the SHA-256
+      vendored Glossary v4.0.0 Bilingual readability gate.
+    </p>
+    <a class="btn" href="/notices?{{ ctx_qs }}">Generate Notices</a>
+  </div>
+  <div class="card">
+    <h3>7. Document Upload &amp; Sufficiency</h3>
+    <p class="muted">
+      Upload PDFs or mobile camera photos (zero OCR), check legibility, verify per-program CP-SAT
+      adequacy (SNAP vs VITA ID, PR birth records, TX 60-day pay), and map W-2 Boxes 18-20.
+    </p>
+    <a class="btn" href="/documents?{{ ctx_qs }}">Open Document Sufficiency</a>
+  </div>
+  <div class="card">
+    <h3>8. Worker Review Queue &amp; Telemetry</h3>
+    <p class="muted">
+      Review low-confidence or unconfirmed proof holds, segregate IRS Pub. 1075 FTI tax forms, and
+      track live first-pass sufficiency rates across all 61 jurisdictions.
+    </p>
+    <a class="btn" href="/review-queue?{{ ctx_qs }}">Open Review Queue</a>
+  </div>
+</div>
+
+<div class="grid-2" style="margin-top:1rem;">
+  <div class="card">
+    <h3>Jurisdiction Hierarchy (Live Counts as of {{ ctx_as_of }})</h3>
+    <table class="data-table">
+      <thead>
+        <tr>
+          <th>Code</th>
+          <th>Jurisdiction</th>
+          <th>Resolution Chain</th>
+          <th>Chapters (Own / Total)</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for row in jurisdiction_rows %}
+        <tr>
+          <td class="mono">
+            <a href="/navigator?jurisdiction={{ row.record.code }}&amp;as_of={{ ctx_as_of }}&amp;audience={{ ctx_audience }}">
+              {{ row.record.code | upper }}
+            </a>
+          </td>
+          <td>{{ row.record.name }} <span class="muted">({{ row.record.level }})</span></td>
+          <td class="mono">{{ row.chain_str }}</td>
+          <td class="mono">{{ row.own_chapter_count }} / {{ row.inherited_chapter_count }}</td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+
+  <div class="card">
+    <h3>Sample Household Scenarios ({{ vectors | length }} Verified Cases)</h3>
+    <div class="stack" style="max-height:420px; overflow-y:auto;">
+      {% for vec in vectors %}
+      <div class="rule-node" style="cursor:default;">
+        <div style="display:flex; justify-content:space-between; align-items:center; gap:0.5rem;">
+          <div>
+            <span class="badge info">{{ vec.jurisdiction | upper }}</span>
+            <strong>{{ vec.program }}</strong>
+            <span class="mono muted">{{ vec.as_of_date }}</span>
+          </div>
+          <a class="btn secondary btn-sm" href="/screener?preset={{ vec.id }}&amp;audience={{ ctx_audience }}">
+            Load in Screener
+          </a>
+        </div>
+        <div style="font-size:0.86rem; margin-top:0.25rem;">{{ vec.description }}</div>
+        <div class="muted mono">{{ vec.citation }}</div>
+      </div>
+      {% endfor %}
+    </div>
+  </div>
+</div>
+{% endblock %}

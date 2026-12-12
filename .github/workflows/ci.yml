@@ -1,0 +1,150 @@
+name: CI - Statutory Conformance, Static Analysis & PostgreSQL 19 RLS
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+
+jobs:
+  static-and-conformance:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - name: Install package and verification dependencies
+        run: |
+          python -m pip install --upgrade pip
+          pip install -e ".[dev]"
+      - name: Run Ruff linter and strict Mypy typecheck
+        run: |
+          ruff check src/ tests/
+          mypy src/policy_system
+      - name: Run full pytest suite (including inline JS syntax & hygiene guards)
+        run: |
+          pytest -q
+      - name: Verify CLI info & offline parameter window audit
+        run: |
+          policy-system --seed-sql-dev info
+          policy-system --seed-sql-dev check-windows --as-of 2026-12-09 --fail-on-expired
+
+  postgres19-rls-integration:
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:19
+        env:
+          POSTGRES_USER: postgres
+          POSTGRES_PASSWORD: ci_pg19_password
+          POSTGRES_DB: policy_operational
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd="pg_isready -U postgres -d policy_operational"
+          --health-interval=5s
+          --health-timeout=5s
+          --health-retries=10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - name: Install package and PostgreSQL client tools
+        run: |
+          sudo apt-get update && sudo apt-get install -y --no-install-recommends postgresql-client
+          python -m pip install --upgrade pip
+          pip install -e ".[dev]"
+      - name: Create segregated FTI database and run policy-system db-sync
+        env:
+          PGPASSWORD: ci_pg19_password
+          DATABASE_URL: postgresql://postgres:ci_pg19_password@127.0.0.1:5432/policy_operational
+          FTI_DATABASE_URL: postgresql://postgres:ci_pg19_password@127.0.0.1:5432/policy_fti
+        run: |
+          psql -h 127.0.0.1 -U postgres -d policy_operational -c "CREATE DATABASE policy_fti;"
+          policy-system db-sync
+          psql -h 127.0.0.1 -U postgres -d policy_operational -c "ALTER ROLE policy_app_runtime WITH PASSWORD 'runtime_pw';"
+          psql -h 127.0.0.1 -U postgres -d policy_fti -c "ALTER ROLE policy_app_runtime WITH PASSWORD 'runtime_pw';"
+      - name: Verify pooled PostgreSQL 19 runtime, RLS isolation, and FTI 1098-T / 13614-C persistence
+        env:
+          DATABASE_URL: postgresql://policy_app_runtime:runtime_pw@127.0.0.1:5432/policy_operational
+          FTI_DATABASE_URL: postgresql://policy_app_runtime:runtime_pw@127.0.0.1:5432/policy_fti
+        run: |
+          policy-system info
+          python - << 'PY'
+          from datetime import date
+          from policy_system.intake.documents import PreClassifiedDocument
+          from policy_system.interfaces.cli import build_repository
+          from policy_system.interfaces.http_api import PolicyService
+
+          repo, mode = build_repository()
+          assert "PostgreSQL 19 Pool" in mode, mode
+          assert repo.is_healthy()
+          svc = PolicyService(repo)
+          assert len(repo.list_jurisdictions()) == 61
+
+          repo.upsert_intake_session(
+              session_id="pg19-rls-sess-1",
+              agency_id="pa-dhs-cao-phl",
+              jurisdiction_code="phl",
+              as_of_date=date(2026, 12, 10),
+              turn_count=1,
+              session_payload={"case": {"jurisdiction": "phl"}},
+              owner_sub="worker:1",
+          )
+          assert repo.get_intake_session("pg19-rls-sess-1", agency_id="pa-dhs-cao-phl") is not None
+          assert repo.get_intake_session("pg19-rls-sess-1", agency_id="tx-hhsc-renewals") is None
+
+          repo.upsert_agency_submission(
+              submission_id="sub-pg19-rls-1",
+              agency_id="pa-dhs-cao-phl",
+              owner_sub="worker:1",
+              case_id="case-pg19-1",
+              jurisdiction_code="phl",
+              portal_id="pa_compass",
+              adapter_protocol="compass_partner_v1",
+              idempotency_key="idem-pg19-rls-1",
+              payload_sha256="a" * 64,
+              signature_kid="kid-test",
+              hmac_signature_sha256="b" * 64,
+              ed25519_sig_b64u="sig-test",
+              target_endpoint_url="https://api.compass.state.pa.us/intake",
+              status="submitted",
+              http_status=202,
+              agency_receipt_id="rcpt-pg19-1",
+              contains_fti=False,
+              attempt_count=1,
+              last_error=None,
+              record_payload={"ok": True},
+          )
+          assert repo.get_agency_submission("sub-pg19-rls-1", agency_id="pa-dhs-cao-phl") is not None
+          assert repo.get_agency_submission("sub-pg19-rls-1", agency_id="tx-hhsc-renewals") is None
+
+          for doc_type in ("1098-T", "13614-C"):
+              resp = svc.evaluate_document(
+                  doc=PreClassifiedDocument(
+                      agency_id="pa-dhs-cao-phl",
+                      owner_sub="worker:1",
+                      case_id="case-pg19-1",
+                      person_id="p1",
+                      jurisdiction="phl",
+                      as_of_date=date(2026, 12, 10),
+                      document_type=doc_type,
+                      confidence_bps=9600,
+                      human_confirmed=True,
+                      document_effective_date=date(2026, 12, 1),
+                      f1098t_half_time_student=True,
+                      f13614c_dependent_care_annual_cents=240_000,
+                      irc_7216_consent_signed=True,
+                  )
+              )
+              assert resp.is_fti_record is True
+              assert resp.record_id.startswith("fti-")
+
+          repo.close()
+          PY
+          pytest -q

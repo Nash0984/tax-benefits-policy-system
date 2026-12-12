@@ -1,0 +1,168 @@
+{% extends "base.html" %}
+{% block title %}Rule Map ({{ selected_program }} - {{ ctx_jurisdiction | upper }}) | Tax and Benefits Policy Navigator{% endblock %}
+{% block extra_context_inputs %}
+<input type="hidden" name="program" value="{{ selected_program }}" />
+<input type="hidden" name="compare_as_of" value="{{ compare_as_of }}" />
+<input type="hidden" name="wages_dollars" value="{{ wages_dollars }}" />
+<input type="hidden" name="rent_dollars" value="{{ rent_dollars }}" />
+<input type="hidden" name="household_size" value="{{ household_size }}" />
+{% endblock %}
+{% block content %}
+<div class="page-header">
+  <h1>Interactive Rule Dependency Graph &amp; Bi-Temporal Period Diff</h1>
+  <p>
+    Server-rendered worksheet dependency graph for <strong>{{ rule_map.program }}</strong> across
+    <span class="mono">{{ rule_map.jurisdiction_chain | join(" -> ") }}</span>, comparing
+    <span class="mono">{{ rule_map.as_of_date }}</span> against <span class="mono">{{ compare_as_of }}</span>.
+  </p>
+</div>
+
+<div class="card" style="margin-bottom:1rem;">
+  <form method="get" action="/rule-map" id="rule-map-form">
+    <input type="hidden" name="jurisdiction" value="{{ ctx_jurisdiction }}" />
+    <input type="hidden" name="as_of" value="{{ ctx_as_of }}" />
+    <input type="hidden" name="audience" value="{{ ctx_audience }}" />
+    <div class="form-row">
+      <div class="form-group">
+        <label for="rm-program">Program</label>
+        <select name="program" id="rm-program" onchange="this.form.submit()">
+          {% for prog in programs %}
+          <option value="{{ prog }}" {{ 'selected' if prog == selected_program else '' }}>{{ prog }}</option>
+          {% endfor %}
+        </select>
+      </div>
+      <div class="form-group">
+        <label for="rm-compare">Compare Against Date</label>
+        <input type="date" name="compare_as_of" id="rm-compare" value="{{ compare_as_of }}" />
+      </div>
+      <div class="form-group">
+        <label for="rm-hh-size">Household Size</label>
+        <input type="number" name="household_size" id="rm-hh-size" value="{{ household_size }}" min="1" max="8" />
+      </div>
+      <div class="form-group">
+        <label for="rm-wages">Monthly Gross Wages ($)</label>
+        <input type="number" name="wages_dollars" id="rm-wages" value="{{ wages_dollars }}" min="0" step="50" />
+      </div>
+      <div class="form-group">
+        <label for="rm-rent">Monthly Rent / Mortgage ($)</label>
+        <input type="number" name="rent_dollars" id="rm-rent" value="{{ rent_dollars }}" min="0" step="50" />
+      </div>
+    </div>
+    <div style="display:flex; gap:0.5rem; flex-wrap:wrap; align-items:center;">
+      <button type="submit">Recompute Rule Graph &amp; Diff</button>
+      <a class="btn secondary btn-sm" href="/rule-map?jurisdiction={{ ctx_jurisdiction }}&amp;as_of=2026-11-29&amp;compare_as_of=2026-06-15&amp;program=SNAP&amp;wages_dollars=2600&amp;rent_dollars=1100&amp;household_size=3">
+        SNAP FY2027 vs FY2026 (PA $479 vs $446)
+      </a>
+      <a class="btn secondary btn-sm" href="/rule-map?jurisdiction={{ ctx_jurisdiction }}&amp;as_of=2026-06-15&amp;compare_as_of=2025-06-15&amp;program=EITC&amp;wages_dollars=2000&amp;rent_dollars=900&amp;household_size=3">
+        EITC TY2026 vs TY2025
+      </a>
+    </div>
+  </form>
+</div>
+
+<div class="notice-bar" id="rm-banner">
+  <strong>{{ rule_map.program }}</strong> ({{ rule_map.jurisdiction | upper }}):
+  Active ({{ rule_map.as_of_date }}) = <strong>{{ rule_map.headline_benefit_display }}</strong>
+  {% if rule_map.compare_benefit_display %}
+  | Comparison ({{ rule_map.compare_as_of_date }}) = <strong>{{ rule_map.compare_benefit_display }}</strong>
+  {% endif %}
+  {% if rule_map.snap_cliff_summary %}
+  | {{ rule_map.snap_cliff_summary }}
+  {% endif %}
+</div>
+
+<div class="grid-2">
+  <div class="card stack">
+    <h3>Topological Worksheet Nodes ({{ rule_map.nodes | length }} nodes, {{ rule_map.edges | length }} edges)</h3>
+    <div class="grid-2" id="rm-node-list" style="grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));">
+      {% for n in rule_map.nodes %}
+      <a class="rule-node {{ 'selected' if active_node and n.node_id == active_node.node_id else '' }}"
+         href="/rule-map?jurisdiction={{ ctx_jurisdiction }}&amp;as_of={{ ctx_as_of }}&amp;compare_as_of={{ compare_as_of }}&amp;audience={{ ctx_audience }}&amp;program={{ selected_program | urlencode }}&amp;wages_dollars={{ wages_dollars }}&amp;rent_dollars={{ rent_dollars }}&amp;household_size={{ household_size }}&amp;selected_node={{ n.node_id }}"
+         data-node-id="{{ n.node_id }}">
+        <div class="mono muted">{{ n.short_label }}</div>
+        <div style="font-weight:600;">{{ n.title }}</div>
+        <div class="mono" style="font-size:1rem; font-weight:700; margin-top:0.2rem;">{{ n.value_display }}</div>
+        {% if n.compare_value_display %}
+        <div class="muted" style="font-size:0.78rem;">Compare: {{ n.compare_value_display }}</div>
+        {% endif %}
+      </a>
+      {% endfor %}
+    </div>
+  </div>
+
+  <div class="card stack" id="rm-inspector">
+    {% if active_node %}
+    <div><span class="badge info">{{ active_node.short_label }}</span></div>
+    <h3 style="margin-bottom:0.1rem;">{{ active_node.title }}</h3>
+    <div class="stat-value">{{ active_node.value_display }}</div>
+    <div class="muted">{{ active_node.diff_note }}</div>
+    <div><strong>Effective Window:</strong> <span class="mono">{{ active_node.effective_dates }}</span> | <span class="badge {{ 'ok' if active_node.quote_check_passed else 'err' }}">{{ 'QUOTE OK' if active_node.quote_check_passed else 'MISMATCH' }}</span></div>
+    <div><strong>Coded Formula:</strong> <span class="mono">{{ active_node.coded_formula }}</span></div>
+    <div><strong>Reads From:</strong> <span class="mono">{{ active_node.reads_from }}</span></div>
+    <div>
+      <strong>Upstream Inputs:</strong> <span class="mono">{{ incoming_ids | join(", ") if incoming_ids else "Household / Statutory Root" }}</span><br />
+      <strong>Downstream Dependents:</strong> <span class="mono">{{ outgoing_ids | join(", ") if outgoing_ids else "Terminal Determination" }}</span>
+    </div>
+    <div class="quote-box">
+      <strong>{{ active_node.citation }}:</strong><br />
+      "{{ active_node.verbatim_quote }}"
+    </div>
+    <div style="display:flex; gap:0.5rem; flex-wrap:wrap;">
+      <a class="btn secondary btn-sm" href="{{ active_node.source_url }}" target="_blank" rel="noopener">Official Source</a>
+      <a class="btn secondary btn-sm" href="/navigator?jurisdiction={{ ctx_jurisdiction }}&amp;as_of={{ ctx_as_of }}&amp;audience={{ ctx_audience }}&amp;q={{ active_node.citation | urlencode }}">
+        Open Citation in Navigator
+      </a>
+    </div>
+    {% else %}
+    <div class="muted">No rule graph nodes available for this selection.</div>
+    {% endif %}
+  </div>
+</div>
+
+<script id="rule-map-json" type="application/json">{{ rule_map | json_script | safe }}</script>
+{% endblock %}
+{% block scripts %}
+<script>
+  (function() {
+    var rmData = JSON.parse(document.getElementById("rule-map-json").textContent || "{}");
+    var listEl = document.getElementById("rm-node-list");
+    var inspEl = document.getElementById("rm-inspector");
+    if (!rmData.nodes || !listEl || !inspEl) return;
+
+    function renderInspector(node) {
+      var inc = (rmData.edges || []).filter(function(e) { return e.to_id === node.node_id; }).map(function(e) { return e.from_id; });
+      var out = (rmData.edges || []).filter(function(e) { return e.from_id === node.node_id; }).map(function(e) { return e.to_id; });
+      inspEl.innerHTML =
+        '<div><span class="badge info">' + PolicyApp.escapeHtml(node.short_label) + '</span></div>' +
+        '<h3 style="margin-bottom:0.1rem;">' + PolicyApp.escapeHtml(node.title) + '</h3>' +
+        '<div class="stat-value">' + PolicyApp.escapeHtml(node.value_display) + '</div>' +
+        '<div class="muted">' + PolicyApp.escapeHtml(node.diff_note) + '</div>' +
+        '<div><strong>Effective Window:</strong> <span class="mono">' + PolicyApp.escapeHtml(node.effective_dates) + '</span></div>' +
+        '<div><strong>Coded Formula:</strong> <span class="mono">' + PolicyApp.escapeHtml(node.coded_formula) + '</span></div>' +
+        '<div><strong>Reads From:</strong> <span class="mono">' + PolicyApp.escapeHtml(node.reads_from) + '</span></div>' +
+        '<div><strong>Upstream Inputs:</strong> <span class="mono">' + PolicyApp.escapeHtml(inc.join(", ") || "Household / Statutory Root") + '</span><br />' +
+        '<strong>Downstream Dependents:</strong> <span class="mono">' + PolicyApp.escapeHtml(out.join(", ") || "Terminal Determination") + '</span></div>' +
+        '<div class="quote-box"><strong>' + PolicyApp.escapeHtml(node.citation) + ':</strong><br />"' + PolicyApp.escapeHtml(node.verbatim_quote) + '"</div>' +
+        '<div style="display:flex; gap:0.5rem; flex-wrap:wrap;">' +
+        '<a class="btn secondary btn-sm" href="' + PolicyApp.escapeHtml(node.source_url) + '" target="_blank" rel="noopener">Official Source</a>' +
+        '<a class="btn secondary btn-sm" href="/navigator?jurisdiction={{ ctx_jurisdiction }}&as_of={{ ctx_as_of }}&audience={{ ctx_audience }}&q=' + encodeURIComponent(node.citation) + '">Open Citation in Navigator</a>' +
+        '</div>';
+    }
+
+    listEl.querySelectorAll("a[data-node-id]").forEach(function(card) {
+      card.addEventListener("click", function(ev) {
+        if (ev.metaKey || ev.ctrlKey || ev.shiftKey) return;
+        ev.preventDefault();
+        var nid = card.getAttribute("data-node-id");
+        var found = rmData.nodes.find(function(x) { return x.node_id === nid; });
+        if (found) {
+          listEl.querySelectorAll("a[data-node-id]").forEach(function(a) { a.classList.remove("selected"); });
+          card.classList.add("selected");
+          renderInspector(found);
+          window.history.replaceState({}, "", card.getAttribute("href"));
+        }
+      });
+    });
+  })();
+</script>
+{% endblock %}

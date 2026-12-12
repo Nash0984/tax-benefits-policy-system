@@ -1,0 +1,223 @@
+{% extends "base.html" %}
+{% block title %}Policy Studio ({{ ctx_jurisdiction | upper }}) | Tax and Benefits Policy Navigator{% endblock %}
+{% block extra_context_inputs %}
+<input type="hidden" name="slug" value="{{ selected_chapter.slug if selected_chapter else '' }}" />
+{% endblock %}
+{% block content %}
+<div class="page-header">
+  <h1>Bi-Temporal Policy Studio &amp; QF_LIA Consistency Gate</h1>
+  <p>
+    Load any active chapter from the repository, inspect its quote-attested parameters, verify
+    QF_LIA consistency invariants, and publish non-destructive bi-temporal chapter revisions.
+  </p>
+</div>
+
+{% if window_audit %}
+<div class="grid-3" style="margin-bottom:1rem;">
+  <div class="card">
+    <div class="muted">Active SQL Parameters ({{ window_audit.as_of_date }})</div>
+    <div class="stat-value">{{ window_audit.active_count }} / {{ window_audit.total_parameters_checked }}</div>
+    <div><span class="badge ok">Quote SHA-256 Attested</span></div>
+  </div>
+  <div class="card">
+    <div class="muted">Expiring Within {{ window_audit.warn_within_days }} Days</div>
+    <div class="stat-value">{{ window_audit.expiring_soon_count }}</div>
+    <div>
+      <span class="badge {{ 'warn' if window_audit.expiring_soon_count > 0 else 'ok' }}">
+        {{ 'Successor Review Needed' if window_audit.expiring_soon_count > 0 else 'Contiguous Windows Clear' }}
+      </span>
+    </div>
+  </div>
+  <div class="card">
+    <div class="muted">Expired Without Successor</div>
+    <div class="stat-value">{{ window_audit.expired_count }}</div>
+    <div>
+      <span class="badge {{ 'err' if window_audit.expired_count > 0 else 'ok' }}">
+        {{ 'Fail-Closed Active' if window_audit.expired_count > 0 else 'Zero Expired Gaps' }}
+      </span>
+    </div>
+  </div>
+</div>
+{% endif %}
+
+<div class="card" style="margin-bottom:1rem;">
+  <form method="get" action="/studio" style="display:flex; gap:0.65rem; flex-wrap:wrap; align-items:flex-end;">
+    <input type="hidden" name="jurisdiction" value="{{ ctx_jurisdiction }}" />
+    <input type="hidden" name="as_of" value="{{ ctx_as_of }}" />
+    <input type="hidden" name="audience" value="{{ ctx_audience }}" />
+    <div class="form-group" style="flex:3; min-width:260px;">
+      <label for="studio-chapter-select">Select Active Repository Chapter ({{ chapters | length }} loaded for {{ ctx_jurisdiction | upper }} as of {{ ctx_as_of }})</label>
+      <select name="slug" id="studio-chapter-select" onchange="this.form.submit()">
+        {% for ch in chapters %}
+        <option value="{{ ch.slug }}" {{ 'selected' if selected_chapter and ch.slug == selected_chapter.slug else '' }}>
+          [{{ ch.jurisdiction_code | upper }} | {{ ch.program }}] {{ ch.slug }} - {{ ch.title }}
+        </option>
+        {% endfor %}
+      </select>
+    </div>
+    <button type="submit" class="secondary">Load Chapter from Repository</button>
+  </form>
+</div>
+
+<div class="grid-2">
+  <div class="card stack">
+    <h3>Edit &amp; Publish Bi-Temporal Revision</h3>
+    {% if selected_chapter %}
+    <div class="form-row">
+      <div class="form-group">
+        <label for="st-slug">Chapter Slug</label>
+        <input type="text" id="st-slug" value="{{ selected_chapter.slug }}" />
+      </div>
+      <div class="form-group">
+        <label for="st-program">Program</label>
+        <input type="text" id="st-program" value="{{ selected_chapter.program }}" />
+      </div>
+      <div class="form-group">
+        <label for="st-jur">Jurisdiction Code</label>
+        <input type="text" id="st-jur" value="{{ selected_chapter.jurisdiction_code }}" />
+      </div>
+    </div>
+
+    <div class="form-row">
+      <div class="form-group">
+        <label for="st-cite">Statutory / Regulatory Citation</label>
+        <input type="text" id="st-cite" value="{{ selected_chapter.citation }}" />
+      </div>
+      <div class="form-group">
+        <label for="st-eff-from">Effective From</label>
+        <input type="date" id="st-eff-from" value="{{ selected_chapter.effective_from }}" />
+      </div>
+      <div class="form-group">
+        <label for="st-eff-to">Effective To (Exclusive)</label>
+        <input type="date" id="st-eff-to" value="{{ selected_chapter.effective_to if selected_chapter.effective_to else '2027-10-01' }}" />
+      </div>
+    </div>
+
+    <div class="form-group">
+      <label for="st-title">Chapter Title</label>
+      <input type="text" id="st-title" value="{{ selected_chapter.title }}" />
+    </div>
+
+    <div class="form-group">
+      <label for="st-summary">Plain-Language Resident Summary</label>
+      <textarea id="st-summary" rows="2">{{ selected_chapter.public_summary }}</textarea>
+    </div>
+
+    <div class="form-group">
+      <label for="st-guide">Practitioner Guidance</label>
+      <textarea id="st-guide" rows="2">{{ selected_chapter.practitioner_guide }}</textarea>
+    </div>
+
+    <div class="form-group">
+      <label for="st-verbatim">Verbatim Governing Authority (Must Be Copied Directly from Source)</label>
+      <textarea id="st-verbatim" rows="4">{{ selected_chapter.verbatim_authority }}</textarea>
+    </div>
+
+    <div class="form-row">
+      <div class="form-group" style="flex:2;">
+        <label for="st-url">Primary Source URL</label>
+        <input type="text" id="st-url" value="{{ selected_chapter.source_url }}" />
+      </div>
+      <div class="form-group">
+        <label for="st-gross-bps">Candidate SNAP Gross Limit (bps)</label>
+        <input type="number" id="st-gross-bps" value="20000" step="500" />
+      </div>
+    </div>
+
+    <div style="display:flex; gap:0.5rem; flex-wrap:wrap;">
+      <button type="button" id="btn-publish">Verify &amp; Publish Bi-Temporal Revision</button>
+      <button type="button" class="secondary" id="btn-test-reject">Test Invalid 90% SNAP Gross Limit (Expect QF_LIA Reject)</button>
+    </div>
+    {% else %}
+    <div class="muted">No active chapters found for this jurisdiction and date.</div>
+    {% endif %}
+  </div>
+
+  <div class="stack">
+    <div class="card stack">
+      <h3>QF_LIA Consistency &amp; Bi-Temporal Audit Output</h3>
+      <div id="st-output" class="muted">
+        Loaded active chapter ID <span class="mono">{{ selected_chapter.chapter_id if selected_chapter else 'none' }}</span>
+        (effective <span class="mono">{{ selected_chapter.effective_from if selected_chapter else '' }}</span>).
+        Submit a revision to append a new bi-temporal record without overwriting prior audit history.
+      </div>
+    </div>
+
+    {% if detail and detail.param_rows %}
+    <div class="card stack">
+      <h3>Active Quote-Verified Parameters Attached ({{ detail.param_rows | length }})</h3>
+      <table class="data-table">
+        <thead>
+          <tr>
+            <th>Key &amp; Dimension</th>
+            <th>Value</th>
+            <th>Quote Check</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for row in detail.param_rows %}
+          <tr>
+            <td class="mono">{{ row.record.param_key }} ({{ row.record.dimension }})</td>
+            <td class="mono">{{ row.formatted_value }}</td>
+            <td>
+              <span class="badge {{ 'ok' if row.quote_verified else 'err' }}">
+                {{ 'SHA-256 OK' if row.quote_verified else 'MISMATCH' }}
+              </span>
+            </td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+    {% endif %}
+  </div>
+</div>
+{% endblock %}
+{% block scripts %}
+<script>
+  (function() {
+    var pubBtn = document.getElementById("btn-publish");
+    var rejBtn = document.getElementById("btn-test-reject");
+    var outEl = document.getElementById("st-output");
+    if (!pubBtn || !outEl) return;
+
+    async function submitRevision(overrideBps) {
+      var bps = overrideBps != null ? overrideBps : Number(document.getElementById("st-gross-bps").value || 20000);
+      var effToRaw = document.getElementById("st-eff-to").value.trim();
+      var payload = {
+        draft: {
+          slug: document.getElementById("st-slug").value.trim(),
+          program: document.getElementById("st-program").value.trim(),
+          jurisdiction_code: document.getElementById("st-jur").value.trim(),
+          citation: document.getElementById("st-cite").value.trim(),
+          title: document.getElementById("st-title").value.trim(),
+          effective_from: document.getElementById("st-eff-from").value,
+          effective_to: effToRaw || null,
+          public_summary: document.getElementById("st-summary").value.trim(),
+          practitioner_guide: document.getElementById("st-guide").value.trim(),
+          verbatim_authority: document.getElementById("st-verbatim").value.trim(),
+          source_url: document.getElementById("st-url").value.trim()
+        },
+        candidate_params: { snap_gross_limit_bps: bps }
+      };
+      try {
+        var res = await PolicyApp.apiPost("/api/v1/studio/chapters", payload);
+        outEl.innerHTML =
+          '<div><span class="badge ok">QF_LIA Consistency Verified &amp; Bi-Temporal Revision Published</span></div>' +
+          '<p style="margin:0.4rem 0;"><strong>New Chapter ID:</strong> <span class="mono">' + PolicyApp.escapeHtml(res.chapter_id) + "</span><br />" +
+          "<strong>Citation:</strong> <span class=\"mono\">" + PolicyApp.escapeHtml(res.citation) + "</span><br />" +
+          "<strong>Effective Window:</strong> <span class=\"mono\">[" + PolicyApp.escapeHtml(res.effective_from) + ", " + PolicyApp.escapeHtml(res.effective_to || "open") + ")</span></p>" +
+          '<div class="quote-box">"' + PolicyApp.escapeHtml(res.verbatim_authority) + '"</div>' +
+          '<a class="btn secondary btn-sm" href="/navigator/' + encodeURIComponent(res.jurisdiction_code) + '/' + encodeURIComponent(res.slug) + '?as_of=' + encodeURIComponent(res.effective_from) + '">View Active Revision in Navigator</a>';
+      } catch (err) {
+        outEl.innerHTML =
+          '<div><span class="badge err">Blocked by QF_LIA Consistency Verifier</span></div>' +
+          "<p style=\"margin:0.4rem 0;\">" + PolicyApp.escapeHtml(err.message) + "</p>";
+      }
+    }
+
+    pubBtn.addEventListener("click", function() { submitRevision(null); });
+    if (rejBtn) rejBtn.addEventListener("click", function() { submitRevision(9000); });
+  })();
+</script>
+{% endblock %}

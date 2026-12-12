@@ -4,31 +4,36 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "tax-benefits-policy-system"
-version = "2.0.0"
-description = "Tax and Benefits Policy Navigator: bi-temporal policy manual, multi-page web UI, and deterministic multi-program Rules-as-Code engine across VITA tax and public benefits."
+version = "4.4.0"
+description = "Bi-temporal 61-jurisdiction Tax and Benefits Policy Navigator, QF_LIA Rules-as-Code compiler, PercepLog zero-OCR sufficiency planner, Proof-Carrying MCP Oracle, and Statutory Diff Simulator."
 readme = "README.md"
 requires-python = ">=3.11"
-license = { text = "MIT" }
+license = "MIT"
 dependencies = [
-    "auth0-fastapi>=1.0.0b12",
+    "cryptography>=38.0.0",
     "fastapi>=0.115.0",
-    "mcp>=2.3,<3",
-    "pillow>=13.0.0",
+    "httpx>=0.27.2",
+    "jinja2>=3.1.4",
+    "mcp>=1.2,<2",
+    "ortools>=9.8.0",
+    "pillow>=10.0.0",
     "psycopg[binary]>=3.2.0",
+    "psycopg_pool>=3.2.0",
     "pydantic>=2.9.0",
-    "pyjwt[crypto]>=2.15.1",
-    "pypdf>=7.2.0",
-    "pypdfium2>=5.15.2",
+    "pypdf>=4.0.0",
+    "python-multipart>=0.0.9",
     "pyyaml>=6.0.2",
     "uvicorn[standard]>=0.32.0",
     "z3-solver>=4.13.0.0",
 ]
 
+[project.urls]
+Homepage = "https://github.com/Nash0984/tax-benefits-policy-system"
+Repository = "https://github.com/Nash0984/tax-benefits-policy-system"
+Issues = "https://github.com/Nash0984/tax-benefits-policy-system/issues"
+
 [project.optional-dependencies]
 dev = [
-    "playwright>=1.65.2",
-    "httpx>=0.27.2",
-    "httpx2>=2.0.0",
     "mypy>=1.13.0",
     "pytest>=8.3.0",
     "ruff>=0.7.0",
@@ -36,7 +41,7 @@ dev = [
 ]
 
 [project.scripts]
-policy-system = "policy_system.main:main"
+policy-system = "policy_system.interfaces.cli:main"
 
 [tool.setuptools]
 package-dir = { "" = "src" }
@@ -47,20 +52,10 @@ where = ["src"]
 [tool.setuptools.package-data]
 policy_system = [
     "py.typed",
-    "ui/*.html",
-    "ui/partials/*.html",
-    "ui/static/*",
-    "ui/static/uswds/*",
-    "ui/static/uswds/css/*",
-    "ui/static/uswds/js/*",
-    "ui/static/uswds/fonts/*/*",
-    "ui/static/uswds/img/*",
-    "ui/static/uswds/img/usa-icons/*",
-    "ui/static/uswds/img/usa-icons-bg/*",
-    "migrations/*.sql",
     "data/*.json",
-    "data/*.json.gz",
-    "data/*.txt",
+    "data/glossary/*.json",
+    "templates/*.html",
+    "templates/partials/*.html",
 ]
 
 [tool.pytest.ini_options]
@@ -68,6 +63,10 @@ minversion = "8.0"
 testpaths = ["tests"]
 pythonpath = ["src"]
 addopts = "-ra -q"
+filterwarnings = [
+    "error",
+    "ignore:Using .httpx. with .starlette.testclient.",
+]
 
 [tool.ruff]
 line-length = 100
@@ -75,6 +74,13 @@ target-version = "py311"
 
 [tool.ruff.lint]
 select = ["E", "F", "I", "B", "UP"]
+ignore = ["E501"]
+
+[tool.ruff.lint.flake8-bugbear]
+extend-immutable-calls = ["fastapi.Depends", "fastapi.Query", "fastapi.Form", "fastapi.File"]
+
+[tool.ruff.lint.per-file-ignores]
+"src/policy_system/notices/glossary_engine.py" = ["E501"]
 
 [tool.mypy]
 python_version = "3.11"
@@ -82,8 +88,6 @@ strict = true
 mypy_path = "src"
 
 [[tool.mypy.overrides]]
-module = [
-    "auth0_fastapi", "auth0_fastapi.*", "auth0_server_python", "auth0_server_python.*",
-    "mcp", "mcp.*", "ortools", "ortools.*", "uvicorn", "uvicorn.*", "z3", "z3.*",
-]
+module = ["mcp", "mcp.*", "ortools", "ortools.*", "psycopg_pool", "psycopg_pool.*", "uvicorn", "uvicorn.*", "z3", "z3.*"]
 ignore_missing_imports = true
+

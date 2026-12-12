@@ -1,0 +1,184 @@
+{% extends "base.html" %}
+{% block title %}Community Partner Portal ({{ ctx_jurisdiction | upper }}) | Tax and Benefits Policy Navigator{% endblock %}
+{% block content %}
+{% set ctx_qs = "jurisdiction=" ~ ctx_jurisdiction ~ "&as_of=" ~ ctx_as_of ~ "&audience=" ~ ctx_audience %}
+<div class="page-header">
+  <div style="display:flex; justify-content:space-between; align-items:flex-start; flex-wrap:wrap; gap:0.75rem;">
+    <div>
+      <h1>Community Partner Work-Hour Certification &amp; Portal Packet Workspace</h1>
+      <p style="margin-bottom:0;">
+        Verify 80-hour/month community-engagement, training, or half-time education compliance for
+        SNAP (<span class="mono">7 CFR sec. 273.24</span>) and Medicaid (<span class="mono">P.L. 119-21</span>),
+        and prepare non-submitting pre-filled state benefits portal packets across all 61 jurisdictions.
+        <strong>Calculation is not authorization.</strong>
+      </p>
+    </div>
+    <div class="card" style="padding:0.55rem 0.85rem; background:var(--surface-alt);">
+      <div style="font-size:0.82rem;">
+        <strong>Partner Agency ID:</strong> <span class="mono">{{ partner_agency_id }}</span><br />
+        <strong>Signed-In Navigator:</strong> <span class="mono">{{ partner_operator_sub }}</span> ({{ partner_role_code }})
+      </div>
+    </div>
+  </div>
+</div>
+
+{% if cert_result %}
+<div class="card stack" style="margin-bottom:1rem; border-left:4px solid {{ '#0b5d38' if cert_result.meets_80_hour_standard else '#824d00' }};">
+  <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:0.5rem;">
+    <div>
+      <span class="badge {{ 'ok' if cert_result.meets_80_hour_standard else 'warn' }}">
+        {{ 'MEETS 80-HR / $580 FLSA STANDARD' if cert_result.meets_80_hour_standard else 'BELOW 80-HR THRESHOLD - SCREEN FOR EXEMPTION OR CURE' }}
+      </span>
+      <strong style="margin-left:0.4rem;">Case {{ cert_result.case_reference }} ({{ cert_result.activity_month }})</strong>
+    </div>
+    <span class="mono muted">Audit Event: {{ cert_result.audit_event_id }}</span>
+  </div>
+  <div style="font-size:0.9rem;">
+    <strong>Verified Hours:</strong> {{ cert_result.total_verified_hours }} hrs/mo
+    (Paid Work: {{ cert_result.paid_work_hours }} | Work/Training Program: {{ cert_result.training_or_service_hours }}) |
+    <strong>Monthly Gross Wages:</strong> {{ cert_result.monthly_wages_cents | fmt_cents }} |
+    <strong>Half-Time Student:</strong> {{ 'Yes' if cert_result.half_time_student else 'No' }}
+  </div>
+  <div class="muted" style="font-size:0.85rem;">
+    {{ cert_result.statutory_summary }} ({{ cert_result.disclaimer }})
+  </div>
+</div>
+{% endif %}
+
+<div class="grid-2" style="margin-bottom:1rem;">
+  <div class="card stack">
+    <h3 style="margin:0;">1. Record Verified Monthly Work / Training / Education Hours</h3>
+    <p class="muted" style="margin:0; font-size:0.86rem;">
+      Checks combined employment, SNAP E&amp;T / WIOA training, community service, half-time education,
+      and the $580.00/mo FLSA minimum-wage equivalence rule, logging an append-only SHA-256 audit receipt.
+    </p>
+    <form method="post" action="/partners?{{ ctx_qs }}" class="stack">
+      <div class="form-row" style="margin-bottom:0;">
+        <div class="form-group">
+          <label for="pt-case-ref">Partner Case Reference (No SSN)</label>
+          <input type="text" id="pt-case-ref" name="case_reference" value="PARTNER-2026-104" required />
+        </div>
+        <div class="form-group">
+          <label for="pt-month">Activity Month (YYYY-MM)</label>
+          <input type="text" id="pt-month" name="activity_month" value="{{ ctx_as_of[:7] }}" required />
+        </div>
+      </div>
+      <div class="form-row" style="margin-bottom:0;">
+        <div class="form-group">
+          <label for="pt-work-hrs">Paid Work Hours / Mo</label>
+          <input type="number" id="pt-work-hrs" name="paid_work_hours" value="45" min="0" max="400" />
+        </div>
+        <div class="form-group">
+          <label for="pt-train-hrs">Work Program / Service Hours / Mo</label>
+          <input type="number" id="pt-train-hrs" name="training_or_service_hours" value="40" min="0" max="400" />
+        </div>
+        <div class="form-group">
+          <label for="pt-wages">Verified Monthly Gross Wages ($)</label>
+          <input type="number" id="pt-wages" name="monthly_wages_dollars" value="650" min="0" step="10" />
+        </div>
+      </div>
+      <div class="form-row" style="align-items:center; margin-bottom:0;">
+        <label><input type="checkbox" name="half_time_student" value="1" /> Enrolled at Least Half-Time in Approved Education / Career Program</label>
+      </div>
+      <div>
+        <button type="submit">Verify &amp; Log Partner Certification</button>
+      </div>
+    </form>
+  </div>
+
+  <div class="card stack">
+    <h3 style="margin:0;">2. Export Non-Submitting Pre-Filled State Portal Packet</h3>
+    <p class="muted" style="margin:0; font-size:0.86rem;">
+      Generates a pre-filled application summary and required proof checklist mapped to the official
+      portal for <strong>{{ ctx_jurisdiction | upper }}</strong> (all 61 jurisdictions supported).
+    </p>
+    <div class="form-row" style="margin-bottom:0;">
+      <div class="form-group">
+        <label for="pp-adults">Adults in Home</label>
+        <input type="number" id="pp-adults" value="1" min="1" max="6" />
+      </div>
+      <div class="form-group">
+        <label for="pp-kids">Children (&lt;18)</label>
+        <input type="number" id="pp-kids" value="1" min="0" max="8" />
+      </div>
+      <div class="form-group">
+        <label for="pp-wages">Monthly Gross Pay ($)</label>
+        <input type="number" id="pp-wages" value="1950" min="0" step="50" />
+      </div>
+      <div class="form-group">
+        <label for="pp-rent">Monthly Rent ($)</label>
+        <input type="number" id="pp-rent" value="950" min="0" step="25" />
+      </div>
+    </div>
+    <div>
+      <button type="button" id="btn-partner-packet">Build {{ ctx_jurisdiction | upper }} Official Portal Packet</button>
+    </div>
+    <div id="partner-packet-output" style="font-size:0.86rem;"></div>
+  </div>
+</div>
+{% endblock %}
+{% block scripts %}
+<script>
+  (function() {
+    var btn = document.getElementById("btn-partner-packet");
+    var outEl = document.getElementById("partner-packet-output");
+    if (!btn) return;
+    btn.addEventListener("click", async function() {
+      var jur = document.getElementById("ctx-jurisdiction").value;
+      var asOf = document.getElementById("ctx-as-of").value;
+      var adults = Math.max(1, Number(document.getElementById("pp-adults").value || 1));
+      var kids = Math.max(0, Number(document.getElementById("pp-kids").value || 0));
+      var wagesCents = Math.round(Number(document.getElementById("pp-wages").value || 0) * 100);
+      var rentCents = Math.round(Number(document.getElementById("pp-rent").value || 0) * 100);
+
+      var members = [];
+      for (var i = 0; i < adults; i++) {
+        members.push({
+          person_id: "adult_" + (i + 1),
+          age: 32 + i,
+          is_primary_applicant: i === 0,
+          spouse_id: (adults >= 2 && i < 2) ? (i === 0 ? "adult_2" : "adult_1") : null,
+          monthly_wages_cents: i === 0 ? wagesCents : 0,
+          monthly_unearned_income_cents: 0
+        });
+      }
+      for (var k = 0; k < kids; k++) {
+        members.push({
+          person_id: "child_" + (k + 1),
+          age: 5 + k,
+          parent_ids: ["adult_1"],
+          claimed_as_dependent_by: "adult_1",
+          monthly_wages_cents: 0,
+          monthly_unearned_income_cents: 0
+        });
+      }
+      outEl.textContent = "Building pre-filled portal packet...";
+      try {
+        var pkt = await PolicyApp.apiPost("/api/v1/intake/portal-packet", {
+          members: members,
+          case: {
+            jurisdiction: jur,
+            as_of_date: asOf,
+            monthly_rent_or_mortgage_cents: rentCents,
+            has_heating_cooling_or_liheap_gt_20: true
+          }
+        });
+        var docs = (pkt.verification_manifest || []).slice(0, 4).map(function(d) {
+          return "<li><strong>" + PolicyApp.escapeHtml(d.proof_category || d.field_name || "Proof") + ":</strong> " +
+            PolicyApp.escapeHtml((d.acceptable_documents || []).slice(0, 3).join(", ")) + "</li>";
+        }).join("");
+        outEl.innerHTML =
+          '<div class="card" style="margin-top:0.5rem; background:var(--surface-alt);">' +
+          '<div><strong>Official Portal:</strong> <a href="' + PolicyApp.escapeHtml(pkt.portal.official_url) + '" target="_blank" rel="noopener">' +
+          PolicyApp.escapeHtml(pkt.portal.portal_name) + '</a> (' + PolicyApp.escapeHtml(pkt.portal.agency_name) + ')</div>' +
+          '<div class="muted" style="margin-top:0.2rem;">' + PolicyApp.escapeHtml(pkt.legal_authorization_disclaimer) + '</div>' +
+          '<div style="margin-top:0.35rem;"><strong>Likely Eligible Programs:</strong> ' + PolicyApp.escapeHtml((pkt.target_programs || []).join(", ") || "Run full screener") + '</div>' +
+          (docs ? '<ul style="margin:0.35rem 0 0 0; padding-left:1.2rem;">' + docs + '</ul>' : '') +
+          '</div>';
+      } catch (err) {
+        outEl.textContent = "Error: " + err.message;
+      }
+    });
+  })();
+</script>
+{% endblock %}

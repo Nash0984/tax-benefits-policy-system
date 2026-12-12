@@ -1,0 +1,106 @@
+{% extends "base.html" %}
+{% block title %}Sign In &amp; Agency Session | Tax and Benefits Policy Navigator{% endblock %}
+{% block content %}
+{% set ctx_qs = "jurisdiction=" ~ ctx_jurisdiction ~ "&as_of=" ~ ctx_as_of ~ "&audience=" ~ ctx_audience %}
+<div class="page-header">
+  <h1>Agency, Partner &amp; VITA Browser Sign-In</h1>
+  <p>
+    Authenticate an OpenID Connect (OIDC / Clerk) browser session or select an agency-isolated
+    synthetic-data walkthrough account. Every session enforces PostgreSQL Row-Level Security
+    on <span class="mono">app.agency_id</span> and NIST SP 800-63B assurance levels.
+  </p>
+</div>
+
+{% if error_message %}
+<div class="notice-bar" style="background:var(--err-bg); color:var(--err-fg); border-color:#efb7b7;">
+  <strong>Sign-In Rejected:</strong> {{ error_message }}
+</div>
+{% endif %}
+
+{% if active_principal %}
+<div class="card stack" style="margin-bottom:1rem; border-left:4px solid #0b5d38;">
+  <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:0.75rem;">
+    <div>
+      <span class="badge ok">Active Session ({{ active_principal.aal_level }})</span>
+      <strong style="margin-left:0.4rem;">{{ active_principal.sub }}</strong>
+      <span class="muted">
+        | Agency RLS Partition: <span class="mono">{{ active_principal.agency_id }}</span>
+        | Role: <span class="mono">{{ active_principal.role_code }}</span>
+      </span>
+    </div>
+    <div style="display:flex; gap:0.5rem; flex-wrap:wrap;">
+      <a class="btn btn-sm" href="/staff?{{ ctx_qs }}">Open Staff Console</a>
+      <a class="btn secondary btn-sm" href="/partners?{{ ctx_qs }}">Open Partner Portal</a>
+      <form method="post" action="/sign-out" style="margin:0;">
+        <button type="submit" class="secondary btn-sm">Sign Out</button>
+      </form>
+    </div>
+  </div>
+</div>
+{% endif %}
+
+{% if walkthrough_enabled %}
+<div class="card stack" style="margin-bottom:1rem;">
+  <div>
+    <span class="badge info">Synthetic Test Data Only</span>
+    <h2 style="margin:0.35rem 0 0.2rem 0; font-size:1.15rem;">Agency-Isolated Walkthrough Accounts</h2>
+    <p class="muted" style="margin:0;">
+      Issues a real RS256-signed <span class="mono">OIDCPrincipal</span> session cookie isolated by
+      <span class="mono">agency_id</span> Row-Level Security so reviewers can test staff, renewal,
+      VITA sec. 7216, and community-partner workflows end-to-end without real resident PII.
+    </p>
+  </div>
+
+  <div class="grid-2">
+    {% for prof in walkthrough_profiles %}
+    <div class="card stack" style="background:var(--surface-alt);">
+      <div style="display:flex; justify-content:space-between; align-items:flex-start; gap:0.5rem;">
+        <strong>{{ prof.display_name }}</strong>
+        <span class="badge info">{{ prof.aal_level }}</span>
+      </div>
+      <div class="muted" style="font-size:0.84rem;">
+        <strong>Agency:</strong> {{ prof.agency_label }} (<span class="mono">{{ prof.agency_id }}</span>)<br />
+        <strong>Role:</strong> <span class="mono">{{ prof.role_code }}</span>
+        {% if prof.irc_authorities %}
+        | <strong>FTI Authority:</strong> <span class="mono">{{ prof.irc_authorities | join(", ") }}</span>
+        {% endif %}
+      </div>
+      <p style="margin:0; font-size:0.88rem;">{{ prof.summary }}</p>
+      <form method="post" action="/sign-in/walkthrough" style="margin:0;">
+        <input type="hidden" name="profile_id" value="{{ prof.profile_id }}" />
+        <input type="hidden" name="next_path" value="{{ next_path or prof.default_destination }}" />
+        <button type="submit">Start Session as {{ prof.role_code | replace("_", " ") | title }}</button>
+      </form>
+    </div>
+    {% endfor %}
+  </div>
+</div>
+{% else %}
+<div class="card" style="margin-bottom:1rem;">
+  <strong>Walkthrough Accounts Disabled in This Environment</strong>
+  <p class="muted" style="margin:0.3rem 0 0 0;">
+    Synthetic walkthrough accounts are turned off by default. Set
+    <span class="mono">POLICY_SYSTEM_ENABLE_WALKTHROUGH_AUTH=1</span> for isolated walkthrough review
+    or sign in below with a verified OIDC / Clerk ID or Access token.
+  </p>
+</div>
+{% endif %}
+
+<div class="card stack">
+  <h2 style="margin:0; font-size:1.12rem;">Sign In With OIDC / Clerk JWS Token</h2>
+  <p class="muted" style="margin:0;">
+    Verifies your RS256 or ES256 token against the configured JWKS keyset and stores an
+    <span class="mono">HttpOnly</span> browser session cookie (<span class="mono">policy_oidc_session</span>).
+  </p>
+  <form method="post" action="/sign-in/token" class="stack">
+    <input type="hidden" name="next_path" value="{{ next_path or '/staff' }}" />
+    <div class="form-group">
+      <label for="raw-jwt-input">Signed OIDC Bearer Token (JWS)</label>
+      <textarea id="raw-jwt-input" name="raw_jwt" rows="3" placeholder="eyJhbGciOiJSUzI1NiIsImtpZCI6..." required></textarea>
+    </div>
+    <div>
+      <button type="submit" class="secondary">Verify Token &amp; Establish Browser Session</button>
+    </div>
+  </form>
+</div>
+{% endblock %}

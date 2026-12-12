@@ -1,28 +1,31 @@
-# Container for the policy-system web app (Railway or any Docker host).
-# Python 3.11 matches requires-python (>=3.11) and the project's declared runtime.
 FROM python:3.11-slim
 
-ENV PYTHONUNBUFFERED=1 \
+ENV PYTHONDONTWRITEBYTECODE=1 \
+    PYTHONUNBUFFERED=1 \
     PIP_NO_CACHE_DIR=1 \
-    PIP_DISABLE_PIP_VERSION_CHECK=1
-
-# Tesseract OCR is the only system package the app calls (document_intelligence.py).
-# PDF text and page rendering use the pypdf and pypdfium2 wheels, which bundle
-# their own native code, so no poppler package is needed.
-RUN apt-get update \
-    && apt-get install -y --no-install-recommends tesseract-ocr \
-    && rm -rf /var/lib/apt/lists/*
+    PORT=8080
 
 WORKDIR /app
+
+RUN apt-get update \
+    && apt-get install -y --no-install-recommends libpq5 \
+    && rm -rf /var/lib/apt/lists/* \
+    && useradd --create-home --shell /bin/bash appuser
+
 COPY pyproject.toml README.md ./
 COPY src ./src
-RUN pip install . \
-    && useradd --system --no-create-home --uid 10001 appuser
+COPY migrations ./migrations
+COPY conformance ./conformance
 
-# Run as an unprivileged user. The app only writes to memory and the database.
+RUN pip install --upgrade pip \
+    && pip install . \
+    && chown -R appuser:appuser /app
+
 USER appuser
 
-# Railway sets PORT. Fall back to 8000 for a plain `docker run`.
-# One replica only: document review state lives in process memory.
-EXPOSE 8000
-CMD ["sh", "-c", "exec policy-system serve --host 0.0.0.0 --port ${PORT:-8000}"]
+EXPOSE 8080
+
+HEALTHCHECK --interval=30s --timeout=5s --start-period=15s --retries=3 \
+    CMD ["python3", "-c", "import os, urllib.request; urllib.request.urlopen(f'http://127.0.0.1:{os.environ.get(\"PORT\", \"8080\")}/healthz', timeout=3)"]
+
+CMD ["sh", "-c", "exec policy-system serve --host 0.0.0.0 --port ${PORT:-8080}"]

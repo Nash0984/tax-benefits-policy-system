@@ -1,0 +1,123 @@
+{% extends "base.html" %}
+{% block title %}Joint Cliff Explorer ({{ ctx_jurisdiction | upper }}) | Tax and Benefits Policy Navigator{% endblock %}
+{% block extra_context_inputs %}
+<input type="hidden" name="preset" value="{{ selected_preset }}" />
+{% endblock %}
+{% block content %}
+<div class="page-header">
+  <h1>Joint Multi-Program Benefit Cliff &amp; Net-Resource Explorer</h1>
+  <p>
+    Sweeps primary earner monthly wages and pinpoints exact 1-cent thresholds where SNAP, Medicaid,
+    CHIP, PA Schedule SP Tax Forgiveness, Philadelphia Wage Tax Refund, or PA-1000 step down.
+  </p>
+</div>
+
+<div class="card stack" style="margin-bottom:1rem;">
+  <form method="get" action="/cliffs" class="form-row" style="margin-bottom:0;">
+    <input type="hidden" name="jurisdiction" value="{{ ctx_jurisdiction }}" />
+    <input type="hidden" name="as_of" value="{{ ctx_as_of }}" />
+    <input type="hidden" name="audience" value="{{ ctx_audience }}" />
+    <div class="form-group" style="flex:2; min-width:260px;">
+      <label for="cliff-preset">Household Conformance Preset</label>
+      <select name="preset" id="cliff-preset">
+        {% for vec in vectors %}
+        <option value="{{ vec.id }}" {{ 'selected' if vec.id == selected_preset else '' }}>
+          [{{ vec.jurisdiction | upper }} | {{ vec.as_of_date }}] {{ vec.program }} - {{ vec.id }}
+        </option>
+        {% endfor %}
+      </select>
+    </div>
+    <div class="form-group">
+      <label for="max-monthly">Max Monthly Wages ($)</label>
+      <input type="number" name="max_monthly_dollars" id="max-monthly" value="{{ max_monthly_dollars }}" min="1000" max="20000" step="500" />
+    </div>
+    <div class="form-group">
+      <label for="step-monthly">Sweep Step ($/mo)</label>
+      <input type="number" name="step_dollars" id="step-monthly" value="{{ step_dollars }}" min="50" max="2500" step="50" />
+    </div>
+    <button type="submit">Compute Exact 1-Cent Cliffs</button>
+  </form>
+</div>
+
+<div class="card" style="margin-bottom:1rem;">
+  <h3>Annualized Net Household Resources vs. Gross Earnings ({{ ctx_jurisdiction | upper }} | {{ ctx_as_of }})</h3>
+  <p class="muted">
+    Solid navy line shows net resources (earnings minus federal regular tax and net PA PIT plus SNAP,
+    EITC, CTC/ACTC, State/Local EITC, PA-1000, and Phila. Wage Tax Refund). Dashed red lines mark exact 1-cent cliffs.
+  </p>
+  <div style="border:1px solid var(--border); border-radius:8px; padding:0.5rem; background:#fff;">
+    {{ schedule.svg_chart | safe }}
+  </div>
+</div>
+
+<div class="card" style="margin-bottom:1rem;">
+  <h3>Pinpointed 1-Cent Statutory Cliffs ({{ schedule.cliffs | length }} Thresholds Detected)</h3>
+  {% if schedule.cliffs %}
+  <table class="data-table">
+    <thead>
+      <tr>
+        <th>Cliff Trigger ($/mo)</th>
+        <th>Annual Wages</th>
+        <th>Net Resources Before (-1c)</th>
+        <th>Net Resources At Trigger</th>
+        <th>Annual Net Drop</th>
+        <th>Programs Stepping Down</th>
+        <th>Governing Citations</th>
+      </tr>
+    </thead>
+    <tbody>
+      {% for c in schedule.cliffs %}
+      <tr>
+        <td class="mono"><strong>{{ c.cliff_monthly_wages_cents | fmt_cents }}</strong></td>
+        <td class="mono">{{ c.annual_wages_cents | fmt_cents }}</td>
+        <td class="mono">{{ c.annual_net_resources_before_cents | fmt_cents }}</td>
+        <td class="mono">{{ c.annual_net_resources_after_cents | fmt_cents }}</td>
+        <td class="mono"><span class="badge err">-{{ c.annual_net_drop_cents | fmt_cents }}</span></td>
+        <td>{{ c.lost_or_stepped_programs | join(", ") }}</td>
+        <td class="muted">{{ c.binding_citations | join("; ") }}</td>
+      </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+  {% else %}
+  <p class="muted" style="margin-bottom:0;">No discrete eligibility cliffs occurred across the sampled wage range.</p>
+  {% endif %}
+</div>
+
+<div class="card">
+  <h3>Sampled Multi-Program Net-Resource Schedule ({{ schedule.samples | length }} Points)</h3>
+  <div style="overflow-x:auto;">
+    <table class="data-table">
+      <thead>
+        <tr>
+          <th>Monthly Wages</th>
+          <th>Annual Wages</th>
+          <th>Annual SNAP</th>
+          <th>Tax Credits (Fed + State)</th>
+          <th>PA/Phila. Relief</th>
+          <th>Fed Regular Tax</th>
+          <th>Annual Net Resources</th>
+          <th>Medicaid / CHIP</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for s in schedule.samples %}
+        <tr>
+          <td class="mono">{{ s.monthly_wages_cents | fmt_cents }}</td>
+          <td class="mono">{{ s.annual_wages_cents | fmt_cents }}</td>
+          <td class="mono">{{ s.annual_snap_cents | fmt_cents }}</td>
+          <td class="mono">{{ s.annual_tax_credits_cents | fmt_cents }}</td>
+          <td class="mono">{{ s.annual_pa_phl_relief_cents | fmt_cents }}</td>
+          <td class="mono">{{ s.federal_regular_tax_cents | fmt_cents }}</td>
+          <td class="mono"><strong>{{ s.annual_net_resources_cents | fmt_cents }}</strong></td>
+          <td>
+            <span class="badge {{ 'ok' if s.medicaid_eligible else 'warn' }}">Med: {{ 'Yes' if s.medicaid_eligible else 'No' }}</span>
+            <span class="badge {{ 'ok' if s.chip_eligible else 'warn' }}">CHIP: {{ 'Yes' if s.chip_eligible else 'No' }}</span>
+          </td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+{% endblock %}

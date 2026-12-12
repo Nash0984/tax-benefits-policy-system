@@ -1,0 +1,214 @@
+{% extends "base.html" %}
+{% block title %}Policy Chat ({{ ctx_jurisdiction | upper }}) | Tax and Benefits Policy Navigator{% endblock %}
+{% block content %}
+<div class="page-header">
+  <h1>Grounded Policy Chat &amp; Quote-Attested Verifier</h1>
+  <p>
+    Searches stored rule text and parameter quotes directly without hardcoded keyword lists.
+    Every emitted dollar figure and percentage is checked against SHA-256 attested primary-source
+    quotes or deterministic case worksheets. Never enter Social Security numbers.
+  </p>
+</div>
+
+<div class="notice-bar">
+  {% if chat_status.llm_configured %}
+  <strong>Live Provider:</strong> {{ chat_status.active_provider }} (<span class="mono">{{ chat_status.active_model }}</span>) |
+  {% else %}
+  <strong>Synthesis Mode:</strong> Deterministic Rules Engine |
+  <strong>Configured Default Claude Model:</strong> <span class="mono">{{ chat_status.default_claude_model }}</span> |
+  {% endif %}
+  <strong>Quote-SHA256 Entailment Guard:</strong> Enabled |
+  <strong>SSN Blocker:</strong> Enabled
+</div>
+
+<div class="grid-2">
+  <div class="card stack">
+    <h3>Ask a Policy or Household Question</h3>
+    <form method="get" action="/chat" id="chat-form" class="stack">
+      <input type="hidden" name="jurisdiction" value="{{ ctx_jurisdiction }}" />
+      <input type="hidden" name="as_of" value="{{ ctx_as_of }}" />
+      <input type="hidden" name="audience" value="{{ ctx_audience }}" />
+
+      <div class="form-group">
+        <label for="chat-q">Question</label>
+        <textarea name="q" id="chat-q" rows="3">{{ initial_question }}</textarea>
+      </div>
+
+      <div class="form-row">
+        <div class="form-group">
+          <label for="chat-preset">Household Context Preset (from Conformance Vectors)</label>
+          <select name="preset" id="chat-preset" onchange="this.form.submit()">
+            {% for vec in vectors %}
+            <option value="{{ vec.id }}" {{ 'selected' if vec.id == selected_preset else '' }}>
+              [{{ vec.jurisdiction | upper }}] {{ vec.id }} ({{ vec.program }})
+            </option>
+            {% endfor %}
+          </select>
+        </div>
+      </div>
+
+      <label style="font-size:0.86rem;">
+        <input type="checkbox" name="attach_case" id="chat-attach" value="true" {{ 'checked' if attach_case else '' }} />
+        Attach selected household roster ({{ preset_members | length }} member(s)) for deterministic adjudication
+      </label>
+
+      <div style="display:flex; gap:0.5rem; flex-wrap:wrap;">
+        <button type="submit" id="btn-stream-chat">Stream Grounded Check</button>
+        <button type="button" class="secondary" data-q="What is the EITC Married Filing Jointly phase-out start with children and without children, and the investment income limit?">
+          2026 EITC Phase-Outs
+        </button>
+        <button type="button" class="secondary" data-q="What are the Philadelphia LOOP 120% AMI income limit and property tax payment rules?">
+          PHL LOOP Rules
+        </button>
+        <button type="button" class="secondary" data-q="Does selling cryptocurrency affect SNAP eligibility?">
+          Out-of-Scope Fail-Closed Check
+        </button>
+      </div>
+    </form>
+
+    {% if suggestions %}
+    <div>
+      <div class="muted" style="margin-bottom:0.35rem;">Corpus-Derived Rule Suggestions ({{ ctx_jurisdiction | upper }}):</div>
+      <div class="pill-row">
+        {% for sug in suggestions %}
+        <a class="pill"
+           href="/chat?jurisdiction={{ ctx_jurisdiction }}&amp;as_of={{ ctx_as_of }}&amp;audience={{ ctx_audience }}&amp;preset={{ selected_preset }}&amp;q={{ ('What is the rule under ' ~ sug.citation ~ ' for ' ~ sug.title ~ '?') | urlencode }}"
+           data-q="What is the rule under {{ sug.citation }} for {{ sug.title }}?">
+          {{ sug.program }}: {{ sug.title[:44] }}
+        </a>
+        {% endfor %}
+      </div>
+    </div>
+    {% endif %}
+
+    {% if terms %}
+    <div>
+      <div class="muted" style="margin-bottom:0.35rem;">Active Statutory Glossary ({{ terms | length }} terms):</div>
+      <div class="stack" style="max-height:220px; overflow-y:auto;">
+        {% for t in terms %}
+        <div style="font-size:0.82rem; border-bottom:1px solid var(--border); padding-bottom:0.35rem;">
+          <strong>{{ t.term }}</strong> <span class="mono muted">({{ t.citation }})</span>: {{ t.plain_definition }}
+        </div>
+        {% endfor %}
+      </div>
+    </div>
+    {% endif %}
+  </div>
+
+  <div class="card stack">
+    <div style="display:flex; justify-content:space-between; align-items:center;">
+      <h3 style="margin:0;">Live Stream &amp; Quote Entailment Output</h3>
+      <span class="mono muted" id="sse-live-status">Server-rendered initial check</span>
+    </div>
+    <div id="chat-turn-container">
+      {% set turn = initial_turn %}
+      {% include "partials/chat_turn.html" %}
+    </div>
+  </div>
+</div>
+
+<script id="preset-members-json" type="application/json">{{ preset_members | json_script | safe }}</script>
+<script id="preset-case-json" type="application/json">{{ preset_case | json_script | safe }}</script>
+{% endblock %}
+{% block scripts %}
+<script>
+  (function() {
+    var form = document.getElementById("chat-form");
+    var qBox = document.getElementById("chat-q");
+    var attachBox = document.getElementById("chat-attach");
+    var statusEl = document.getElementById("sse-live-status");
+    var outEl = document.getElementById("chat-turn-container");
+    var presetMembers = JSON.parse(document.getElementById("preset-members-json").textContent || "[]");
+    var presetCase = JSON.parse(document.getElementById("preset-case-json").textContent || "null");
+    var chatHistory = [];
+
+    try {
+      var saved = sessionStorage.getItem("policy_screener_handoff");
+      if (saved) {
+        var parsed = JSON.parse(saved);
+        if (parsed && Array.isArray(parsed.members) && parsed.case) {
+          presetMembers = parsed.members;
+          presetCase = parsed.case;
+          statusEl.textContent = "Attached custom household from Screener (" + presetMembers.length + " members)";
+          sessionStorage.removeItem("policy_screener_handoff");
+        }
+      }
+    } catch (_) {}
+
+    async function runStreamedTurn(questionText) {
+      var payload = {
+        message: questionText,
+        jurisdiction: "{{ ctx_jurisdiction }}",
+        as_of_date: "{{ ctx_as_of }}",
+        audience: "{{ ctx_audience }}",
+        history: chatHistory.slice(-6)
+      };
+      if (attachBox.checked && presetCase) {
+        payload.members = presetMembers;
+        payload.case = presetCase;
+      }
+
+      statusEl.textContent = "Connecting SSE stream (/api/v1/chat/stream)...";
+      try {
+        var streamRes = await fetch("/api/v1/chat/stream", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify(payload)
+        });
+        if (streamRes.ok && streamRes.body && window.TextDecoder) {
+          var reader = streamRes.body.getReader();
+          var decoder = new TextDecoder();
+          var buffer = "";
+          while (true) {
+            var chunk = await reader.read();
+            if (chunk.done) break;
+            buffer += decoder.decode(chunk.value, { stream: true });
+            var lines = buffer.split("\n");
+            buffer = lines.pop() || "";
+            for (var i = 0; i < lines.length; i++) {
+              var line = lines[i].trim();
+              if (line.indexOf("data: ") === 0) {
+                try {
+                  var evt = JSON.parse(line.slice(6));
+                  if (evt.text) statusEl.textContent = evt.text;
+                  if (evt.tool_name) statusEl.textContent = "Tool: " + evt.tool_name + " -> " + evt.result_summary;
+                } catch (_) {}
+              }
+            }
+          }
+        }
+        var htmlRes = await fetch("/chat/turn", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify(payload)
+        });
+        if (!htmlRes.ok) {
+          var errObj = await htmlRes.json();
+          throw new Error(errObj.detail || htmlRes.statusText);
+        }
+        outEl.innerHTML = await htmlRes.text();
+        statusEl.textContent = "Completed via live SSE + server-rendered quote verification";
+        chatHistory.push({ role: "user", content: questionText });
+      } catch (err) {
+        statusEl.textContent = "Blocked / Error";
+        outEl.innerHTML = '<div class="badge err">' + PolicyApp.escapeHtml(err.message) + "</div>";
+      }
+    }
+
+    form.addEventListener("submit", function(ev) {
+      ev.preventDefault();
+      var q = qBox.value.trim();
+      if (q) runStreamedTurn(q);
+    });
+
+    document.querySelectorAll("[data-q]").forEach(function(el) {
+      el.addEventListener("click", function(ev) {
+        ev.preventDefault();
+        var prompt = el.getAttribute("data-q") || "";
+        qBox.value = prompt;
+        runStreamedTurn(prompt);
+      });
+    });
+  })();
+</script>
+{% endblock %}

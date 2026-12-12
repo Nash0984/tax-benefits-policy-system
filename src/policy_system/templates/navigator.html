@@ -1,0 +1,101 @@
+{% extends "base.html" %}
+{% block title %}Manual Navigator ({{ ctx_jurisdiction | upper }}) | Tax and Benefits Policy Navigator{% endblock %}
+{% block extra_context_inputs %}
+<input type="hidden" name="program" value="{{ filter_program }}" />
+<input type="hidden" name="q" value="{{ filter_q }}" />
+{% endblock %}
+{% block content %}
+{% set ctx_qs = "jurisdiction=" ~ ctx_jurisdiction ~ "&as_of=" ~ ctx_as_of ~ "&audience=" ~ ctx_audience %}
+<div class="page-header">
+  <h1>Bi-Temporal Tax and Benefits Policy Navigator Navigator</h1>
+  <p>
+    Server-rendered statutory manual for <span class="mono">{{ ctx_chain | join(" -> ") }}</span> as of
+    <span class="mono">{{ ctx_as_of }}</span>. Switch between SNAP FY2026 (<span class="mono">2026-06-15</span>)
+    and FY2027 (<span class="mono">2026-11-29</span>), or Tax Year 2025 (<span class="mono">2025-06-15</span>)
+    and Tax Year 2026 (<span class="mono">2026-06-15</span>).
+  </p>
+</div>
+
+<div class="card stack" style="margin-bottom:1rem;">
+  <form method="get" action="/navigator" style="display:flex; gap:0.6rem; flex-wrap:wrap; align-items:center;">
+    <input type="hidden" name="jurisdiction" value="{{ ctx_jurisdiction }}" />
+    <input type="hidden" name="as_of" value="{{ ctx_as_of }}" />
+    <input type="hidden" name="audience" value="{{ ctx_audience }}" />
+    <input type="hidden" name="program" value="{{ filter_program }}" />
+    <input type="text" name="q" value="{{ filter_q }}" placeholder="Search stored rule corpus, citations, or source quotes..." style="flex:1; min-width:250px;" />
+    <button type="submit">Search Rule Corpus</button>
+    {% if filter_q or filter_program %}
+    <a class="btn secondary" href="/navigator?{{ ctx_qs }}">Clear Filters</a>
+    {% endif %}
+  </form>
+
+  <div class="pill-row" style="align-items:center;">
+    <span class="muted">Filter by Program:</span>
+    <a class="pill {{ 'active' if not filter_program else '' }}" href="/navigator?{{ ctx_qs }}&amp;q={{ filter_q | urlencode }}">All ({{ programs | length }})</a>
+    {% for prog in programs %}
+    <a class="pill {{ 'active' if filter_program == prog else '' }}"
+       href="/navigator?{{ ctx_qs }}&amp;program={{ prog | urlencode }}&amp;q={{ filter_q | urlencode }}">{{ prog }}</a>
+    {% endfor %}
+  </div>
+
+  <div class="pill-row" style="align-items:center;">
+    <span class="muted">Quick Date Jump:</span>
+    <a class="pill {{ 'active' if ctx_as_of == '2026-11-29' else '' }}" href="/navigator?jurisdiction={{ ctx_jurisdiction }}&amp;as_of=2026-11-29&amp;audience={{ ctx_audience }}&amp;program={{ filter_program | urlencode }}">FY2027 / TY2026 (2026-11-29)</a>
+    <a class="pill {{ 'active' if ctx_as_of == '2026-06-15' else '' }}" href="/navigator?jurisdiction={{ ctx_jurisdiction }}&amp;as_of=2026-06-15&amp;audience={{ ctx_audience }}&amp;program={{ filter_program | urlencode }}">FY2026 / TY2026 (2026-06-15)</a>
+    <a class="pill {{ 'active' if ctx_as_of == '2025-11-15' else '' }}" href="/navigator?jurisdiction={{ ctx_jurisdiction }}&amp;as_of=2025-11-15&amp;audience={{ ctx_audience }}&amp;program={{ filter_program | urlencode }}">FY2026 / TY2025 (2025-11-15)</a>
+  </div>
+</div>
+
+<div class="grid-2">
+  <div class="card stack" style="max-height:760px; overflow-y:auto;" id="navigator-chapter-list">
+    <div class="muted">Showing {{ chapters | length }} active chapter(s)</div>
+    {% for ch in chapters %}
+    <a class="rule-node {{ 'selected' if ch.slug == selected_slug else '' }}"
+       href="/navigator/{{ ctx_jurisdiction }}/{{ ch.slug }}?as_of={{ ctx_as_of }}&amp;audience={{ ctx_audience }}"
+       data-slug="{{ ch.slug }}">
+      <div>
+        <span class="badge info">{{ ch.jurisdiction_code | upper }}</span>
+        <strong>{{ ch.program }}</strong>
+      </div>
+      <div style="font-weight:600; margin-top:0.2rem;">{{ ch.title }}</div>
+      <div class="muted mono">
+        {{ ch.citation }} | [{{ ch.effective_from }}, {{ ch.effective_to if ch.effective_to else 'open' }})
+      </div>
+    </a>
+    {% endfor %}
+  </div>
+
+  <div class="card" id="navigator-detail-pane">
+    {% include "partials/chapter_detail.html" %}
+  </div>
+</div>
+{% endblock %}
+{% block scripts %}
+<script>
+  (function() {
+    var listEl = document.getElementById("navigator-chapter-list");
+    var paneEl = document.getElementById("navigator-detail-pane");
+    if (!listEl || !paneEl) return;
+    listEl.querySelectorAll("a[data-slug]").forEach(function(link) {
+      link.addEventListener("click", async function(ev) {
+        if (ev.metaKey || ev.ctrlKey || ev.shiftKey) return;
+        ev.preventDefault();
+        var slug = link.getAttribute("data-slug");
+        var url = "/navigator/partial/chapter?slug=" + encodeURIComponent(slug) +
+          "&jurisdiction={{ ctx_jurisdiction | urlencode }}" +
+          "&as_of={{ ctx_as_of | urlencode }}" +
+          "&audience={{ ctx_audience | urlencode }}";
+        var res = await fetch(url);
+        if (res.ok) {
+          paneEl.innerHTML = await res.text();
+          listEl.querySelectorAll("a[data-slug]").forEach(function(a) { a.classList.remove("selected"); });
+          link.classList.add("selected");
+          window.history.pushState({}, "", link.getAttribute("href"));
+        } else {
+          window.location.href = link.getAttribute("href");
+        }
+      });
+    });
+  })();
+</script>
+{% endblock %}
