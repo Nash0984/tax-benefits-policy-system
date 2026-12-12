@@ -547,9 +547,10 @@ class PolicyService:
         raw_pay_cents: int,
         frequency: PayFrequency,
         jurisdiction: str = "us",
-        as_of_date: date = date(2026, 11, 27),
+        as_of_date: date | None = None,
         conversion_mode: PayConversionMode = "strict_jurisdiction",
     ) -> PayConversionTrace:
+        as_of_date = as_of_date or date.today()
         return convert_pay_to_monthly_cents(
             raw_pay_cents=raw_pay_cents,
             frequency=frequency,

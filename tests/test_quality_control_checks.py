@@ -101,6 +101,21 @@ class PreIssuanceDispositionTests(unittest.TestCase):
             self.assertEqual(client.post("/api/v1/qc/pre-issuance", json=payload).status_code, 422)
 
 
+class PayConversionPostTests(unittest.TestCase):
+    def test_post_keeps_the_amount_out_of_the_address_and_matches_get(self) -> None:
+        app, _ = create_app_and_mcp(lambda: PolicyService(REPO))
+        body = {"raw_pay_cents": 100_000, "frequency": "biweekly", "jurisdiction": "us",
+                "as_of_date": "2026-11-29", "conversion_mode": "federal_273_10_default"}
+        with TestClient(app) as client:
+            posted = client.post("/api/v1/qc/convert-pay", json=body)
+            fetched = client.get("/api/v1/qc/convert-pay", params={**body, "as_of": "2026-11-29"})
+            refused = client.post("/api/v1/qc/convert-pay", json={**body, "raw_pay_cents": -1})
+        self.assertEqual(posted.status_code, 200, posted.text)
+        self.assertEqual(posted.json()["monthly_converted_cents"],
+                         fetched.json()["monthly_converted_cents"])
+        self.assertEqual(refused.status_code, 422)
+
+
 class ApplicationResultCheckTests(unittest.TestCase):
     def test_every_program_result_gets_a_status_and_the_report_counts_them(self) -> None:
         evaluation = _evaluation()

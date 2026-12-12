@@ -370,7 +370,7 @@
       syncRosterFromInputs();
       var rawCents = Math.round(Number(document.getElementById("conv-raw").value || 0) * 100);
       var freq = document.getElementById("conv-freq").value;
-      var jur = document.getElementById("ctx-jurisdiction").value; var asOf = document.getElementById("ctx-as-of").value; var res = await fetch("/api/v1/qc/convert-pay?raw_pay_cents=" + rawCents + "&frequency=" + encodeURIComponent(freq) + "&jurisdiction=" + encodeURIComponent(jur) + "&as_of=" + encodeURIComponent(asOf) + "&conversion_mode=federal_273_10_default");
+      var jur = document.getElementById("ctx-jurisdiction").value; var asOf = document.getElementById("ctx-as-of").value; var res = await fetch("/api/v1/qc/convert-pay", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ raw_pay_cents: rawCents, frequency: freq, jurisdiction: jur, as_of_date: asOf, conversion_mode: "federal_273_10_default" }) });
       if (res.ok) {
         var data = await res.json();
         document.getElementById("conv-result").textContent =

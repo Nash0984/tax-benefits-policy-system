@@ -68,6 +68,7 @@ from policy_system.interfaces.api_models import (
 from policy_system.interfaces.http_routes_extended import register_extended_api_and_mcp_routes
 from policy_system.interfaces.mcp_engine_tools import register_engine_mcp_tools
 from policy_system.interfaces.mcp_protocol import CataloguedMCPServer, create_mcp_server
+from policy_system.interfaces.pay_conversion_routes import create_pay_conversion_router
 from policy_system.interfaces.policy_chat import (
     ChatProviderStatus,
     ChatRequest,
@@ -831,6 +832,7 @@ def create_app_and_mcp(
 
     register_extended_api_and_mcp_routes(app, mcp, service_provider)
     register_engine_mcp_tools(mcp, service_provider)
+    app.include_router(create_pay_conversion_router(service_provider))
 
     @app.get("/api/v1/integration-catalog")
     def api_integration_catalog() -> dict[str, Any]:
