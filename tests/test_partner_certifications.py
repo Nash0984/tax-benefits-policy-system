@@ -40,6 +40,7 @@ POSTGRES_MIGRATIONS = (
     "001_schema.sql",
     "002_seed_programs.sql",
     "005_partner_certifications.sql",
+    "006_maine_snap_chapter_correction.sql",
 )
 CAN_RUN_POSTGRES = shutil.which("initdb") is not None and os.geteuid() != 0
 
@@ -286,13 +287,21 @@ class PartnerPostgresTests(unittest.TestCase):
         store.submit(self.partner, self.submission)
         self.assertEqual(len(self.store.certifications(self.supervisor)), 1)
 
-    def test_postgres_and_seed_agree_on_parameters(self) -> None:
+    def test_postgres_and_seed_agree_on_parameters_and_corrected_maine_chapter(self) -> None:
         repo = PolicyRepository(self.connection)
         seed = SeedSqlMemoryRepository()
         self.assertEqual(
             len(repo.list_all_parameter_records()), len(seed.list_all_parameter_records())
         )
         self.assertEqual(len(repo.list_jurisdictions()), len(seed.list_jurisdictions()))
+        as_of = date(2026, 12, 5)
+        from_postgres = repo.get_chapter_by_slug("me-snap-bbce-and-options", as_of, "me")
+        from_seed = seed.get_chapter_by_slug("me-snap-bbce-and-options", as_of, "me")
+        assert from_postgres is not None and from_seed is not None
+        self.assertEqual(from_postgres.public_summary, from_seed.public_summary)
+        self.assertEqual(from_postgres.verbatim_authority, from_seed.verbatim_authority)
+        self.assertIn("200%", from_postgres.public_summary)
+        self.assertNotIn("130%", from_postgres.practitioner_guide)
 
 
 if __name__ == "__main__":

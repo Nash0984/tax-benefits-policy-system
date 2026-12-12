@@ -16,6 +16,7 @@ from policy_system.persistence.repository import (
     WorkflowRole,
     compute_sha256_hex,
 )
+from policy_system.persistence.seed_chapter_corrections import ChapterCorrectionsSeedMixin
 
 
 def _split_sql_statements(sql_text: str) -> list[str]:
@@ -142,7 +143,7 @@ def _parse_daterange(token: str) -> tuple[date, date | None]:
     return eff_from, eff_to
 
 
-class SeedSqlMemoryRepository(PartnerRecordsSeedMixin):
+class SeedSqlMemoryRepository(PartnerRecordsSeedMixin, ChapterCorrectionsSeedMixin):
     """
     Explicit SQL-seed repository for automated test suites and explicit `--seed-sql-dev` runs.
     Validates SHA-256 quote integrity on load and never acts as an implicit DATABASE_URL fallback.
@@ -169,6 +170,8 @@ class SeedSqlMemoryRepository(PartnerRecordsSeedMixin):
         self.qc_reviews: dict[str, dict[str, Any]] = {}
         self.agency_submissions: dict[str, dict[str, Any]] = {}
         self._load_seed_sql(target_path.read_text(encoding="utf-8"))
+        if sql_path is None:
+            self._apply_chapter_text_corrections(REPO_ROOT_DIR / "migrations")
 
     def _load_seed_sql(self, sql_text: str, start_idx: int = 0) -> None:
         recorded_start = datetime(2026, 1, 1, tzinfo=UTC)
