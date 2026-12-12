@@ -1,0 +1,19 @@
+# Product Positioning and Competitive Advantage (`v5.0.0`)
+
+## 1. Why This Platform Exists
+
+Public benefits administration and low-income tax filing break at the seam between statutory law and household reality:
+
+1. **Fragmented Statutory Units**: One physical family is simultaneously partitioned into a purchase-and-prepare nutrition unit (`7 CFR sec. 273.1`), one or more federal and state tax units (`26 U.S.C. secs. 2, 21, 24, 25B, 32, 36B, 152`), per-person Medicaid/CHIP/BHP MAGI households (`42 CFR sec. 435.603(f)`), and cash/energy/child-care/housing/local-relief units (`20 CFR Part 416` SSI, `45 CFR Part 260` TANF, `45 CFR sec. 96.85` LIHEAP, `45 CFR sec. 98.45` CCDF, `24 CFR Part 5` Section 8 HCV) whose grants, subsidies, and co-pays interact directly.
+2. **Fiscal Error-Rate Exposure Under P.L. 119-21**: Under P.L. 119-21 secs. 10102, 10104, and 10105 (and Medicaid sec. 71119), states face steep cost-sharing tiers when SNAP Payment Error Rates exceed statutory thresholds, while FNS-310 Quality Control audits penalize both unverified deductions and improper procedural denials.
+3. **Procedural Churn From Over-Collection**: Legacy intake portals demand 35 to 50 fields and paper proofs upfront even when missing facts cannot mathematically alter eligibility or 1 cent of benefit across any active program.
+4. **Disconnected Tax-to-Benefits Silos**: Commercial tax tools stop at Form 1040 behind `26 U.S.C. sec. 7216` without modeling `26 U.S.C. sec. 6409` 12-month refund asset shields, state CTC/EITC schedules, municipal utility/transit/property-tax relief (`CHI`, `COOK`, `NYC`, `PHL`), CCDF co-pay jumps, ACA/BHP transitions, or 1-cent multi-program benefit cliffs (`EMTR > 100%`).
+
+## 2. Competitive Landscape and Structural Advantage
+
+| Competitor Class | Representative Systems | Structural Failure Mode | How `tax-benefits-policy-system` (`v5.0.0`) Wins |
+| :--- | :--- | :--- | :--- |
+| **Legacy State HHS Integrators** | Merative Curam, Conduent BenePath, Deloitte HHS NextGen | Separate procedural code paths for intake, eligibility math, QC auditing, and notices; rigid 40-field forms that trigger procedural denials. | Compiles **one declarative `QF_LIA` Rule IR** (`rules/`) across all 39 program schedules and 61 jurisdictions simultaneously to integer-cent execution, Z3 equivalence proofs, pre-issuance QC, and Grade-6 CAPER notices over a two-file SQL baseline. |
+| **Pure LLM / RAG & VLM Wrappers** | Generic policy chatbots, OCR form extractors | Hallucinate regional thresholds, collapse missing inputs to `\$0`, violate `IRC secs. 6103 & 7216` FTI boundaries, and cannot prove `UNSAT` denial minimality under `Goldberg v. Kelly`. | Zero free-form LLM arithmetic and zero OCR; every parameter (`7,310 / 7,310`) carries a verified SHA-256 primary-source quote digest, and every denial carries an Ed25519 RFC 8785 JCS-signed `QF_LIA` `UNSAT` proof. |
+| **Commercial & VITA Tax Software** | TurboTax, H&R Block, TaxSlayer Pro | Stops at Form 1040; blind to SNAP, TANF, LIHEAP, CCDF co-pay, ACA/BHP, Section 8, and Medicaid cliffs, `26 U.S.C. sec. 6409` refund shields, and municipal relief. | Segregates `IRC secs. 6103 & 7216` FTI across 13 PostgreSQL 19 `FORCE ROW LEVEL SECURITY` (`app.agency_id`) tables, vendor-neutral S3/GCS storage, and operational `/staff` and `/partners` portals while running the 61-jurisdiction `QF_LIA` multi-program cliff explorer across tax credits and safety-net benefits simultaneously. |
+| **Research Microsimulators** | PolicyEngine, TRIM3 | Built for aggregate simulation: default missing inputs to `\$0`, lack three-valued Open-World (`Unknown`) solver pruning, lack abductive recourse, and lack agency RBAC/RLS or FNS-380-1 QC workflows. | Treats `None != \$0` as bounded free variables in Z3 `QF_LIA`, driving PercepLog demand-driven target-field extraction (`compute_demand_driven_target_fields`) and L1-minimal counterfactual recourse. |

@@ -1,0 +1,263 @@
+{% extends "base.html" %}
+{% block title %}Ask a policy question ({{ ctx_jurisdiction | upper }}){% endblock %}
+{% block page_header %}
+<div class="page-intro page-header">
+  <h1>Ask a policy question</h1>
+  <p class="usa-intro">Ask about the stored rules. Every dollar figure and percentage in an answer is checked against its source quote or the household worksheet. Do not enter Social Security numbers.</p>
+</div>
+{% endblock %}
+{% block content %}
+
+<div class="usa-alert usa-alert--info usa-alert--slim margin-bottom-3" id="chat-model-notice">
+  <div class="usa-alert__body">
+    <p class="usa-alert__text"><strong>Answers come from the stored rule text.</strong> Nothing you type leaves this service unless you pick an outside AI company under "Answer source" and tick the consent box for that one question. Then that question and any household facts on this page go to that company, and every figure in its answer is checked against the stored source quote. Do not enter names or Social Security numbers; Social Security numbers are blocked.</p>
+  </div>
+</div>
+
+<div class="grid-2">
+  <div class="card stack">
+    <h3>Ask a Policy or Household Question</h3>
+    <form method="get" action="/chat" id="chat-form" class="stack">
+      <input type="hidden" name="jurisdiction" value="{{ ctx_jurisdiction }}" />
+      <input type="hidden" name="as_of" value="{{ ctx_as_of }}" />
+      <input type="hidden" name="audience" value="{{ ctx_audience }}" />
+
+      <div class="form-group">
+        <label class="usa-label" for="chat-q">Question</label>
+        <textarea class="usa-textarea" name="q" id="chat-q" rows="3">{{ initial_question }}</textarea>
+      </div>
+
+      <div class="form-row">
+        <div class="form-group">
+          <label class="usa-label" for="chat-preset">Household Context Preset (from Conformance Vectors)</label>
+          <select class="usa-select" name="preset" id="chat-preset" onchange="this.form.submit()">
+            {% for vec in vectors %}
+            <option value="{{ vec.id }}" {{ 'selected' if vec.id == selected_preset else '' }}>
+              [{{ vec.jurisdiction | upper }}] {{ vec.id }} ({{ vec.program }})
+            </option>
+            {% endfor %}
+          </select>
+        </div>
+      </div>
+
+      <label class="usa-label" style="font-size:0.86rem;">
+        <input type="checkbox" name="attach_case" id="chat-attach" value="true" {{ 'checked' if attach_case else '' }} />
+        Attach selected household roster ({{ preset_members | length }} member(s)) for deterministic adjudication
+      </label>
+
+      <fieldset class="stack" id="chat-provider-fieldset" style="border:1px solid var(--border); padding:0.5rem 0.75rem;">
+        <legend>Who writes the answer</legend>
+        <div class="form-group">
+          <label for="chat-provider">Answer source</label>
+          <select id="chat-provider">
+            <option value="none" data-model="" data-local="true">Stored rules only (no AI model)</option>
+            {% for option in chat_status.providers if option.available %}
+            {% for model in option.models %}
+            <option value="{{ option.provider }}" data-model="{{ model }}" data-local="{{ 'true' if option.is_local else 'false' }}" data-label="{{ option.label }}">
+              {{ option.label }}: {{ model }}{{ ' (stays on this server)' if option.is_local else ' (outside company)' }}
+            </option>
+            {% endfor %}
+            {% endfor %}
+          </select>
+        </div>
+        <p class="muted" id="chat-provider-warning" hidden>
+          This choice sends what you type, your last six messages and any attached household to
+          <strong id="chat-provider-name"></strong>, an outside AI company, to write the answer.
+        </p>
+        <label style="font-size:0.86rem;" id="chat-consent-label" hidden>
+          <input type="checkbox" id="chat-external-consent" />
+          I agree to send this question to that outside AI company.
+        </label>
+      </fieldset>
+
+      <div style="display:flex; gap:0.5rem; flex-wrap:wrap;">
+        <button class="usa-button" type="submit" id="btn-stream-chat">Stream Grounded Check</button>
+        <button type="button" class="usa-button usa-button--outline" data-q="What is the EITC Married Filing Jointly phase-out start with children and without children, and the investment income limit?">
+          2026 EITC Phase-Outs
+        </button>
+        <button type="button" class="usa-button usa-button--outline" data-q="What are the Philadelphia LOOP 120% AMI income limit and property tax payment rules?">
+          PHL LOOP Rules
+        </button>
+        <button type="button" class="usa-button usa-button--outline" data-q="Does selling cryptocurrency affect SNAP eligibility?">
+          Out-of-Scope Fail-Closed Check
+        </button>
+      </div>
+    </form>
+
+    {% if suggestions %}
+    <div>
+      <div class="muted" style="margin-bottom:0.35rem;">Corpus-Derived Rule Suggestions ({{ ctx_jurisdiction | upper }}):</div>
+      <div class="pill-row">
+        {% for sug in suggestions %}
+        <a class="pill"
+           href="/chat?jurisdiction={{ ctx_jurisdiction }}&amp;as_of={{ ctx_as_of }}&amp;audience={{ ctx_audience }}&amp;preset={{ selected_preset }}&amp;q={{ ('What is the rule under ' ~ sug.citation ~ ' for ' ~ sug.title ~ '?') | urlencode }}"
+           data-q="What is the rule under {{ sug.citation }} for {{ sug.title }}?">
+          {{ sug.program }}: {{ sug.title[:44] }}
+        </a>
+        {% endfor %}
+      </div>
+    </div>
+    {% endif %}
+
+    {% if terms %}
+    <div>
+      <div class="muted" style="margin-bottom:0.35rem;">Active Statutory Glossary ({{ terms | length }} terms):</div>
+      <div class="stack" style="max-height:220px; overflow-y:auto;">
+        {% for t in terms %}
+        <div style="font-size:0.82rem; border-bottom:1px solid var(--border); padding-bottom:0.35rem;">
+          <strong>{{ t.term }}</strong> <span class="mono muted">({{ t.citation }})</span>: {{ t.plain_definition }}
+        </div>
+        {% endfor %}
+      </div>
+    </div>
+    {% endif %}
+  </div>
+
+  <div class="card stack">
+    <div style="display:flex; justify-content:space-between; align-items:center;">
+      <h3 style="margin:0;">Live Stream &amp; Quote Entailment Output</h3>
+      <span class="mono muted" id="sse-live-status">Server-rendered initial check</span>
+    </div>
+    <div id="chat-turn-container">
+      {% set turn = initial_turn %}
+      {% include "partials/chat_turn.html" %}
+    </div>
+  </div>
+</div>
+
+<script id="preset-members-json" type="application/json">{{ preset_members | json_script | safe }}</script>
+<script id="preset-case-json" type="application/json">{{ preset_case | json_script | safe }}</script>
+{% endblock %}
+{% block page_scripts %}
+<script>
+  (function() {
+    var form = document.getElementById("chat-form");
+    var qBox = document.getElementById("chat-q");
+    var attachBox = document.getElementById("chat-attach");
+    var statusEl = document.getElementById("sse-live-status");
+    var outEl = document.getElementById("chat-turn-container");
+    var presetMembers = JSON.parse(document.getElementById("preset-members-json").textContent || "[]");
+    var presetCase = JSON.parse(document.getElementById("preset-case-json").textContent || "null");
+    var chatHistory = [];
+    var providerBox = document.getElementById("chat-provider");
+    var consentBox = document.getElementById("chat-external-consent");
+    var consentLabel = document.getElementById("chat-consent-label");
+    var providerWarning = document.getElementById("chat-provider-warning");
+
+    function selectedProvider() {
+      var opt = providerBox.options[providerBox.selectedIndex];
+      return { provider: opt.value, model: opt.getAttribute("data-model") || null,
+               local: opt.getAttribute("data-local") === "true", label: opt.getAttribute("data-label") || "" };
+    }
+
+    function showProviderNotice() {
+      var choice = selectedProvider();
+      var outside = !choice.local;
+      providerWarning.hidden = !outside;
+      consentLabel.hidden = !outside;
+      document.getElementById("chat-provider-name").textContent = choice.label;
+      consentBox.checked = false;
+    }
+    providerBox.addEventListener("change", showProviderNotice);
+
+    try {
+      var saved = sessionStorage.getItem("policy_screener_handoff");
+      if (saved) {
+        var parsed = JSON.parse(saved);
+        if (parsed && Array.isArray(parsed.members) && parsed.case) {
+          presetMembers = parsed.members;
+          presetCase = parsed.case;
+          statusEl.textContent = "Attached custom household from Screener (" + presetMembers.length + " members)";
+          sessionStorage.removeItem("policy_screener_handoff");
+        }
+      }
+    } catch (_) {}
+
+    async function runStreamedTurn(questionText) {
+      var payload = {
+        message: questionText,
+        jurisdiction: "{{ ctx_jurisdiction }}",
+        as_of_date: "{{ ctx_as_of }}",
+        audience: "{{ ctx_audience }}",
+        history: chatHistory.slice(-6)
+      };
+      var choice = selectedProvider();
+      if (choice.provider !== "none") {
+        // An outside AI company gets the question only after the person ticks the box for it.
+        if (!choice.local && !consentBox.checked) {
+          statusEl.textContent = "Tick the box to send this question to the outside AI company, or choose Stored rules only.";
+          return;
+        }
+        payload.provider = choice.provider;
+        payload.model = choice.model;
+        payload.external_provider_consent = !choice.local && consentBox.checked;
+      }
+      if (attachBox.checked && presetCase) {
+        payload.members = presetMembers;
+        payload.case = presetCase;
+      }
+
+      statusEl.textContent = "Connecting SSE stream (/api/v1/chat/stream)...";
+      try {
+        var streamRes = await fetch("/api/v1/chat/stream", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify(payload)
+        });
+        if (streamRes.ok && streamRes.body && window.TextDecoder) {
+          var reader = streamRes.body.getReader();
+          var decoder = new TextDecoder();
+          var buffer = "";
+          while (true) {
+            var chunk = await reader.read();
+            if (chunk.done) break;
+            buffer += decoder.decode(chunk.value, { stream: true });
+            var lines = buffer.split("\n");
+            buffer = lines.pop() || "";
+            for (var i = 0; i < lines.length; i++) {
+              var line = lines[i].trim();
+              if (line.indexOf("data: ") === 0) {
+                try {
+                  var evt = JSON.parse(line.slice(6));
+                  if (evt.text) statusEl.textContent = evt.text;
+                  if (evt.tool_name) statusEl.textContent = "Tool: " + evt.tool_name + " -> " + evt.result_summary;
+                } catch (_) {}
+              }
+            }
+          }
+        }
+        var htmlRes = await fetch("/chat/turn", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify(payload)
+        });
+        if (!htmlRes.ok) {
+          var errObj = await htmlRes.json();
+          throw new Error(errObj.detail || htmlRes.statusText);
+        }
+        outEl.innerHTML = await htmlRes.text();
+        statusEl.textContent = "Completed via live SSE + server-rendered quote verification";
+        chatHistory.push({ role: "user", content: questionText });
+      } catch (err) {
+        statusEl.textContent = "Blocked / Error";
+        outEl.innerHTML = '<div class="badge err">' + PolicyApp.escapeHtml(err.message) + "</div>";
+      }
+    }
+
+    form.addEventListener("submit", function(ev) {
+      ev.preventDefault();
+      var q = qBox.value.trim();
+      if (q) runStreamedTurn(q);
+    });
+
+    document.querySelectorAll("[data-q]").forEach(function(el) {
+      el.addEventListener("click", function(ev) {
+        ev.preventDefault();
+        var prompt = el.getAttribute("data-q") || "";
+        qBox.value = prompt;
+        runStreamedTurn(prompt);
+      });
+    });
+  })();
+</script>
+{% endblock %}

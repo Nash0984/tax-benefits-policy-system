@@ -1,4 +1,10 @@
-"""Check interface wording and shared error rendering without real user data."""
+"""Check interface wording and shared error rendering without real user data.
+
+Ported from GitHub main. Main's pages were static files in ui/; here they are Jinja templates
+in templates/ and the scripts are in static/. The 4.4.0 pages that answer the same paths (home,
+screener, manual, chat, rule map) keep their own pages, so the checks for main's versions of
+those pages read the 4.4.0 home page and the shared place-and-date form in base.html instead.
+"""
 
 from __future__ import annotations
 
@@ -6,12 +12,22 @@ import re
 import shutil
 import subprocess
 from html.parser import HTMLParser
-from pathlib import Path
 
 import pytest
+from fastapi.testclient import TestClient
 
-ROOT = Path(__file__).resolve().parents[1]
-UI = ROOT / "src/policy_system/ui"
+from policy_system.interfaces.http_api import PolicyService, create_app_and_mcp
+from policy_system.interfaces.site_pages import STATIC_DIR, TEMPLATES_DIR
+from policy_system.persistence.seed_repository import SeedSqlMemoryRepository
+
+UI = TEMPLATES_DIR
+
+
+@pytest.fixture(scope="module")
+def http() -> TestClient:
+    service = PolicyService(SeedSqlMemoryRepository())
+    app, _ = create_app_and_mcp(lambda: service)
+    return TestClient(app)
 
 
 def test_result_labels_and_validation_errors_explain_the_actual_state():
@@ -38,9 +54,9 @@ const message = ui.errorFromResponse(422, {detail: [
   {loc: ["body", "case", "as_of_date"], msg: "Enter a valid date"},
   {loc: ["body", "members", 1, "age"], msg: "Input should be greater than or equal to 0"}
 ]});
-assert.match(message, /Person 1 — Monthly wages: This information is required/);
+assert.match(message, /Person 1 \u2014 Monthly wages: This information is required/);
 assert.match(message, /Rules in effect on: Enter a valid date/);
-assert.match(message, /Person 2 — Age in years/);
+assert.match(message, /Person 2 \u2014 Age in years/);
 assert.match(message, /Correct these entries and try again/);
 assert.ok(!message.includes("PRIVATE_INPUT_MUST_NOT_APPEAR"));
 assert.ok(!message.includes(" > "));
@@ -66,7 +82,7 @@ assert.ok(!target.innerHTML.includes("<img"));
 assert.ok(target.innerHTML.includes("&lt;script&gt;"));
 """
     subprocess.run(
-        [node, "-e", script, str(UI / "static/common.js")],
+        [node, "-e", script, str(STATIC_DIR / "common.js")],
         check=True,
         capture_output=True,
         text=True,
@@ -74,39 +90,38 @@ assert.ok(target.innerHTML.includes("&lt;script&gt;"));
 
 
 def test_privacy_and_source_copy_distinguishes_actions_and_processing_location():
-    home = (UI / "index.html").read_text()
+    home = (UI / "overview.html").read_text()
     assert "a calculation does not fetch government sites live" in home
     assert "Policy editors can run applicable source-evidence checks" in home
     assert "not proof that a rule is legally correct" in home
-    partner = (UI / "static/partners.js").read_text()
+    partner = (STATIC_DIR / "partners.js").read_text()
     assert "saved organization records were not deleted" in partner
     assert "Organization data was cleared." not in partner
     assert "Workspace data was cleared," not in partner
-    assert "on this service's server" in (UI / "static/public-documents.js").read_text()
-    staff = (UI / "staff.html").read_text()
+    assert "on this service's server" in (STATIC_DIR / "public-documents.js").read_text()
+    staff = (UI / "staff_task_workspace.html").read_text()
     assert "Signing out clears this page, not the shared organization workspace." in staff
     assert "for this calculation only" in staff
     assert "not on your device or an external AI provider" in staff
 
 
-def test_rule_settings_headings_explain_the_user_choice_not_the_shared_implementation():
-    for filename in ("screener.html", "navigator.html", "chat.html", "index.html"):
-        page = (UI / filename).read_text()
-        assert re.search(r'<h2 id="settings-heading"[^>]*>Choose where and when</h2>', page)
-    rule_map = (UI / "rule_map.html").read_text()
-    assert '<h2 id="settings-heading">Choose a location</h2>' in rule_map
+def test_rule_settings_heading_explains_the_user_choice_not_the_shared_implementation():
+    base = (UI / "base.html").read_text()
+    assert re.search(r'<h2 id="settings-heading"[^>]*>Choose where and when</h2>', base)
+    for filename in ("screener.html", "navigator.html", "chat.html", "overview.html",
+                     "rule_map.html"):
+        assert (UI / filename).read_text().startswith('{% extends "base.html" %}'), filename
     pages = "\n".join(page.read_text() for page in UI.glob("*.html"))
     assert "Shared rule context" not in pages
     assert "shared rule context" not in pages
-    assert "The comparison choices changed." in rule_map
 
 
-def test_task_pages_explain_their_purpose_before_requesting_rule_settings():
-    for filename in ("screener.html", "navigator.html", "chat.html", "rule_map.html"):
-        page = (UI / filename).read_text()
-        assert page.index("<h1>") < page.index('id="settings-form"'), filename
-        assert page.index('<main id="main-content"') < page.index("<h1>"), filename
-    home = (UI / "index.html").read_text()
+def test_task_pages_explain_their_purpose_before_requesting_rule_settings(http):
+    for path in ("/screener", "/navigator", "/chat", "/rule-map", "/"):
+        page = http.get(path).text
+        assert page.index('<main id="main-content"') < page.index("<h1>"), path
+        assert page.index("<h1>") < page.index('id="settings-heading"'), path
+    home = http.get("/").text
     assert "Find help and know what to do next." in home
     assert "programs are recorded" not in home
     assert 'href="/capabilities#service-coverage"' in home
@@ -154,6 +169,11 @@ def test_scan_privacy_instructions_stay_visible_outside_optional_explanation():
         "until cleared or closed",
         "cannot determine agency acceptance or eligibility",
     ):
-        assert warning in visible.replace("—", " "), warning
+        assert warning in visible.replace("&mdash;", " "), warning
     assert len(visible.split()) < 100
     assert ">How to use scan results</button>" in scanner
+
+
+def test_page_templates_stay_plain_ascii_with_html_entities():
+    for path in UI.glob("*.html"):
+        assert path.read_bytes().isascii(), path.name

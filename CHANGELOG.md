@@ -1,0 +1,51 @@
+# Changelog
+
+This file follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and
+[Semantic Versioning 2.0.0](https://semver.org/spec/v2.0.0.html).
+
+## [5.0.0] - 2026-12-12
+
+One Navigator again. Two lines grew from the 2.0.0 package of November 30, 2026: this
+repository (2.0.0 on GitHub, 150 commits) and the owner's Drive packages (3.0 to 3.3, then
+4.4.0 on December 8 and 11). This release takes 4.4.0 as the base and brings every feature
+that only the GitHub line had.
+
+### Why 5.0.0
+
+Semantic Versioning asks for a new major number when the public interface changes in a way
+older clients can break on. Against each parent there is such a change:
+
+- Against 4.4.0: the policy chat no longer calls an outside AI model just because a key is
+  set. The person must pick the company and consent for each question. The MCP server moved
+  to the `mcp` 2.x library.
+- Against 2.0.0: the pages, data layout and migrations are 4.4.0's.
+
+### Added from GitHub 2.0.0
+
+- Auth0 staff sign-in, staff roles and the staff workspace (intakes, documents, review
+  queue, reports, corrective actions, SNAP-QCS upload file).
+- Partner organizations, partner certifications and the monthly work-hours check.
+- The pinned rules corpus, rule publication and imported policy source comparison.
+- Document verification rules, the public document check with local OCR, service coverage
+  and English, Spanish and bilingual notice drafts.
+- USWDS 3.14.0 pages in one shared shell, brand settings and GitHub main's extra pages.
+- MCP sign-in over streamable HTTP and four more MCP tools (45 in all).
+- Engine fixes checked against primary sources: DC TY2025 EITC match, New Mexico FY2026
+  heating and cooling allowance, Texas TP 08 two-parent limits, Texas and Nebraska SNAP
+  asset conditions, LIHEAP and ACTC quotes, and dead U.S. Code links.
+
+### Fixed in 4.4.0 code
+
+- `001_schema.sql` granted rights on a table it never creates, so it failed on PostgreSQL.
+- `db-sync` now applies every numbered migration after 002, in order.
+- Current OR-Tools method names; a Pillow deprecation made every photo fail the quality
+  check under the suite's warnings-as-errors setting.
+- A held-for-review result could be issued as a denial notice.
+
+### Known gaps
+
+- The SNAP homeless shelter deduction is stored as $143 (the figure written in 7 CFR
+  273.10(e)(1)(i)(G)). The FNS cost-of-living memos set $198.99 for FY2026 and $205.66 for
+  FY2027.
+- The Navigator does not yet read the shared rules release in
+  `Nash0984/benefit-and-tax-rules`; see "Shared rules" in the README.

@@ -1,0 +1,193 @@
+{% extends "base.html" %}
+{% block title %}Consent to use tax information{% endblock %}
+{% block page_header %}
+<div class="page-intro page-header">
+  <h1>Optional Tax Return Information Consent (26 U.S.C. sec. 7216)</h1>
+  <p class="usa-intro">
+    Your choice to let a tax site use or share tax info for other help.
+    This standalone screen is separate from Form 8879 e-file authorization and Terms of Service.
+  </p>
+</div>
+{% endblock %}
+{% block content %}
+
+<div class="notice-bar">
+  <strong>Voluntary Choice (26 CFR sec. 301.7216-3 / Rev. Proc. 2013-14):</strong>
+  You do not have to sign this form to get your tax return prepared or e-filed.
+  If you decline, your tax preparation and tax-credit checks continue normally, and federal tax
+  information stays blocked from non-tax benefits screening.
+</div>
+
+<div class="grid-2">
+  <div class="card">
+    <h2>1. Mandatory Federal Disclosure Notice</h2>
+    <div class="stack">
+      {% for notice in mandatory_notices %}
+      <div class="quote-box">{{ notice }}</div>
+      {% endfor %}
+    </div>
+
+    <h3 style="margin-top:1rem;">2. Separate Consent Choices (Unbundled)</h3>
+    {% if error_message %}
+    <div class="notice-bar" style="background:var(--err-bg); color:var(--err-fg); border-color:#f5c2c2;">
+      <strong>Could not issue consent:</strong> {{ error_message }}
+    </div>
+    {% endif %}
+
+    <form method="post" action="/tax-consent?{{ ctx_qs }}">
+      <input type="hidden" name="standalone_after_8879_confirmed" value="1" />
+      <div class="form-row">
+        <div class="form-group">
+          <label class="usa-label" for="tc-taxpayer">Taxpayer Full Name</label>
+          <input class="usa-input" type="text" id="tc-taxpayer" name="taxpayer_name" required
+                 value="{{ form_data.taxpayer_name }}" placeholder="e.g., Jordan Rivera" />
+        </div>
+        <div class="form-group">
+          <label class="usa-label" for="tc-year">Tax Year</label>
+          <input class="usa-input" type="number" id="tc-year" name="tax_year" min="2020" max="2035"
+                 value="{{ form_data.tax_year }}" />
+        </div>
+      </div>
+
+      <div class="form-row">
+        <div class="form-group">
+          <label class="usa-label" for="tc-site">Tax Preparer or VITA Site Name</label>
+          <input class="usa-input" type="text" id="tc-site" name="preparer_or_site_name" required
+                 value="{{ form_data.preparer_or_site_name }}" />
+        </div>
+        <div class="form-group">
+          <label class="usa-label" for="tc-recipient">Recipient (For Consent to Disclose)</label>
+          <input class="usa-input" type="text" id="tc-recipient" name="recipient_name" required
+                 value="{{ form_data.recipient_name }}" />
+        </div>
+      </div>
+
+      <div class="form-row">
+        <div class="form-group">
+          <label class="usa-label" for="tc-purpose">Specific Purpose of Use or Disclosure</label>
+          <textarea class="usa-textarea" id="tc-purpose" name="purpose" rows="2" required>{{ form_data.purpose }}</textarea>
+        </div>
+      </div>
+
+      <div class="form-row">
+        <div class="form-group">
+          <label class="usa-label" for="tc-duration">Consent Duration</label>
+          <select class="usa-select" id="tc-duration" name="duration_days">
+            <option value="365" {{ 'selected' if form_data.duration_days == 365 else '' }}>365 days (1 year statutory default)</option>
+            <option value="90" {{ 'selected' if form_data.duration_days == 90 else '' }}>90 days</option>
+            <option value="180" {{ 'selected' if form_data.duration_days == 180 else '' }}>180 days</option>
+            <option value="730" {{ 'selected' if form_data.duration_days == 730 else '' }}>730 days (2 years)</option>
+          </select>
+        </div>
+        <div class="form-group">
+          <label class="usa-label" for="tc-sig">Taxpayer Electronic Signature (Required Only If Granting)</label>
+          <input class="usa-input" type="text" id="tc-sig" name="taxpayer_electronic_signature"
+                 value="{{ form_data.taxpayer_electronic_signature }}"
+                 placeholder="Type full name to sign" />
+        </div>
+      </div>
+
+      <div class="card" style="background:var(--surface-alt); margin-bottom:0.8rem;">
+        <div class="stack" style="gap:0.65rem;">
+          <label class="usa-label" style="display:flex; align-items:flex-start; gap:0.5rem; font-size:0.88rem;">
+            <input type="checkbox" name="consent_to_use" value="1"
+                   {{ 'checked' if form_data.consent_to_use else '' }} />
+            <span>
+              <strong>Consent to Use (Optional):</strong>
+              I authorize the tax preparer/site named above to <em>use</em> my tax return
+              information internally to screen for benefits and state/local tax credits.
+            </span>
+          </label>
+          <label class="usa-label" style="display:flex; align-items:flex-start; gap:0.5rem; font-size:0.88rem;">
+            <input type="checkbox" name="consent_to_disclose" value="1"
+                   {{ 'checked' if form_data.consent_to_disclose else '' }} />
+            <span>
+              <strong>Consent to Disclose (Optional):</strong>
+              I authorize the tax preparer/site named above to <em>disclose</em> my tax return
+              information to the recipient named above for benefits screening and portal packet
+              preparation.
+            </span>
+          </label>
+        </div>
+      </div>
+
+      <div style="display:flex; gap:0.6rem; flex-wrap:wrap;">
+        <button class="usa-button" type="submit" name="action" value="grant">Grant Selected Consent &amp; Issue Token</button>
+        <button type="submit" name="action" value="decline" class="usa-button usa-button--outline">
+          Decline Consent (Continue Tax Prep Only)
+        </button>
+      </div>
+    </form>
+  </div>
+
+  <div class="stack">
+    <div class="card">
+      <h2>3. Consent Status &amp; Ed25519 Token Receipt</h2>
+      {% if receipt %}
+      <p>
+        <span class="badge {{ 'ok' if receipt.status == 'GRANTED' else 'warn' }}">
+          {{ receipt.status }}
+        </span>
+        <span class="badge ok">Tax Prep Unaffected</span>
+        <span class="badge {{ 'ok' if receipt.fti_benefits_transfer_authorized else 'warn' }}">
+          {{ 'Benefits Disclosure Authorized' if receipt.fti_benefits_transfer_authorized else 'Benefits Disclosure Blocked (Tax-Only)' }}
+        </span>
+      </p>
+      <p>{{ receipt.plain_language_summary }}</p>
+
+      <div class="usa-table-container--scrollable" tabindex="0"><table class="usa-table usa-table--compact usa-table--borderless data-table">
+        <tbody>
+          <tr><th>Consent ID</th><td class="mono">{{ receipt.consent_id }}</td></tr>
+          <tr><th>Consent to Use</th><td>{{ 'Yes' if receipt.consent_to_use else 'No' }}</td></tr>
+          <tr><th>Consent to Disclose</th><td>{{ 'Yes' if receipt.consent_to_disclose else 'No' }}</td></tr>
+          <tr><th>Signed Date</th><td class="mono">{{ receipt.signed_date }}</td></tr>
+          <tr><th>Expires Date</th><td class="mono">{{ receipt.expires_date or 'N/A (Declined)' }}</td></tr>
+          <tr><th>Signing Key ID (kid)</th><td class="mono">{{ receipt.kid or 'None' }}</td></tr>
+          <tr><th>Audit Event SHA-256</th><td class="mono">{{ receipt.audit_event_sha256 or 'Recorded' }}</td></tr>
+        </tbody>
+      </table></div>
+
+      {% if receipt.irc_7216_consent_token %}
+      <div style="margin-top:0.8rem;">
+        <label class="usa-label" for="issued-token" style="font-size:0.82rem; font-weight:600; color:var(--muted);">
+          Signed irc_7216_consent_token (Verify offline via /.well-known/oracle-jwks.json)
+        </label>
+        <textarea id="issued-token" rows="4" readonly class="usa-textarea mono" style="margin-top:0.25rem;">{{ receipt.irc_7216_consent_token }}</textarea>
+        <div style="margin-top:0.5rem; display:flex; gap:0.5rem; align-items:center; flex-wrap:wrap;">
+          <a class="usa-button btn-sm" href="/screener?{{ ctx_qs }}">Use Token in Household Screener</a>
+          <span class="badge ok" id="token-saved-badge">Saved for Screener Handoff</span>
+        </div>
+      </div>
+      {% endif %}
+      {% else %}
+      <p class="muted">
+        Submit the standalone form on the left to either grant selected sec. 7216 consent (issuing
+        an Ed25519-signed <code>irc7216.v1</code> token) or decline without affecting tax return
+        preparation.
+      </p>
+      {% endif %}
+    </div>
+
+    <div class="card">
+      <h3>How This Connects to the Rules Engine</h3>
+      <ul style="margin:0.4rem 0 0 1.1rem; font-size:0.88rem;">
+        <li><strong>Tax-Only Lane (Default / Declined):</strong> VITA scope, Federal EITC, CTC/ACTC, State EITC, PA Schedule SP, and Philadelphia Wage Tax Refund evaluate normally.</li>
+        <li><strong>Cross-Program Benefits Lane (Consent to Disclose Signed):</strong> Confirmed W-2/1099/1040 facts can cross into SNAP, Medicaid, CHIP, and LIHEAP screening under 26 U.S.C. sec. 7216.</li>
+        <li><strong>Offline Verification:</strong> Pass <code>irc_7216_consent_token</code> in <code>OracleCallerContext</code> to <code>POST /api/v1/oracle/prove-and-notice</code> or verify via <code>POST /api/v1/tax-consent/verify</code>.</li>
+      </ul>
+    </div>
+  </div>
+</div>
+{% endblock %}
+{% block page_scripts %}
+<script>
+  (function() {
+    var el = document.getElementById("issued-token");
+    if (el && el.value.trim()) {
+      try {
+        sessionStorage.setItem("policy_irc_7216_consent_token", el.value.trim());
+      } catch (_) {}
+    }
+  })();
+</script>
+{% endblock %}

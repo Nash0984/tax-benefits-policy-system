@@ -21,7 +21,7 @@ Use the application-host Ollama connection as the explicitly selected local mode
 
 # Classification boundary
 
-Neuro-symbolic AI is a family of architectures, not one required model design. A separate LLM and explicit rule/solver system can count under broad system-level definitions when they interact; stricter work may reserve the label for deeper integration or shared representations. Prefer the precise description “modular/application-level hybrid” and distinguish code that supports that path from a runtime that actually has a language model configured.
+Neuro-symbolic AI is a family of architectures, not one required model design. A separate LLM and explicit rule/solver system can count under broad system-level definitions when they interact; stricter work may reserve the label for deeper integration or shared representations. Prefer the precise description "modular/application-level hybrid" and distinguish code that supports that path from a runtime that actually has a language model configured.
 
 **Why:** Academic surveys and comparisons use different boundaries and taxonomies: https://academic.oup.com/nsr/article/9/6/nwac035/6542460, https://link.springer.com/article/10.1007/s00521-024-09960-z, https://link.springer.com/article/10.1007/s10489-021-02394-3, and https://proceedings.mlr.press/v284/chen25b.html. A solver proves properties of the formal input, not that the policy was encoded completely, is current, or was interpreted correctly.
 
@@ -40,7 +40,7 @@ The owner approved all previously presented analog-derived features. Keep those 
 
 # Analog selection and prediction boundaries
 
-Select analogs by matching workflow shape and controls, not only by matching product names or sectors. Relevant shapes include authoritative source → versioned rule → deterministic result → sourced explanation → human review, even when the analog serves a different population or does not use the neuro-symbolic label. An analog can suggest a pattern; it cannot transfer legal authority, performance, maturity, or completeness.
+Select analogs by matching workflow shape and controls, not only by matching product names or sectors. Relevant shapes include authoritative source -> versioned rule -> deterministic result -> sourced explanation -> human review, even when the analog serves a different population or does not use the neuro-symbolic label. An analog can suggest a pattern; it cannot transfer legal authority, performance, maturity, or completeness.
 
 **Why:** The user clarified that matching shape and pattern matters more than an exact name match. The supplied portfolio notes map related product families and distinguish policy reference, rule execution, formal assurance, and adjacent service workflows.
 
@@ -56,6 +56,6 @@ For the current policy-system, the relevant approved analogs set a capability fl
 
 Conformal prediction is distinct from symbolic policy reasoning. It calibrates uncertainty around an existing predictive model and, under exchangeability assumptions, can provide marginal coverage for a defined outcome. That does not verify legal authority, rule completeness, eligibility, or subgroup performance. Do not add conformal methods to the deterministic eligibility path; consider them only for a separate predictive feature with labeled calibration data, group-level evaluation, drift checks, and a safe abstention path.
 
-**Why:** Angelopoulos and Bates, “A Gentle Introduction to Conformal Prediction and Distribution-Free Uncertainty Quantification,” arXiv:2107.07511v6 (2022-12-08), explains marginal coverage, group-balanced variants, and limitations under distribution shift: https://arxiv.org/abs/2107.07511. The current policy-system source has no prediction-calibration implementation.
+**Why:** Angelopoulos and Bates, "A Gentle Introduction to Conformal Prediction and Distribution-Free Uncertainty Quantification," arXiv:2107.07511v6 (2022-12-08), explains marginal coverage, group-balanced variants, and limitations under distribution shift: https://arxiv.org/abs/2107.07511. The current policy-system source has no prediction-calibration implementation.
 
 **How to apply:** Keep any future predictive uncertainty output separate from the authoritative policy result, and describe exactly which statistical guarantee is measured and under what data assumptions.

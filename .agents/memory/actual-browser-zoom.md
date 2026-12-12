@@ -7,4 +7,4 @@ Use a persistent headed Chromium profile and set the Page zoom through Chrome Se
 
 **Why:** In this workspace, automated zoom APIs and keyboard shortcuts reported or appeared to run without changing the page layout or screenshot, which could produce a false 200% result.
 
-**How to apply:** For an actual 200% check, set Chrome's Page zoom to 200%, confirm a 2× device-pixel ratio and roughly half-width CSS viewport, then exercise the routes at that setting.
+**How to apply:** For an actual 200% check, set Chrome's Page zoom to 200%, confirm a 2x device-pixel ratio and roughly half-width CSS viewport, then exercise the routes at that setting.

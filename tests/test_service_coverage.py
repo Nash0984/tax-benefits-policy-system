@@ -8,10 +8,10 @@ import psycopg
 import pytest
 from fastapi.testclient import TestClient
 
-from policy_system.api_and_mcp import PolicyService, create_app_and_mcp
-from policy_system.repository import compute_sha256_hex
-from policy_system.seed_repository import SeedSqlMemoryRepository
-from policy_system.service_coverage import build_service_coverage
+from policy_system.intake.service_coverage import build_service_coverage
+from policy_system.interfaces.http_api import PolicyService, create_app_and_mcp
+from policy_system.persistence.repository_models import compute_sha256_hex
+from policy_system.persistence.seed_repository import SeedSqlMemoryRepository
 
 
 @pytest.fixture

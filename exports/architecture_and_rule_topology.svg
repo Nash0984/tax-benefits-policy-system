@@ -1,0 +1,43 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1480" height="860" viewBox="0 0 1480 860" font-family="Inter, Segoe UI, Roboto, sans-serif">
+  <rect width="1480" height="860" fill="#F6F8FB"/>
+  <rect x="32" y="28" width="1416" height="86" rx="12" fill="#0C2340"/>
+  <text x="60" y="66" fill="#FFFFFF" font-size="24" font-weight="700">tax-benefits-policy-system v4.4.0: Screaming Domain Architecture &amp; QF_LIA Rule Topology</text>
+  <text x="60" y="94" fill="#DBE7F5" font-size="14">61 Jurisdictions (US + 50 States + DC + 5 Territories + 4 Local) | 40 QF_LIA Programs | 1,404 Policy Chapters | 7,310 Quote-Hashed Parameters</text>
+
+  <rect x="32" y="140" width="320" height="684" rx="12" fill="#FFFFFF" stroke="#D7E0EC" stroke-width="2"/>
+  <text x="54" y="176" fill="#0F4C81" font-size="17" font-weight="700">1. persistence/ &amp; security/</text>
+  <rect x="52" y="198" width="280" height="150" rx="8" fill="#F0F4FA" stroke="#C2DAF6"/>
+  <text x="68" y="224" fill="#102033" font-size="14" font-weight="700">Two-File SQL Baseline + Agency RLS</text>
+  <text x="68" y="248" fill="#526378" font-size="12">migrations/001_schema.sql &amp; 002_seed_programs.sql</text>
+  <text x="68" y="270" fill="#526378" font-size="12">ENABLE + FORCE RLS on app.agency_id (11 tables)</text>
+  <text x="68" y="292" fill="#526378" font-size="12">IRC secs. 6103 &amp; 7216 FTI segregation</text>
+  <text x="68" y="316" fill="#0B5D38" font-size="12" font-weight="600">7,310 / 7,310 SHA-256 primary-source quotes</text>
+
+  <rect x="384" y="140" width="356" height="684" rx="12" fill="#FFFFFF" stroke="#D7E0EC" stroke-width="2"/>
+  <text x="406" y="176" fill="#0F4C81" font-size="17" font-weight="700">2. rules/ (QF_LIA Rule IR Engine)</text>
+  <rect x="404" y="198" width="316" height="210" rx="8" fill="#F0F4FA" stroke="#C2DAF6"/>
+  <text x="420" y="224" fill="#102033" font-size="14" font-weight="700">Dual-Target Statutory AST (rule_ir.py)</text>
+  <text x="420" y="248" fill="#526378" font-size="12">Nutrition (SNAP/NAP/WIC/NSLP/SEBT) &amp; Health (Medicaid/CHIP/BHP/ACA/MSP/LIS)</text>
+  <text x="420" y="270" fill="#526378" font-size="12">Cash/Work/Housing (TANF, LIHEAP, CCDF, SSI+SSP, Sec 8, Lifeline, UI, PFML)</text>
+  <text x="420" y="292" fill="#526378" font-size="12">Fed/State EITC/CTC/CDCTC/Saver + CHI/COOK/NYC/PHL Local Relief</text>
+  <text x="420" y="314" fill="#526378" font-size="12">SSI -&gt; TANF -&gt; SNAP Cross-Program DAG</text>
+  <text x="420" y="340" fill="#0B5D38" font-size="12" font-weight="600">0-Counterexample Python-vs-Z3 Equivalence</text>
+
+  <rect x="772" y="140" width="336" height="684" rx="12" fill="#FFFFFF" stroke="#D7E0EC" stroke-width="2"/>
+  <text x="794" y="176" fill="#0F4C81" font-size="17" font-weight="700">3. verification/ &amp; intake/</text>
+  <rect x="792" y="198" width="296" height="210" rx="8" fill="#F0F4FA" stroke="#C2DAF6"/>
+  <text x="808" y="224" fill="#102033" font-size="14" font-weight="700">Proofs, Cliffs &amp; PercepLog</text>
+  <text x="808" y="248" fill="#526378" font-size="12">Open-World Unknown Pruning (None != $0)</text>
+  <text x="808" y="270" fill="#526378" font-size="12">61-Jur 1-Cent Multi-Program Cliff Explorer</text>
+  <text x="808" y="292" fill="#526378" font-size="12">Zero-OCR Sufficiency + Wilson LCB Calibration</text>
+  <text x="808" y="316" fill="#0B5D38" font-size="12" font-weight="600">Ed25519 RFC 8785 JCS Proof-Carrying Oracle</text>
+
+  <rect x="1140" y="140" width="308" height="684" rx="12" fill="#FFFFFF" stroke="#D7E0EC" stroke-width="2"/>
+  <text x="1162" y="176" fill="#0F4C81" font-size="17" font-weight="700">4. notices/, quality_control/ &amp; interfaces/</text>
+  <rect x="1160" y="198" width="268" height="210" rx="8" fill="#F0F4FA" stroke="#C2DAF6"/>
+  <text x="1176" y="224" fill="#102033" font-size="14" font-weight="700">Delivery &amp; Governance</text>
+  <text x="1176" y="248" fill="#526378" font-size="12">53-Jur Plain-Language Glossary + CAPER</text>
+  <text x="1176" y="270" fill="#526378" font-size="12">FNS-310 Pre-Issuance QC &amp; FNS-380-1 Review</text>
+  <text x="1176" y="292" fill="#526378" font-size="12">AAL3 Statutory Diff Simulator</text>
+  <text x="1176" y="316" fill="#0B5D38" font-size="12" font-weight="600">FastAPI + Jinja2 UI + JSON-RPC MCP + CLI</text>
+</svg>

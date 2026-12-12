@@ -1,0 +1,25 @@
+{
+  "mcpServers": {
+    "tax-benefits-policy-system-postgres": {
+      "command": "policy-system",
+      "args": [
+        "mcp"
+      ],
+      "env": {
+        "DATABASE_URL": "postgresql://localhost:5432/policy_system",
+        "FTI_DATABASE_URL": "postgresql://localhost:5432/policy_system_fti",
+        "POLICY_SYSTEM_CLAUDE_MODEL": "claude-sonnet-5-5"
+      }
+    },
+    "tax-benefits-policy-system-seed-dev": {
+      "command": "policy-system",
+      "args": [
+        "mcp",
+        "--seed-sql-dev"
+      ],
+      "env": {
+        "POLICY_SYSTEM_CLAUDE_MODEL": "claude-sonnet-5-5"
+      }
+    }
+  }
+}

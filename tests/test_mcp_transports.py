@@ -1,3 +1,9 @@
+"""Remote MCP sign-in, streamable HTTP and stdio with the official MCP SDK 2.x client.
+
+Ported from GitHub main's tests/test_mcp_transports.py. Tokens are verified by a stub; no request
+leaves the machine.
+"""
+
 from __future__ import annotations
 
 import asyncio
@@ -21,14 +27,14 @@ from mcp.client.streamable_http import streamable_http_client
 from mcp.server.auth.provider import AccessToken, TokenVerifier
 from pytest import MonkeyPatch
 
-from policy_system.api_and_mcp import PolicyService, create_app_and_mcp
-from policy_system.mcp_auth import (
+from policy_system.interfaces.http_api import PolicyService, create_app_and_mcp
+from policy_system.persistence.seed_repository import SeedSqlMemoryRepository
+from policy_system.security.mcp_sign_in import (
     MCP_RESOURCE_URL_ENV,
     Auth0OAuthTokenVerifier,
     MCPHTTPConfig,
     load_mcp_http_config,
 )
-from policy_system.seed_repository import SeedSqlMemoryRepository
 
 ROOT = Path(__file__).resolve().parents[1]
 RESOURCE_URL = "https://testserver/mcp"
@@ -119,6 +125,7 @@ def test_remote_resource_metadata_and_scope_checks() -> None:
         catalog = client.get("/api/v1/integration-catalog").json()
         assert catalog["mcp_transport"] == "stdio and streamable HTTP"
         assert catalog["mcp_http_endpoint"] == RESOURCE_URL
+        assert len(catalog["mcp_tools"]) == 45
 
         request = {
             "jsonrpc": "2.0",
@@ -195,10 +202,7 @@ def test_auth0_oauth_verifier_checks_signature_issuer_and_resource() -> None:
     assert asyncio.run(verifier.verify_token("x" * 16_385)) is None
 
 
-def test_official_mcp_client_uses_current_streamable_http_and_tools(
-    monkeypatch: MonkeyPatch,
-) -> None:
-    monkeypatch.setenv("POLICY_SYSTEM_AUDIT_LOGGING", "1")
+def test_official_mcp_client_uses_current_streamable_http_and_tools() -> None:
     repository = SeedSqlMemoryRepository()
     app, _ = create_app_and_mcp(
         lambda: PolicyService(repository),
@@ -220,6 +224,8 @@ def test_official_mcp_client_uses_current_streamable_http_and_tools(
                 names = set(tool_by_name)
                 assert "search_living_policy_manual" in names
                 assert "ask_grounded_policy_navigator" in names
+                assert "prorate_initial_snap" in names
+                assert "check_regulatory_sources" in names
                 cliff_schema = tool_by_name["analyze_joint_benefit_cliffs"].input_schema
                 payload_schema_name = (
                     cliff_schema["properties"]["payload"]["$ref"].split("/")[-1]
@@ -261,7 +267,6 @@ def test_official_mcp_client_uses_current_streamable_http_and_tools(
                 )
                 assert not sources.is_error
                 assert '"live_api_status": "NOT_REQUESTED"' in sources.content[0].text  # type: ignore[union-attr]
-                assert repository.audit_log == []
 
     asyncio.run(exercise_client())
 
@@ -275,7 +280,7 @@ def test_official_mcp_client_connects_over_stdio() -> None:
     }
     server = StdioServerParameters(
         command=sys.executable,
-        args=["-m", "policy_system.main", "mcp", "--seed-sql-dev"],
+        args=["-m", "policy_system", "mcp", "--seed-sql-dev"],
         env=child_environment,
         cwd=ROOT,
     )

@@ -10,11 +10,11 @@ import pytest
 from test_imported_policy_sources import Authority, Reader
 from test_imported_policy_sources import pair as source_pair  # noqa: F401
 
-from policy_system.imported_policy_sources import (
+from policy_system.policy_sources.github_source_repository import GitHubRepositoryReader
+from policy_system.policy_sources.imported_rule_comparison import (
     RepositoryAccessError,
     compare_imports,
 )
-from policy_system.policy_source_repository import GitHubRepositoryReader
 
 
 @pytest.fixture
@@ -288,7 +288,7 @@ def test_unavailable_archive_never_presents_a_partial_corpus_as_complete(pair):
 
 def test_source_archive_search_rejects_unpinned_revisions_before_network():
     reader = GitHubRepositoryReader()
-    with patch("policy_system.policy_source_repository.build_opener") as network:
+    with patch("policy_system.policy_sources.github_source_repository.build_opener") as network:
         with pytest.raises(RepositoryAccessError):
             reader.read_sources("owner/repo", "main")
         network.assert_not_called()

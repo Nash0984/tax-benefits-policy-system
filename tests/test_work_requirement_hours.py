@@ -2,27 +2,31 @@
 
 from __future__ import annotations
 
+import os
 import unittest
-from pathlib import Path
 from typing import Any
+from unittest.mock import patch
 
 from fastapi.testclient import TestClient
 from pydantic import ValidationError
 
-from policy_system.api_and_mcp import PolicyService, create_app_and_mcp
-from policy_system.evaluator import MultiProgramEvaluator
-from policy_system.partner_routes import _store
-from policy_system.partners import CertificationFacts
-from policy_system.seed_repository import SeedSqlMemoryRepository
-from policy_system.staff_auth import StaffPrincipal, require_staff_principal
-from policy_system.work_requirement_hours import (
+from policy_system.interfaces.http_api import PolicyService, create_app_and_mcp
+from policy_system.partners.certification_records import CertificationFacts
+from policy_system.partners.partner_api_routes import partner_store
+from policy_system.persistence.seed_repository import SeedSqlMemoryRepository
+from policy_system.rules.change_reporting import OBBBA_REQUIRED_MONTHLY_HOURS
+from policy_system.rules.work_requirement_hours import (
+    MONTHLY_HOURS_REQUIRED,
     ApprovedActivityRecord,
     EnrollmentStatus,
     Program,
     assess_work_requirement_hours,
+    assess_work_requirement_hours_for_jurisdictions,
+    check_form_entry,
 )
+from policy_system.security.staff_principal import StaffPrincipal, require_staff_principal
 
-SEED = Path(__file__).resolve().parents[1] / "src/policy_system/migrations/002_seed_programs.sql"
+REPO = SeedSqlMemoryRepository()
 BASE: dict[str, Any] = dict(
     case_reference="case_A", start_date="2026-11-01", end_date="2026-11-30",
     evidence_reference="reference_A", attested=True,
@@ -73,6 +77,10 @@ class CertificationProgramTests(unittest.TestCase):
 
 
 class WorkRequirementHoursTests(unittest.TestCase):
+    def test_one_80_hour_figure_is_shared_with_renewal_rules(self) -> None:
+        self.assertEqual(MONTHLY_HOURS_REQUIRED, OBBBA_REQUIRED_MONTHLY_HOURS)
+        self.assertEqual(MONTHLY_HOURS_REQUIRED, 80)
+
     def test_snap_combines_working_and_work_program_hours(self) -> None:
         result = assess_work_requirement_hours("SNAP", "2026-11", [
             record("a", "SNAP", "employment", 50), record("b", "SNAP", "training", 30),
@@ -126,19 +134,16 @@ class WorkRequirementHoursTests(unittest.TestCase):
         self.assertEqual(result.counted_certification_ids, ["a", "b"])
 
 
-class EvaluatorConnectionTests(unittest.TestCase):
-    def setUp(self) -> None:
-        self.evaluator = MultiProgramEvaluator(SeedSqlMemoryRepository(SEED))
-
+class JurisdictionReachTests(unittest.TestCase):
     def test_medicaid_rule_does_not_reach_a_territory(self) -> None:
-        result = self.evaluator.evaluate_work_requirement_hours(
-            "Medicaid", "2026-11", [record("a", "Medicaid", "work", 90, jurisdiction="pr")]
+        result = assess_work_requirement_hours_for_jurisdictions(
+            REPO, "Medicaid", "2026-11", [record("a", "Medicaid", "work", 90, jurisdiction="pr")]
         )
         self.assertEqual(result.status, "DOES_NOT_APPLY")
         self.assertEqual(result.citations, ["42 CFR 435.550"])
 
     def test_state_and_city_partners_count(self) -> None:
-        result = self.evaluator.evaluate_work_requirement_hours("Medicaid", "2026-11", [
+        result = assess_work_requirement_hours_for_jurisdictions(REPO, "Medicaid", "2026-11", [
             record("a", "Medicaid", "work", 40, jurisdiction="phl"),
             record("b", "Medicaid", "community_service", 40, jurisdiction="pa"),
             record("c", "Medicaid", "work", 40, jurisdiction="pr"),
@@ -146,6 +151,38 @@ class EvaluatorConnectionTests(unittest.TestCase):
         ])
         self.assertEqual((result.status, result.counted_hours), ("MET", 80))
         self.assertEqual(result.counted_certification_ids, ["a", "b"])
+
+
+class FormEntryTests(unittest.TestCase):
+    """The partner page's one-month form runs through the same hours count."""
+
+    def check(self, **changes: Any) -> Any:
+        entry: dict[str, Any] = dict(
+            month="2026-12", jurisdiction="pa", paid_work_hours=0,
+            work_program_or_service_hours=0, half_time_student=False, monthly_wages_cents=0,
+        )
+        return check_form_entry(**(entry | changes))
+
+    def test_paid_work_and_program_hours_add_up_for_both_programs(self) -> None:
+        result = self.check(paid_work_hours=45, work_program_or_service_hours=40)
+        self.assertTrue(result.meets_standard)
+        self.assertEqual(result.total_hours, 85)
+        self.assertEqual([r.status for r in result.results], ["MET", "MET"])
+
+    def test_half_time_school_meets_medicaid_only(self) -> None:
+        result = self.check(half_time_student=True)
+        self.assertTrue(result.meets_standard)
+        statuses = {r.program: r.status for r in result.results}
+        self.assertEqual(statuses, {"SNAP": "NOT_SHOWN", "Medicaid": "MET"})
+
+    def test_earnings_at_80_hours_of_minimum_wage_meet_by_income(self) -> None:
+        self.assertTrue(self.check(monthly_wages_cents=58_000).meets_income_equivalent)
+        below = self.check(paid_work_hours=79, monthly_wages_cents=57_999)
+        self.assertFalse(below.meets_standard)
+
+    def test_bad_month_is_a_plain_error(self) -> None:
+        with self.assertRaisesRegex(ValueError, "year and month"):
+            self.check(month="December")
 
 
 class FakeStore:
@@ -163,11 +200,10 @@ class FakeStore:
 
 class WorkRequirementRouteTests(unittest.TestCase):
     def setUp(self) -> None:
-        repo = SeedSqlMemoryRepository(SEED)
-        self.app, _ = create_app_and_mcp(lambda: PolicyService(repo))
+        self.app, _ = create_app_and_mcp(lambda: PolicyService(REPO))
         self.store = FakeStore()
-        self.principal = StaffPrincipal("supervisor", "supervisor", "org_TestAgency")
-        self.app.dependency_overrides[_store] = lambda: self.store
+        self.principal = StaffPrincipal("supervisor", "supervisor", "test-agency")
+        self.app.dependency_overrides[partner_store] = lambda: self.store
         self.app.dependency_overrides[require_staff_principal] = lambda: self.principal
         self.client = TestClient(self.app)
         self.addCleanup(self.client.close)
@@ -181,18 +217,61 @@ class WorkRequirementRouteTests(unittest.TestCase):
         self.assertEqual(results["Medicaid"]["status"], "MET")
         self.assertEqual((results["SNAP"]["status"], results["SNAP"]["counted_hours"]),
                          ("MET", 100))
-        self.assertEqual(self.store.calls, [("org_TestAgency", "case_A")])
+        self.assertEqual(self.store.calls, [("test-agency", "case_A")])
 
     def test_bad_month_and_partner_role_are_refused(self) -> None:
         bad = self.client.get(
             "/api/v1/partners/cases/case_A/work-requirement", params={"month": "2026-13"}
         )
         self.assertEqual(bad.status_code, 422)
-        self.principal = StaffPrincipal("partner", "partner", "org_TestPartner")
+        self.principal = StaffPrincipal("partner", "partner", "test-partner")
         refused = self.client.get(
             "/api/v1/partners/cases/case_A/work-requirement", params={"month": "2026-11"}
         )
         self.assertEqual(refused.status_code, 403)
+
+
+class PartnerApiAccessTests(unittest.TestCase):
+    def setUp(self) -> None:
+        self.app, _ = create_app_and_mcp(lambda: PolicyService(REPO))
+        self.client = TestClient(self.app)
+        self.addCleanup(self.client.close)
+
+    def test_unsigned_request_is_401(self) -> None:
+        response = self.client.get("/api/v1/partners/certifications")
+        self.assertEqual(response.status_code, 401)
+        broken = self.client.get(
+            "/api/v1/partners/certifications", headers={"authorization": "Basic abc"}
+        )
+        self.assertEqual(broken.status_code, 401)
+
+    def test_seed_repository_has_no_partner_storage(self) -> None:
+        self.app.dependency_overrides[require_staff_principal] = lambda: StaffPrincipal(
+            "supervisor", "supervisor", "test-agency"
+        )
+        response = self.client.get("/api/v1/partners/organizations")
+        self.assertEqual(response.status_code, 503)
+        self.assertIn("PostgreSQL", response.json()["detail"])
+
+    def test_signed_in_roles_map_to_staff_roles(self) -> None:
+        service = PolicyService(REPO)
+        app, _ = create_app_and_mcp(lambda: service)
+        client = TestClient(app)
+        self.addCleanup(client.close)
+        with patch.dict(os.environ, {"POLICY_SYSTEM_ENABLE_WALKTHROUGH_AUTH": "1"}):
+            partner_token, _ = service.walkthrough_signer.issue_session_jwt("partner_navigator")
+            vita_token, _ = service.walkthrough_signer.issue_session_jwt("vita_quality_reviewer")
+            partner = client.get(
+                "/api/v1/partners/certifications",
+                headers={"authorization": f"Bearer {partner_token}"},
+            )
+            vita = client.get(
+                "/api/v1/partners/certifications",
+                headers={"authorization": f"Bearer {vita_token}"},
+            )
+        # The partner account passes sign-in and reaches storage, which the seed lacks.
+        self.assertEqual(partner.status_code, 503)
+        self.assertEqual(vita.status_code, 403)
 
 
 if __name__ == "__main__":

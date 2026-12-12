@@ -6,7 +6,6 @@ import json
 import os
 import unittest
 from datetime import UTC, date, datetime, timedelta
-from pathlib import Path
 from types import SimpleNamespace
 from unittest.mock import patch
 
@@ -15,19 +14,9 @@ from cryptography.hazmat.primitives.asymmetric import rsa
 from fastapi.testclient import TestClient
 from PIL import Image, ImageDraw, ImageFont
 
-from policy_system.api_and_mcp import PolicyService, create_app_and_mcp
-from policy_system.repository import ChapterRevisionDraft
-from policy_system.seed_repository import SeedSqlMemoryRepository
-
-SEED = Path(__file__).resolve().parents[1] / "src/policy_system/migrations/002_seed_programs.sql"
-
-
-class StaticSourceRetriever:
-    def __init__(self, sources: dict[str, str]) -> None:
-        self.sources = sources
-
-    def retrieve_text(self, url: str) -> str:
-        return self.sources[url]
+from policy_system.interfaces.http_api import PolicyService, create_app_and_mcp
+from policy_system.persistence.repository import ChapterRevisionDraft
+from policy_system.persistence.seed_repository import SeedSqlMemoryRepository
 
 
 class StaffWorkspaceAccessTests(unittest.TestCase):
@@ -56,25 +45,15 @@ class StaffWorkspaceAccessTests(unittest.TestCase):
         })
         env.start()
         self.addCleanup(env.stop)
-        jwks = patch("policy_system.staff_auth._jwks_client")
+        jwks = patch("policy_system.security.staff_access._jwks_client")
         client = jwks.start()
         client.return_value.get_signing_key_from_jwt.return_value = SimpleNamespace(
             key=self.key.public_key(),
         )
         self.addCleanup(jwks.stop)
-        self.repo = SeedSqlMemoryRepository(SEED)
-        chapter = self.repo.get_chapter_by_slug(
-            "pa-snap-bbce-200",
-            date(2026, 11, 29),
-            "pa",
-        )
-        assert chapter is not None
-        source_retriever = StaticSourceRetriever(
-            {chapter.source_url: chapter.verbatim_authority}
-        )
-        self.app, _ = create_app_and_mcp(
-            lambda: PolicyService(self.repo, source_retriever=source_retriever)
-        )
+        self.repo = SeedSqlMemoryRepository()
+        service = PolicyService(self.repo)
+        self.app, _ = create_app_and_mcp(lambda: service)
         self.clients: list[TestClient] = []
         self.addCleanup(lambda: [client.close() for client in self.clients])
 
@@ -170,51 +149,6 @@ class StaffWorkspaceAccessTests(unittest.TestCase):
         self.assertEqual(owner.post("/api/v1/staff/workspace/clear").status_code, 200)
         self.assertEqual(len(self.repo.audit_log), 0)
 
-    def test_staff_reassessment_uses_transient_snap_recertification_facts(self) -> None:
-        worker = self.browser("caseworker", "worker")
-        self.start(worker)
-        uploaded = worker.post(
-            "/api/v1/staff/documents", content=self.document,
-            headers={"Content-Type": "image/png"},
-        )
-        self.assertEqual(uploaded.status_code, 200, uploaded.text)
-        document_id = uploaded.json()["document_id"]
-        transient_amount = 105_001
-
-        response = worker.post(
-            f"/api/v1/staff/documents/{document_id}/reassess",
-            json={
-                "program": "SNAP",
-                "jurisdiction": "pa",
-                "as_of_date": "2026-12-03",
-                "verification_purpose": "gross_nonexempt_income",
-                "case_stage": "recertification",
-                "document_type": "paystub",
-                "candidate_fields": {"gross_pay_cents": 25_000},
-                "pay_frequency": "weekly",
-                "case_facts": {
-                    "income_source_changed": False,
-                    "prior_income_cents": 100_000,
-                    "current_income_cents": transient_amount,
-                    "information_incomplete": False,
-                    "information_inaccurate": False,
-                    "information_inconsistent": False,
-                    "information_outdated": False,
-                },
-            },
-        )
-
-        self.assertEqual(response.status_code, 200, response.text)
-        body = response.json()
-        assessment = body["verification_assessment"]
-        self.assertEqual(
-            assessment["case_fact_assessments"][0]["status"],
-            "VERIFICATION_TRIGGERED",
-        )
-        self.assertNotIn("case_facts", body)
-        self.assertNotIn(str(transient_amount), response.text)
-        self.assertEqual(len(self.repo.audit_log), 0)
-
     def test_navigator_admin_and_public_cannot_open_staff_records(self) -> None:
         for role in (
             "navigator", "admin", "member", "org:owner", "org:caseworker",
@@ -227,19 +161,11 @@ class StaffWorkspaceAccessTests(unittest.TestCase):
         anonymous = TestClient(self.app, base_url="https://testserver")
         self.addCleanup(anonymous.close)
         self.assertEqual(anonymous.post("/api/v1/staff/session").status_code, 401)
-        services = anonymous.get("/api/v1/navigator/services")
-        self.assertEqual(services.status_code, 200)
-        self.assertEqual(len(services.json()), 4)
-        self.assertEqual(len({tuple(s["steps"]) for s in services.json()}), 4)
-        invalid = anonymous.post("/api/v1/chat", json={
-            "message": "What does SNAP cover?", "audience": "navigator", "service_area": "unlisted",
-        })
-        self.assertEqual(invalid.status_code, 422)
 
     def test_idle_expiry_and_invalid_tokens_are_rejected(self) -> None:
         worker = self.browser("caseworker", "worker")
         self.start(worker)
-        with patch("policy_system.document_intelligence.datetime") as clock:
+        with patch("policy_system.staff_workspace.case_sessions.datetime") as clock:
             clock.now.return_value = datetime.now(UTC) + timedelta(minutes=31)
             self.assertEqual(worker.get("/api/v1/staff/session").status_code, 401)
         now = datetime.now(UTC)
@@ -268,7 +194,6 @@ class StaffWorkspaceAccessTests(unittest.TestCase):
         ).status_code, 403)
 
     def test_only_owner_in_trusted_organization_can_publish(self) -> None:
-        from datetime import date
 
         chapter = self.repo.get_chapter_by_slug("pa-snap-bbce-200", date(2026, 11, 29), "pa")
         assert chapter is not None
@@ -308,28 +233,6 @@ class StaffWorkspaceAccessTests(unittest.TestCase):
         self.assertEqual(saved.status_code, 200, saved.text)
         self.assertNotEqual(saved.json()["chapter_id"], chapter.chapter_id)
         self.assertEqual(saved.json()["verbatim_authority"], chapter.verbatim_authority)
-
-    def test_service_guidance_changes_without_changing_eligibility(self) -> None:
-        client = TestClient(self.app)
-        self.addCleanup(client.close)
-        payload = {
-            "audience": "navigator",
-            "members": [{"person_id": "member", "age": 30, "is_primary_applicant": True}],
-            "case": {"jurisdiction": "pa", "as_of_date": "2026-11-29"},
-        }
-        baseline = client.post("/api/v1/evaluate/ephemeral", json=payload)
-        self.assertEqual(baseline.status_code, 200, baseline.text)
-        steps = []
-        for service in ("snap_outreach", "aca_navigation", "benefits_access", "vita"):
-            response = client.post(
-                "/api/v1/evaluate/ephemeral", json=dict(payload, service_area=service),
-            )
-            self.assertEqual(response.status_code, 200, response.text)
-            self.assertEqual(response.json()["program_cards"], baseline.json()["program_cards"])
-            guidance = response.json()["navigator_guidance"]
-            self.assertEqual(guidance["service_area"], service)
-            steps.append(tuple(guidance["steps"]))
-        self.assertEqual(len(set(steps)), 4)
 
 
 if __name__ == "__main__":

@@ -1,0 +1,102 @@
+{% if detail %}
+{% set ch = detail.chapter %}
+<div class="stack">
+  <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:0.5rem;">
+    <div>
+      <span class="badge info">{{ ch.program }}</span>
+      <span class="badge ok">{{ ch.jurisdiction_code | upper }}</span>
+      <span class="mono muted">Slug: {{ ch.slug }}</span>
+    </div>
+    <div style="display:flex; gap:0.4rem; flex-wrap:wrap;">
+      <a class="btn secondary btn-sm" href="/studio?jurisdiction={{ ctx_jurisdiction }}&amp;as_of={{ ctx_as_of }}&amp;slug={{ ch.slug }}">
+        Edit in Studio
+      </a>
+      <a class="btn secondary btn-sm" href="/chat?jurisdiction={{ ctx_jurisdiction }}&amp;as_of={{ ctx_as_of }}&amp;audience={{ ctx_audience }}&amp;q={{ ('Explain ' ~ ch.title ~ ' (' ~ ch.citation ~ ')') | urlencode }}">
+        Ask in Policy Chat
+      </a>
+    </div>
+  </div>
+
+  <h2 style="margin-bottom:0.15rem;">{{ ch.title }}</h2>
+  <div class="muted">
+    <strong>{{ ch.citation }}</strong> |
+    Effective Window: <span class="mono">[{{ ch.effective_from }}, {{ ch.effective_to if ch.effective_to else 'open' }})</span> |
+    <a href="{{ ch.source_url }}" target="_blank" rel="noopener">Official Primary Source</a>
+  </div>
+
+  {% if detail.sibling_windows | length > 1 %}
+  <div class="pill-row" style="align-items:center;">
+    <span class="muted">Program-Year Effective Windows:</span>
+    {% for win in detail.sibling_windows %}
+    <a class="pill {{ 'active' if win.is_current else '' }}"
+       href="/navigator/{{ ctx_jurisdiction }}/{{ ch.slug }}?as_of={{ win.probe_date }}&amp;audience={{ ctx_audience }}">
+      [{{ win.effective_from }}, {{ win.effective_to }})
+    </a>
+    {% endfor %}
+  </div>
+  {% endif %}
+
+  {% if ctx_audience == 'public' %}
+  <div class="card" style="background:var(--surface-alt); padding:0.75rem;">
+    <strong>Plain-Language Resident Summary:</strong>
+    <div>{{ ch.public_summary }}</div>
+  </div>
+  <div><strong>Practitioner Guidance:</strong> {{ ch.practitioner_guide }}</div>
+  {% else %}
+  <div class="card" style="background:var(--surface-alt); padding:0.75rem;">
+    <strong>Practitioner &amp; Caseworker Guidance ({{ ctx_audience }}):</strong>
+    <div>{{ ch.practitioner_guide }}</div>
+  </div>
+  <div><strong>Plain-Language Summary:</strong> {{ ch.public_summary }}</div>
+  {% endif %}
+
+  <div class="quote-box">
+    <strong>Verbatim Governing Authority (Copied Directly from Primary Source):</strong><br />
+    "{{ ch.verbatim_authority }}"
+    <div class="mono muted" style="margin-top:0.3rem;">
+      Verbatim SHA-256: {{ detail.verbatim_sha256 }}
+    </div>
+  </div>
+
+  <h3>Quote-Attested Parameter Schedule ({{ detail.param_rows | length }} active rows)</h3>
+  {% if detail.param_rows %}
+  <table class="data-table">
+    <thead>
+      <tr>
+        <th>Parameter Key &amp; Dimension</th>
+        <th>Active Value</th>
+        <th>Verbatim Source Quote, Check Date &amp; SHA-256</th>
+      </tr>
+    </thead>
+    <tbody>
+      {% for row in detail.param_rows %}
+      {% set p = row.record %}
+      <tr>
+        <td class="mono">
+          <strong>{{ p.param_key }}</strong><br />
+          <span class="muted">{{ p.dimension }}</span>
+        </td>
+        <td class="mono">
+          <strong>{{ row.formatted_value }}</strong><br />
+          <span class="badge {{ 'ok' if row.quote_verified else 'err' }}">
+            {{ 'QUOTE OK' if row.quote_verified else 'MISMATCH' }}
+          </span>
+        </td>
+        <td>
+          <div>"{{ p.source_quote }}"</div>
+          <div class="mono muted" style="margin-top:0.2rem;">
+            Checked {{ p.checked_date }} | SHA-256 {{ p.quote_sha256[:20] }}... |
+            <a href="{{ p.source_url }}" target="_blank" rel="noopener">Primary Source</a>
+          </div>
+        </td>
+      </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+  {% else %}
+  <div class="muted">This chapter defines structural rules without separate numeric parameter rows.</div>
+  {% endif %}
+</div>
+{% else %}
+<div class="muted">No active chapter matched your current jurisdiction, date, and search filter.</div>
+{% endif %}

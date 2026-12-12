@@ -14,12 +14,17 @@ from cryptography.hazmat.primitives.asymmetric import rsa
 from fastapi import FastAPI, HTTPException, Request, Response
 from fastapi.testclient import TestClient
 
-from policy_system.auth0_auth import create_auth0_router, create_auth0_runtime
-from policy_system.staff_auth import (
+from policy_system.interfaces.http_api import PolicyService, create_app_and_mcp
+from policy_system.persistence.seed_repository import SeedSqlMemoryRepository
+from policy_system.security.auth0_sign_in import create_auth0_router, create_auth0_runtime
+from policy_system.security.staff_access import (
     _principal_from_token,
     auth0_browser_config,
     require_staff_principal,
 )
+from policy_system.settings import PolicySystemSettings
+
+_SERVICE = PolicyService(SeedSqlMemoryRepository(), settings=PolicySystemSettings())
 
 
 def test_unconfigured_auth0_has_no_browser_credentials() -> None:
@@ -54,7 +59,20 @@ def test_sdk_routes_use_auth0_and_secure_transaction_cookie(runtime) -> None:
     app = FastAPI()
     app.state.auth_client = runtime.client
     app.include_router(create_auth0_router(runtime))
-    with TestClient(app, base_url="https://app.example.test") as client:
+    # Stand in for Auth0's published OIDC discovery document so the test needs no network.
+    metadata = {
+        "issuer": runtime.issuer,
+        "authorization_endpoint": f"{runtime.issuer}authorize",
+        "token_endpoint": f"{runtime.issuer}oauth/token",
+        "jwks_uri": f"{runtime.issuer}.well-known/jwks.json",
+    }
+    with (
+        patch.object(
+            runtime.client.client, "_get_oidc_metadata_cached",
+            AsyncMock(return_value=metadata),
+        ),
+        TestClient(app, base_url="https://app.example.test") as client,
+    ):
         response = client.get("/auth/login?returnTo=/staff", follow_redirects=False)
     assert response.status_code == 307
     destination = urlsplit(response.headers["location"])
@@ -92,7 +110,7 @@ def test_access_tokens_require_auth0_audience_org_and_exactly_one_role(runtime) 
         "org_id": "org-owner", "permissions": ["staff:owner"],
         "exp": int(time.time()) + 300,
     }
-    with patch("policy_system.staff_auth._jwks_client") as jwks:
+    with patch("policy_system.security.staff_access._jwks_client") as jwks:
         jwks.return_value.get_signing_key_from_jwt.return_value = SimpleNamespace(
             key=key.public_key(),
         )
@@ -142,7 +160,7 @@ def test_cookie_session_identity_must_match_verified_token(runtime) -> None:
             runtime.client.client, "get_access_token", AsyncMock(return_value="unit-token"),
         ),
         patch(
-            "policy_system.staff_auth._principal_from_token",
+            "policy_system.security.staff_access._principal_from_token",
             return_value=SimpleNamespace(subject="two"),
         ),
     ):
@@ -154,16 +172,7 @@ def test_cookie_session_identity_must_match_verified_token(runtime) -> None:
 def test_auth_error_replacement_keeps_cookies_and_app_messages(runtime) -> None:
     from fastapi.responses import JSONResponse
 
-    from policy_system.api_and_mcp import PolicyService, create_app_and_mcp
-    from policy_system.seed_repository import SeedSqlMemoryRepository
-    from policy_system.settings import PolicySystemSettings
-
-    root = __import__("pathlib").Path(__file__).resolve().parents[1]
-    service = PolicyService(
-        SeedSqlMemoryRepository(root / "src/policy_system/migrations/002_seed_programs.sql"),
-        settings=PolicySystemSettings(),
-    )
-    app, _ = create_app_and_mcp(lambda: service)
+    app, _ = create_app_and_mcp(lambda: _SERVICE)
 
     @app.post("/auth/backchannel-logout")
     async def provider_failure() -> JSONResponse:
@@ -187,17 +196,6 @@ def test_auth_error_replacement_keeps_cookies_and_app_messages(runtime) -> None:
 
 
 def test_configured_auth0_returns_401_without_a_session_or_token(runtime) -> None:
-    from pathlib import Path
-
-    from policy_system.api_and_mcp import PolicyService, create_app_and_mcp
-    from policy_system.seed_repository import SeedSqlMemoryRepository
-    from policy_system.settings import PolicySystemSettings
-
-    root = Path(__file__).resolve().parents[1]
-    service = PolicyService(
-        SeedSqlMemoryRepository(root / "src/policy_system/migrations/002_seed_programs.sql"),
-        settings=PolicySystemSettings(),
-    )
     env = {
         "AUTH0_DOMAIN": "identity.auth0.com", "AUTH0_CLIENT_ID": "unit-client",
         "AUTH0_CLIENT_SECRET": "unit-client-secret",
@@ -207,26 +205,26 @@ def test_configured_auth0_returns_401_without_a_session_or_token(runtime) -> Non
         "AUTH0_OWNER_ORGANIZATION_ID": "org-owner",
     }
     with patch.dict(os.environ, env, clear=True):
-        app, _ = create_app_and_mcp(lambda: service)
+        app, _ = create_app_and_mcp(lambda: _SERVICE)
     assert app.state.auth0_runtime is not None
     with TestClient(app, base_url="https://app.example.test") as client:
-        assert client.get("/api/v1/admin/branding").status_code == 401
+        assert client.get("/api/v1/staff/me").status_code == 401
         assert client.get("/api/v1/staff/documents").status_code == 401
-        bad = client.get("/api/v1/admin/branding", headers={"authorization": "Bearer x"})
+        bad = client.get("/api/v1/staff/me", headers={"authorization": "Bearer x"})
         assert bad.status_code == 401
 
 
 def test_access_log_redacts_only_auth_query_strings() -> None:
     import logging
 
-    from policy_system.main import _RedactAuthQueryFilter
+    from policy_system.security.auth0_sign_in import RedactAuthQueryFilter
 
     def line(path: str) -> str:
         record = logging.LogRecord(
             "uvicorn.access", logging.INFO, "", 0,
             '%s - "%s %s HTTP/%s" %d', ("1.2.3.4:5", "GET", path, "1.1", 200), None,
         )
-        assert _RedactAuthQueryFilter().filter(record)
+        assert RedactAuthQueryFilter().filter(record)
         return record.getMessage()
 
     assert "code=secret" not in line("/auth/callback?code=secret&state=abc")

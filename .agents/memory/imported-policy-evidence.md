@@ -17,7 +17,7 @@ Offer the comparison within the actual product's Owner-only workspace, using ser
 
 Moved-source confirmation is temporary and exports a proposed reference only; it does not persist a replacement.
 
-**Why:** The Owner selected “Confirm and export proposed reference” rather than saving confirmed comparison references.
+**Why:** The Owner selected "Confirm and export proposed reference" rather than saving confirmed comparison references.
 
 **How to apply:** Keep original pins alongside any proposal and distinguish source-link confirmation from policy approval or activation.
 

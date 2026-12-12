@@ -1,0 +1,89 @@
+{% set badge_cls = 'ok' if turn.status == 'VERIFIED' else ('warn' if turn.status == 'NO_VERIFIED_AUTHORITY' else 'err') %}
+<div class="stack">
+  <div>
+    <span class="badge {{ badge_cls }}">{{ turn.status }}</span>
+    <span class="badge info">{{ turn.synthesis_mode }}</span>
+    <span class="muted">{{ turn.status_line }}</span>
+  </div>
+
+  {% if turn.answer_paragraphs %}
+  <div class="card" style="background:var(--surface-alt);">
+    {% for para in turn.answer_paragraphs %}
+    <p style="margin-top:0; margin-bottom:0.65rem;">{{ para }}</p>
+    {% endfor %}
+    <div class="muted" style="font-size:0.8rem;">{{ turn.governance_notice }}</div>
+  </div>
+  {% endif %}
+
+  {% if turn.unanswered_parts %}
+  <div class="notice-bar" style="background:var(--warn-bg); color:var(--warn-fg); border-color:#f1d194; margin-bottom:0;">
+    <strong>Out-of-Scope / Unmodeled Clauses Flagged:</strong>
+    <ul style="margin:0.35rem 0 0 0; padding-left:1.2rem;">
+      {% for gap in turn.unanswered_parts %}
+      <li>{{ gap }}</li>
+      {% endfor %}
+    </ul>
+  </div>
+  {% endif %}
+
+  <div class="card">
+    <h4 style="margin:0 0 0.4rem 0;">Quote-Level Entailment Audit</h4>
+    <div>
+      <span class="badge {{ 'ok' if turn.entailment_check.passed else 'err' }}">
+        {{ 'Entailment & Quote Check Passed' if turn.entailment_check.passed else 'Blocked by Entailment Verifier' }}
+      </span>
+      <span class="muted">
+        Quote-verified parameters checked: <strong>{{ turn.entailment_check.quote_verified_parameters }}</strong>
+      </span>
+    </div>
+    {% if turn.entailment_check.notes %}
+    <ul style="margin:0.45rem 0 0 0; padding-left:1.2rem; font-size:0.85rem;">
+      {% for note in turn.entailment_check.notes %}
+      <li>{{ note }}</li>
+      {% endfor %}
+    </ul>
+    {% endif %}
+  </div>
+
+  {% if turn.tool_traces %}
+  <div class="card">
+    <h4 style="margin:0 0 0.4rem 0;">Executed Tool Trace ({{ turn.tool_traces | length }})</h4>
+    <div class="stack">
+      {% for tr in turn.tool_traces %}
+      <div class="mono muted">
+        <strong>{{ tr.tool_name }}</strong> -> {{ tr.result_summary }}
+      </div>
+      {% endfor %}
+    </div>
+  </div>
+  {% endif %}
+
+  {% set active_sources = turn.sources if turn.sources else turn.nearest_background_sources %}
+  {% if active_sources %}
+  <div class="stack">
+    <h4 style="margin:0;">
+      {{ 'Cited Primary Authorities' if turn.sources else 'Nearest Verified Background Authorities' }} ({{ active_sources | length }})
+    </h4>
+    {% for src in active_sources %}
+    <div class="card" style="padding:0.8rem;">
+      <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:0.4rem;">
+        <div>
+          <span class="badge info">{{ src.jurisdiction_code | upper }}</span>
+          <strong>{{ src.title }}</strong>
+        </div>
+        <a class="btn secondary btn-sm"
+           href="/navigator/{{ src.jurisdiction_code }}/{{ src.slug }}?as_of={{ ctx_as_of }}&amp;audience={{ ctx_audience }}">
+          Open in Navigator
+        </a>
+      </div>
+      <div class="muted">{{ src.citation }} | Effective {{ src.effective_from }}</div>
+      <div class="quote-box">"{{ src.verbatim_authority }}"</div>
+      <div class="mono muted">
+        SHA-256: {{ src.verbatim_sha256[:24] }}... |
+        <a href="{{ src.source_url }}" target="_blank" rel="noopener">Official Source</a>
+      </div>
+    </div>
+    {% endfor %}
+  </div>
+  {% endif %}
+</div>

@@ -1,0 +1,157 @@
+{% extends "base.html" %}
+{% block title %}Draft plain-language notices ({{ ctx_jurisdiction | upper }}){% endblock %}
+{% block extra_context_inputs %}
+<input type="hidden" name="preset" value="{{ selected_preset }}" />
+<input type="hidden" name="program" value="{{ selected_program }}" />
+<input type="hidden" name="lang" value="{{ selected_lang }}" />
+{% endblock %}
+{% block page_header %}
+<div class="page-intro page-header">
+  <h1>Draft plain-language notices</h1>
+  <p class="usa-intro">Draft English, Spanish or side-by-side notices for approvals, denials and requests for proof. Each draft must pass a reading-level check. Drafts are for review and are not agency notices.</p>
+</div>
+{% endblock %}
+{% block content %}
+
+<div class="card stack" style="margin-bottom:1rem;">
+  <form method="get" action="/notices" class="form-row" style="margin-bottom:0;">
+    <input type="hidden" name="jurisdiction" value="{{ ctx_jurisdiction }}" />
+    <input type="hidden" name="as_of" value="{{ ctx_as_of }}" />
+    <input type="hidden" name="audience" value="{{ ctx_audience }}" />
+    <div class="form-group" style="flex:2; min-width:240px;">
+      <label class="usa-label" for="notice-preset">Household Conformance Preset</label>
+      <select class="usa-select" name="preset" id="notice-preset">
+        {% for vec in vectors %}
+        <option value="{{ vec.id }}" {{ 'selected' if vec.id == selected_preset else '' }}>
+          [{{ vec.jurisdiction | upper }} | {{ vec.as_of_date }}] {{ vec.program }} - {{ vec.id }}
+        </option>
+        {% endfor %}
+      </select>
+    </div>
+    <div class="form-group">
+      <label class="usa-label" for="notice-program">Target Program</label>
+      <select class="usa-select" name="program" id="notice-program">
+        {% for prog in available_programs %}
+        <option value="{{ prog }}" {{ 'selected' if prog == selected_program else '' }}>{{ prog }}</option>
+        {% endfor %}
+      </select>
+    </div>
+    <div class="form-group">
+      <label class="usa-label" for="notice-lang">Notice Language</label>
+      <select class="usa-select" name="lang" id="notice-lang">
+        <option value="en" {{ 'selected' if selected_lang == 'en' else '' }}>English (FK &lt;= 6.0)</option>
+        <option value="es" {{ 'selected' if selected_lang == 'es' else '' }}>Spanish (FH &gt;= 60.0)</option>
+        <option value="bilingual" {{ 'selected' if selected_lang == 'bilingual' else '' }}>Bilingual Side-by-Side</option>
+      </select>
+    </div>
+    <button class="usa-button" type="submit">Render Statutory Notice</button>
+  </form>
+</div>
+
+<div class="grid-3" style="margin-bottom:1rem;">
+  <div class="card">
+    <div class="muted">Pre-Emission Readability Gate ({{ notice.language | upper }})</div>
+    {% if notice.lint_report.language == 'es' %}
+    <div class="stat-value">FH {{ notice.lint_report.fernandez_huerta_score }}</div>
+    {% else %}
+    <div class="stat-value">Grade {{ notice.lint_report.flesch_kincaid_grade }}</div>
+    {% endif %}
+    <div>
+      <span class="badge {{ 'ok' if notice.lint_report.passed else 'err' }}">
+        {{ 'PASSED (Glossary v4.0.0)' if notice.lint_report.passed else 'LINT FAILED' }}
+      </span>
+      <span class="mono muted">Avg {{ notice.lint_report.avg_sentence_words }} words/sentence</span>
+    </div>
+  </div>
+  <div class="card">
+    <div class="muted">Notice Decision Class</div>
+    <div class="stat-value">{{ notice.notice_type }}</div>
+    <div class="muted">{{ notice.resolved_program_display_name or notice.program }} ({{ notice.jurisdiction | upper }} | {{ notice.as_of_date }})</div>
+  </div>
+  <div class="card">
+    <div class="muted">Glossary v4.0.0 Peer Attestation</div>
+    <div class="stat-value" style="font-size:0.95rem;" title="{{ notice.lint_report.upstream_glossary_bundle_sha256 }}">
+      <span class="mono">{{ notice.lint_report.upstream_glossary_bundle_sha256[:16] }}...</span>
+    </div>
+    <div>
+      <span class="badge ok">Zero Override Tables | Subset SHA-256 Verified</span>
+    </div>
+  </div>
+</div>
+
+<div class="grid-2">
+  <div class="card stack">
+    <h2>{{ notice.action_headline }}</h2>
+    {% for para in notice.plain_reason_paragraphs %}
+    <p style="margin:0; font-size:1rem;">{{ para }}</p>
+    {% endfor %}
+
+    {% if notice.language == 'bilingual' and notice.spanish_action_headline %}
+    <div class="quote-box" style="margin-top:0.75rem;">
+      <strong>Aviso en Espanol (FH {{ notice.spanish_lint_report.fernandez_huerta_score if notice.spanish_lint_report else '' }}): {{ notice.spanish_action_headline }}</strong>
+      {% for sp_para in notice.spanish_reason_paragraphs %}
+      <p style="margin:0.35rem 0 0 0;">{{ sp_para }}</p>
+      {% endfor %}
+      <p style="margin:0.45rem 0 0 0;" class="muted">{{ notice.spanish_fair_hearing_and_appeal_rights }}</p>
+    </div>
+    {% endif %}
+
+    {% if notice.violated_rule_ids %}
+    <div class="quote-box">
+      <strong>Minimal QF_LIA Denial Rule Core:</strong>
+      <span class="mono">{{ notice.violated_rule_ids | join(", ") }}</span>
+    </div>
+    {% endif %}
+
+    {% if notice.worksheet_lines %}
+    <div>
+      <h3>How We Checked Your Numbers</h3>
+      <div class="usa-table-container--scrollable" tabindex="0"><table class="usa-table usa-table--compact usa-table--borderless data-table">
+        <thead>
+          <tr>
+            <th>Step</th>
+            <th>Amount</th>
+            <th>Authority</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for w in notice.worksheet_lines %}
+          <tr>
+            <td>{{ w.label }}</td>
+            <td class="mono">{{ w.amount_cents | fmt_cents }}</td>
+            <td class="muted">{{ w.citation }}</td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table></div>
+    </div>
+    {% endif %}
+
+    <div class="quote-box">
+      <strong>Your Fair Hearing &amp; Appeal Rights</strong><br />
+      {{ notice.fair_hearing_and_appeal_rights }}
+    </div>
+
+    <div class="muted">
+      <strong>Statutory Citations:</strong> {{ notice.statutory_citations | join("; ") }}
+    </div>
+  </div>
+
+  <div class="card stack">
+    <h3>Plain-Language Glossary v4.0.0 Peer Definitions (61-Jurisdiction Scope)</h3>
+    {% for g in notice.glossary_terms_explained %}
+    <div class="rule-node" style="cursor:default;">
+      <div>
+        <span class="badge info">{{ g.entry_id }}</span>
+        <strong>{{ g.plain_term }}</strong>
+        <span class="muted">({{ g.term }})</span>
+      </div>
+      <div style="margin-top:0.25rem; font-size:0.9rem;">{{ g.plain_definition }}</div>
+      {% if g.authority_citation %}
+      <div class="muted" style="margin-top:0.2rem; font-size:0.8rem;">Authority: {{ g.authority_citation }}</div>
+      {% endif %}
+    </div>
+    {% endfor %}
+  </div>
+</div>
+{% endblock %}

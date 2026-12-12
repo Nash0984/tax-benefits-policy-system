@@ -13035,7 +13035,7 @@
     },
     {
       "id": "380.CS.EarnedPercent20Col3",
-      "label": "5. TOTAL EARNED INCOME × 20% (3)",
+      "label": "5. TOTAL EARNED INCOME \u00d7 20% (3)",
       "form": "380",
       "source_max_lengths": [
         10
@@ -13045,7 +13045,7 @@
     },
     {
       "id": "380.CS.EarnedPercent20Col4",
-      "label": "5. TOTAL EARNED INCOME × 20% (4)",
+      "label": "5. TOTAL EARNED INCOME \u00d7 20% (4)",
       "form": "380",
       "source_max_lengths": [
         10
@@ -13055,7 +13055,7 @@
     },
     {
       "id": "380.CS.EarnedPercent20Col5",
-      "label": "5. TOTAL EARNED INCOME × 20% (5)",
+      "label": "5. TOTAL EARNED INCOME \u00d7 20% (5)",
       "form": "380",
       "source_max_lengths": [
         10
@@ -13065,7 +13065,7 @@
     },
     {
       "id": "380.CS.EarnedPercent20Col6",
-      "label": "5. TOTAL EARNED INCOME × 20% (6)",
+      "label": "5. TOTAL EARNED INCOME \u00d7 20% (6)",
       "form": "380",
       "source_max_lengths": [
         10
@@ -13075,7 +13075,7 @@
     },
     {
       "id": "380.CS.EarnedPercent20Col7",
-      "label": "5. TOTAL EARNED INCOME × 20% (7)",
+      "label": "5. TOTAL EARNED INCOME \u00d7 20% (7)",
       "form": "380",
       "source_max_lengths": [
         10

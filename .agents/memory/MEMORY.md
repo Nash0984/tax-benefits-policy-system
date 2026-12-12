@@ -1,22 +1,22 @@
-- [Real-app UI work](real-app-ui-work.md) — Make UI changes in the application itself; do not build mockups unless the user asks.
+- [Real-app UI work](real-app-ui-work.md)  -  Make UI changes in the application itself; do not build mockups unless the user asks.
 - [USWDS guidance](uswds-ui-guidance.md): The app ships the official USWDS 3 package; pages move onto it a few at a time; no government status claimed.
-- [Policy-data persistence](policy-data-persistence.md) — Policy/program storage plus an approved limited partner-record exception; establish retention before enabling submissions; general audit logging stays off.
-- [Neuro-symbolic policy-service rationale](neuro-symbolic-policy-service.md) — Keep language AI separate from authoritative, versioned benefit rules; compare market claims by evidence maturity.
-- [Portable runtime](portable-runtime.md) — Do not introduce Replit-specific runtime dependencies; keep this app runnable outside Replit.
-- [Document intelligence scope](document-intelligence-scope.md) — Preserve distinct document-intelligence paths; do not silently collapse or remove them.
-- [Flexible product branding](jawn-public-brand.md) — Keep JAWN optional and mix branding by product area; do not assume one identity fits everyone.
-- [Production-only service resources](production-only-service-resources.md) — Create production resources only; temporary preview addresses and leftover setup are confusing.
-- [Staff access and case data](staff-access-and-case-data.md) — Use approved external roles; case records stay transient except partner records; pre-issuance QC remains public.
-- [Neuro-symbolic document review](neuro-symbolic-document-review.md) — OCR/extraction informs the existing deterministic rule engine; it does not replace it.
-- [Project reference materials](project-reference-materials.md) — Keep the user's provided project materials in view across planning and implementation.
-- [GitHub reference access](github-reference-access.md) — If the connector withholds credentials, check the authenticated GitHub CLI before declaring repository access blocked.
-- [Notice draft authority](notice-draft-authority.md) — Imported templates are not legal authority; preserve unresolved results and validate procedural deadlines separately.
-- [Actual browser zoom checks](actual-browser-zoom.md) — Verify page-level zoom using Chrome's real settings; automation controls may report success without changing rendered pages.
-- [Playwright browser runtime](playwright-browser-runtime.md) — Reuse Replit's installed Chromium binary when Playwright's managed browser cache is absent.
-- [Program QC scope](program-qc-scope.md) — Encode applicable official program QC rules and application-result checks; source gaps remain unresolved work, not grounds to narrow scope.
-- [Policy source host screening](policy-source-host-screening.md) — Treat source-host hits in screened project materials as eligible allowlist candidates; do not narrow them by category.
-- [Verification migration conflicts](verification-migration-conflicts.md) — Stop on differing target rules without overwriting; preserve approved warnings on unrelated earlier records.
-- [Verification coverage visibility](verification-coverage-visibility.md) — Owner chose stopping with incomplete coverage, not partial comparisons, when database visibility is restricted.
-- [Imported policy evidence](imported-policy-evidence.md) — Show unapproved updates as candidates; keep comparisons Owner-only and separate from rule activation.
-- [User groups and integrations](user-groups-and-integrations.md) — JAWN serves multiple audiences and workflows; make its API and MCP integrations first-class.
-- [Refactor oversized files](code-file-responsibilities.md) — Refactor God files as encountered in this project.
+- [Policy-data persistence](policy-data-persistence.md)  -  Policy/program storage plus an approved limited partner-record exception; establish retention before enabling submissions; general audit logging stays off.
+- [Neuro-symbolic policy-service rationale](neuro-symbolic-policy-service.md)  -  Keep language AI separate from authoritative, versioned benefit rules; compare market claims by evidence maturity.
+- [Portable runtime](portable-runtime.md)  -  Do not introduce Replit-specific runtime dependencies; keep this app runnable outside Replit.
+- [Document intelligence scope](document-intelligence-scope.md)  -  Preserve distinct document-intelligence paths; do not silently collapse or remove them.
+- [Flexible product branding](jawn-public-brand.md)  -  Keep JAWN optional and mix branding by product area; do not assume one identity fits everyone.
+- [Production-only service resources](production-only-service-resources.md)  -  Create production resources only; temporary preview addresses and leftover setup are confusing.
+- [Staff access and case data](staff-access-and-case-data.md)  -  Use approved external roles; case records stay transient except partner records; pre-issuance QC remains public.
+- [Neuro-symbolic document review](neuro-symbolic-document-review.md)  -  OCR/extraction informs the existing deterministic rule engine; it does not replace it.
+- [Project reference materials](project-reference-materials.md)  -  Keep the user's provided project materials in view across planning and implementation.
+- [GitHub reference access](github-reference-access.md)  -  If the connector withholds credentials, check the authenticated GitHub CLI before declaring repository access blocked.
+- [Notice draft authority](notice-draft-authority.md)  -  Imported templates are not legal authority; preserve unresolved results and validate procedural deadlines separately.
+- [Actual browser zoom checks](actual-browser-zoom.md)  -  Verify page-level zoom using Chrome's real settings; automation controls may report success without changing rendered pages.
+- [Playwright browser runtime](playwright-browser-runtime.md)  -  Reuse Replit's installed Chromium binary when Playwright's managed browser cache is absent.
+- [Program QC scope](program-qc-scope.md)  -  Encode applicable official program QC rules and application-result checks; source gaps remain unresolved work, not grounds to narrow scope.
+- [Policy source host screening](policy-source-host-screening.md)  -  Treat source-host hits in screened project materials as eligible allowlist candidates; do not narrow them by category.
+- [Verification migration conflicts](verification-migration-conflicts.md)  -  Stop on differing target rules without overwriting; preserve approved warnings on unrelated earlier records.
+- [Verification coverage visibility](verification-coverage-visibility.md)  -  Owner chose stopping with incomplete coverage, not partial comparisons, when database visibility is restricted.
+- [Imported policy evidence](imported-policy-evidence.md)  -  Show unapproved updates as candidates; keep comparisons Owner-only and separate from rule activation.
+- [User groups and integrations](user-groups-and-integrations.md)  -  JAWN serves multiple audiences and workflows; make its API and MCP integrations first-class.
+- [Refactor oversized files](code-file-responsibilities.md)  -  Refactor God files as encountered in this project.

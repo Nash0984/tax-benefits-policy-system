@@ -18,6 +18,6 @@
 
 ## 2. Remaining Statutory Boundaries Outside v2.0 Scope
 
-* **Additional SNAP Deductions (`7 CFR § 273.9(d)`):** Dependent care, court-ordered child support paid, elderly/disabled excess medical expenses above `$35/mo`, and New York's 3-tier BBCE split (`200%` elderly/disabled, `150%` earned income, `130%` general) remain future extensions.
-* **Full IRC § 152 Tie-Breaker & Non-Filer MAGI Rules:** `units.py` partitions SNAP, IRS Tax, and Medicaid MAGI units from explicit dependency and co-residence fields rather than full 6-month residency, support-share, or non-custodial Form 8332 questionnaires.
+* **Additional SNAP Deductions (`7 CFR sec. 273.9(d)`):** Dependent care, court-ordered child support paid, elderly/disabled excess medical expenses above `$35/mo`, and New York's 3-tier BBCE split (`200%` elderly/disabled, `150%` earned income, `130%` general) remain future extensions.
+* **Full IRC sec. 152 Tie-Breaker & Non-Filer MAGI Rules:** `units.py` partitions SNAP, IRS Tax, and Medicaid MAGI units from explicit dependency and co-residence fields rather than full 6-month residency, support-share, or non-custodial Form 8332 questionnaires.
 * **Income Tax Liability & PA Schedule SP Dollar Forgiveness:** Federal income tax liability is accepted as an input field on `DwellingAndCaseFacts`, and Philadelphia Wage Tax Refund screens withholding eligibility rather than computing PA-40 Schedule SP forgiveness tiers directly.

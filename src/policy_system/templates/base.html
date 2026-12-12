@@ -1,0 +1,88 @@
+{% extends "layout.html" %}
+{# Server-rendered workspace pages: the shared shell plus the place, date and audience choice. #}
+{% block head_extra %}
+  <link rel="stylesheet" href="/static/workspace-pages.css" />
+{% endblock %}
+{% block main %}
+<main id="main-content" class="grid-container workspace-page" tabindex="-1">
+  {% block page_header %}{% endblock %}
+  <section class="workspace-settings" aria-labelledby="settings-heading">
+    <form class="usa-form context-form" method="get" id="global-context-form">
+      <h2 id="settings-heading" class="workspace-settings__heading">Choose where and when</h2>
+      <div class="context-fields">
+        <div class="usa-form-group context-field">
+          <label class="usa-label" for="ctx-jurisdiction">Jurisdiction</label>
+          <select class="usa-select" name="jurisdiction" id="ctx-jurisdiction" onchange="this.form.submit()">
+            {% for jur in jurisdictions %}
+            <option value="{{ jur.code }}" {{ 'selected' if jur.code == ctx_jurisdiction else '' }}>{{ jur.name }} ({{ jur.level }})</option>
+            {% endfor %}
+          </select>
+        </div>
+        <div class="usa-form-group context-field">
+          <label class="usa-label" for="ctx-as-of">Rules in effect on</label>
+          <input class="usa-input" type="date" name="as_of" id="ctx-as-of" value="{{ ctx_as_of }}" onchange="this.form.submit()" />
+        </div>
+        <div class="usa-form-group context-field">
+          <label class="usa-label" for="ctx-audience">Tailor explanations for</label>
+          <select class="usa-select" name="audience" id="ctx-audience" onchange="this.form.submit()">
+            <option value="public" {{ 'selected' if ctx_audience == 'public' else '' }}>Public user, household or advocate</option>
+            <option value="caseworker" {{ 'selected' if ctx_audience == 'caseworker' else '' }}>Caseworker</option>
+            <option value="vita_preparer" {{ 'selected' if ctx_audience == 'vita_preparer' else '' }}>Tax preparer (VITA)</option>
+            <option value="policy_editor" {{ 'selected' if ctx_audience == 'policy_editor' else '' }}>Policy editor</option>
+          </select>
+        </div>
+        {% block extra_context_inputs %}{% endblock %}
+        <div class="context-apply">
+          <button type="submit" class="usa-button usa-button--outline">Apply</button>
+        </div>
+      </div>
+      <p class="usa-hint context-chain">
+        Rules come from: {{ ctx_chain | join(", then ") }}.
+        <span class="badge {{ 'ok' if provenance.all_quotes_verified else 'err' }}">{{ provenance.quote_verified_parameter_count }} of {{ provenance.active_parameter_count }} stored figures match their source quotes</span>
+      </p>
+    </form>
+  </section>
+  {% block content %}{% endblock %}
+</main>
+{% endblock %}
+{% block scripts %}
+  <script src="/static/common.js"></script>
+  <script>
+    PolicyUI.initMenuState();
+    PolicyUI.initBrandExplainers();
+    window.PolicyApp = {
+      escapeHtml: function(str) {
+        return String(str == null ? "" : str)
+          .replace(/&/g, "&amp;")
+          .replace(/</g, "&lt;")
+          .replace(/>/g, "&gt;")
+          .replace(/"/g, "&quot;");
+      },
+      formatCents: function(cents) {
+        if (cents == null) return "Not provided yet";
+        var sign = cents < 0 ? "-" : "";
+        var absVal = Math.abs(Math.round(cents));
+        var dollars = Math.floor(absVal / 100);
+        var rem = String(absVal % 100).padStart(2, "0");
+        return sign + "$" + dollars.toLocaleString("en-US") + "." + rem;
+      },
+      apiPost: async function(url, body) {
+        var res = await fetch(url, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify(body)
+        });
+        if (!res.ok) {
+          var detail = res.statusText;
+          try {
+            var errJson = await res.json();
+            detail = errJson.detail || JSON.stringify(errJson);
+          } catch (_) {}
+          throw new Error(detail);
+        }
+        return res.json();
+      }
+    };
+  </script>
+  {% block page_scripts %}{% endblock %}
+{% endblock %}

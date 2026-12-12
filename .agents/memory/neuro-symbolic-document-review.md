@@ -9,7 +9,7 @@ Document intelligence is not a separate eligibility decision-maker. Scanning/OCR
 
 **How to apply:** Keep OCR local and transient, never send household documents to an external model, and connect confirmed extracted facts to the existing evaluator without changing policy formulas.
 
-Document scanning must be available to public users for self-service as well as professionals beyond caseworkers. Keep public per-person sessions separate from organization-scoped professional workspaces; do not let one household or role see another household's documents.
+Document scanning must be available to public users for self-service as well as professionals beyond caseworkers. Keep public per-person sessions separate from professional workspaces limited to one organization; do not let one household or role see another household's documents.
 
 **Why:** The user explicitly approved public self-service scanning and clarified that not all professionals are caseworkers. The named Code for America/Anthropic and Nava analogs are operator-focused, so public access is an intentional extension rather than a claim copied from those products.
 

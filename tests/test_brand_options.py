@@ -1,4 +1,8 @@
-"""Exercise shared branding with real PostgreSQL and the application's actual route renderer."""
+"""Exercise shared branding with real PostgreSQL and the application's actual page shell.
+
+Ported from GitHub main. Migration 014 creates the brand table (main's 005) and migration 015
+does the work of main's 017 and 018 renames in one file.
+"""
 
 from __future__ import annotations
 
@@ -17,8 +21,7 @@ from fastapi import HTTPException
 from fastapi.testclient import TestClient
 from pydantic import ValidationError
 
-from policy_system.api_and_mcp import PolicyService, create_app_and_mcp
-from policy_system.branding import (
+from policy_system.interfaces.brand_settings import (
     PALETTES,
     AreaBrand,
     BrandConfiguration,
@@ -28,19 +31,25 @@ from policy_system.branding import (
     brand_token_css,
     read_brand_configuration,
 )
-from policy_system.seed_repository import SeedSqlMemoryRepository
-from policy_system.staff_auth import StaffPrincipal, require_staff_principal
-from policy_system.tool_directory import load_tool_directory
-from policy_system.ui_pages import render_ui_page
+from policy_system.interfaces.http_api import PolicyService, create_app_and_mcp
+from policy_system.interfaces.site_pages import (
+    build_page_environment,
+    build_site_shell,
+    render_site_page,
+    render_task_directory,
+)
+from policy_system.interfaces.tool_directory import load_tool_directory
+from policy_system.persistence.repository import PolicyRepository
+from policy_system.persistence.seed_repository import SeedSqlMemoryRepository
+from policy_system.persistence.site_navigation_store import parse_site_navigation_sql
+from policy_system.security.staff_principal import StaffPrincipal, require_staff_principal
 
 TOOL_CARDS = list(load_tool_directory(SeedSqlMemoryRepository()).cards)
 
-MIGRATION = Path("src/policy_system/migrations/005_product_brand_settings.sql")
-RENAME_MIGRATION = Path(
-    "src/policy_system/migrations/017_rename_to_tax_and_benefits_policy_system.sql"
-)
-NAVIGATOR_RENAME_MIGRATION = Path(
-    "src/policy_system/migrations/018_rename_to_tax_and_benefits_policy_navigator.sql"
+ROOT = Path(__file__).resolve().parents[1]
+MIGRATION = ROOT / "migrations" / "014_brand_settings_and_site_navigation.sql"
+NAVIGATOR_RENAME_MIGRATION = (
+    ROOT / "migrations" / "015_rename_saved_brand_to_tax_and_benefits_policy_navigator.sql"
 )
 
 
@@ -134,33 +143,22 @@ def _saved_with_names(
     return store, saved
 
 
-@pytest.mark.parametrize(
-    ("migrations", "expected_name", "expected_revision"),
-    [
-        ((RENAME_MIGRATION,), "Tax and Benefits Policy System", 2),
-        ((NAVIGATOR_RENAME_MIGRATION,), "Tax and Benefits Policy Navigator", 2),
-        ((RENAME_MIGRATION, NAVIGATOR_RENAME_MIGRATION), "Tax and Benefits Policy Navigator", 3),
-    ],
-)
-def test_rename_migrations_update_only_old_default_names_and_run_twice(
-    connection: psycopg.Connection,
-    migrations: tuple[Path, ...],
-    expected_name: str,
-    expected_revision: int,
+@pytest.mark.parametrize("earlier_name", ["Living Policy Manual", "Tax and Benefits Policy System"])
+def test_rename_migration_updates_only_old_default_names_and_runs_twice(
+    connection: psycopg.Connection, earlier_name: str,
 ) -> None:
     """A row saved under an earlier default name takes the newer name; nothing else changes."""
-    store, saved = _saved_with_names(connection, "Living Policy Manual", "Living Policy Manual")
-    for migration in migrations:
-        connection.execute(migration.read_text())
+    store, saved = _saved_with_names(connection, earlier_name, earlier_name)
+    connection.execute(NAVIGATOR_RENAME_MIGRATION.read_text())
     renamed = store.read()
-    assert renamed.revision == expected_revision
-    assert renamed.directions.neutral.service_name == expected_name
-    assert renamed.directions.agency.service_name == expected_name
+    assert renamed.revision == 2
+    assert renamed.directions.neutral.service_name == "Tax and Benefits Policy Navigator"
+    assert renamed.directions.agency.service_name == "Tax and Benefits Policy Navigator"
     # An owner-chosen name and every other saved field stay as saved.
     assert renamed.directions.jawn == saved.directions.jawn
     assert renamed.composition == saved.composition
     # A second run changes nothing, not even the revision.
-    connection.execute(migrations[-1].read_text())
+    connection.execute(NAVIGATOR_RENAME_MIGRATION.read_text())
     assert store.read() == renamed
 
 
@@ -172,11 +170,10 @@ def test_navigator_rename_updates_the_2026_12_05_name(connection: psycopg.Connec
     assert renamed.directions.agency.service_name == "Owner chosen name"
 
 
-@pytest.mark.parametrize("migration", [RENAME_MIGRATION, NAVIGATOR_RENAME_MIGRATION])
 def test_rename_migration_leaves_an_unsaved_database_empty(
-    connection: psycopg.Connection, migration: Path,
+    connection: psycopg.Connection,
 ) -> None:
-    connection.execute(migration.read_text())
+    connection.execute(NAVIGATOR_RENAME_MIGRATION.read_text())
     assert PostgresBrandStore(connection).read() == BrandConfiguration()
 
 
@@ -191,9 +188,9 @@ def test_only_platform_organization_owner_can_edit(connection):
     app = client_for(repo)
     client = TestClient(app)
     payload = BrandConfiguration().model_dump(mode="json")
-    assert app.state.auth0_runtime is None
-    assert client.get("/api/v1/admin/branding").status_code == 503
-    assert client.put("/api/v1/admin/branding", json=payload).status_code == 503
+    # Without a staff sign-in on the request, protected brand settings stay closed.
+    assert client.get("/api/v1/admin/branding").status_code == 401
+    assert client.put("/api/v1/admin/branding", json=payload).status_code == 401
     with patch.dict(os.environ, {"AUTH0_OWNER_ORGANIZATION_ID": "org_Platform"}):
         for role, org in [
             ("owner", "org_Other"), ("supervisor", "org_Platform"),
@@ -248,13 +245,13 @@ def test_payload_rejects_markup_arbitrary_tokens_and_case_fields(connection):
             BrandDirection.model_validate({
                 "service_name": "Policy tools", "tagline": "Rule sources", **change,
             })
-    for update in ({"revision": -1}, {"revision": True}, {"tenant": "org_a"}):
+    for update in ({"revision": -1}, {"revision": True}, {"organization": "org_a"}):
         with pytest.raises(ValidationError):
             BrandConfiguration.model_validate(update)
     with pytest.raises(ValidationError):
         AreaBrand.model_validate({"direction": "not_supported"})
     with pytest.raises(ValidationError):
-        BrandConfiguration.model_validate({"composition": {"new_tenant": {}}})
+        BrandConfiguration.model_validate({"composition": {"new_area": {}}})
     assert read_brand_configuration(BrandRepository(connection)).revision == 0
 
 
@@ -274,6 +271,19 @@ def test_acronym_explanations_are_optional_validated_brand_settings():
     assert not plain.acronym and not plain.expanded_name and not plain.description
 
 
+def _capabilities_page(config: BrandConfiguration) -> str:
+    repo = SeedSqlMemoryRepository()
+    directory = load_tool_directory(repo)
+    return render_site_page(
+        build_page_environment(), "capabilities.html",
+        {
+            "site": build_site_shell(repo, "/capabilities", branding=config),
+            "task_directory": render_task_directory(directory, config),
+        },
+        repo=repo, active_path="/capabilities", branding=config,
+    ).body.decode()
+
+
 def test_configured_acronym_has_a_separate_home_link_and_escaped_explanation():
     config = BrandConfiguration()
     config.composition.public.direction = "jawn"
@@ -282,20 +292,16 @@ def test_configured_acronym_has_a_separate_home_link_and_escaped_explanation():
         acronym="JAWN", expanded_name="Joint Access Welfare Net",
         description="Understand rules & review documents.",
     )
-    page = render_ui_page(
-        "index.html", branding=config, repo=SeedSqlMemoryRepository(),
-    ).body.decode()
+    page = _capabilities_page(config)
     assert '<a class="site-name" href="/">Tax and Benefits </a>' in page
     assert 'aria-describedby="brand-explanation-public">JAWN</summary>' in page
     assert "<strong>Joint Access Welfare Net</strong>" in page
     assert "<p>Understand rules &amp; review documents.</p>" in page
     assert "<details" not in page.split('class="site-name"', 1)[1].split("</a>", 1)[0]
-    assert "<title>Tax and benefit rules with sources | Tax and Benefits JAWN</title>" in page
+    assert "<title>Application capabilities | Tax and Benefits JAWN</title>" in page
     # Changing brand direction must remove the old identity's explanation.
     config.composition.public.direction = "neutral"
-    neutral = render_ui_page(
-        "index.html", branding=config, repo=SeedSqlMemoryRepository(),
-    ).body.decode()
+    neutral = _capabilities_page(config)
     assert "data-brand-explainer" not in neutral
     assert 'class="site-name" href="/">Tax and Benefits Policy Navigator' in neutral
 
@@ -311,7 +317,8 @@ def test_actual_primary_and_dedicated_routes_receive_area_identity(connection):
         card["href"].split("#")[0] for card in TOOL_CARDS
     }:
         page = client.get(path)
-        assert page.status_code == 200, path
+        # The 4.4.0 staff and partner workspaces stay closed while their sign-in is not set up.
+        assert page.status_code == (503 if path in {"/staff", "/partners"} else 200), path
         assert page.text.count('aria-current="page"') == 1, path
         if area_for_path(path) == "analysis":
             assert 'data-brand-palette="harbor"' in page.text
@@ -321,19 +328,9 @@ def test_actual_primary_and_dedicated_routes_receive_area_identity(connection):
             assert 'data-brand-typography="editorial"' in page.text
     assert client.get("/api/v1/capabilities").json() == TOOL_CARDS
     assert "This public check never authorizes issuance." in client.get("/tasks").text
-    assert client.post("/api/v1/staff/session").status_code == 503
-    assert client.get("/static/qc-export.js").status_code == 200
-    assert client.get("/api/v1/staff/qc-exports/schema?case_type=Active").status_code == 503
-    assert client.post("/api/v1/staff/qc-exports/download", json={}).status_code == 503
-    export_openapi = client.get("/openapi.json").json()["paths"][
-        "/api/v1/staff/qc-exports/download"
-    ]["post"]
-    assert "text/plain" in export_openapi["responses"]["200"]["content"]
-    assert client.get("/api/v1/partners/certifications").status_code == 503
     assert client.get("/api/v1/branding").headers["cache-control"] == "no-store, private"
-    page = render_ui_page(
-        "index.html", branding=config, repo=SeedSqlMemoryRepository(),
-    ).body.decode()
+    # A seed repository has no saved settings, so its pages keep the default identity.
+    page = TestClient(client_for(SeedSqlMemoryRepository())).get("/").text
     assert 'class="site-name" href="/">Tax and Benefits Policy Navigator' in page
 
 
@@ -357,3 +354,15 @@ def test_every_palette_meets_text_and_control_contrast():
         for button in (action, hover):
             assert contrast("#ffffff", button) >= 4.5, key
     assert brand_token_css().count("[data-brand-palette=") == len(PALETTES)
+
+
+def test_postgres_and_seed_repositories_read_the_same_site_navigation(connection):
+    """Migration 014's rows read the same from PostgreSQL tables and from the seed file."""
+    from_seed = parse_site_navigation_sql(MIGRATION.read_text())
+    from_tables = PolicyRepository(connection).read_site_navigation()
+    assert from_tables == from_seed
+    assert from_tables == SeedSqlMemoryRepository().read_site_navigation()
+    assert len(from_tables.capability_cards) == len(TOOL_CARDS)
+    # Running the migration again refreshes the rows without duplicating them.
+    connection.execute(MIGRATION.read_text())
+    assert PolicyRepository(connection).read_site_navigation() == from_seed

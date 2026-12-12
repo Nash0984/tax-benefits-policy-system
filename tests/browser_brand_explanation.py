@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import json
+import os
 import shutil
 import sys
 from urllib.request import urlopen
@@ -19,7 +20,7 @@ def verify_brand_explanation(origin: str) -> None:
 
     with sync_playwright() as playwright:
         browser = playwright.chromium.launch(
-            executable_path=shutil.which("chromium"), headless=True, args=["--no-sandbox"],
+            executable_path=os.environ.get("PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH") or shutil.which("chromium"), headless=True, args=["--no-sandbox"],
         )
         try:
             for width in (390, 768, 1280):

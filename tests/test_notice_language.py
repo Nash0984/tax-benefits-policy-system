@@ -6,17 +6,17 @@ from datetime import date
 from pathlib import Path
 from unittest.mock import patch
 
-from policy_system.evaluator import DwellingAndCaseFacts, MultiProgramEvaluator
-from policy_system.notice_language import REASONS, translate_reason
-from policy_system.public_capabilities import NoticeDraftRequest, generate_notice_draft
-from policy_system.seed_repository import SeedSqlMemoryRepository
-from policy_system.units import PersonFact
+from policy_system.notices.draft_translation import REASONS, translate_reason
+from policy_system.notices.notice_drafts import NoticeDraftRequest, generate_notice_draft
+from policy_system.persistence.seed_repository import SeedSqlMemoryRepository
+from policy_system.rules.evaluator import DwellingAndCaseFacts, MultiProgramEvaluator
+from policy_system.rules.household_units import PersonFact
+
+RULE_MODULES = sorted(Path("src/policy_system/rules").glob("*.py"))
 
 
 class NoticeLanguageTests(unittest.TestCase):
     def test_all_static_engine_reasons_have_a_translation(self) -> None:
-        tree = ast.parse(Path("src/policy_system/evaluator.py").read_text())
-
         def reasons(node: ast.AST) -> list[str]:
             if isinstance(node, ast.Constant) and isinstance(node.value, str):
                 return [node.value]
@@ -27,7 +27,10 @@ class NoticeLanguageTests(unittest.TestCase):
             return []
 
         strings = []
-        for node in ast.walk(tree):
+        nodes = [
+            node for path in RULE_MODULES for node in ast.walk(ast.parse(path.read_text()))
+        ]
+        for node in nodes:
             if isinstance(node, ast.keyword) and node.arg == "reason":
                 strings.extend(reasons(node.value))
             if isinstance(node, ast.Assign) and any(
@@ -35,7 +38,7 @@ class NoticeLanguageTests(unittest.TestCase):
                 for target in node.targets
             ):
                 strings.extend(reasons(node.value))
-        self.assertGreater(len(strings), 40)
+        self.assertGreater(len(strings), 80)
         for text in strings:
             with self.subTest(reason=text):
                 self.assertTrue(translate_reason(text))
@@ -48,6 +51,14 @@ class NoticeLanguageTests(unittest.TestCase):
             "Gross income exceeds the LIHEAP ceiling set by 60% SMI.",
             "Stacks 30% NYS EITC with 15.25% sliding-scale NYC EITC.",
             "Unknown jurisdiction code 'unknown'.",
+            "Household meets statutory Summer EBT eligibility criteria in pa.",
+            "Household failed Basic Health Program guard(s): BHP_ABOVE_MEDICAID_GATE.",
+            "Household qualifies for $1,308.28/mo TANF cash grant.",
+            "Qualifies for $1,091.40/mo net CCDF subsidy (after $55.60/mo family co-payment "
+            "capped at <=7% under 45 CFR sec. 98.45(l)(3)).",
+            "Qualifies for 100% PA Schedule SP Tax Forgiveness ($368.00 PA tax forgiven).",
+            "Qualifies via PA Schedule SP for 1.50% Philadelphia Wage Tax rate "
+            "($268.20 annual refund).",
         ):
             self.assertTrue(translate_reason(reason))
         with self.assertRaises(ValueError):
@@ -56,8 +67,8 @@ class NoticeLanguageTests(unittest.TestCase):
     def test_translation_rejects_a_dropped_legal_citation(self) -> None:
         reason = "Rental or K-1 income is Out of Scope under IRS Publication 4012."
         translation = (
-            "Los ingresos de alquiler o K-1 están fuera del alcance "
-            "de la publicación 4012."
+            "Los ingresos de alquiler o K-1 est\u00e1n fuera del alcance "
+            "de la publicaci\u00f3n 4012."
         )
         with patch.dict(REASONS, {reason: translation}):
             with self.assertRaisesRegex(ValueError, "citations"):
@@ -86,7 +97,7 @@ class NoticeLanguageTests(unittest.TestCase):
             self.assertEqual(draft.missing_facts, english.missing_facts)
             self.assertEqual(draft.notice_status, "DRAFT_ONLY_NOT_AN_AGENCY_NOTICE")
             self.assertEqual(draft.versions[-1]["language"], "es")
-            self.assertIn("No es una decisión", draft.versions[-1]["explanation"])
+            self.assertIn("No es una decisi\u00f3n", draft.versions[-1]["explanation"])
 
     def test_missing_authority_is_not_a_denial_in_spanish(self) -> None:
         repo = SeedSqlMemoryRepository()

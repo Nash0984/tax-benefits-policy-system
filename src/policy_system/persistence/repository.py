@@ -1,0 +1,672 @@
+from __future__ import annotations
+
+import json
+import os
+import threading
+import uuid
+from collections.abc import Iterator
+from contextlib import contextmanager
+from datetime import UTC, date, datetime
+from typing import TYPE_CHECKING, Any, cast
+
+if TYPE_CHECKING:
+    import psycopg
+    import psycopg_pool
+
+
+from policy_system.persistence.partner_records import PartnerRecordsRepositoryMixin
+from policy_system.persistence.published_rules_repository import PostgresPublishedRulesMixin
+from policy_system.persistence.repository_document_rules import PostgresDocumentRuleQueries
+from policy_system.persistence.repository_intake_ops import RepositoryIntakeMixin
+from policy_system.persistence.repository_models import (
+    _FTI_CASE_KEYS,
+    _FTI_MEMBER_KEYS,
+    GENESIS_AUDIT_HASH,
+    AuditChainVerificationReport,
+    AuditEventRecord,
+    ChapterRevisionDraft,
+    JurisdictionRecord,
+    ParameterRecord,
+    ParameterUnit,
+    PolicyChapterRecord,
+    PolicyRepositoryProtocol,
+    WorkflowRole,
+    candidate_quote_literals,
+    compute_audit_event_digest,
+    compute_sha256_hex,
+    quote_contains_literal,
+    segregate_fti_payload,
+    verify_parameter_against_quote,
+)
+from policy_system.persistence.site_navigation_store import PostgresSiteNavigationMixin
+
+
+class PolicyRepository(
+    PartnerRecordsRepositoryMixin,
+    PostgresPublishedRulesMixin,
+    RepositoryIntakeMixin,
+    PostgresDocumentRuleQueries,
+    PostgresSiteNavigationMixin,
+):
+    """
+    Bi-temporal PostgreSQL adapter using psycopg v3, GiST range containment,
+    hash-chained audit events, and optional FTI_DATABASE_URL physical isolation (ARCH-04).
+    """
+
+    def __init__(
+        self,
+        conn: psycopg.Connection[Any] | psycopg_pool.ConnectionPool[Any],
+        fti_conn: psycopg.Connection[Any] | psycopg_pool.ConnectionPool[Any] | None = None,
+        allow_single_db_dev: bool = False,
+    ) -> None:
+        self._conn = conn
+        self._fti_conn = fti_conn
+        self._allow_single_db_dev = allow_single_db_dev
+        self._lock = threading.RLock()
+
+    @classmethod
+    def from_urls(
+        cls,
+        db_url: str,
+        *,
+        fti_url: str | None = None,
+        min_size: int = 1,
+        max_size: int | None = None,
+        allow_single_db_dev: bool = False,
+    ) -> PolicyRepository:
+        import psycopg_pool
+
+        resolved_max = max_size or max(1, int(os.environ.get("POLICY_DB_POOL_MAX_SIZE", "6")))
+        eff_min = min(min_size, resolved_max)
+        op_pool: psycopg_pool.ConnectionPool[Any] = psycopg_pool.ConnectionPool(
+            conninfo=db_url,
+            min_size=eff_min,
+            max_size=resolved_max,
+            kwargs={"autocommit": True},
+            open=True,
+        )
+        fti_pool: psycopg_pool.ConnectionPool[Any] | None = None
+        if fti_url and fti_url.strip():
+            fti_pool = psycopg_pool.ConnectionPool(
+                conninfo=fti_url.strip(),
+                min_size=eff_min,
+                max_size=resolved_max,
+                kwargs={"autocommit": True},
+                open=True,
+            )
+        return cls(op_pool, fti_conn=fti_pool, allow_single_db_dev=allow_single_db_dev)
+
+    @staticmethod
+    def _is_pool(source: Any) -> bool:
+        return callable(getattr(source, "connection", None)) and not hasattr(source, "cursor")
+
+    @contextmanager
+    def _checkout(self, *, use_fti: bool = False) -> Iterator[psycopg.Connection[Any]]:
+        target = self._fti_conn if (use_fti and self._fti_conn is not None) else self._conn
+        if self._is_pool(target):
+            pool_obj = cast(Any, target)
+            with pool_obj.connection() as pooled_conn:
+                yield cast("psycopg.Connection[Any]", pooled_conn)
+        else:
+            with self._lock:
+                yield cast("psycopg.Connection[Any]", target)
+
+    def is_healthy(self) -> bool:
+        for src in (self._conn, self._fti_conn):
+            if src is None:
+                continue
+            if getattr(src, "closed", False) or getattr(src, "broken", False):
+                return False
+        try:
+            with self._checkout(use_fti=False) as conn:
+                with conn.cursor() as cur:
+                    cur.execute("SELECT 1;")
+                    cur.fetchone()
+            if self._fti_conn is not None:
+                with self._checkout(use_fti=True) as fconn:
+                    with fconn.cursor() as fcur:
+                        fcur.execute("SELECT 1;")
+                        fcur.fetchone()
+        except Exception:
+            return False
+        return True
+
+    def close(self) -> None:
+        with self._lock:
+            if not getattr(self._conn, "closed", False):
+                self._conn.close()
+            if self._fti_conn is not None and not getattr(self._fti_conn, "closed", False):
+                self._fti_conn.close()
+
+    def list_jurisdictions(self) -> list[JurisdictionRecord]:
+        from psycopg.rows import dict_row
+
+        sql = """
+        SELECT code, parent_code, name, level
+        FROM jurisdictions
+        ORDER BY
+            CASE level
+                WHEN 'municipal' THEN 1
+                WHEN 'state' THEN 2
+                WHEN 'territory' THEN 3
+                ELSE 4
+            END,
+            name ASC;
+        """
+        with self._checkout() as conn, conn.cursor(row_factory=dict_row) as cur:
+            cur.execute(sql)
+            return [JurisdictionRecord(**row) for row in cur.fetchall()]
+
+    def jurisdiction_chain(self, code: str) -> list[str]:
+        from psycopg.rows import dict_row
+
+        sql = """
+        WITH RECURSIVE chain AS (
+            SELECT code, parent_code, 0 AS depth, ARRAY[code] AS visited
+            FROM jurisdictions
+            WHERE code = %s
+            UNION ALL
+            SELECT j.code, j.parent_code, c.depth + 1, c.visited || j.code
+            FROM jurisdictions j
+            JOIN chain c ON j.code = c.parent_code
+            WHERE NOT (j.code = ANY(c.visited))
+        )
+        SELECT code FROM chain ORDER BY depth ASC;
+        """
+        with self._checkout() as conn, conn.cursor(row_factory=dict_row) as cur:
+            cur.execute(sql, (code,))
+            return [str(r["code"]) for r in cur.fetchall()]
+
+    def list_chapters(
+        self,
+        as_of: date,
+        jurisdiction: str,
+        program: str | None = None,
+        as_of_recorded: datetime | None = None,
+    ) -> list[PolicyChapterRecord]:
+        from psycopg.rows import dict_row
+
+        chain = self.jurisdiction_chain(jurisdiction)
+        if not chain:
+            return []
+        recorded_ts = as_of_recorded or datetime.now(UTC)
+        sql = """
+        SELECT
+            c.chapter_id::text AS chapter_id,
+            c.slug,
+            c.program,
+            c.jurisdiction_code,
+            c.citation,
+            c.title,
+            lower(c.effective_period) AS effective_from,
+            upper(c.effective_period) AS effective_to,
+            c.public_summary,
+            c.practitioner_guide,
+            c.verbatim_authority,
+            c.source_url
+        FROM policy_chapters c
+        WHERE c.jurisdiction_code = ANY(%s::text[])
+          AND c.effective_period @> %s::date
+          AND c.recorded_period @> %s::timestamptz
+          AND (%s::text IS NULL OR c.program = %s::text)
+        ORDER BY
+            array_position(%s::text[], c.jurisdiction_code) ASC,
+            c.program ASC,
+            c.slug ASC;
+        """
+        with self._checkout() as conn, conn.cursor(row_factory=dict_row) as cur:
+            cur.execute(sql, (chain, as_of, recorded_ts, program, program, chain))
+            return [PolicyChapterRecord(**row) for row in cur.fetchall()]
+
+    def get_chapter_by_slug(
+        self,
+        slug: str,
+        as_of: date,
+        jurisdiction: str,
+        as_of_recorded: datetime | None = None,
+    ) -> PolicyChapterRecord | None:
+        for ch in self.list_chapters(
+            as_of=as_of,
+            jurisdiction=jurisdiction,
+            as_of_recorded=as_of_recorded,
+        ):
+            if ch.slug == slug:
+                return ch
+        return None
+
+    def search_manual(
+        self,
+        query: str,
+        as_of: date,
+        jurisdiction: str,
+        program: str | None = None,
+        as_of_recorded: datetime | None = None,
+        limit: int = 5,
+    ) -> list[PolicyChapterRecord]:
+        from psycopg.rows import dict_row
+
+        chain = self.jurisdiction_chain(jurisdiction)
+        if not chain:
+            return []
+        recorded_ts = as_of_recorded or datetime.now(UTC)
+        sql = """
+        SELECT
+            c.chapter_id::text AS chapter_id,
+            c.slug,
+            c.program,
+            c.jurisdiction_code,
+            c.citation,
+            c.title,
+            lower(c.effective_period) AS effective_from,
+            upper(c.effective_period) AS effective_to,
+            c.public_summary,
+            c.practitioner_guide,
+            c.verbatim_authority,
+            c.source_url,
+            ts_rank_cd(c.fts_doc, websearch_to_tsquery('english', %s)) AS rank_score
+        FROM policy_chapters c
+        WHERE c.jurisdiction_code = ANY(%s::text[])
+          AND c.effective_period @> %s::date
+          AND c.recorded_period @> %s::timestamptz
+          AND (%s::text IS NULL OR c.program = %s::text)
+          AND (
+              c.fts_doc @@ websearch_to_tsquery('english', %s)
+              OR lower(c.citation) LIKE '%%' || lower(%s) || '%%'
+              OR lower(c.program) LIKE '%%' || lower(%s) || '%%'
+          )
+        ORDER BY
+            rank_score DESC,
+            array_position(%s::text[], c.jurisdiction_code) ASC
+        LIMIT %s;
+        """
+        with self._checkout() as conn, conn.cursor(row_factory=dict_row) as cur:
+            cur.execute(
+                sql,
+                (
+                    query,
+                    chain,
+                    as_of,
+                    recorded_ts,
+                    program,
+                    program,
+                    query,
+                    query,
+                    query,
+                    chain,
+                    limit,
+                ),
+            )
+            rows = cur.fetchall()
+            cleaned = [{k: v for k, v in r.items() if k != "rank_score"} for r in rows]
+            return [PolicyChapterRecord(**r) for r in cleaned]
+
+    def resolve_parameters(
+        self,
+        jurisdiction: str,
+        as_of: date,
+        keys_and_dimensions: list[tuple[str, str]],
+        as_of_recorded: datetime | None = None,
+    ) -> dict[tuple[str, str], ParameterRecord]:
+        from psycopg.rows import dict_row
+
+        chain = self.jurisdiction_chain(jurisdiction)
+        if not chain or not keys_and_dimensions:
+            return {}
+        recorded_ts = as_of_recorded or datetime.now(UTC)
+        wanted_keys = sorted({k for k, _ in keys_and_dimensions})
+        sql = """
+        SELECT DISTINCT ON (p.param_key, p.dimension)
+            p.param_id::text AS param_id,
+            p.chapter_id::text AS chapter_id,
+            p.jurisdiction_code,
+            p.param_key,
+            p.dimension,
+            p.value_int,
+            p.unit,
+            lower(p.effective_period) AS effective_from,
+            upper(p.effective_period) AS effective_to,
+            p.citation,
+            p.source_quote,
+            p.source_url,
+            p.checked_date,
+            p.quote_sha256
+        FROM parameters p
+        JOIN policy_chapters c ON c.chapter_id = p.chapter_id
+        WHERE p.jurisdiction_code = ANY(%s::text[])
+          AND p.param_key = ANY(%s::text[])
+          AND p.effective_period @> %s::date
+          AND p.recorded_period @> %s::timestamptz
+          AND c.recorded_period @> %s::timestamptz
+        ORDER BY
+            p.param_key ASC,
+            p.dimension ASC,
+            array_position(%s::text[], p.jurisdiction_code) ASC;
+        """
+        with self._checkout() as conn, conn.cursor(row_factory=dict_row) as cur:
+            cur.execute(sql, (chain, wanted_keys, as_of, recorded_ts, recorded_ts, chain))
+            rows = [ParameterRecord(**row) for row in cur.fetchall()]
+        wanted = set(keys_and_dimensions)
+        return {(r.param_key, r.dimension): r for r in rows if (r.param_key, r.dimension) in wanted}
+
+    def list_chapter_parameters(
+        self,
+        chapter_id: str,
+        as_of: date,
+        as_of_recorded: datetime | None = None,
+    ) -> list[ParameterRecord]:
+        from psycopg.rows import dict_row
+
+        recorded_ts = as_of_recorded or datetime.now(UTC)
+        sql = """
+        SELECT
+            p.param_id::text AS param_id,
+            p.chapter_id::text AS chapter_id,
+            p.jurisdiction_code,
+            p.param_key,
+            p.dimension,
+            p.value_int,
+            p.unit,
+            lower(p.effective_period) AS effective_from,
+            upper(p.effective_period) AS effective_to,
+            p.citation,
+            p.source_quote,
+            p.source_url,
+            p.checked_date,
+            p.quote_sha256
+        FROM parameters p
+        WHERE p.chapter_id = %s::uuid
+          AND p.effective_period @> %s::date
+          AND p.recorded_period @> %s::timestamptz
+        ORDER BY p.param_key ASC, p.dimension ASC;
+        """
+        with self._checkout() as conn, conn.cursor(row_factory=dict_row) as cur:
+            cur.execute(sql, (chapter_id, as_of, recorded_ts))
+            return [ParameterRecord(**row) for row in cur.fetchall()]
+
+    def list_all_parameter_records(
+        self,
+        as_of_recorded: datetime | None = None,
+    ) -> list[ParameterRecord]:
+        from psycopg.rows import dict_row
+
+        recorded_ts = as_of_recorded or datetime.now(UTC)
+        sql = """
+        SELECT
+            p.param_id::text AS param_id,
+            p.chapter_id::text AS chapter_id,
+            p.jurisdiction_code,
+            p.param_key,
+            p.dimension,
+            p.value_int,
+            p.unit,
+            lower(p.effective_period) AS effective_from,
+            upper(p.effective_period) AS effective_to,
+            p.citation,
+            p.source_quote,
+            p.source_url,
+            p.checked_date,
+            p.quote_sha256
+        FROM parameters p
+        WHERE p.recorded_period @> %s::timestamptz
+        ORDER BY p.jurisdiction_code ASC, p.param_key ASC, p.dimension ASC, lower(p.effective_period) ASC;
+        """
+        with self._checkout() as conn, conn.cursor(row_factory=dict_row) as cur:
+            cur.execute(sql, (recorded_ts,))
+            return [ParameterRecord(**row) for row in cur.fetchall()]
+
+    def publish_chapter_revision(
+        self,
+        draft: ChapterRevisionDraft,
+    ) -> PolicyChapterRecord:
+        from psycopg.rows import dict_row
+
+        now_utc = datetime.now(UTC)
+        new_id = str(uuid.uuid4())
+        eff_upper = draft.effective_to.isoformat() if draft.effective_to else ""
+        eff_range = f"[{draft.effective_from.isoformat()},{eff_upper})"
+
+        close_sql = """
+        UPDATE policy_chapters
+        SET recorded_period = tstzrange(lower(recorded_period), %s::timestamptz, '[)')
+        WHERE slug = %s
+          AND jurisdiction_code = %s
+          AND lower(effective_period) < COALESCE(%s::date, 'infinity'::date)
+          AND COALESCE(upper(effective_period), 'infinity'::date) > %s::date
+          AND upper_inf(recorded_period)
+        RETURNING chapter_id::text AS old_chapter_id;
+        """
+        insert_sql = """
+        INSERT INTO policy_chapters (
+            chapter_id, slug, program, jurisdiction_code, citation, title,
+            effective_period, recorded_period, public_summary, practitioner_guide,
+            verbatim_authority, source_url
+        ) VALUES (
+            %s::uuid, %s, %s, %s, %s, %s,
+            %s::daterange, tstzrange(%s::timestamptz, NULL, '[)'), %s, %s, %s, %s
+        )
+        RETURNING
+            chapter_id::text AS chapter_id,
+            slug, program, jurisdiction_code, citation, title,
+            lower(effective_period) AS effective_from,
+            upper(effective_period) AS effective_to,
+            public_summary, practitioner_guide, verbatim_authority, source_url;
+        """
+        clone_params_sql = """
+        WITH closed_params AS (
+            UPDATE parameters
+            SET recorded_period = tstzrange(lower(recorded_period), %s::timestamptz, '[)')
+            WHERE chapter_id = %s::uuid
+              AND upper_inf(recorded_period)
+            RETURNING
+                jurisdiction_code, param_key, dimension, value_int, unit,
+                citation, source_quote, source_url, checked_date, quote_sha256
+        )
+        INSERT INTO parameters (
+            chapter_id, jurisdiction_code, param_key, dimension, value_int, unit,
+            citation, source_quote, source_url, checked_date, quote_sha256,
+            effective_period, recorded_period
+        )
+        SELECT
+            %s::uuid, jurisdiction_code, param_key, dimension, value_int, unit,
+            citation, source_quote, source_url, checked_date, quote_sha256,
+            %s::daterange, tstzrange(%s::timestamptz, NULL, '[)')
+        FROM closed_params;
+        """
+        with self._checkout() as conn, conn.cursor(row_factory=dict_row) as cur:
+            cur.execute(
+                close_sql,
+                (
+                    now_utc,
+                    draft.slug,
+                    draft.jurisdiction_code,
+                    draft.effective_to,
+                    draft.effective_from,
+                ),
+            )
+            closed = cur.fetchall()
+            cur.execute(
+                insert_sql,
+                (
+                    new_id,
+                    draft.slug,
+                    draft.program,
+                    draft.jurisdiction_code,
+                    draft.citation,
+                    draft.title,
+                    eff_range,
+                    now_utc,
+                    draft.public_summary,
+                    draft.practitioner_guide,
+                    draft.verbatim_authority,
+                    draft.source_url,
+                ),
+            )
+            created_row = cur.fetchone()
+            for row in closed:
+                cur.execute(
+                    clone_params_sql,
+                    (now_utc, row["old_chapter_id"], new_id, eff_range, now_utc),
+                )
+            assert created_row is not None
+            return PolicyChapterRecord(**created_row)
+
+    def record_audit_event(
+        self,
+        workflow_role: WorkflowRole,
+        jurisdiction: str,
+        as_of_date: date,
+        as_of_recorded: datetime,
+        input_payload: dict[str, Any],
+        decision_output: dict[str, Any],
+        citations_used: list[str],
+    ) -> str:
+        from psycopg.rows import dict_row
+
+        op_payload, fti_payload, has_fti = segregate_fti_payload(input_payload)
+        if has_fti and self._fti_conn is None and not self._allow_single_db_dev:
+            raise RuntimeError(
+                "FTI_DATABASE_URL is required to persist Federal Tax Information audit payloads "
+                "(ARCH-04), or pass --single-db-dev explicitly for non-production single-DB runs."
+            )
+
+        agency_val = str(
+            input_payload.get("agency_id")
+            or input_payload.get("partner_agency_id")
+            or "pa_dhs"
+        )
+        sql = """
+        INSERT INTO audit_events (
+            agency_id,
+            workflow_role,
+            jurisdiction_code,
+            as_of_date,
+            as_of_recorded,
+            contains_fti,
+            operational_payload,
+            fti_payload,
+            decision_output,
+            citations_used
+        ) VALUES (%s, %s, %s, %s, %s, %s, %s::jsonb, %s::jsonb, %s::jsonb, %s::text[])
+        RETURNING event_id::text AS event_id;
+        """
+        use_fti = bool(has_fti and self._fti_conn is not None)
+        with self._checkout(use_fti=use_fti) as conn, conn.transaction():
+            with conn.cursor(row_factory=dict_row) as cur:
+                self._apply_session_rls_gucs(
+                    cur,
+                    agency_id=agency_val,
+                    owner_sub="audit_writer",
+                    role_code="platform_admin",
+                    aal_level="AAL3",
+                    irc_authority="6103_l_7,6103_l_21,7216_vita",
+                )
+                cur.execute(
+                    sql,
+                    (
+                        agency_val,
+                        workflow_role,
+                        jurisdiction,
+                        as_of_date,
+                        as_of_recorded,
+                        has_fti,
+                        json.dumps(op_payload, sort_keys=True, default=str),
+                        None
+                        if fti_payload is None
+                        else json.dumps(fti_payload, sort_keys=True, default=str),
+                        json.dumps(decision_output, sort_keys=True, default=str),
+                        citations_used,
+                    ),
+                )
+                row = cur.fetchone()
+                assert row is not None
+                return str(row["event_id"])
+
+    def verify_audit_chain(self) -> AuditChainVerificationReport:
+        from psycopg.rows import dict_row
+
+        sql = """
+        SELECT
+            sequence_id,
+            prev_event_sha256,
+            event_sha256,
+            contains_fti,
+            encode(
+                digest(
+                    sequence_id::text || '|' ||
+                    prev_event_sha256 || '|' ||
+                    workflow_role || '|' ||
+                    jurisdiction_code || '|' ||
+                    as_of_date::text || '|' ||
+                    contains_fti::text || '|' ||
+                    operational_payload::text || '|' ||
+                    coalesce(fti_payload::text, '') || '|' ||
+                    decision_output::text,
+                    'sha256'
+                ),
+                'hex'
+            ) AS expected_sha256
+        FROM audit_events
+        ORDER BY sequence_id ASC;
+        """
+        checked = 0
+        fti_count = 0
+        fti_flags = [False] + ([True] if self._fti_conn is not None else [])
+        for use_fti_flag in fti_flags:
+            prev_expected = GENESIS_AUDIT_HASH
+            with self._checkout(use_fti=use_fti_flag) as conn, conn.transaction(), conn.cursor(row_factory=dict_row) as cur:
+                self._apply_session_rls_gucs(
+                    cur,
+                    agency_id="pa_dhs",
+                    owner_sub="audit_verifier",
+                    role_code="platform_admin",
+                    aal_level="AAL3",
+                    irc_authority="6103_l_7,6103_l_21,7216_vita",
+                )
+                cur.execute(sql)
+                for row in cur.fetchall():
+                    checked += 1
+                    if row["contains_fti"]:
+                        fti_count += 1
+                    seq_id = int(row["sequence_id"])
+                    if row["prev_event_sha256"] != prev_expected or (
+                        row["event_sha256"] != row["expected_sha256"]
+                    ):
+                        return AuditChainVerificationReport(
+                            valid=False,
+                            checked_events=checked,
+                            fti_events_count=fti_count,
+                            first_broken_sequence_id=seq_id,
+                            detail=f"Hash chain broken at sequence_id={seq_id}.",
+                        )
+                    prev_expected = str(row["event_sha256"])
+
+        return AuditChainVerificationReport(
+            valid=True,
+            checked_events=checked,
+            fti_events_count=fti_count,
+            detail=f"Verified {checked} hash-chained audit events ({fti_count} FTI-segregated).",
+        )
+
+
+
+__all__ = [
+    "AuditChainVerificationReport",
+    "AuditEventRecord",
+    "ChapterRevisionDraft",
+    "GENESIS_AUDIT_HASH",
+    "JurisdictionRecord",
+    "ParameterRecord",
+    "ParameterUnit",
+    "PolicyChapterRecord",
+    "PolicyRepository",
+    "PolicyRepositoryProtocol",
+    "WorkflowRole",
+    "_FTI_CASE_KEYS",
+    "_FTI_MEMBER_KEYS",
+    "candidate_quote_literals",
+    "compute_audit_event_digest",
+    "compute_sha256_hex",
+    "quote_contains_literal",
+    "segregate_fti_payload",
+    "verify_parameter_against_quote",
+]

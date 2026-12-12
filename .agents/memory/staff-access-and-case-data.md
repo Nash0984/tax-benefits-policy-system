@@ -9,9 +9,9 @@ SNAP outreach providers, ACA navigators, benefits-access workers, and VITA navig
 
 Session-only in-memory processing is approved. Do not persist real household documents, OCR text, extracted facts, or review results to databases, files, browser storage, or logs, except for the explicitly approved limited partner-portal records described in [Policy-data persistence](policy-data-persistence.md). That exception does not authorize raw-document retention or persistent general household workspaces.
 
-**Why:** The owner approved Auth0 subject to verifying organization roles, then explicitly instructed completing the migration rather than continuing to defer implementation. That does not establish that the tenant supports or has configured those assignments.
+**Why:** The owner approved Auth0 subject to verifying organization roles, then explicitly instructed completing the migration rather than continuing to defer implementation. That does not establish that the Auth0 account supports or has configured those assignments.
 
-**How to apply:** Complete the provider replacement without claiming it operational until tenant organization roles, actual token claims, and genuine login are verified. Do not invent identity or organization mappings. Keep case data transient in memory and retain explicit session clearing. Do not add a persistent household-record store without a separate decision.
+**How to apply:** Complete the provider replacement without claiming it operational until Auth0 organization roles, actual token claims, and genuine login are verified. Do not invent identity or organization mappings. Keep case data transient in memory and retain explicit session clearing. Do not add a persistent household-record store without a separate decision.
 
 Do not carry Clerk-specific token or organization-role assumptions into the replacement provider. A passing test with locally generated claims does not prove real sign-in or authorization.
 

@@ -19,18 +19,19 @@ from unittest.mock import patch
 import psycopg
 from psycopg import sql
 
-from policy_system.main import main
-from policy_system.repository import PolicyRepository
-from policy_system.seed_repository import SeedSqlMemoryRepository
-from policy_system.verification_rule_reconciliation import (
+from policy_system.intake.verification_rule_reconciliation import (
     _packaged_rules,
     _paths,
     _visibility_issues,
     reconcile_verification_rules,
     run_verification_rule_check,
 )
+from policy_system.interfaces.cli import main
+from policy_system.persistence.repository import PolicyRepository
+from policy_system.persistence.seed_repository import SeedSqlMemoryRepository
 
-MIGRATIONS = Path(__file__).resolve().parents[1] / "src/policy_system/migrations"
+MIGRATIONS = Path(__file__).resolve().parents[1] / "migrations"
+RULE_MIGRATIONS = {"010", "011", "013"}
 
 
 def _approved_additions() -> dict[str, dict[str, object]]:
@@ -42,7 +43,7 @@ class VerificationRuleCheckUnitTests(unittest.TestCase):
         output = io.StringIO()
         with patch.dict(os.environ, {"POLICY_SYSTEM_ALLOW_SEED_SQL_DEV": "1"}, clear=True):
             with redirect_stderr(output), patch("psycopg.connect") as connect:
-                self.assertEqual(main(["--seed-sql-dev", "check-verification-rules"]), 2)
+                self.assertEqual(main(["check-verification-rules"]), 2)
         connect.assert_not_called()
         self.assertIn("not supported", output.getvalue())
 
@@ -67,10 +68,10 @@ class VerificationRuleCheckUnitTests(unittest.TestCase):
             'MISSING record["x"]',
         ])
 
-    def test_only_migrations_six_through_nine_supply_expected_records(self) -> None:
+    def test_only_migrations_ten_and_eleven_supply_expected_records(self) -> None:
         rules = _packaged_rules()
-        self.assertEqual(len(rules), 54)
-        self.assertEqual({name[:3] for name, _ in rules.values()}, {"006", "007", "008", "009"})
+        self.assertEqual(len(rules), 55)
+        self.assertEqual({name[:3] for name, _ in rules.values()}, {"010", "011"})
         additions = SeedSqlMemoryRepository().list_verification_rule_approved_additions()
         self.assertTrue(set(additions) <= rules.keys())
 
@@ -92,12 +93,12 @@ class VerificationRulePostgresTests(unittest.TestCase):
         )
         subprocess.run(
             [cls.pg_ctl, "-D", str(cls.data), "-l", str(cls.root / "server.log"),
-             "-o", f"-F -k {cls.root} -p 55440 -c listen_addresses=''", "-w", "start"],
+             "-o", f"-F -k {cls.root} -p 55448 -c listen_addresses=''", "-w", "start"],
             check=True, capture_output=True, text=True,
         )
         cls.addClassCleanup(cls.stop_server)
         cls.admin = psycopg.connect(
-            host=str(cls.root), port=55440, dbname="postgres",
+            host=str(cls.root), port=55448, dbname="postgres",
             user="policy_test", autocommit=True,
         )
         cls.addClassCleanup(cls.admin.close)
@@ -113,17 +114,14 @@ class VerificationRulePostgresTests(unittest.TestCase):
         self.database = "verification_" + uuid.uuid4().hex
         self.admin.execute(sql.SQL("CREATE DATABASE {}").format(sql.Identifier(self.database)))
         self.connection = psycopg.connect(
-            host=str(self.root), port=55440, dbname=self.database,
+            host=str(self.root), port=55448, dbname=self.database,
             user="policy_test", autocommit=True,
         )
         for name in ("001_schema.sql", "002_seed_programs.sql"):
             self.connection.execute((MIGRATIONS / name).read_text(), prepare=False)
         for path in sorted(MIGRATIONS.glob("*.sql")):
-            if path.name[:3] in {"006", "007", "008", "009"}:
+            if path.name[:3] in RULE_MIGRATIONS:
                 self.connection.execute(path.read_text(), prepare=False)
-        self.connection.execute(
-            (MIGRATIONS / "015_reference_data_files.sql").read_text(), prepare=False,
-        )
         self.repo = PolicyRepository(self.connection)
         self.first_id = next(iter(_packaged_rules()))
 
@@ -148,11 +146,11 @@ class VerificationRulePostgresTests(unittest.TestCase):
             env.pop(key, None)
         # Private Unix socket; the isolated test server has no TCP listener or password.
         env["DATABASE_URL" if standard else "POLICY_SYSTEM_DATABASE_URL"] = (
-            f"host={self.root} port=55440 dbname={self.database} user={role}"
+            f"host={self.root} port=55448 dbname={self.database} user={role}"
         )
         env["POLICY_SYSTEM_ALLOW_SEED_SQL_DEV"] = "1"
         return subprocess.run(
-            [sys.executable, "-m", "policy_system.main", "check-verification-rules", *args],
+            [sys.executable, "-m", "policy_system", "check-verification-rules", *args],
             env=env, capture_output=True, text=True, timeout=60,
         )
 
@@ -302,7 +300,7 @@ class VerificationRulePostgresTests(unittest.TestCase):
                             self.set_reader_search_path(role, first, second)
                             before = self.schema_snapshot()
                             with psycopg.connect(
-                                host=str(self.root), port=55440, dbname=self.database,
+                                host=str(self.root), port=55448, dbname=self.database,
                                 user=role, autocommit=True,
                             ) as reader:
                                 repo = PolicyRepository(reader)
@@ -348,7 +346,7 @@ class VerificationRulePostgresTests(unittest.TestCase):
                 self.set_reader_search_path(role, first, second)
                 before = self.schema_snapshot()
                 with psycopg.connect(
-                    host=str(self.root), port=55440, dbname=self.database, user=role,
+                    host=str(self.root), port=55448, dbname=self.database, user=role,
                 ) as reader:
                     repo = PolicyRepository(reader)
                     self.assertEqual(_visibility_issues(repo), [])
@@ -405,7 +403,7 @@ class VerificationRulePostgresTests(unittest.TestCase):
                     ).format(sql.Identifier(role)))
                 before = self.schema_snapshot()
                 with psycopg.connect(
-                    host=str(self.root), port=55440, dbname=self.database,
+                    host=str(self.root), port=55448, dbname=self.database,
                     user=role, autocommit=True,
                 ) as reader:
                     self.assertFalse(reader.execute(
@@ -456,11 +454,11 @@ class VerificationRulePostgresTests(unittest.TestCase):
             "FOR SELECT USING (rule_id <> {})"
         ).format(sql.Literal(self.first_id)))
         with psycopg.connect(
-            host=str(self.root), port=55440, dbname=self.database, user=role,
+            host=str(self.root), port=55448, dbname=self.database, user=role,
         ) as reader:
             self.assertEqual(reader.execute(
                 "SELECT count(*) FROM document_verification_rules"
-            ).fetchone()[0], 53)
+            ).fetchone()[0], 54)
         self.assert_incomplete_visibility(role, "document_verification_rules")
 
     def test_rls_hidden_additional_record_cannot_produce_complete_coverage(self) -> None:
@@ -480,7 +478,7 @@ class VerificationRulePostgresTests(unittest.TestCase):
             "USING (rule_key <> 'hidden-extra-rule')"
         )
         with psycopg.connect(
-            host=str(self.root), port=55440, dbname=self.database, user=role,
+            host=str(self.root), port=55448, dbname=self.database, user=role,
         ) as reader:
             self.assertEqual(
                 {row["rule_id"] for row in PolicyRepository(reader).document_verification_inventory(
@@ -558,12 +556,12 @@ class VerificationRulePostgresTests(unittest.TestCase):
             return issues
 
         dsn = psycopg.conninfo.make_conninfo(
-            host=str(self.root), port=55440, dbname=self.database, user=role,
+            host=str(self.root), port=55448, dbname=self.database, user=role,
         )
         output, errors = io.StringIO(), io.StringIO()
         with patch.dict(os.environ, {"POLICY_SYSTEM_DATABASE_URL": dsn}):
             with patch(
-                "policy_system.verification_rule_reconciliation._visibility_issues",
+                "policy_system.intake.verification_rule_reconciliation._visibility_issues",
                 side_effect=enable_rls_after_preflight,
             ), redirect_stdout(output), redirect_stderr(errors):
                 self.assertEqual(run_verification_rule_check(date(2026, 12, 3)), 2)
@@ -575,7 +573,7 @@ class VerificationRulePostgresTests(unittest.TestCase):
         before = self.snapshot()
         report, code = self.check()
         self.assertEqual(code, 0, report)
-        self.assertIn("EXACT_MATCH: 54", report)
+        self.assertIn("EXACT_MATCH: 55", report)
         self.assertIn("NOT migration execution history", report)
         self.assertIn("2024-10-01, 2025-10-01)", report)
         for standard in (False, True):
@@ -584,7 +582,7 @@ class VerificationRulePostgresTests(unittest.TestCase):
             self.assertIn('Requested chain: ["phl", "pa", "us"]', result.stdout)
         self.assertEqual(self.snapshot(), before)
 
-    def test_missing_migration_nine_is_reported_not_applied(self) -> None:
+    def test_missing_migration_eleven_is_reported_not_applied(self) -> None:
         self.connection.execute(
             "DELETE FROM document_verification_rules WHERE rule_id::text LIKE '90000000-%'"
         )
@@ -726,7 +724,7 @@ class VerificationRulePostgresTests(unittest.TestCase):
         errors = io.StringIO()
         with patch.dict(os.environ, {"POLICY_SYSTEM_DATABASE_URL": self.connection.info.dsn}):
             with patch(
-                "policy_system.verification_rule_reconciliation.reconcile_verification_rules",
+                "policy_system.intake.verification_rule_reconciliation.reconcile_verification_rules",
                 side_effect=attempt_write,
             ), redirect_stderr(errors), redirect_stdout(io.StringIO()):
                 self.assertEqual(run_verification_rule_check(date(2026, 12, 3)), 2)
@@ -755,7 +753,7 @@ class VerificationRulePostgresTests(unittest.TestCase):
                 PolicyRepository, "document_verification_inventory", change_after_inventory
             ), redirect_stdout(output):
                 self.assertEqual(run_verification_rule_check(date(2026, 12, 3), "phl"), 0)
-        self.assertIn("EXACT_MATCH: 54", output.getvalue())
+        self.assertIn("EXACT_MATCH: 55", output.getvalue())
         report, code = self.check()
         self.assertEqual(code, 1)
         self.assertIn("CHANGED_DEFINITION", report)

@@ -13,8 +13,8 @@ configuration; public routes and asset fingerprints can change.
 
 | Entry point | What it serves | Path to the policy application |
 | --- | --- | --- |
-| `https://grahamoneill.com/` | Graham O’Neill’s separate portfolio site, delivered as a Vite-built frontend with its own title and hashed assets. | Its rendered `/tools` page links “Living Policy Manual” and “Open the manual” to `https://tax-benefits-policy-system.onrender.com`. |
-| `https://appliedpolicysystems.com/` | Applied Policy Systems’ separate company site, delivered as a Vite-built frontend with its own title and hashed assets. | Its rendered `/tools` page links “Living Policy Manual” and “Open the manual” to `https://tax-benefits-policy-system.onrender.com`. |
+| `https://grahamoneill.com/` | Graham O'Neill's separate portfolio site, delivered as a Vite-built frontend with its own title and hashed assets. | Its rendered `/tools` page links "Living Policy Manual" and "Open the manual" to `https://tax-benefits-policy-system.onrender.com`. |
+| `https://appliedpolicysystems.com/` | Applied Policy Systems' separate company site, delivered as a Vite-built frontend with its own title and hashed assets. | Its rendered `/tools` page links "Living Policy Manual" and "Open the manual" to `https://tax-benefits-policy-system.onrender.com`. |
 
 Both `/tools` pages were loaded in a browser. Each displayed the app link and a
 separate link to the SNAP quality-control platform at

@@ -4,8 +4,8 @@ from __future__ import annotations
 
 from fastapi.testclient import TestClient
 
-from policy_system.api_and_mcp import PolicyService, create_app_and_mcp
-from policy_system.seed_repository import SeedSqlMemoryRepository
+from policy_system.interfaces.http_api import PolicyService, create_app_and_mcp
+from policy_system.persistence.seed_repository import SeedSqlMemoryRepository
 
 
 def build_client() -> TestClient:

@@ -1,17 +1,27 @@
-"""Real PostgreSQL integration checks; only run against an explicit temporary test socket."""
+"""Partner certification records against a real, throwaway PostgreSQL cluster.
+
+The PostgreSQL checks start their own cluster with ``initdb`` in a temporary folder and
+stop it afterwards. They are skipped when ``initdb`` is not on PATH or the test runs as
+root (``initdb`` refuses root).
+"""
 
 from __future__ import annotations
 
 import os
+import shutil
+import socket
+import subprocess
+import tempfile
 import unittest
+from contextlib import nullcontext
 from datetime import date
 from pathlib import Path
+from typing import Any
 from uuid import uuid4
 
-import psycopg
 from pydantic import ValidationError
 
-from policy_system.partners import (
+from policy_system.partners.certification_records import (
     CertificationCorrection,
     CertificationFacts,
     CertificationReview,
@@ -21,12 +31,18 @@ from policy_system.partners import (
     PostgresPartnerStore,
     UnsupportedPartnerJurisdiction,
 )
-from policy_system.repository import PolicyRepository
-from policy_system.seed_repository import SeedSqlMemoryRepository
-from policy_system.staff_auth import StaffPrincipal
-from policy_system.staleness import audit_parameter_windows, check_regulatory_sources
+from policy_system.persistence.repository import PolicyRepository
+from policy_system.persistence.seed_repository import SeedSqlMemoryRepository
+from policy_system.security.staff_principal import StaffPrincipal
 
-SOCKET = os.environ.get("POLICY_PARTNER_TEST_SOCKET", "")
+MIGRATIONS = Path(__file__).resolve().parents[1] / "migrations"
+POSTGRES_MIGRATIONS = (
+    "001_schema.sql",
+    "002_seed_programs.sql",
+    "005_partner_certifications.sql",
+    "006_maine_snap_chapter_correction.sql",
+)
+CAN_RUN_POSTGRES = shutil.which("initdb") is not None and os.geteuid() != 0
 
 
 class PartnerInputTests(unittest.TestCase):
@@ -44,43 +60,78 @@ class PartnerInputTests(unittest.TestCase):
             with self.subTest(change=change), self.assertRaises(ValidationError):
                 CertificationFacts(**(base | change))
 
+    def test_organization_ids_accept_agency_ids_and_reject_other_text(self) -> None:
+        good: dict[str, Any] = dict(
+            display_name="Test organization", jurisdiction="pa", retention_months=36,
+            retention_basis="Test fixture schedule", retention_confirmed=True,
+        )
+        for org_id in ("phl-community-works", "org_TestPartner"):
+            PartnerOrganizationRequest(partner_org_id=org_id, **good)
+        for org_id in ("", "-starts-with-dash", "has space", "x" * 101):
+            with self.subTest(org_id=org_id), self.assertRaises(ValidationError):
+                PartnerOrganizationRequest(partner_org_id=org_id, **good)
 
-@unittest.skipUnless(
-    SOCKET.startswith("/tmp/policy-partner-pg."), "Requires isolated temporary PostgreSQL"
-)
+
+def _free_port() -> int:
+    with socket.socket() as probe:
+        probe.bind(("127.0.0.1", 0))
+        return int(probe.getsockname()[1])
+
+
+@unittest.skipUnless(CAN_RUN_POSTGRES, "Needs initdb on PATH and a non-root user")
 class PartnerPostgresTests(unittest.TestCase):
+    connection: Any
+    cluster: tempfile.TemporaryDirectory[str]
+
     @classmethod
     def setUpClass(cls) -> None:
-        cls.connection = psycopg.connect(
-            host=SOCKET, port=55439, user="runner", dbname="postgres", autocommit=True,
+        import psycopg
+
+        cls.cluster = tempfile.TemporaryDirectory(prefix="partner-pg-")
+        data = Path(cls.cluster.name) / "data"
+        cls.port = _free_port()
+        subprocess.run(
+            ["initdb", "-D", str(data), "-U", "runner", "--auth=trust", "-E", "UTF8"],
+            check=True, capture_output=True,
         )
-        migrations = Path("src/policy_system/migrations")
-        for name in (
-            "001_schema.sql", "002_seed_programs.sql", "004_partner_certifications.sql",
-            "014_app_reference_data.sql", "016_partner_certification_jurisdictions.sql",
-        ):
-            cls.connection.execute((migrations / name).read_text())
+        subprocess.run(
+            ["pg_ctl", "-D", str(data), "-w", "-l", str(Path(cls.cluster.name) / "log"),
+             "-o", f"-k {cls.cluster.name} -p {cls.port} -c listen_addresses=''", "start"],
+            check=True, capture_output=True,
+        )
+        cls.connection = psycopg.connect(
+            host=cls.cluster.name, port=cls.port, user="runner", dbname="postgres",
+            autocommit=True,
+        )
+        cls.connection.execute("SET client_min_messages = warning")
+        for name in POSTGRES_MIGRATIONS:
+            cls.connection.execute((MIGRATIONS / name).read_text("utf-8"))
 
     @classmethod
     def tearDownClass(cls) -> None:
         cls.connection.close()
+        subprocess.run(
+            ["pg_ctl", "-D", str(Path(cls.cluster.name) / "data"), "-w", "-m", "fast", "stop"],
+            check=True, capture_output=True,
+        )
+        cls.cluster.cleanup()
 
     def setUp(self) -> None:
         self.transaction = self.connection.transaction(force_rollback=True)
         self.transaction.__enter__()
-        self.store = PostgresPartnerStore(self.connection)
-        self.supervisor = StaffPrincipal("supervisor", "supervisor", "org_TestAgency")
-        self.partner = StaffPrincipal("partner", "partner", "org_TestPartner")
-        self.other = StaffPrincipal("other", "supervisor", "org_OtherAgency")
-        self.owner = StaffPrincipal("owner", "owner", "org_TestAgency")
+        self.store = PostgresPartnerStore(lambda: nullcontext(self.connection))
+        self.supervisor = StaffPrincipal("supervisor", "supervisor", "test-agency")
+        self.partner = StaffPrincipal("partner", "partner", "test-partner")
+        self.other = StaffPrincipal("other", "supervisor", "other-agency")
+        self.owner = StaffPrincipal("owner", "owner", "test-agency")
         self.organization = PartnerOrganizationRequest(
-            partner_org_id="org_TestPartner", display_name="Test organization",
+            partner_org_id="test-partner", display_name="Test organization",
             jurisdiction="pa", retention_months=36,
             retention_basis="Test fixture schedule", retention_confirmed=True,
         )
         self.store.register(self.supervisor, self.organization)
         self.store.set_status(
-            self.supervisor, "org_TestPartner", "active", "Verified test membership"
+            self.supervisor, "test-partner", "active", "Verified test membership"
         )
         self.facts = CertificationFacts(
             case_reference="case_A", activity="training", start_date=date(2026, 11, 1),
@@ -88,11 +139,24 @@ class PartnerPostgresTests(unittest.TestCase):
             evidence_reference="reference_A", attested=True,
         )
         self.submission = CertificationSubmission(
-            agency_org_id="org_TestAgency", request_id=uuid4(), facts=self.facts
+            agency_org_id="test-agency", request_id=uuid4(), facts=self.facts
         )
 
     def tearDown(self) -> None:
         self.transaction.__exit__(None, None, None)
+
+    def test_registration_rules(self) -> None:
+        with self.assertRaises(PartnerRecordConflict):
+            self.store.register(self.supervisor, self.organization)
+        with self.assertRaises(UnsupportedPartnerJurisdiction):
+            self.store.register(
+                self.supervisor, self.organization.model_copy(update={"jurisdiction": "wy"})
+            )
+        with self.assertRaises(PermissionError):
+            self.store.register(self.partner, self.organization)
+        listed = self.store.organizations(self.supervisor)
+        self.assertEqual([o["partner_org_id"] for o in listed], ["test-partner"])
+        self.assertEqual(self.store.organizations(self.partner)[0]["status"], "active")
 
     def test_organization_scope_and_owner_exclusion(self) -> None:
         record = self.store.submit(self.partner, self.submission)
@@ -100,7 +164,7 @@ class PartnerPostgresTests(unittest.TestCase):
         self.assertEqual(len(self.store.certifications(self.supervisor)), 1)
         with self.assertRaises(PermissionError):
             self.store.certifications(self.owner)
-        stranger = StaffPrincipal("stranger", "partner", "org_Stranger")
+        stranger = StaffPrincipal("stranger", "partner", "stranger-org")
         with self.assertRaises(PermissionError):
             self.store.submit(stranger, self.submission)
         with self.assertRaises(PartnerRecordConflict):
@@ -147,13 +211,13 @@ class PartnerPostgresTests(unittest.TestCase):
 
     def test_independent_review_and_suspension(self) -> None:
         original = self.store.submit(self.partner, self.submission)
-        self_reviewer = StaffPrincipal(self.partner.subject, "supervisor", "org_TestAgency")
+        self_reviewer = StaffPrincipal(self.partner.subject, "supervisor", "test-agency")
         with self.assertRaises(PartnerRecordConflict):
             self.store.review(self_reviewer, original["certification_id"], CertificationReview(
                 revision=1, decision="approved", explanation="Cannot review own submission"
             ))
         self.store.set_status(
-            self.supervisor, "org_TestPartner", "suspended", "Verification withdrawn"
+            self.supervisor, "test-partner", "suspended", "Verification withdrawn"
         )
         with self.assertRaises(PermissionError):
             another = self.submission.model_copy(update={"request_id": uuid4()})
@@ -207,24 +271,38 @@ class PartnerPostgresTests(unittest.TestCase):
             """INSERT INTO partner_organizations
                (agency_org_id, partner_org_id, display_name, jurisdiction, status,
                 retention_months, retention_basis)
-               VALUES ('org_TestAgency', 'org_TerritoryPartner', 'Territory fixture', 'pr',
+               VALUES ('test-agency', 'territory-partner', 'Territory fixture', 'pr',
                        'active', 36, 'Test fixture schedule')"""
         )
-        territory = StaffPrincipal("territory", "partner", "org_TerritoryPartner")
+        territory = StaffPrincipal("territory", "partner", "territory-partner")
         medicaid = self.facts.model_copy(update={"program": "Medicaid", "activity": "work"})
         with self.assertRaises(UnsupportedPartnerJurisdiction):
             self.store.submit(territory, self.submission.model_copy(update={"facts": medicaid}))
         self.store.submit(territory, self.submission)
 
-    def test_policy_adapters_agree_on_all_seed_records_and_linked_chapters(self) -> None:
+    def test_repository_mixin_lends_pool_connections_to_the_store(self) -> None:
+        repo = PolicyRepository(self.connection)
+        store = repo.partner_store()
+        self.assertEqual(len(store.certifications(self.supervisor)), 0)
+        store.submit(self.partner, self.submission)
+        self.assertEqual(len(self.store.certifications(self.supervisor)), 1)
+
+    def test_postgres_and_seed_agree_on_parameters_and_corrected_maine_chapter(self) -> None:
         repo = PolicyRepository(self.connection)
         seed = SeedSqlMemoryRepository()
-        self.assertEqual(len(repo.list_parameter_versions()), len(seed.list_parameter_versions()))
-        self.assertEqual(len(repo.list_chapter_versions()), len(seed.list_chapter_versions()))
         self.assertEqual(
-            audit_parameter_windows(repo, date(2026, 12, 1)).counts,
-            audit_parameter_windows(seed, date(2026, 12, 1)).counts,
+            len(repo.list_all_parameter_records()), len(seed.list_all_parameter_records())
         )
-        report = check_regulatory_sources(repo, date(2026, 12, 1), live=False)
-        self.assertEqual(report.live_api_status, "NOT_REQUESTED")
-        self.assertTrue(report.findings)
+        self.assertEqual(len(repo.list_jurisdictions()), len(seed.list_jurisdictions()))
+        as_of = date(2026, 12, 5)
+        from_postgres = repo.get_chapter_by_slug("me-snap-bbce-and-options", as_of, "me")
+        from_seed = seed.get_chapter_by_slug("me-snap-bbce-and-options", as_of, "me")
+        assert from_postgres is not None and from_seed is not None
+        self.assertEqual(from_postgres.public_summary, from_seed.public_summary)
+        self.assertEqual(from_postgres.verbatim_authority, from_seed.verbatim_authority)
+        self.assertIn("200%", from_postgres.public_summary)
+        self.assertNotIn("130%", from_postgres.practitioner_guide)
+
+
+if __name__ == "__main__":
+    unittest.main()

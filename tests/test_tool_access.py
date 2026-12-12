@@ -1,32 +1,33 @@
-"""Exercise real tool routes, extraction, privacy headers and directory targets."""
+"""Every page route, directory entry and shared header, exercised through the real app.
+
+Ported from GitHub main's page checks. The document-scan and pay-conversion API checks in
+main's version belong to the documents part and are not repeated here. The 4.4.0 staff and
+partner workspaces answer 503 with a plain notice when their sign-in is not set up, so a
+directory card for a protected page accepts that answer.
+"""
 
 from __future__ import annotations
 
-import io
 from html.parser import HTMLParser
-from pathlib import Path
 from urllib.parse import urlsplit
 
 from fastapi.testclient import TestClient
-from PIL import Image, ImageDraw, ImageFont
 
-from policy_system.api_and_mcp import PolicyService, create_app_and_mcp
-from policy_system.public_documents import _scan_slot
-from policy_system.seed_repository import SeedSqlMemoryRepository
+from policy_system.interfaces.http_api import PolicyService, create_app_and_mcp
+from policy_system.interfaces.site_pages import TEMPLATES_DIR
+from policy_system.interfaces.tool_directory import load_tool_directory
+from policy_system.persistence.seed_repository import SeedSqlMemoryRepository
 from policy_system.settings import PolicySystemSettings
-from policy_system.tool_directory import load_tool_directory
-from policy_system.ui_pages import UI_DIR, render_ui_page
 
-ROOT = Path(__file__).resolve().parents[1]
 DIRECTORY = load_tool_directory(SeedSqlMemoryRepository())
 GOAL_SECTIONS = DIRECTORY.goal_sections
 STAFF_PAGES = DIRECTORY.staff_pages
-CAPABILITY_CARDS = list(DIRECTORY.cards)
-TOOL_CARDS = CAPABILITY_CARDS
+TOOL_CARDS = list(DIRECTORY.cards)
 cards_for_goal = DIRECTORY.cards_for_goal
 
+# Each page template and one route that renders it. Unavailable workspaces answer 503.
 UI_PAGE_ROUTES = {
-    "index.html": "/",
+    "overview.html": "/",
     "tasks.html": "/tasks",
     "capabilities.html": "/capabilities",
     "screener.html": "/screener",
@@ -35,14 +36,26 @@ UI_PAGE_ROUTES = {
     "glossary.html": "/glossary",
     "rule_map.html": "/rule-map",
     "analysis.html": "/analysis",
-    "staff.html": "/staff",
+    "cliffs.html": "/cliffs",
+    "notices.html": "/notices",
+    "documents.html": "/documents",
+    "tax_consent.html": "/tax-consent",
+    "review_queue.html": "/review-queue",
+    "sign_in.html": "/sign-in",
+    "staff_task_workspace.html": "/staff/documents",
     "studio.html": "/studio",
-    "source_comparison.html": "/studio/imported-sources",
-    "partners.html": "/partners",
+    "imported_source_comparison.html": "/studio/imported-sources",
     "developer.html": "/developer",
     "brand_options.html": "/admin/brand-options",
-    "goal.html": "/benefits",
+    "goal_section.html": "/benefits",
+    "workspace_unavailable.html": "/staff",
 }
+# Pages a signed-in walkthrough account opens; not reachable in this unsigned client.
+SIGNED_IN_TEMPLATES = {"staff.html", "partners.html"}
+# GitHub main's Auth0 partner-records page waits for the partners part's routes; see the
+# integration notes. It renders here so it stays ready.
+UNROUTED_TEMPLATES = {"partner_certification_records.html"}
+SHELL_TEMPLATES = {"layout.html", "base.html"}
 
 
 class PageElements(HTMLParser):
@@ -56,27 +69,26 @@ class PageElements(HTMLParser):
         attributes = dict(attrs)
         if attributes.get("id"):
             self.ids.append(attributes["id"])
-        if tag == "script" and attributes.get("src", "").startswith("/static/"):
+        if tag == "script" and (attributes.get("src") or "").startswith("/static/"):
             self.scripts.append(attributes["src"])
 
 
-def client():
-    repository = SeedSqlMemoryRepository(
-        ROOT / "src/policy_system/migrations/002_seed_programs.sql",
-    )
-    service = PolicyService(repository, settings=PolicySystemSettings())
+def client() -> TestClient:
+    service = PolicyService(SeedSqlMemoryRepository(), settings=PolicySystemSettings())
     app, _ = create_app_and_mcp(lambda: service)
     return TestClient(app)
 
 
-def test_every_ui_template_has_a_live_route_and_primary_navigation_entry():
-    templates = {path.name for path in UI_DIR.glob("*.html")}
-    assert templates == set(UI_PAGE_ROUTES)
-
+def test_every_page_template_has_a_live_route_with_one_main_and_one_current_link():
+    templates = {path.name for path in TEMPLATES_DIR.glob("*.html")}
+    assert templates == (
+        set(UI_PAGE_ROUTES) | SIGNED_IN_TEMPLATES | UNROUTED_TEMPLATES | SHELL_TEMPLATES
+    )
     with client() as http:
         for filename, route in UI_PAGE_ROUTES.items():
             response = http.get(route)
-            assert response.status_code == 200, (filename, route, response.text[:200])
+            expected = 503 if filename == "workspace_unavailable.html" else 200
+            assert response.status_code == expected, (filename, route, response.text[:200])
             assert response.text.count('<main id="main-content"') == 1, (filename, route)
             assert response.text.count('aria-current="page"') == 1, (filename, route)
 
@@ -86,8 +98,7 @@ def test_goal_sections_reach_all_workflows_and_shared_tasks_without_removing_too
     with client() as http:
         home = http.get("/").text
         goal_list = home.index('class="usa-card-group home-goal-list"')
-        assert goal_list < home.index('id="settings-form"')
-        assert "home-rule-settings" in home
+        assert goal_list < home.index('id="settings-heading"')
         for section in GOAL_SECTIONS:
             assert f'href="{section["path"]}"' in home
             page = http.get(section["path"])
@@ -95,13 +106,12 @@ def test_goal_sections_reach_all_workflows_and_shared_tasks_without_removing_too
             assert f'<h1>{section["title"]}</h1>' in page.text
             assert f'<p><a href="/">Home</a> / {section["title"]}</p>' in page.text
             assert page.text.count('aria-current="page"') == 1
-            assert "<!-- GOAL_" not in page.text
             for card in cards_for_goal(section["title"]):
                 assert f'href="{card["href"]}"' in page.text
                 assert card["access_type"] in {"public", "protected", "mixed"}
                 grouped.add(card["href"])
         expected = {
-            card["href"] for card in CAPABILITY_CARDS
+            card["href"] for card in TOOL_CARDS
             if card["group"] not in {"Developer access", "Platform administration"}
         }
         assert grouped == expected
@@ -110,6 +120,7 @@ def test_goal_sections_reach_all_workflows_and_shared_tasks_without_removing_too
         }
         assert cards_for_goal("Find benefits and tax help")[0]["href"] == "/screener"
         assert cards_for_goal("Check documents and income")[0]["href"] == "/document-scan"
+        assert http.get("/not-a-goal-section").status_code == 404
         for route, (title, view) in STAFF_PAGES.items():
             page = http.get(route)
             assert page.status_code == 200
@@ -119,143 +130,83 @@ def test_goal_sections_reach_all_workflows_and_shared_tasks_without_removing_too
             assert 'id="sign-in-panel"' in page.text
             assert 'href="/static/staff-task-views.css"' in page.text
             assert page.headers["Cache-Control"] == "no-store, private"
-        assert http.get("/api/v1/staff/qc-exports/schema").status_code == 503
-        assert http.get("/api/v1/staff/documents").status_code == 503
 
 
-def test_every_capability_reaches_a_real_page_section_and_local_scripts():
-    with client() as http:
-        catalog = http.get("/api/v1/capabilities")
-        assert catalog.status_code == 200
-        assert catalog.json() == CAPABILITY_CARDS
-        assert len({card["href"] for card in CAPABILITY_CARDS}) == len(CAPABILITY_CARDS)
-        for card in catalog.json():
-            target = urlsplit(card["href"])
-            page = http.get(target.path)
+def _check_card_targets(http: TestClient, catalog: list[dict]) -> None:
+    assert len({card["href"] for card in catalog}) == len(catalog)
+    for card in catalog:
+        target = urlsplit(card["href"])
+        page = http.get(target.path)
+        if page.status_code == 503:
+            # A protected 4.4.0 workspace whose sign-in is not set up stays closed.
+            assert card["access_type"] == "protected", card["href"]
+            assert "Sign-in is not set up here" in page.text, card["href"]
+        else:
             assert page.status_code == 200, card["href"]
-            elements = PageElements(page.text)
-            assert len(elements.ids) == len(set(elements.ids)), card["href"]
-            if target.fragment:
-                assert target.fragment in elements.ids, card["href"]
-            for script in elements.scripts:
-                assert http.get(script).status_code == 200, script
-            assert card["access"] and card["audience"] and card["group"]
+        assert page.text.count('aria-current="page"') == 1, card["href"]
+        elements = PageElements(page.text)
+        assert len(elements.ids) == len(set(elements.ids)), card["href"]
+        if target.fragment:
+            assert target.fragment in elements.ids, card["href"]
+        for script in elements.scripts:
+            assert http.get(script).status_code == 200, script
+        assert card["access"] and card["audience"] and card["group"]
+        assert card["access_type"] in {"public", "protected", "mixed"}
 
 
-def test_every_directory_entry_reaches_a_real_page_section_and_local_scripts():
+def test_every_capability_and_directory_entry_reaches_a_real_page_section():
     with client() as http:
-        catalog = http.get("/api/v1/tasks")
-        assert catalog.status_code == 200
-        assert catalog.json() == TOOL_CARDS
-        assert len({card["href"] for card in TOOL_CARDS}) == len(TOOL_CARDS)
-        for card in catalog.json():
-            target = urlsplit(card["href"])
-            page = http.get(target.path)
-            assert page.status_code == 200, card["href"]
-            assert page.text.count('aria-current="page"') == 1, card["href"]
-            elements = PageElements(page.text)
-            assert len(elements.ids) == len(set(elements.ids)), card["href"]
-            if target.fragment:
-                assert target.fragment in elements.ids, card["href"]
-            for script in elements.scripts:
-                assert http.get(script).status_code == 200, script
-            assert card["access"] and card["audience"] and card["group"]
-            assert card["access_type"] in {"public", "protected", "mixed"}
+        for path in ("/api/v1/capabilities", "/api/v1/tasks", "/api/v1/workspaces"):
+            catalog = http.get(path)
+            assert catalog.status_code == 200
+            assert catalog.json() == TOOL_CARDS
+        _check_card_targets(http, TOOL_CARDS)
 
 
 def test_focused_analysis_urls_render_real_no_store_tool_views():
     with client() as http:
         for path in (
-            "/document-scan", "/pay-conversion", "/cliffs", "/notices",
-            "/proration", "/denial-proof", "/pre-issuance", "/property-relief",
+            "/analysis", "/document-scan", "/pay-conversion", "/proration", "/denial-proof",
+            "/pre-issuance", "/property-relief",
         ):
             response = http.get(path)
             assert response.status_code == 200
             assert 'id="analysis-overview"' in response.text
             assert response.headers["Cache-Control"] == "no-store, private"
-
-
-def test_protected_workspace_aliases_still_land_at_their_sections():
-    with client() as http:
-        for alias, destination in {
-            "/documents": "/staff#document-work",
-            "/review-queue": "/staff#review-work",
-        }.items():
-            response = http.get(alias, follow_redirects=False)
-            assert response.status_code == 307
-            assert response.headers["location"] == destination
-
-
-def test_public_scan_runs_real_local_ocr_without_a_staff_session():
-    image = Image.new("RGB", (1600, 500), "white")
-    ImageDraw.Draw(image).text(
-        (40, 100), "Gross Pay $250.00 Weekly",
-        font=ImageFont.load_default(size=80), fill="black",
-    )
-    data = io.BytesIO()
-    image.save(data, format="PNG")
-    with client() as http:
-        response = http.post(
-            "/api/v1/documents/analyze", content=data.getvalue(),
-            headers={"Content-Type": "image/png"},
-        )
-        assert response.status_code == 200, response.text
-        body = response.json()
-        assert body["extraction_method"] == "local_ocr"
-        assert body["pay_candidate"] == {"gross_pay_cents": 25000, "pay_frequency": "weekly"}
-        assert body["confirmation_required"] is True
-        assert body["upload_retained"] is False
-        assert not any("session" in name.lower() for name in response.cookies)
-        assert response.headers["Cache-Control"] == "no-store, private"
-        assert http.get("/api/v1/staff/documents").status_code in {401, 503}
-        conversion = http.post("/api/v1/qc/convert-pay", json={
-            "raw_pay_cents": body["pay_candidate"]["gross_pay_cents"],
-            "frequency": body["pay_candidate"]["pay_frequency"],
-        })
-        assert conversion.status_code == 200
-        assert conversion.json()["monthly_converted_cents"] == 107500
-        assert "raw_pay_cents" not in str(conversion.request.url)
-        assert conversion.headers["Cache-Control"] == "no-store, private"
-
-
-def test_public_scan_rejects_invalid_oversized_and_busy_requests_without_caching():
-    with client() as http:
-        cases = [
-            (b"not an image", {"Content-Type": "image/png"}, 400),
-            (b"not a PDF", {"Content-Type": "application/pdf"}, 400),
-            (b"arbitrary text", {"Content-Type": "text/plain"}, 415),
-            (b"", {"Content-Type": "image/png"}, 400),
-            (b"x", {"Content-Type": "image/png", "Content-Length": str(13 * 1024 * 1024)}, 413),
-        ]
-        for content, headers, status in cases:
-            result = http.post("/api/v1/documents/analyze", content=content, headers=headers)
-            assert result.status_code == status
-            assert result.headers["Cache-Control"] == "no-store, private"
-        assert _scan_slot.acquire(blocking=False)
-        try:
-            busy = http.post("/api/v1/documents/analyze", content=b"x",
-                             headers={"Content-Type": "image/png"})
-            assert busy.status_code == 429
-            assert busy.headers["Retry-After"] == "5"
-        finally:
-            _scan_slot.release()
-        for invalid in (
-            {"raw_pay_cents": -1, "frequency": "weekly"},
-            {"raw_pay_cents": 100, "frequency": "daily"},
-        ):
-            assert http.post("/api/v1/qc/convert-pay", json=invalid).status_code == 422
+            assert response.text.count('aria-current="page"') == 1
+        # Income changes and notices keep their own 4.4.0 pages; the analysis page links there.
+        analysis = http.get("/analysis").text
+        assert 'href="/cliffs"' in analysis and 'href="/notices"' in analysis
+        assert 'id="cliff-tool"' not in analysis and 'id="notice-tool"' not in analysis
 
 
 def test_every_page_takes_the_one_shared_site_header() -> None:
-    """The skip link and header live once in ui/partials/site_header.html."""
-    header = (UI_DIR / "partials" / "site_header.html").read_text(encoding="utf-8")
-    for filename, path in UI_PAGE_ROUTES.items():
-        raw = (UI_DIR / filename).read_text(encoding="utf-8")
-        assert raw.count("<!-- SITE_HEADER -->") == 1, filename
-        assert 'class="site-header"' not in raw, filename
-        html = render_ui_page(filename, path, repo=SeedSqlMemoryRepository()).body.decode()
-        assert html.count('class="usa-skipnav skip-link"') == 1, filename
-        header_tag = '<header class="usa-header usa-header--extended site-header">'
-        assert html.count(header_tag) == 1, filename
-        assert "<!-- SITE_HEADER -->" not in html, filename
-    assert 'id="menu-button"' in header
+    with client() as http:
+        for filename, path in UI_PAGE_ROUTES.items():
+            html = http.get(path).text
+            assert html.count('class="usa-skipnav skip-link"') == 1, filename
+            header_tag = '<header class="usa-header usa-header--extended site-header">'
+            assert html.count(header_tag) == 1, filename
+            assert html.count('id="menu-button"') == 1, filename
+            assert html.count('<footer class="usa-footer site-footer">') == 1, filename
+            assert "/static/uswds/js/uswds.min.js" in html, filename
+
+
+def test_public_directory_apis_answer_without_household_data():
+    with client() as http:
+        steps = http.get("/api/v1/next-steps", params={"jurisdiction": "pa", "program": "SNAP"})
+        assert steps.status_code == 200
+        assert steps.json()["referrals"][0]["url"] == "https://www.compass.dhs.pa.gov/"
+        general = http.get("/api/v1/next-steps", params={"jurisdiction": "phl"}).json()
+        assert {item["scope"] for item in general["referrals"]} == {"general"}
+        missing = http.get("/api/v1/next-steps", params={"jurisdiction": "zz"})
+        assert missing.status_code == 404
+        assert "not a covered jurisdiction" in missing.json()["detail"]
+        catalog = http.get("/api/v1/integration-catalog").json()
+        assert catalog["rest_docs"] == "/docs"
+        assert {"/api/v1/tasks", "/api/v1/next-steps"} <= {item["path"] for item in catalog["rest"]}
+        assert catalog["mcp_tools"] and catalog["mcp_transport"] == "stdio"
+        services = http.get("/api/v1/navigator/services").json()
+        assert [item["service_area"] for item in services] == [
+            "snap_outreach", "aca_navigation", "benefits_access", "vita",
+        ]

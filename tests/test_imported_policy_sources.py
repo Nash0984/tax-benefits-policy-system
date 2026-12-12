@@ -10,19 +10,82 @@ from unittest.mock import patch
 
 import pytest
 from fastapi.testclient import TestClient
+from pydantic import BaseModel
 
-from policy_system.api_and_mcp import PolicyService, create_app_and_mcp
-from policy_system.imported_policy_sources import (
+from policy_system.interfaces.http_api import PolicyService, create_app_and_mcp
+from policy_system.persistence.seed_repository import SeedSqlMemoryRepository
+from policy_system.policy_sources.github_source_repository import GitHubRepositoryReader
+from policy_system.policy_sources.imported_rule_comparison import (
     RepositoryAccessError,
     compare_imports,
     comparison_scope,
     imported_rules,
     source_period,
 )
-from policy_system.policy_source_repository import GitHubRepositoryReader
-from policy_system.seed_repository import SeedSqlMemoryRepository
-from policy_system.source_evidence import SourceEvidenceError
-from policy_system.staff_auth import StaffPrincipal, require_staff_principal
+from policy_system.policy_sources.source_evidence import SourceEvidenceError
+from policy_system.security.staff_principal import StaffPrincipal, require_staff_principal
+
+
+class ImportedRuleFixture(BaseModel):
+    """The shape of GitHub main's DocumentVerificationRuleRecord, which the documents part ports.
+
+    The values are one real packaged row from GitHub main migration 009 (SNAP
+    recertification income change, 7 CFR 273.2(f)(8)(i)(A)).
+    """
+
+    rule_id: str
+    rule_key: str
+    program: str
+    jurisdiction_code: str
+    verification_purpose: str
+    case_stage: str
+    effective_from: date
+    effective_to: date | None = None
+    rule_definition: dict[str, object]
+    citation: str
+    source_quote: str
+    source_url: str
+    checked_date: date
+    quote_sha256: str
+
+
+_FIXTURE_QUOTE = (
+    "At recertification the State agency shall verify a change in income if the source "
+    "has changed or the amount has changed by more than $50."
+)
+FIXTURE_RULE = ImportedRuleFixture(
+    rule_id="90000000-0000-4000-8000-000000000001",
+    rule_key="snap-recertification-income-change",
+    program="SNAP",
+    jurisdiction_code="us",
+    verification_purpose="gross_nonexempt_income",
+    case_stage="recertification",
+    effective_from=date(2016, 12, 22),
+    rule_definition={
+        "project_reference": {
+            "repository": "Nash0984/qc_platform",
+            "revision": "ac9b975e07e9293f039276e93d41f3503158d44d",
+            "path": "settings/rules/snap-procedure.json",
+            "rule_id": "snap.verif.income_change_threshold_cents",
+        },
+        "policy_parameters": {"income_change_threshold_cents": 5000},
+        "source_scope": (
+            "Federal recertification rule, not an unconditional request for new income "
+            "documents. State options and the individual case remain for review."
+        ),
+    },
+    citation="7 CFR 273.2(f)(8)(i)(A)",
+    source_quote=_FIXTURE_QUOTE,
+    source_url="https://www.ecfr.gov/current/title-7/section-273.2#p-273.2(f)(8)(i)(A)",
+    checked_date=date(2026, 10, 12),
+    quote_sha256=hashlib.sha256(_FIXTURE_QUOTE.encode("utf-8")).hexdigest(),
+)
+
+
+def first_imported_rule():
+    """The first packaged import, or the fixture row until the documents part installs them."""
+    packaged = imported_rules()
+    return (packaged[0] if packaged else FIXTURE_RULE).model_copy(deep=True)
 
 
 class Reader:
@@ -60,7 +123,7 @@ class Authority:
 
 @pytest.fixture
 def pair():
-    imported = imported_rules()[0].model_copy(deep=True)
+    imported = first_imported_rule()
     ref = imported.rule_definition["project_reference"]
     assert isinstance(ref, dict)
     source = {
@@ -241,7 +304,8 @@ def test_bad_hash_import_quote_date_or_amount_reported_without_hiding_later_chan
 
 def test_packaged_import_inventory_includes_all_historical_windows():
     records = imported_rules()
-    assert records
+    if not records:
+        pytest.skip("The packaged document verification rules arrive with the documents part.")
     assert any(rule.effective_to and rule.effective_to < date.today() for rule in records)
     report = comparison_scope(records)
     assert len(report["imports"]) == len(records)
@@ -251,7 +315,7 @@ def test_packaged_import_inventory_includes_all_historical_windows():
 
 def test_repository_reader_rejects_unsafe_references_and_missing_auth_without_network():
     reader = GitHubRepositoryReader()
-    with patch("policy_system.policy_source_repository.build_opener") as network:
+    with patch("policy_system.policy_sources.github_source_repository.build_opener") as network:
         for repository, revision, path in (
             ("https://bad.test/x", "a" * 40, "settings/rules/rules.json"),
             ("owner/repo", "main", "settings/rules/rules.json"),
@@ -271,9 +335,9 @@ def test_owner_gate_no_network_scope_no_store_and_no_policy_writes(pair):
     app, _ = create_app_and_mcp(lambda: svc)
     path = "/api/v1/studio/imported-sources"
     with TestClient(app) as client, patch(
-        "policy_system.imported_source_routes.imported_rules", return_value=[imported],
+        "policy_system.policy_sources.imported_source_routes.imported_rules", return_value=[imported],
     ), patch(
-        "policy_system.imported_source_routes.GitHubRepositoryReader",
+        "policy_system.policy_sources.imported_source_routes.GitHubRepositoryReader",
         return_value=Reader([source]),
     ) as reader:
         assert client.get(path).status_code in (401, 503)
@@ -308,7 +372,7 @@ def test_owner_gate_no_network_scope_no_store_and_no_policy_writes(pair):
                 assert client.post(
                     path, json={"replacement_repositories": repositories},
                 ).status_code == 422
-            with patch("policy_system.imported_source_routes.compare_imports") as compare:
+            with patch("policy_system.policy_sources.imported_source_routes.compare_imports") as compare:
                 compare.return_value = {"counts": {}, "findings": []}
                 response = client.post(path, json={
                     "replacement_repositories": ["owner/axioms", "owner/axioms"],

@@ -7,10 +7,11 @@ from datetime import date, timedelta
 import pytest
 from fastapi.testclient import TestClient
 
-from policy_system.api_and_mcp import PolicyService, create_app_and_mcp
-from policy_system.document_verification import assess_document_evidence
-from policy_system.repository import DocumentVerificationRuleRecord, compute_sha256_hex
-from policy_system.seed_repository import SeedSqlMemoryRepository
+from policy_system.intake.document_verification_rules import assess_document_evidence
+from policy_system.interfaces.http_api import PolicyService, create_app_and_mcp
+from policy_system.persistence.repository_document_rules import DocumentVerificationRuleRecord
+from policy_system.persistence.repository_models import compute_sha256_hex
+from policy_system.persistence.seed_repository import SeedSqlMemoryRepository
 from policy_system.settings import PolicySystemSettings
 
 AS_OF = date(2026, 12, 3)
@@ -86,7 +87,9 @@ def test_supported_scope_inventory_is_reconciled_not_merely_nonempty(
         for jurisdiction in jurisdictions
     }
     assert len(expected) == 67
-    assert actual == expected
+    # GitHub main stored exactly these 67 scopes. 4.4.0 stores more programs and jurisdictions;
+    # every one of main's scopes must still be present and still have its document rules.
+    assert expected <= actual
     assert set(INITIAL_PURPOSES) | set(TAX_PURPOSES) == set(EXPECTED_JURISDICTIONS)
     for program, jurisdiction in sorted(expected):
         purposes = INITIAL_PURPOSES.get(program, TAX_PURPOSES.get(program, set()))

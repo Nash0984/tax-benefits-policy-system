@@ -1,27 +1,17 @@
-# Hand-worked primary-source conformance vectors for tax-benefits-policy-system v2.0.
+# Hand-worked primary-source conformance vectors for tax-benefits-policy-system v3.0.
 # Every expected integer value below is derived by hand from the cited primary source
-# (USDA FNS FY2026 & FY2027 COLA memos, 7 CFR 273.9 & 273.10, IRS Rev. Proc. 2025-32,
-# IRS Pub. 596 EIC Table method, IRS Pub. 4012, Texas Works Handbook C-131.2 & A-1340,
-# NYS Form IT-215 Worksheet C, and City of Philadelphia Homestead & LOOP schedules).
+# (USDA FNS FY2026 & FY2027 COLA memos, 7 CFR 273.1, 273.9 & 273.10, IRS Rev. Proc. 2025-32,
+# IRS Working Families Tax Cuts TY2025/TY2026 schedules, IRS Pub. 596 EIC Table method,
+# IRS Pub. 4012, NYS OTDA GIS 25DC059 & 26DC045, Texas Works Handbook C-131.2 & A-1340,
+# NYS Form IT-215 Worksheet C, PA REV-631 Schedule SP, and City of Philadelphia tax schedules).
 
 vectors:
   # Vector 1: Pennsylvania 3-person SNAP in FY2027 (2026-11-27)
-  # Hand arithmetic from USDA FNS FY 2027 COLA memo & PA DHS HSUA:
-  #   Gross wages = $2,600.00 (260000c) <= PA 200% FPL (2 * $2,277 = $4,554 / 455400c)
-  #   20% earned income deduction = $520.00 (52000c)
-  #   FY2027 3-person standard deduction = $217.00 (21700c)
-  #   Adjusted income = $2,600.00 - $520.00 - $217.00 = $1,863.00 (186300c)
-  #   50% of adjusted income = $931.50 (93150c)
-  #   Total shelter = $1,100.00 rent + $887.00 PA HSUA = $1,987.00 (198700c)
-  #   Excess shelter = min($1,987.00 - $931.50 = $1,055.50, FY2027 cap $769.00) = $769.00 (76900c)
-  #   Countable net income = $1,863.00 - $769.00 = $1,094.00 (109400c) <= 100% FPL ($2,277.00)
-  #   30% contribution = ceil($1,094.00 * 0.30 = $328.20) = $329.00 (32900c)
-  #   FY2027 3-person max allotment ($808.00) - $329.00 = $479.00 (47900c)
   - id: snap_pa_bbce_working_family_3p_fy2027
     program: SNAP
     jurisdiction: pa
     as_of_date: 2026-11-27
-    citation: "55 Pa. Code § 501.7, 7 CFR § 273.10(e)(2)(ii)(A) & USDA FNS FY 2027 SNAP COLA Memo"
+    citation: "55 Pa. Code sec. 501.7, 7 CFR sec. 273.10(e)(2)(ii)(A) & USDA FNS FY 2027 SNAP COLA Memo"
     description: "3-person Pennsylvania working family ($2,600/mo wages, $1,100 rent + $887 HSUA) in FY2027 receives $479/mo ($808 max allotment minus $329 rounded 30% net contribution)."
     inputs:
       household_size: 3
@@ -38,21 +28,11 @@ vectors:
       missing_fields: []
 
   # Vector 2: Same Pennsylvania 3-person SNAP household in FY2026 (2026-06-15, before Oct 1)
-  # Hand arithmetic from USDA FNS FY 2026 COLA memo & PA DHS HSUA:
-  #   Gross wages = $2,600.00 (260000c) <= PA 200% FY26 FPL (2 * $2,221 = $4,442 / 444200c)
-  #   20% earned income deduction = $520.00 (52000c)
-  #   FY2026 3-person standard deduction = $209.00 (20900c)
-  #   Adjusted income = $2,600.00 - $520.00 - $209.00 = $1,871.00 (187100c)
-  #   50% of adjusted income = $935.50 (93550c)
-  #   Total shelter = $1,100.00 + $887.00 = $1,987.00; capped at FY2026 shelter cap $744.00 (74400c)
-  #   Countable net income = $1,871.00 - $744.00 = $1,127.00 (112700c)
-  #   30% contribution = ceil($1,127.00 * 0.30 = $338.10) = $339.00 (33900c)
-  #   FY2026 3-person max allotment ($785.00) - $339.00 = $446.00 (44600c)
   - id: snap_pa_bbce_working_family_3p_fy2026
     program: SNAP
     jurisdiction: pa
     as_of_date: 2026-06-15
-    citation: "55 Pa. Code § 501.7, 7 CFR § 273.10(e)(2)(ii)(A) & USDA FNS FY 2026 SNAP COLA Memo"
+    citation: "55 Pa. Code sec. 501.7, 7 CFR sec. 273.10(e)(2)(ii)(A) & USDA FNS FY 2026 SNAP COLA Memo"
     description: "Same 3-person Pennsylvania family evaluated on 2026-06-15 (FY2026) receives $446/mo ($785 FY2026 max allotment minus $339)."
     inputs:
       household_size: 3
@@ -69,21 +49,23 @@ vectors:
       missing_fields: []
 
   # Vector 3: Texas 3-person SNAP passes the 165% FPL broad-based categorical eligibility gross test
-  # Source: USDA FNS BBCE state table (page updated 2026-11-18), Texas row: 165%.
+  # Source: USDA FNS BBCE state table (page updated 2026-11-18), Texas row: "Asset limit of
+  # $5,000 (excludes one vehicle up to $22,000 and includes excess vehicle value) 165%".
+  # The 165% limit applies only when countable resources are at or under $5,000.
   # Hand arithmetic (FY2027, 3 persons): 100% FPL = $2,277.00; 165% = floor(227700 * 16500 / 10000)
-  # = $3,757.05. Gross $3,200.00 <= $3,757.05, so the gross test passes.
+  # = $3,757.05. Gross $3,200.00 <= $3,757.05 and resources $1,000.00 <= $5,000.00, so it passes.
   # Earned income deduction 20% = $640.00; standard deduction (3p) = $217.00;
   # adjusted income = 320000 - 64000 - 21700 = $2,343.00.
   # Shelter = rent $1,100.00 + heating/cooling allowance $464.00 = $1,564.00; half of adjusted income
   # = $1,171.50; excess shelter = $392.50 (cap $769.00 not reached).
   # Net income = 234300 - 39250 = $1,950.50 <= 100% FPL $2,277.00.
-  # Allotment = 80800 - floor-free 30% of 195050 (58515) = 22285, rounded down to whole dollars = $222.00.
+  # Allotment = $808.00 - 30% of $1,950.50 ($585.15, rounded up to $586.00) = $222.00.
   - id: snap_tx_165fpl_bbce_gross_pass_3p
     program: SNAP
     jurisdiction: tx
     as_of_date: 2026-11-27
-    citation: "7 CFR § 273.2(j)(2); USDA FNS BBCE state table (Texas, 165%)"
-    description: "3-person Texas household at $3,200/mo wages passes the 165% FPL ($3,757.05) BBCE gross income test."
+    citation: "7 CFR sec. 273.2(j)(2); USDA FNS BBCE state table (Texas, 165%, $5,000 assets)"
+    description: "3-person Texas household at $3,200/mo wages and $1,000 resources passes the 165% FPL ($3,757.05) BBCE gross income test."
     inputs:
       household_size: 3
       has_elderly_or_disabled_member: false
@@ -91,6 +73,7 @@ vectors:
       monthly_unearned_income_cents: 0
       monthly_rent_or_mortgage_cents: 110000
       has_heating_cooling_or_liheap_gt_20: true
+      countable_resources_cents: 100000
     expected:
       status: ELIGIBLE
       monthly_allotment_cents: 22200
@@ -104,7 +87,7 @@ vectors:
     program: SNAP
     jurisdiction: tx
     as_of_date: 2026-11-27
-    citation: "7 CFR § 273.2(j)(2); USDA FNS BBCE state table (Texas, 165%)"
+    citation: "7 CFR sec. 273.2(j)(2); USDA FNS BBCE state table (Texas, 165%, $5,000 assets)"
     description: "3-person Texas household at $3,800/mo wages exceeds the 165% FPL ($3,757.05) gross income limit."
     inputs:
       household_size: 3
@@ -113,6 +96,7 @@ vectors:
       monthly_unearned_income_cents: 0
       monthly_rent_or_mortgage_cents: 110000
       has_heating_cooling_or_liheap_gt_20: true
+      countable_resources_cents: 100000
     expected:
       status: INELIGIBLE
       monthly_allotment_cents: 0
@@ -120,12 +104,35 @@ vectors:
       net_income_cents: null
       missing_fields: []
 
+  # Vector 3c: Texas 3-person SNAP between 130% and 165% FPL with resources unknown
+  # $3,200.00 is over 130% FPL ($2,960.10) and within 165% ($3,757.05). Texas applies 165% only
+  # when resources are at or under $5,000, so the result depends on resources: MISSING_FACTS.
+  - id: snap_tx_bbce_resources_unknown_3p
+    program: SNAP
+    jurisdiction: tx
+    as_of_date: 2026-11-27
+    citation: "7 CFR sec. 273.9(a)(1)(i); USDA FNS BBCE state table (Texas, 165%, $5,000 assets)"
+    description: "3-person Texas household at $3,200/mo wages with resources not entered needs its resources before SNAP can be decided."
+    inputs:
+      household_size: 3
+      has_elderly_or_disabled_member: false
+      monthly_wages_cents: 320000
+      monthly_unearned_income_cents: 0
+      monthly_rent_or_mortgage_cents: 110000
+      has_heating_cooling_or_liheap_gt_20: true
+    expected:
+      status: MISSING_FACTS
+      monthly_allotment_cents: 0
+      gross_income_cents: 320000
+      net_income_cents: null
+      missing_fields: ["countable_resources_cents"]
+
   # Vector 4: SNAP tri-state missing wages fails closed (None != $0)
   - id: snap_pa_missing_wages_fails_closed
     program: SNAP
     jurisdiction: pa
     as_of_date: 2026-11-27
-    citation: "7 CFR § 273.2(f)"
+    citation: "7 CFR sec. 273.2(f)"
     description: "Unconfirmed primary earner wages (null) halts SNAP with MISSING_FACTS rather than substituting $0."
     inputs:
       household_size: 2
@@ -143,14 +150,11 @@ vectors:
         - p1.monthly_wages_cents
 
   # Vector 5: Pennsylvania Medicaid vs CHIP split eligibility (3p at $3,500/mo)
-  # Hand arithmetic: FY2027 3p FPL = $2,277.00.
-  #   Adult Medicaid 138% FPL = floor(227700 * 13800 / 10000) = $3,142.26 < $3,500.00 -> false
-  #   PA CHIP 319% FPL = floor(227700 * 31900 / 10000) = $7,263.63 >= $3,500.00 -> true
   - id: medicaid_chip_pa_split_eligibility_3p
     program: Medicaid
     jurisdiction: pa
     as_of_date: 2026-11-27
-    citation: "42 CFR §§ 435.119 & 457.310; PA CHIP State Plan (319% FPL)"
+    citation: "42 CFR secs. 435.119 & 457.310; PA CHIP State Plan (319% FPL)"
     description: "3-person Pennsylvania household at $3,500/mo MAGI exceeds 138% FPL adult Medicaid ($3,142.26) while children qualify under 319% FPL PA CHIP ($7,263.63)."
     inputs:
       magi_household_size: 3
@@ -160,15 +164,11 @@ vectors:
       child_chip_eligible: true
 
   # Vector 6: Texas Parent/Caretaker Medicaid (TP 08) ELIGIBLE at $250/mo (2p: 1 parent + 1 child)
-  # Hand arithmetic from Texas Works Handbook C-131.2 & A-1340:
-  #   Gross MAGI = $250.00 (25000c)
-  #   5% FPL disregard for 2-person household = $90.20 (9020c)
-  #   Countable MAGI = $250.00 - $90.20 = $159.80 (15980c) <= TP 08 1-parent 2p limit $196.00 (19600c) -> true
   - id: medicaid_tx_parent_caretaker_tp08_eligible_2p
     program: Medicaid
     jurisdiction: tx
     as_of_date: 2026-11-27
-    citation: "Texas Works Handbook §§ C-131.2 & A-1340"
+    citation: "Texas Works Handbook secs. C-131.2 & A-1340"
     description: "2-person Texas single-parent household at $250/mo qualifies for TP 08 Parent/Caretaker Medicaid ($250.00 - $90.20 disregard = $159.80 <= $196.00)."
     inputs:
       magi_household_size: 2
@@ -178,13 +178,11 @@ vectors:
       child_chip_eligible: true
 
   # Vector 7: Texas Parent/Caretaker Medicaid INELIGIBLE at $1,500/mo while child qualifies for CHIP
-  # Hand arithmetic: $1,500.00 - $90.20 = $1,409.80 > $196.00 TP 08 limit -> parent false;
-  #   Child 200% FPL CHIP limit = 2 * $1,804.00 = $3,608.00 >= $1,500.00 -> child true.
   - id: medicaid_chip_tx_parent_over_tp08_2p
     program: Medicaid
     jurisdiction: tx
     as_of_date: 2026-11-27
-    citation: "Texas Works Handbook § C-131.2 & 42 CFR § 457.10"
+    citation: "Texas Works Handbook sec. C-131.2 & 42 CFR sec. 457.10"
     description: "2-person Texas household at $1,500/mo exceeds the $196 TP 08 parent Medicaid ceiling after the $90.20 disregard while the child qualifies for 200% FPL CHIP."
     inputs:
       magi_household_size: 2
@@ -194,7 +192,6 @@ vectors:
       child_chip_eligible: true
 
   # Vector 8: VITA Schedule C $42,000 IN SCOPE under IRS Pub. 4012 $50,000 limit
-  # Hand check: $42,000 (4200000c) <= $50,000 (5000000c) -> in_vita_scope: true
   - id: vita_in_scope_schedule_c_under_50k
     program: VITA
     jurisdiction: pa
@@ -210,7 +207,6 @@ vectors:
       blocker_code: null
 
   # Vector 9: VITA Schedule C $52,000 OUT OF SCOPE under IRS Pub. 4012 $50,000 limit
-  # Hand check: $52,000 (5200000c) > $50,000 (5000000c) -> in_vita_scope: false
   - id: vita_out_of_scope_schedule_c_over_50k
     program: VITA
     jurisdiction: pa
@@ -226,18 +222,11 @@ vectors:
       blocker_code: VITA_OUT_OF_SCOPE_SCHEDULE_C_EXPENSES
 
   # Vector 10: Federal EITC (IRS EIC Table whole-dollar method), ACTC & PA WPTC (HoH, 2 kids, $24,000/yr)
-  # Hand arithmetic from IRS Rev. Proc. 2025-32 § 4.06 & IRS Pub. 596 EIC Table:
-  #   Annual earned income = 12 * $2,000 = $24,000 -> EIC Table bracket [$24,000, $24,050), midpoint = $24,025
-  #   Max 2-child credit = $7,316; 'other' phase-out start (with children) = $23,890; rate = 21.06%
-  #   Reduction = ($24,025 - $23,890 = $135) * 0.2106 = $28.431
-  #   Credit = round_half_up($7,316.00 - $28.431 = $7,287.569) = $7,288 (728800c)
-  #   ACTC = min(2 * $1,700 = $3,400, 15% * ($24,000 - $2,500) = $3,225.00) = $3,225.00 (322500c)
-  #   PA WPTC = 10% * $7,288.00 = $728.80 (72880c)
   - id: eitc_actc_pa_wptc_two_children_ty2026
     program: EITC
     jurisdiction: pa
     as_of_date: 2026-11-27
-    citation: "26 U.S.C. §§ 24(d), 32 & IRS Rev. Proc. 2025-32 §§ 4.05-4.06"
+    citation: "26 U.S.C. secs. 24(d), 32 & IRS Rev. Proc. 2025-32 secs. 4.05-4.06"
     description: "Head-of-household parent with 2 children earning $24,000/yr receives $7,288 whole-dollar EITC (IRS EIC Table [$24,000, $24,050) midpoint $24,025), $3,225 ACTC, and $728.80 PA WPTC."
     inputs:
       qualifying_children: 2
@@ -249,17 +238,11 @@ vectors:
       state_eitc_annual_cents: 72880
 
   # Vector 11: NYC Sliding-Scale EITC + NYS 30% EITC (HoH, 2 kids, $24,000/yr NYAGI)
-  # Hand arithmetic from Form IT-215 Worksheet C & N.Y. Tax Law § 606(d):
-  #   Federal EITC = $7,288.00 (728800c)
-  #   NYAGI $24,000 is in [$22,500, $39,999] band -> NYC rate = 15% (1500 bps)
-  #   NYS EITC (30%) = 0.30 * $7,288.00 = $2,186.40 (218640c)
-  #   NYC EITC (15%) = 0.15 * $7,288.00 = $1,093.20 (109320c)
-  #   Combined State + Municipal EITC = $2,186.40 + $1,093.20 = $3,279.60 (327960c)
   - id: eitc_nyc_sliding_scale_two_children_ty2026
     program: EITC
     jurisdiction: nyc
     as_of_date: 2026-11-27
-    citation: "N.Y. Tax Law § 606(d), N.Y.C. Admin. Code § 11-1706(d) & Form IT-215 Worksheet C"
+    citation: "N.Y. Tax Law sec. 606(d), N.Y.C. Admin. Code sec. 11-1706(d) & Form IT-215 Worksheet C"
     description: "NYC head-of-household with 2 children at $24,000 NYAGI receives $7,288 federal EITC plus $3,279.60 combined NYS (30% = $2,186.40) and NYC (15% band = $1,093.20) EITC."
     inputs:
       qualifying_children: 2
@@ -271,14 +254,11 @@ vectors:
       state_eitc_annual_cents: 327960
 
   # Vector 12: Philadelphia Homestead ($1,399.80 at 1.3998%) & LOOP (120% AMI + current taxes)
-  # Hand arithmetic from City of Philadelphia Real Estate Tax & LOOP pages:
-  #   Homestead: $100,000 * 1.3998% (0.013998) = $1,399.80 (139980c)
-  #   LOOP: 14 yrs >= 10, 60% >= 50%, annual income $36,000 <= $103,050 (1p 120% AMI), taxes current -> ELIGIBLE
   - id: phl_homestead_and_loop_tenure_spike_ami_taxes
     program: "Philadelphia Longtime Owner Occupants Program"
     jurisdiction: phl
     as_of_date: 2026-11-27
-    citation: "Phila. Code §§ 19-1301.1 & 19-3903"
+    citation: "Phila. Code secs. 19-1301.1 & 19-3903"
     description: "14-year Philadelphia owner-occupant ($36,000/yr <= $103,050 120% AMI, taxes current, 60% spike) qualifies for Homestead ($1,399.80/yr at 1.3998%) and LOOP."
     inputs:
       is_homeowner_primary_residence: true
@@ -291,12 +271,12 @@ vectors:
       homestead_annual_savings_cents: 139980
       loop_status: ELIGIBLE
 
-  # Vector 13: Cross-program IRC § 6409 12-month federal tax refund shield
+  # Vector 13: Cross-program IRC sec. 6409 12-month federal tax refund shield
   - id: cross_program_irc6409_refund_shield_4mos
     program: "Cross Program"
     jurisdiction: phl
     as_of_date: 2026-11-27
-    citation: "26 U.S.C. § 6409"
+    citation: "26 U.S.C. sec. 6409"
     description: "$6,500 federal tax refund received 4 months ago counts as $0 income and $0 countable resource within the 12-month statutory shield window."
     inputs:
       federal_tax_refund_cents: 650000
@@ -304,3 +284,98 @@ vectors:
     expected:
       countable_income_cents: 0
       countable_resource_cents: 0
+
+  # Vector 14 (v3.0): NYC 3-person SNAP under NY 150% Earned-Income BBCE + $434 FY2027 LUA
+  # Hand arithmetic from NYS OTDA GIS 26DC045 & 7 CFR 273.9(d):
+  #   Gross wages = $3,200.00 <= NY 150% FPL ($3,415.50); 20% EID = $640.00; 3p std = $217.00
+  #   Adjusted = $2,343.00; 50% adjusted = $1,171.50; Shelter = $1,200.00 + $434.00 LUA = $1,634.00
+  #   Excess shelter = $462.50; Net = $1,880.50; 30% contrib = ceil($564.15) = $565.00; $808 - $565 = $243.00
+  - id: snap_nyc_bbce_150_earned_lua_3p_fy2027
+    program: SNAP
+    jurisdiction: nyc
+    as_of_date: 2026-11-27
+    citation: "NYS OTDA GIS 26DC045, 18 NYCRR sec. 387.14 & 7 CFR sec. 273.9(d)(6)"
+    description: "3-person NYC working household ($3,200/mo wages <= NY 150% FPL $3,415.50, $1,200 rent + $434 FY2027 LUA) receives $243/mo."
+    inputs:
+      household_size: 3
+      has_elderly_or_disabled_member: false
+      monthly_wages_cents: 320000
+      monthly_unearned_income_cents: 0
+      monthly_rent_or_mortgage_cents: 120000
+      has_heating_cooling_or_liheap_gt_20: false
+      utility_allowance_tier: lua
+    expected:
+      status: ELIGIBLE
+      monthly_allotment_cents: 24300
+      gross_income_cents: 320000
+      net_income_cents: 188050
+      missing_fields: []
+
+  # Vector 15 (v3.0): Elderly SNAP Excess Medical Deduction ($235 - $35 = $200) + Uncapped Shelter
+  - id: snap_pa_elderly_medical_deduction_1p_fy2027
+    program: SNAP
+    jurisdiction: pa
+    as_of_date: 2026-11-27
+    citation: "7 CFR sec. 273.9(d)(3) & sec. 273.9(d)(6)(ii)"
+    description: "1-person PA senior ($1,600/mo Social Security, $235/mo medical -> $200 excess medical deduction, $900 rent + $887 uncapped HSUA) nets $0 countable income and receives full $306/mo FY2027 allotment."
+    inputs:
+      household_size: 1
+      has_elderly_or_disabled_member: true
+      monthly_wages_cents: 0
+      monthly_unearned_income_cents: 160000
+      monthly_medical_expenses_cents: 23500
+      monthly_rent_or_mortgage_cents: 90000
+      has_heating_cooling_or_liheap_gt_20: true
+    expected:
+      status: ELIGIBLE
+      monthly_allotment_cents: 30600
+      gross_income_cents: 160000
+      net_income_cents: 0
+      missing_fields: []
+
+  # Vector 16 (v3.0): Computed TY2026 Regular Tax ($1,185) + Nonrefundable CTC ($1,185) + ACTC ($3,215)
+  - id: ctc_actc_ty2026_regular_tax_hoh_2k
+    program: "Child Tax Credit"
+    jurisdiction: pa
+    as_of_date: 2026-11-27
+    citation: "26 U.S.C. secs. 1(j), 24, 63(c) & IRS Working Families Tax Cuts TY2026 Schedules"
+    description: "HoH parent with 2 children earning $36,000/yr in TY2026 ($24,150 standard deduction -> $11,850 taxable -> $1,185 10% regular tax) receives $1,185 nonrefundable CTC, $3,215 refundable ACTC, and $4,760 EITC."
+    inputs:
+      qualifying_children: 2
+      monthly_wages_cents: 300000
+      federal_income_tax_liability_cents: null
+    expected:
+      ctc_annual_cents: 118500
+      actc_annual_cents: 321500
+      eitc_annual_cents: 476000
+
+  # Vector 17 (v3.0): PA Schedule SP 100% Tax Forgiveness (HoH + 2 dependents at $21,600/yr)
+  - id: pa_schedule_sp_100pct_forgiveness_hoh_2k
+    program: "PA Schedule SP Tax Forgiveness"
+    jurisdiction: pa
+    as_of_date: 2026-11-27
+    citation: "72 P.S. sec. 7304 & PA Department of Revenue REV-631 Schedule SP"
+    description: "Unmarried PA parent with 2 dependents earning $21,600/yr (<= $25,500 100% threshold = $6,500 + 2 * $9,500) receives 100% forgiveness ($663.00) on 3.07% PA PIT."
+    inputs:
+      qualifying_children: 2
+      monthly_wages_cents: 180000
+    expected:
+      status: ELIGIBLE
+      pa_sp_annual_cents: 66300
+      forgiveness_bps: 10000
+
+  # Vector 18 (v3.0): Philadelphia Wage Tax Refund under July 1, 2026 Rate (3.735% vs 1.50%)
+  - id: phl_wage_tax_refund_july2026_rate_schedule_sp
+    program: "Philadelphia Wage Tax Refund"
+    jurisdiction: phl
+    as_of_date: 2026-07-15
+    citation: "Phila. Code sec. 19-1508 & City of Philadelphia Wage Tax Schedule (eff. July 1, 2026)"
+    description: "Philadelphia resident with 2 dependents at $21,600/yr with $806.76 withheld at 3.735% qualifies via PA Schedule SP for the 1.50% rate ($324.00), receiving a $482.76 refund."
+    inputs:
+      qualifying_children: 2
+      monthly_wages_cents: 180000
+      is_phl_resident: true
+      phl_wage_tax_withheld_cents: 80676
+    expected:
+      status: ELIGIBLE
+      phl_wage_tax_refund_cents: 48276

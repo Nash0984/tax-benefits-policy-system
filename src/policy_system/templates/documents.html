@@ -1,0 +1,297 @@
+{% extends "base.html" %}
+{% block title %}Check whether documents are enough ({{ ctx_jurisdiction | upper }}){% endblock %}
+{% block page_header %}
+<div class="page-intro page-header">
+  <h1>Check whether documents are enough</h1>
+  <p class="usa-intro">Upload a PDF or a phone photo, or pick a sample, then see which program proof the document meets and what is still missing. Tax return information is stored apart from other records.</p>
+</div>
+{% endblock %}
+{% block content %}
+{% set ctx_qs = "jurisdiction=" ~ ctx_jurisdiction ~ "&as_of=" ~ ctx_as_of ~ "&audience=" ~ ctx_audience %}
+
+<div class="card" style="margin-bottom:1rem;">
+  <h3>Statutory Document Scenarios (Click to Evaluate Live in Unified Engine)</h3>
+  <div class="pill-row">
+    {% for sc in scenarios %}
+    <a class="pill {{ 'active' if sc.id == selected_scenario else '' }}"
+       href="/documents?{{ ctx_qs }}&amp;scenario={{ sc.id }}">
+      {{ sc.label }}
+    </a>
+    {% endfor %}
+  </div>
+</div>
+
+<div class="grid-2">
+  <div class="card">
+    <h2>1. Upload PDF / Mobile Camera Capture or Confirm Fields</h2>
+    <p class="muted">
+      Supports direct mobile rear-camera capture (<span class="mono">capture="environment"</span>)
+      and instant pre-flight blur, contrast, and PDF-header checks before formal sufficiency evaluation.
+    </p>
+    <div class="usa-alert {{ 'usa-alert--warning' if document_reader_provider else 'usa-alert--info' }} usa-alert--slim margin-bottom-2" id="document-reader-notice">
+      <div class="usa-alert__body">
+        {% if document_reader_provider %}
+        <p class="usa-alert__text"><strong>Outside AI model in use.</strong> An uploaded file is sent to an outside AI model ({{ document_reader_provider }}) to read its fields. Upload only documents you are authorized to share, and remove pages you do not need.</p>
+        {% else %}
+        <p class="usa-alert__text"><strong>No outside AI model is set up.</strong> An uploaded file is checked on this service only; its fields come from what you enter below.</p>
+        {% endif %}
+      </div>
+    </div>
+    <form method="post" action="/documents?{{ ctx_qs }}" enctype="multipart/form-data">
+      <input type="hidden" name="scenario" value="{{ selected_scenario }}" />
+      <div class="form-row">
+        <div class="form-group">
+          <label class="usa-label" for="doc-file">PDF or Camera Photo (Optional File Upload)</label>
+          <input type="file" id="doc-file" name="upload_file"
+                 accept="application/pdf,image/png,image/jpeg,image/webp"
+                 capture="environment" />
+        </div>
+        <div class="form-group">
+          <label class="usa-label" for="doc-type">Document Type ({{ doc_types | length }} Canonical Types)</label>
+          <select class="usa-select" id="doc-type" name="document_type">
+            {% for dt in doc_types %}
+            <option value="{{ dt }}" {{ 'selected' if dt == active_doc.document_type else '' }}>
+              {{ dt }}
+            </option>
+            {% endfor %}
+          </select>
+        </div>
+      </div>
+
+      <div class="notice-bar">
+        <strong>Counts for Programs:</strong>
+        {% for prog in eval_result.counts_for_programs %}
+        <span class="badge info" style="margin-left:0.25rem;">{{ prog }}</span>
+        {% endfor %}
+        {% if eval_result.is_fti_record %}
+        <span class="badge warn" style="margin-left:0.35rem;">FTI Segregated (IRS Pub. 1075)</span>
+        {% endif %}
+      </div>
+
+      <div class="form-row">
+        <div class="form-group">
+          <label class="usa-label" for="app-stage">Application Stage</label>
+          <select class="usa-select" id="app-stage" name="application_stage">
+            {% for st in ["initial", "renewal", "change", "expedited"] %}
+            <option value="{{ st }}" {{ 'selected' if st == active_doc.application_stage else '' }}>
+              {{ st | title }}
+            </option>
+            {% endfor %}
+          </select>
+        </div>
+        <div class="form-group">
+          <label class="usa-label" for="eff-date">Document / Period End Date</label>
+          <input class="usa-input" type="date" id="eff-date" name="document_effective_date"
+                 value="{{ active_doc.document_effective_date or '' }}" />
+        </div>
+        <div class="form-group">
+          <label class="usa-label" for="exp-date">ID Expiration Date (If Photo ID)</label>
+          <input class="usa-input" type="date" id="exp-date" name="expiration_date"
+                 value="{{ active_doc.expiration_date or '' }}" />
+        </div>
+      </div>
+
+      <div class="form-row">
+        <div class="form-group">
+          <label class="usa-label" for="gross-pay">Periodic Gross Pay ($)</label>
+          <input class="usa-input" type="number" step="0.01" id="gross-pay" name="gross_pay_dollars"
+                 value="{{ (active_doc.gross_pay_cents / 100.0) if active_doc.gross_pay_cents is not none else '' }}" />
+        </div>
+        <div class="form-group">
+          <label class="usa-label" for="pay-freq">Pay Frequency</label>
+          <select class="usa-select" id="pay-freq" name="pay_frequency">
+            {% for fq in ["weekly", "biweekly", "semimonthly", "monthly"] %}
+            <option value="{{ fq }}" {{ 'selected' if fq == active_doc.pay_frequency else '' }}>{{ fq }}</option>
+            {% endfor %}
+          </select>
+        </div>
+        <div class="form-group">
+          <label class="usa-label" for="abawd-hrs">Verified Monthly Work Hours</label>
+          <input class="usa-input" type="number" id="abawd-hrs" name="verified_monthly_hours"
+                 value="{{ active_doc.verified_monthly_hours if active_doc.verified_monthly_hours is not none else '' }}" />
+        </div>
+      </div>
+
+      <div class="form-row">
+        <div class="form-group">
+          <label class="usa-label" for="w2-b1">W-2 Box 1 Federal/Annual Wages ($)</label>
+          <input class="usa-input" type="number" step="0.01" id="w2-b1" name="w2_box1_dollars"
+                 value="{{ (active_doc.w2_box1_wages_cents / 100.0) if active_doc.w2_box1_wages_cents else '' }}" />
+        </div>
+        <div class="form-group">
+          <label class="usa-label" for="w2-b19">W-2 Box 19 Phila. Wage Tax Withheld ($)</label>
+          <input class="usa-input" type="number" step="0.01" id="w2-b19" name="w2_box19_dollars"
+                 value="{{ (active_doc.w2_box19_local_tax_cents / 100.0) if active_doc.w2_box19_local_tax_cents else '' }}" />
+        </div>
+        <div class="form-group">
+          <label class="usa-label" for="conf-bps">Confidence (bps, &lt;4000=DOC-010, &lt;7000=DOC-011)</label>
+          <input class="usa-input" type="number" id="conf-bps" name="confidence_bps" min="0" max="10000"
+                 value="{{ active_doc.confidence_bps }}" />
+        </div>
+      </div>
+
+      <div class="form-row">
+        <div class="form-group">
+          <label class="usa-label" for="f1095a-slcsp">1095-A Annual SLCSP ($)</label>
+          <input class="usa-input" type="number" step="0.01" id="f1095a-slcsp" name="f1095a_slcsp_annual_dollars"
+                 value="{{ (active_doc.f1095a_slcsp_annual_cents / 100.0) if active_doc.f1095a_slcsp_annual_cents else '' }}" />
+        </div>
+        <div class="form-group">
+          <label class="usa-label" for="f13614c-depcare">13614-C Annual Dependent Care ($)</label>
+          <input class="usa-input" type="number" step="0.01" id="f13614c-depcare" name="f13614c_dependent_care_annual_dollars"
+                 value="{{ (active_doc.f13614c_dependent_care_annual_cents / 100.0) if active_doc.f13614c_dependent_care_annual_cents else '' }}" />
+        </div>
+        <div class="form-group" style="display:flex; align-items:flex-end; padding-bottom:0.35rem;">
+          <label class="usa-label" style="display:flex; align-items:center; gap:0.4rem; font-size:0.86rem;">
+            <input type="checkbox" name="f1098t_half_time_student" value="1"
+                   {{ 'checked' if active_doc.f1098t_half_time_student else '' }} />
+            <span>1098-T Half-Time Student (Box 8)</span>
+          </label>
+        </div>
+      </div>
+
+      <div class="form-row" style="align-items:center;">
+        <label class="usa-label" style="display:flex; align-items:center; gap:0.4rem; font-size:0.86rem;">
+          <input type="checkbox" name="human_confirmed" value="1"
+                 {{ 'checked' if active_doc.human_confirmed else '' }} />
+          <strong>Worker / VITA Preparer Confirmed Fields (DOC-02 Gate)</strong>
+        </label>
+        <label class="usa-label" style="display:flex; align-items:center; gap:0.4rem; font-size:0.86rem;">
+          <input type="checkbox" name="irc_7216_consent_signed" value="1"
+                 {{ 'checked' if active_doc.irc_7216_consent_signed else '' }} />
+          <strong>Signed IRC &sect; 7216 Taxpayer Consent (DOC-03 Cross-Program Gate)</strong>
+          <a href="/tax-consent?{{ ctx_qs }}" class="muted" style="font-size:0.8rem;">(Open standalone sec. 7216 consent screen)</a>
+        </label>
+      </div>
+
+      <div style="display:flex; gap:0.6rem; flex-wrap:wrap; margin-top:0.5rem;">
+        <button class="usa-button" type="submit">Run Sufficiency &amp; Map to 15-Program Case</button>
+        <a class="usa-button usa-button--outline" href="/review-queue?{{ ctx_qs }}">View Worker Review Queue</a>
+      </div>
+    </form>
+  </div>
+
+  <div class="stack">
+    <div class="card">
+      <div style="display:flex; justify-content:space-between; align-items:center; gap:0.5rem;">
+        <h2 style="margin:0;">2. Formal Sufficiency Verdict ({{ eval_result.sufficiency.solver_backend }})</h2>
+        <span class="badge {{ 'ok' if eval_result.sufficiency.overall_verdict == 'SAT' else ('warn' if eval_result.sufficiency.overall_verdict == 'NEEDS_REVIEW' else 'err') }}">
+          {{ eval_result.sufficiency.overall_verdict }}
+        </span>
+      </div>
+      <p class="muted" style="margin-top:0.35rem;">
+        Quality Check: <strong>{{ eval_result.quality_report.resident_feedback }}</strong> |
+        Cure Window: <strong>{{ eval_result.sufficiency.cure_window_days }} days</strong>
+        (<span class="mono">{{ eval_result.sufficiency.cure_citation }}</span>)
+        {% if eval_result.sufficiency.document_age_days is not none %}
+        | Document Age: <strong>{{ eval_result.sufficiency.document_age_days }} days</strong>
+        {% endif %}
+      </p>
+
+      <div class="usa-table-container--scrollable" tabindex="0"><table class="usa-table usa-table--compact usa-table--borderless data-table">
+        <thead>
+          <tr>
+            <th>Program</th>
+            <th>Verdict</th>
+            <th>Governing Citation</th>
+            <th>Recorded Rule Basis / Deficiency</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for prog, pv in eval_result.sufficiency.per_program_verdicts.items() %}
+          <tr>
+            <td><strong>{{ prog }}</strong></td>
+            <td>
+              <span class="badge {{ 'ok' if pv.status in ['SAT', 'WAIVED_ELECTRONIC', 'WAIVED_NOT_QUESTIONABLE'] else ('warn' if pv.status in ['NEEDS_REVIEW', 'DEDUCTION_DISALLOWED_NON_DENIAL'] else 'err') }}">
+                {{ pv.status }}
+              </span>
+            </td>
+            <td class="mono">{{ pv.citation }}</td>
+            <td>{{ pv.explanation }}</td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table></div>
+
+      {% if eval_result.cure_notice %}
+      <div class="quote-box" style="margin-top:0.75rem;">
+        <strong>{{ eval_result.cure_notice.headline }}</strong>
+        <span class="badge ok" style="margin-left:0.4rem;">
+          FK Grade {{ eval_result.cure_notice.lint_report.flesch_kincaid_grade }} &lt;= 6.0
+        </span>
+        {% for p in eval_result.cure_notice.resident_paragraphs %}
+        <p style="margin:0.35rem 0;">{{ p }}</p>
+        {% endfor %}
+      </div>
+      {% endif %}
+    </div>
+
+    <div class="card">
+      <h2>3. Unified 15-Program Case Impact (DOC-02 / DOC-03 / DOC-04)</h2>
+      <p class="muted">{{ mapped_case.fti_gate_explanation }}</p>
+      {% if mapped_case.skipped_unconfirmed_ids %}
+      <div class="notice-bar">
+        Held at confirmation gate (not applied to case facts yet):
+        <span class="mono">{{ mapped_case.skipped_unconfirmed_ids | join(", ") }}</span>
+      </div>
+      {% endif %}
+      {% for note in mapped_case.pay_conversion_notes %}
+      <div class="muted mono" style="margin-bottom:0.35rem;">{{ note }}</div>
+      {% endfor %}
+      <div class="usa-table-container--scrollable" tabindex="0"><table class="usa-table usa-table--compact usa-table--borderless data-table">
+        <thead>
+          <tr>
+            <th>Program</th>
+            <th>Status</th>
+            <th>Monthly / Annual</th>
+            <th>Reason</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for det in mapped_case.evaluation.results %}
+          <tr>
+            <td><strong>{{ det.program }}</strong></td>
+            <td>
+              <span class="badge {{ 'ok' if det.status == 'ELIGIBLE' else ('warn' if det.status in ['MISSING_FACTS', 'CONSENT_REQUIRED'] else 'info') }}">
+                {{ det.status }}
+              </span>
+            </td>
+            <td class="mono">{{ det.monthly_amount_cents | fmt_cents }} / {{ det.annual_amount_cents | fmt_cents }}</td>
+            <td>{{ det.reason }}</td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table></div>
+    </div>
+  </div>
+</div>
+
+<div class="card" style="margin-top:1rem;">
+  <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:0.5rem;">
+    <h2 style="margin:0;">4. Plain-Language Notice of Required Verification (7 CFR &sect; 273.2(c)(5))</h2>
+    <span class="badge ok">
+      Glossary Lint Passed (FK Grade {{ checklist.lint_report.flesch_kincaid_grade }} &lt;= 6.0)
+    </span>
+  </div>
+  <p style="margin:0.4rem 0;"><strong>{{ checklist.resident_headline }}</strong></p>
+  {% for para in checklist.resident_paragraphs %}
+  <p class="muted" style="margin:0.25rem 0;">{{ para }}</p>
+  {% endfor %}
+  <div class="grid-2" style="margin-top:0.75rem;">
+    {% for item in checklist.items %}
+    <div class="rule-node" style="cursor:default;">
+      <div style="display:flex; justify-content:space-between; align-items:center; gap:0.4rem;">
+        <strong>{{ item.plain_language_title }}</strong>
+        <span class="badge {{ 'ok' if item.status != 'REQUIRED' else 'info' }}">{{ item.status }}</span>
+      </div>
+      <p style="font-size:0.86rem; margin:0.35rem 0;">{{ item.why_needed }}</p>
+      <div class="muted"><strong>Examples:</strong> {{ item.accepted_examples | join("; ") }}</div>
+      <div class="muted"><strong>Counts for:</strong> {{ item.counts_for_programs | join(", ") }}</div>
+      <div class="muted mono" style="margin-top:0.25rem;">
+        <a href="{{ item.source_url }}" target="_blank" rel="noopener">{{ item.citation }}</a>
+      </div>
+    </div>
+    {% endfor %}
+  </div>
+</div>
+{% endblock %}

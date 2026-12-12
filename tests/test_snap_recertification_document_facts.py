@@ -6,13 +6,13 @@ import pytest
 from fastapi.testclient import TestClient
 from pydantic import ValidationError
 
-from policy_system.api_and_mcp import PolicyService, create_app_and_mcp
-from policy_system.document_verification import (
+from policy_system.intake.document_verification_rules import (
     DocumentEvidenceRecheckRequest,
     SnapRecertificationCaseFacts,
     assess_document_evidence,
 )
-from policy_system.seed_repository import SeedSqlMemoryRepository
+from policy_system.interfaces.http_api import PolicyService, create_app_and_mcp
+from policy_system.persistence.seed_repository import SeedSqlMemoryRepository
 from policy_system.settings import PolicySystemSettings
 
 AS_OF = date(2026, 12, 3)

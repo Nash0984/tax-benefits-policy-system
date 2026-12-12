@@ -6,8 +6,8 @@ from pathlib import Path
 from unittest.mock import Mock, patch
 from urllib.parse import urlsplit
 
-from policy_system.seed_repository import SeedSqlMemoryRepository
-from policy_system.source_evidence import (
+from policy_system.persistence.seed_repository import SeedSqlMemoryRepository
+from policy_system.policy_sources.source_evidence import (
     ApprovedSourceRetriever,
     PinnedHttpsTransport,
     SourceEvidenceError,
@@ -103,10 +103,9 @@ def make_pdf(text: str) -> bytes:
 
 class SourceEvidenceTests(unittest.TestCase):
     def test_manifest_includes_all_existing_policy_source_hosts(self) -> None:
-        migrations = ROOT / "src/policy_system/migrations"
+        migrations = ROOT / "migrations"
         source_paths = [
             migrations / "002_seed_programs.sql",
-            migrations / "015_reference_data_files.sql",
             *sorted((ROOT / "src/policy_system/data").glob("*.json")),
         ]
         approved_hosts = load_approved_source_hosts(SeedSqlMemoryRepository())
@@ -175,7 +174,7 @@ class SourceEvidenceTests(unittest.TestCase):
         response.read1.side_effect = [b"<p>Source text</p>", b""]
         connection.getresponse.return_value = response
         with patch(
-            "policy_system.source_evidence._PinnedHTTPSConnection",
+            "policy_system.policy_sources.source_evidence._PinnedHTTPSConnection",
             return_value=connection,
         ):
             result = PinnedHttpsTransport().get(
@@ -231,11 +230,11 @@ class SourceEvidenceTests(unittest.TestCase):
         ssl_context.wrap_socket.return_value = tls_socket
         with (
             patch(
-                "policy_system.source_evidence.ssl.create_default_context",
+                "policy_system.policy_sources.source_evidence.ssl.create_default_context",
                 return_value=ssl_context,
             ),
             patch(
-                "policy_system.source_evidence.socket.create_connection",
+                "policy_system.policy_sources.source_evidence.socket.create_connection",
                 return_value=connection_socket,
             ) as connect,
         ):

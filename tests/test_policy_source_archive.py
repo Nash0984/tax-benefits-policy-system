@@ -10,7 +10,7 @@ from urllib.error import HTTPError
 
 import pytest
 
-from policy_system.policy_source_repository import (
+from policy_system.policy_sources.github_source_repository import (
     GitHubRepositoryReader,
     RepositoryAccessError,
     decode_source_archive,
@@ -78,7 +78,7 @@ def test_source_file_limit_is_explicit_not_a_partial_read():
 ])
 def test_archive_limits_fail_instead_of_returning_partial_results(limit_name, limit):
     encoded = source_archive([("root/a.sql", "SELECT 1;"), ("root/b.sql", "SELECT 2;")])
-    with patch("policy_system.policy_source_repository." + limit_name, limit), pytest.raises(
+    with patch("policy_system.policy_sources.github_source_repository." + limit_name, limit), pytest.raises(
         RepositoryAccessError, match="exceed",
     ):
         decode_source_archive(encoded)
@@ -89,7 +89,7 @@ def test_streaming_skips_unrelated_large_assets_without_changing_source_text():
         ("root/large.video", "x" * 200_000),
         ("root/rules.sql", "SELECT 'complete quotation';"),
     ])
-    with patch("policy_system.policy_source_repository.MAX_SOURCE_FILE_BYTES", 100):
+    with patch("policy_system.policy_sources.github_source_repository.MAX_SOURCE_FILE_BYTES", 100):
         assert decode_source_archive(io.BytesIO(encoded)) == {
             "rules.sql": "SELECT 'complete quotation';",
         }
@@ -106,7 +106,7 @@ def test_archive_uses_full_commit_and_does_not_forward_api_credential():
         io.BytesIO(encoded),
     ]
     with patch.dict("os.environ", {"POLICY_SOURCE_GITHUB_TOKEN": "fixture-only"}), patch(
-        "policy_system.policy_source_repository.build_opener", return_value=opener,
+        "policy_system.policy_sources.github_source_repository.build_opener", return_value=opener,
     ):
         assert reader.read_sources("owner/repo", "b" * 40) == {"rules.json": "{}"}
     initial = opener.open.call_args_list[0].args[0]
@@ -126,7 +126,7 @@ def test_archive_redirects_are_limited_to_github_archive_host(location):
         "https://api.github.com", 302, "Found", {"Location": location}, None,
     )
     with patch.dict("os.environ", {"POLICY_SOURCE_GITHUB_TOKEN": "fixture-only"}), patch(
-        "policy_system.policy_source_repository.build_opener", return_value=opener,
+        "policy_system.policy_sources.github_source_repository.build_opener", return_value=opener,
     ), pytest.raises(RepositoryAccessError, match="redirect"):
         GitHubRepositoryReader().read_sources("owner/repo", "b" * 40)
     assert opener.open.call_count == 1

@@ -1,26 +1,37 @@
-"""Verify rendered route layouts, keyboard access, forced colors and brand tokens."""
+"""Verify rendered route layouts, keyboard access, forced colors and brand tokens.
+
+Run against a live app: python tests/browser_brand_layouts.py APP_ORIGIN
+Chromium comes from PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH, or from "chromium" on the PATH.
+"""
 
 from __future__ import annotations
 
+import os
 import shutil
 import sys
 
 from playwright.sync_api import expect, sync_playwright
 
-from policy_system.branding import PALETTES
+from policy_system.interfaces.brand_settings import PALETTES
 
 ROUTES = (
     "/", "/tasks", "/capabilities", "/screener", "/chat", "/navigator", "/rule-map",
     "/analysis", "/glossary", "/staff", "/studio", "/partners", "/developer",
     "/document-scan", "/pay-conversion", "/cliffs", "/notices", "/proration",
     "/denial-proof", "/pre-issuance", "/property-relief", "/admin/brand-options",
+    "/documents", "/tax-consent", "/review-queue", "/sign-in", "/benefits",
+    "/staff/documents", "/staff/case-reviews", "/staff/qc-exports", "/studio/imported-sources",
 )
+
+
+def chromium_path() -> str | None:
+    return os.environ.get("PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH") or shutil.which("chromium")
 
 
 def verify_layouts(origin: str) -> None:
     with sync_playwright() as playwright:
         browser = playwright.chromium.launch(
-            executable_path=shutil.which("chromium"), headless=True, args=["--no-sandbox"],
+            executable_path=chromium_path(), headless=True, args=["--no-sandbox"],
         )
         context = browser.new_context()
         page = context.new_page()
@@ -43,10 +54,8 @@ def verify_layouts(origin: str) -> None:
                       flush=True)
 
             page.goto(origin + "/admin/brand-options")
-            expect(page.get_by_text("Continue with Google", exact=True)).to_be_visible(
-                timeout=30000,
-            )
-            expect(page.locator("#brand-editor")).to_be_hidden()
+            # Signed out, the editor stays hidden; nothing protected is in the page shell.
+            expect(page.locator("#brand-editor")).to_be_hidden(timeout=30000)
             page.keyboard.press("Tab")
             expect(page.locator(".skip-link")).to_be_focused()
             assert page.locator(".skip-link").evaluate(
@@ -85,7 +94,7 @@ def verify_layouts(origin: str) -> None:
             assert not errors, errors
             print(
                 "PASS: signed-out editor, keyboard skip/menu, forced colors, reduced motion, "
-                "and all 21 palettes", flush=True,
+                f"and all {len(PALETTES)} palettes", flush=True,
             )
         finally:
             context.close()

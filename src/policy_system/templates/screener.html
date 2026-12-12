@@ -1,0 +1,701 @@
+{% extends "base.html" %}
+{% block title %}Household screener ({{ ctx_jurisdiction | upper }}){% endblock %}
+{% block extra_context_inputs %}
+<input type="hidden" name="preset" value="{{ selected_preset }}" />
+{% endblock %}
+{% block page_header %}
+<div class="page-intro page-header">
+  <h1>40-Program Household Screener, Ex Parte Renewal &amp; Portal Packet Builder</h1>
+  <p class="usa-intro">Enter everyone in the household once. The screener checks 40 tax and benefit programs in any of 61 jurisdictions, puts people in the right group for each program (SNAP, taxes and Medicaid count a household differently), checks renewals that need no new form and prepares a portal packet you can review.</p>
+</div>
+{% endblock %}
+{% block content %}
+
+<div class="card stack" style="margin-bottom:1rem;">
+  <form method="get" action="/screener" style="display:flex; gap:0.65rem; flex-wrap:wrap; align-items:flex-end;">
+    <input type="hidden" name="audience" value="{{ ctx_audience }}" />
+    <div class="form-group" style="flex:3; min-width:280px;">
+      <label class="usa-label" for="preset-select">Load Sample Household Scenario</label>
+      <select class="usa-select" name="preset" id="preset-select" onchange="this.form.submit()">
+        {% for vec in vectors %}
+        <option value="{{ vec.id }}" {{ 'selected' if vec.id == selected_preset else '' }}>
+          [{{ vec.jurisdiction | upper }} | {{ vec.as_of_date }}] {{ vec.program }} - {{ vec.description[:85] }}
+        </option>
+        {% endfor %}
+      </select>
+    </div>
+    <button type="submit" class="usa-button usa-button--outline">Load Scenario</button>
+  </form>
+  {% if selected_vector %}
+  <div class="muted">
+    <strong>Scenario Authority:</strong> {{ selected_vector.citation }} - {{ selected_vector.description }}
+  </div>
+  {% endif %}
+</div>
+
+<div class="card stack" style="margin-bottom:1rem;">
+  <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:0.5rem;">
+    <h3 style="margin:0;">Dynamic Household Roster (<span id="member-count">{{ initial_members | length }}</span> Member(s))</h3>
+    <div style="display:flex; gap:0.45rem; flex-wrap:wrap;">
+      <button type="button" class="usa-button usa-button--outline btn-sm" id="btn-add-adult">+ Add Adult / Spouse</button>
+      <button type="button" class="usa-button usa-button--outline btn-sm" id="btn-add-child">+ Add Child Dependent</button>
+      <button type="button" class="usa-button usa-button--outline btn-sm" id="btn-send-to-chat">Ask Policy Chat About This Household</button>
+    </div>
+  </div>
+
+  <div style="overflow-x:auto;">
+    <div class="usa-table-container--scrollable" tabindex="0"><table class="usa-table usa-table--compact usa-table--borderless data-table" id="roster-table">
+      <thead>
+        <tr>
+          <th>ID</th>
+          <th>Age</th>
+          <th>Spouse ID</th>
+          <th>Parent IDs</th>
+          <th>Claimed By</th>
+          <th>SNAP P&amp;P</th>
+          <th>Elderly/Disab.</th>
+          <th>Monthly Wages ($)</th>
+          <th>Invest. ($/yr)</th>
+          <th>Sched C Exp ($/yr)</th>
+          <th></th>
+        </tr>
+      </thead>
+      <tbody id="roster-tbody"></tbody>
+    </table></div>
+  </div>
+
+  <div class="card" style="background:var(--surface-alt); padding:0.75rem;">
+    <strong>Integer-Cent Pay Frequency Converter (USDA FNS QC / 7 CFR sec. 273.10(c)(2)(i)):</strong>
+    <div class="form-row" style="margin-top:0.35rem; margin-bottom:0;">
+      <div class="form-group">
+        <label class="usa-label" for="conv-raw">Gross Paycheck ($)</label>
+        <input class="usa-input" type="number" id="conv-raw" value="1209.30" min="0" step="0.01" />
+      </div>
+      <div class="form-group">
+        <label class="usa-label" for="conv-freq">Pay Frequency</label>
+        <select class="usa-select" id="conv-freq">
+          <option value="biweekly">Biweekly (x 2.15)</option>
+          <option value="weekly">Weekly (x 4.3)</option>
+          <option value="semimonthly">Semimonthly (x 2.0)</option>
+          <option value="monthly">Monthly (x 1.0)</option>
+        </select>
+      </div>
+      <button type="button" class="usa-button usa-button--outline btn-sm" id="btn-convert-pay">Convert &amp; Apply to Member 1</button>
+      <span class="mono muted" id="conv-result"></span>
+    </div>
+  </div>
+
+  <h3 style="margin-bottom:0.2rem;">Dwelling, Tax &amp; Municipal Property Facts</h3>
+  <div class="form-row">
+    <div class="form-group">
+      <label class="usa-label" for="case-rent">Monthly Rent / Mortgage ($)</label>
+      <input class="usa-input" type="number" id="case-rent" value="{{ ((initial_case.monthly_rent_or_mortgage_cents or 0) / 100) | round(2) }}" min="0" step="25" />
+    </div>
+    <div class="form-group">
+      <label class="usa-label" for="case-assessed">Property Assessed Value ($)</label>
+      <input class="usa-input" type="number" id="case-assessed" value="{{ ((initial_case.property_assessed_value_cents or 25000000) / 100) | round(0) | int }}" min="0" step="5000" />
+    </div>
+    <div class="form-group">
+      <label class="usa-label" for="case-years">Years Owned &amp; Occupied</label>
+      <input class="usa-input" type="number" id="case-years" value="{{ initial_case.years_owned_and_occupied if initial_case.years_owned_and_occupied is not none else 14 }}" min="0" max="99" />
+    </div>
+    <div class="form-group">
+      <label class="usa-label" for="case-spike">1-Yr Assessment Increase (%)</label>
+      <input class="usa-input" type="number" id="case-spike" value="{{ ((initial_case.assessment_increase_1yr_bps or 6000) / 100) | int }}" min="0" step="5" />
+    </div>
+    <div class="form-group">
+      <label class="usa-label" for="qc-ext-wages">QC External Wage Match ($/mo)</label>
+      <input class="usa-input" type="number" id="qc-ext-wages" value="{{ (((initial_members[0].monthly_wages_cents or 0) + 3000) / 100) | round(2) }}" min="0" step="10" />
+    </div>
+    <div class="form-group">
+      <label class="usa-label" for="qc-internet">Internet Fee Inside Shelter ($/mo)</label>
+      <input class="usa-input" type="number" id="qc-internet" value="0" min="0" step="5" />
+    </div>
+  </div>
+  <div class="form-row" style="align-items:center;">
+    <label class="usa-label"><input type="checkbox" id="case-sua" {{ 'checked' if initial_case.has_heating_cooling_or_liheap_gt_20 else '' }} /> Heating/Cooling or LIHEAP &gt; $20</label>
+    <label class="usa-label"><input type="checkbox" id="case-consent" {{ 'checked' if initial_case.irc_7216_consent_signed else '' }} /> IRC sec. 7216 Consent Signed</label>
+    <label class="usa-label"><input type="checkbox" id="case-owner" {{ 'checked' if initial_case.is_homeowner_primary_residence else '' }} /> Primary Residence Homeowner</label>
+    <label class="usa-label"><input type="checkbox" id="case-taxes-ok" {{ 'checked' if initial_case.real_estate_taxes_current_or_in_payment_agreement is not sameas false else '' }} /> Property Taxes Current or in OOPA</label>
+  </div>
+  <div style="display:flex; gap:0.55rem; flex-wrap:wrap; align-items:center;">
+    <button class="usa-button" type="button" id="btn-evaluate-live">Evaluate All Programs, Proofs &amp; QC</button>
+    <button type="button" class="usa-button usa-button--outline" id="btn-ex-parte-live">Run Ex Parte Renewal &amp; Grade-6 Notices</button>
+    <button type="button" class="usa-button usa-button--outline" id="btn-portal-packet-live">Export Pre-Filled State Portal Packet</button>
+    <button type="button" class="usa-button usa-button--outline" id="btn-agency-submit-live">Submit / Preview Signed Agency Packet</button>
+    <button type="button" class="usa-button usa-button--outline" id="btn-lifecycle-optimize-live">Check Lifecycle Clocks &amp; Optimize Elections (Z3)</button>
+  </div>
+</div>
+
+<div id="sc-extended-panel" style="display:none; margin-bottom:1rem;" class="card stack"></div>
+
+<div class="notice-bar" id="sc-headline">
+  <strong>{{ initial_eval.headline_summary }}</strong> |
+  Next Best Action: {{ initial_eval.next_best_action }}
+</div>
+
+<div class="grid-3" id="sc-units" style="margin-bottom:1rem;">
+  <div class="card">
+    <strong>SNAP Household Unit (7 CFR sec. 273.1)</strong>
+    <p class="muted" style="margin-bottom:0;">{{ initial_eval.household_units.snap_unit_summary }}</p>
+  </div>
+  <div class="card">
+    <strong>IRS Tax Unit (26 U.S.C. sec. 152)</strong>
+    <p class="muted" style="margin-bottom:0;">{{ initial_eval.household_units.irs_tax_unit_summary }}</p>
+  </div>
+  <div class="card">
+    <strong>Medicaid / CHIP MAGI Unit (42 CFR sec. 435.603)</strong>
+    <p class="muted" style="margin-bottom:0;">{{ initial_eval.household_units.medicaid_magi_unit_summary }}</p>
+  </div>
+</div>
+
+<div class="grid-2" style="margin-bottom:1rem;" id="sc-proofs-and-qc">
+  <div class="card" id="sc-cliff-card">
+    <h3>Formal QF_LIA SNAP Proof &amp; 1-Cent Cliff Solver</h3>
+    <div>
+      <span class="badge {{ 'ok' if initial_eval.snap_z3_proof.solver_status == 'SAT' else 'warn' }}">
+        Solver: {{ initial_eval.snap_z3_proof.solver_status }}
+      </span>
+    </div>
+    <p class="muted">{{ initial_eval.snap_z3_proof.proof_explanation }}</p>
+    {% if initial_eval.snap_cliff_proof.currently_eligible %}
+    <div class="mono">
+      Max Safe Additional Monthly Wages: <strong>{{ initial_eval.snap_cliff_proof.max_safe_additional_wages_cents | fmt_cents }}</strong><br />
+      1-Cent Cliff Trigger Wages: <strong>{{ initial_eval.snap_cliff_proof.cliff_trigger_monthly_wages_cents | fmt_cents }}</strong>
+      ({{ initial_eval.snap_cliff_proof.binding_constraint }})
+    </div>
+    {% endif %}
+  </div>
+
+  <div class="card" id="sc-qc-card">
+    <h3>Pre-Issuance SNAP Quality Control Audit</h3>
+    {% if initial_qc %}
+    <div>
+      <span class="badge {{ 'ok' if initial_qc.disposition == 'NO_FLAGS_FOR_COMPLETED_CHECKS' else 'warn' }}">
+        {{ initial_qc.disposition }}
+      </span>
+      <span class="mono">
+        FY Threshold: <strong>{{ initial_qc.tolerance_threshold_cents | fmt_cents }}</strong>
+      </span>
+    </div>
+    <div class="muted" style="margin-top:0.25rem;">{{ initial_qc.tolerance_citation }}</div>
+    {% if initial_qc.findings %}
+    <ul style="margin:0.4rem 0 0 0; padding-left:1.2rem; font-size:0.85rem;">
+      {% for f in initial_qc.findings %}
+      <li><strong>{{ f.element_name }}:</strong> {{ f.description }}</li>
+      {% endfor %}
+    </ul>
+    {% elif initial_qc.incomplete_reasons %}
+    <p class="muted" style="margin:0.4rem 0 0 0;">Checks not done yet:</p>
+    <ul style="margin:0.2rem 0 0 0; padding-left:1.2rem; font-size:0.85rem;">
+      {% for reason in initial_qc.incomplete_reasons %}
+      <li>{{ reason }}</li>
+      {% endfor %}
+    </ul>
+    {% else %}
+    <p class="muted" style="margin-bottom:0;">Wage variance is within the fiscal-year USDA FNS QC threshold and shelter expenses contain no prohibited internet fees.</p>
+    {% endif %}
+    {% else %}
+    <div class="muted">Pre-issuance SNAP QC awaits confirmed member wages and mainland SNAP authority.</div>
+    {% endif %}
+  </div>
+</div>
+
+{% if initial_phl_compare %}
+<div class="card" id="sc-phl-card" style="margin-bottom:1rem;">
+  <h3>Philadelphia 10-Year Homestead vs LOOP Election Solver</h3>
+  <div>
+    Recommended Election: <strong>{{ initial_phl_compare.recommended_program }}</strong> |
+    Homestead 10-Yr Savings: <span class="mono">{{ initial_phl_compare.homestead_10yr_savings_cents | fmt_cents }}</span> |
+    LOOP 10-Yr Savings: <span class="mono">{{ initial_phl_compare.loop_10yr_savings_cents | fmt_cents }}</span> |
+    <span class="muted">{{ initial_phl_compare.citation }}</span>
+  </div>
+</div>
+{% else %}
+<div id="sc-phl-card"></div>
+{% endif %}
+
+<div class="grid-2" id="sc-program-cards">
+  {% for card in initial_eval.program_cards %}
+  {% set p_cls = 'ok' if card.status == 'ELIGIBLE' else ('err' if card.status == 'INELIGIBLE' else 'warn') %}
+  <div class="card">
+    <div style="display:flex; justify-content:space-between; align-items:center; gap:0.5rem;">
+      <h3 style="margin:0;">{{ card.program }}</h3>
+      <span class="badge {{ p_cls }}">{{ card.badge_text }}</span>
+    </div>
+    <p style="margin:0.45rem 0;">{{ card.explanation }}</p>
+    {% if card.worksheet %}
+    <div class="usa-table-container--scrollable" tabindex="0"><table class="usa-table usa-table--compact usa-table--borderless data-table">
+      <tbody>
+        {% for w in card.worksheet %}
+        <tr>
+          <td>{{ w.label }}</td>
+          <td class="mono">{{ w.amount_cents | fmt_cents }}</td>
+          <td class="muted">{{ w.citation }}</td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table></div>
+    {% endif %}
+  </div>
+  {% endfor %}
+</div>
+
+<script id="initial-roster-json" type="application/json">{{ initial_members | json_script | safe }}</script>
+{% endblock %}
+{% block page_scripts %}
+<script>
+  (function() {
+    var roster = JSON.parse(document.getElementById("initial-roster-json").textContent || "[]");
+    var tbody = document.getElementById("roster-tbody");
+    var countEl = document.getElementById("member-count");
+
+    function renderRoster() {
+      countEl.textContent = String(roster.length);
+      tbody.innerHTML = roster.map(function(m, idx) {
+        var wagesStr = m.monthly_wages_cents == null ? "" : String((m.monthly_wages_cents / 100).toFixed(2));
+        var invStr = String(((m.annual_investment_income_cents || 0) / 100).toFixed(0));
+        var scStr = String(((m.schedule_c_expenses_cents || 0) / 100).toFixed(0));
+        return '<tr data-idx="' + idx + '">' +
+          '<td><input class="usa-input" type="text" data-f="person_id" value="' + PolicyApp.escapeHtml(m.person_id) + '" style="width:74px;" /></td>' +
+          '<td><input class="usa-input" type="number" data-f="age" value="' + (m.age == null ? 30 : m.age) + '" min="0" max="110" style="width:58px;" /></td>' +
+          '<td><input class="usa-input" type="text" data-f="spouse_id" value="' + PolicyApp.escapeHtml(m.spouse_id || "") + '" placeholder="none" style="width:72px;" /></td>' +
+          '<td><input class="usa-input" type="text" data-f="parent_ids" value="' + PolicyApp.escapeHtml((m.parent_ids || []).join(",")) + '" placeholder="p1" style="width:74px;" /></td>' +
+          '<td><input class="usa-input" type="text" data-f="claimed_as_dependent_by" value="' + PolicyApp.escapeHtml(m.claimed_as_dependent_by || "") + '" placeholder="none" style="width:72px;" /></td>' +
+          '<td><input type="checkbox" data-f="purchases_and_prepares_together" ' + (m.purchases_and_prepares_together !== false ? "checked" : "") + ' /></td>' +
+          '<td><input type="checkbox" data-f="is_elderly_or_disabled" ' + (m.is_elderly_or_disabled ? "checked" : "") + ' /></td>' +
+          '<td><input class="usa-input" type="text" data-f="wages" value="' + PolicyApp.escapeHtml(wagesStr) + '" placeholder="Leave blank if unknown" style="width:92px;" /></td>' +
+          '<td><input class="usa-input" type="number" data-f="invest" value="' + PolicyApp.escapeHtml(invStr) + '" min="0" style="width:82px;" /></td>' +
+          '<td><input class="usa-input" type="number" data-f="schedc" value="' + PolicyApp.escapeHtml(scStr) + '" min="0" style="width:86px;" /></td>' +
+          '<td>' + (roster.length > 1 ? '<button type="button" class="usa-button usa-button--outline btn-sm" data-remove="' + idx + '">Remove</button>' : "") + '</td>' +
+          '</tr>';
+      }).join("");
+
+      tbody.querySelectorAll("[data-remove]").forEach(function(btn) {
+        btn.addEventListener("click", function() {
+          syncRosterFromInputs();
+          roster.splice(Number(btn.getAttribute("data-remove")), 1);
+          if (roster.length) roster[0].is_primary_applicant = true;
+      
+          renderRoster();
+        });
+      });
+    }
+
+    function syncRosterFromInputs() {
+      var rows = tbody.querySelectorAll("tr[data-idx]");
+      rows.forEach(function(tr, idx) {
+        var m = roster[idx];
+        if (!m) return;
+        m.person_id = tr.querySelector('[data-f="person_id"]').value.trim() || ("p" + (idx + 1));
+        m.is_primary_applicant = (idx === 0);
+        m.age = Number(tr.querySelector('[data-f="age"]').value || 0);
+        var sp = tr.querySelector('[data-f="spouse_id"]').value.trim();
+        m.spouse_id = sp || null;
+        var pRaw = tr.querySelector('[data-f="parent_ids"]').value.trim();
+        m.parent_ids = pRaw ? pRaw.split(",").map(function(s) { return s.trim(); }).filter(Boolean) : [];
+        var cl = tr.querySelector('[data-f="claimed_as_dependent_by"]').value.trim();
+        m.claimed_as_dependent_by = cl || null;
+        m.purchases_and_prepares_together = tr.querySelector('[data-f="purchases_and_prepares_together"]').checked;
+        m.is_elderly_or_disabled = tr.querySelector('[data-f="is_elderly_or_disabled"]').checked;
+        var wRaw = tr.querySelector('[data-f="wages"]').value.trim();
+        m.monthly_wages_cents = wRaw === "" ? null : Math.round(Number(wRaw) * 100);
+        m.monthly_unearned_income_cents = m.monthly_unearned_income_cents || 0;
+        m.annual_investment_income_cents = Math.round(Number(tr.querySelector('[data-f="invest"]').value || 0) * 100);
+        m.schedule_c_expenses_cents = Math.round(Number(tr.querySelector('[data-f="schedc"]').value || 0) * 100);
+      });
+    }
+
+    function buildCaseFacts() {
+      return {
+        jurisdiction: document.getElementById("ctx-jurisdiction").value,
+        as_of_date: document.getElementById("ctx-as-of").value,
+        monthly_rent_or_mortgage_cents: Math.round(Number(document.getElementById("case-rent").value || 0) * 100),
+        has_heating_cooling_or_liheap_gt_20: document.getElementById("case-sua").checked,
+        irc_7216_consent_signed: document.getElementById("case-consent").checked,
+        is_homeowner_primary_residence: document.getElementById("case-owner").checked,
+        years_owned_and_occupied: Number(document.getElementById("case-years").value || 0),
+        property_assessed_value_cents: Math.round(Number(document.getElementById("case-assessed").value || 0) * 100),
+        assessment_increase_1yr_bps: Math.round(Number(document.getElementById("case-spike").value || 0) * 100),
+        real_estate_taxes_current_or_in_payment_agreement: document.getElementById("case-taxes-ok").checked,
+        federal_tax_refund_cents: 400000,
+        months_since_tax_refund_receipt: 4
+      };
+    }
+
+    document.getElementById("btn-add-adult").addEventListener("click", function() {
+      syncRosterFromInputs();
+      var newId = "adult_" + (roster.length + 1);
+      roster.push({
+        person_id: newId,
+        age: 33,
+        is_primary_applicant: false,
+        spouse_id: roster[0] ? roster[0].person_id : null,
+        parent_ids: [],
+        claimed_as_dependent_by: null,
+        purchases_and_prepares_together: true,
+        is_elderly_or_disabled: false,
+        monthly_wages_cents: 0,
+        monthly_unearned_income_cents: 0,
+        annual_investment_income_cents: 0,
+        schedule_c_expenses_cents: 0
+      });
+      if (roster[0] && !roster[0].spouse_id) roster[0].spouse_id = newId;
+      renderRoster();
+    });
+
+    document.getElementById("btn-add-child").addEventListener("click", function() {
+      syncRosterFromInputs();
+      var primaryId = roster[0] ? roster[0].person_id : "p1";
+      roster.push({
+        person_id: "child_" + roster.length,
+        age: 6,
+        is_primary_applicant: false,
+        spouse_id: null,
+        parent_ids: [primaryId],
+        claimed_as_dependent_by: primaryId,
+        purchases_and_prepares_together: true,
+        is_elderly_or_disabled: false,
+        monthly_wages_cents: 0,
+        monthly_unearned_income_cents: 0,
+        annual_investment_income_cents: 0,
+        schedule_c_expenses_cents: 0
+      });
+      renderRoster();
+    });
+
+    document.getElementById("btn-convert-pay").addEventListener("click", async function() {
+      syncRosterFromInputs();
+      var rawCents = Math.round(Number(document.getElementById("conv-raw").value || 0) * 100);
+      var freq = document.getElementById("conv-freq").value;
+      var jur = document.getElementById("ctx-jurisdiction").value; var asOf = document.getElementById("ctx-as-of").value; var res = await fetch("/api/v1/qc/convert-pay", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ raw_pay_cents: rawCents, frequency: freq, jurisdiction: jur, as_of_date: asOf, conversion_mode: "federal_273_10_default" }) });
+      if (res.ok) {
+        var data = await res.json();
+        document.getElementById("conv-result").textContent =
+          "Converted = " + PolicyApp.formatCents(data.monthly_converted_cents) + "/mo (" + data.citation + ")";
+        if (roster[0]) {
+          roster[0].monthly_wages_cents = data.monthly_converted_cents;
+          renderRoster();
+        }
+      }
+    });
+
+    document.getElementById("btn-send-to-chat").addEventListener("click", function() {
+      syncRosterFromInputs();
+      var caseFacts = buildCaseFacts();
+      sessionStorage.setItem("policy_screener_handoff", JSON.stringify({ members: roster, case: caseFacts }));
+      window.location.href = "/chat?jurisdiction=" + encodeURIComponent(caseFacts.jurisdiction) +
+        "&as_of=" + encodeURIComponent(caseFacts.as_of_date) +
+        "&audience=" + encodeURIComponent(document.getElementById("ctx-audience").value);
+    });
+
+    document.getElementById("btn-evaluate-live").addEventListener("click", async function() {
+      syncRosterFromInputs();
+      var caseFacts = buildCaseFacts();
+      var audience = document.getElementById("ctx-audience").value;
+      // A blank box means the check was not done, so it is sent as null, not $0.
+      var extWagesRaw = document.getElementById("qc-ext-wages").value.trim();
+      var netFeeRaw = document.getElementById("qc-internet").value.trim();
+      var extWages = extWagesRaw === "" ? null : Math.round(Number(extWagesRaw) * 100);
+      var netFee = netFeeRaw === "" ? null : Math.round(Number(netFeeRaw) * 100);
+
+      var ev = await PolicyApp.apiPost("/api/v1/evaluate", { audience: audience, members: roster, case: caseFacts });
+      var prunedInfo = ev.pruned_irrelevant_count
+        ? ' | <span class="badge info">Z3 Pruned ' + ev.pruned_irrelevant_count + " Irrelevant Intake Fields</span>"
+        : "";
+      document.getElementById("sc-headline").innerHTML =
+        "<strong>" + PolicyApp.escapeHtml(ev.headline_summary) + "</strong> | Next Best Action: " +
+        PolicyApp.escapeHtml(ev.next_best_action || "Review determinations below") + prunedInfo;
+
+      document.getElementById("sc-units").innerHTML =
+        '<div class="card"><strong>SNAP Household Unit (7 CFR sec. 273.1)</strong><p class="muted" style="margin-bottom:0;">' + PolicyApp.escapeHtml(ev.household_units.snap_unit_summary) + "</p></div>" +
+        '<div class="card"><strong>IRS Tax Unit (26 U.S.C. sec. 152)</strong><p class="muted" style="margin-bottom:0;">' + PolicyApp.escapeHtml(ev.household_units.irs_tax_unit_summary) + "</p></div>" +
+        '<div class="card"><strong>Medicaid / CHIP MAGI Unit (42 CFR sec. 435.603)</strong><p class="muted" style="margin-bottom:0;">' + PolicyApp.escapeHtml(ev.household_units.medicaid_magi_unit_summary) + "</p></div>";
+
+      var cliffHtml = '<h3>Formal QF_LIA SNAP Proof &amp; 1-Cent Cliff Solver</h3>' +
+        '<div><span class="badge ' + (ev.snap_z3_proof.solver_status === "SAT" ? "ok" : "warn") + '">Solver: ' +
+        PolicyApp.escapeHtml(ev.snap_z3_proof.solver_status) + "</span></div>" +
+        '<p class="muted">' + PolicyApp.escapeHtml(ev.snap_z3_proof.proof_explanation) + "</p>";
+      if (ev.snap_cliff_proof && ev.snap_cliff_proof.currently_eligible) {
+        cliffHtml += '<div class="mono">Max Safe Additional Monthly Wages: <strong>' +
+          PolicyApp.formatCents(ev.snap_cliff_proof.max_safe_additional_wages_cents) + "</strong><br />" +
+          "1-Cent Cliff Trigger Wages: <strong>" +
+          PolicyApp.formatCents(ev.snap_cliff_proof.cliff_trigger_monthly_wages_cents) + "</strong> (" +
+          PolicyApp.escapeHtml(ev.snap_cliff_proof.binding_constraint) + ")</div>";
+      }
+      document.getElementById("sc-cliff-card").innerHTML = cliffHtml;
+
+      try {
+        var qc = await PolicyApp.apiPost("/api/v1/qc/pre-issuance", {
+          members: roster,
+          case: caseFacts,
+          external_wage_match_cents: extWages,
+          internet_fee_included_in_shelter_cents: netFee
+        });
+        var qcCls = qc.disposition === "NO_FLAGS_FOR_COMPLETED_CHECKS" ? "ok" : "warn";
+        document.getElementById("sc-qc-card").innerHTML =
+          '<h3>Pre-Issuance SNAP Quality Control Audit</h3>' +
+          '<div><span class="badge ' + qcCls + '">' + PolicyApp.escapeHtml(qc.disposition) + '</span> ' +
+          '<span class="mono">FY Threshold: <strong>' + PolicyApp.formatCents(qc.tolerance_threshold_cents) + "</strong></span></div>" +
+          '<div class="muted" style="margin-top:0.25rem;">' + PolicyApp.escapeHtml(qc.tolerance_citation) + "</div>" +
+          (qc.findings.length
+            ? '<ul style="margin:0.4rem 0 0 0; padding-left:1.2rem; font-size:0.85rem;">' + qc.findings.map(function(f) {
+                return "<li><strong>" + PolicyApp.escapeHtml(f.element_name) + ":</strong> " + PolicyApp.escapeHtml(f.description) + "</li>";
+              }).join("") + "</ul>"
+            : (qc.incomplete_reasons.length
+              ? '<p class="muted" style="margin:0.4rem 0 0 0;">Checks not done yet:</p><ul style="margin:0.2rem 0 0 0; padding-left:1.2rem; font-size:0.85rem;">' + qc.incomplete_reasons.map(function(r) {
+                  return "<li>" + PolicyApp.escapeHtml(r) + "</li>";
+                }).join("") + "</ul>"
+              : '<p class="muted" style="margin-bottom:0;">Wage variance is within the fiscal-year USDA FNS QC threshold and shelter expenses contain no prohibited internet fees.</p>'));
+      } catch (_) {
+        document.getElementById("sc-qc-card").innerHTML =
+          '<h3>Pre-Issuance SNAP Quality Control Audit</h3><div class="muted">Not applicable or awaiting confirmed member wages.</div>';
+      }
+
+      if (caseFacts.jurisdiction === "phl") {
+        var phl = await PolicyApp.apiPost("/api/v1/verify/phl-relief", {
+          case: caseFacts,
+          prior_assessed_value_cents: Math.max(10000000, Math.floor((caseFacts.property_assessed_value_cents * 100) / 160)),
+          members: roster
+        });
+        document.getElementById("sc-phl-card").className = "card";
+        document.getElementById("sc-phl-card").style.marginBottom = "1rem";
+        document.getElementById("sc-phl-card").innerHTML =
+          "<h3>Philadelphia 10-Year Homestead vs LOOP Election Solver</h3><div>Recommended Election: <strong>" +
+          PolicyApp.escapeHtml(phl.recommended_program) + "</strong> | Homestead 10-Yr Savings: <span class=\"mono\">" +
+          PolicyApp.formatCents(phl.homestead_10yr_savings_cents) + "</span> | LOOP 10-Yr Savings: <span class=\"mono\">" +
+          PolicyApp.formatCents(phl.loop_10yr_savings_cents) + "</span> | <span class=\"muted\">" +
+          PolicyApp.escapeHtml(phl.citation) + "</span></div>";
+      } else {
+        document.getElementById("sc-phl-card").className = "";
+        document.getElementById("sc-phl-card").innerHTML = "";
+      }
+
+      document.getElementById("sc-program-cards").innerHTML = ev.program_cards.map(function(c) {
+        var cls = c.status === "ELIGIBLE" ? "ok" : (c.status === "INELIGIBLE" ? "err" : "warn");
+        var ws = (c.worksheet || []).map(function(w) {
+          return "<tr><td>" + PolicyApp.escapeHtml(w.label) + '</td><td class="mono">' +
+            PolicyApp.formatCents(w.amount_cents) + '</td><td class="muted">' +
+            PolicyApp.escapeHtml(w.citation) + "</td></tr>";
+        }).join("");
+        return '<div class="card"><div style="display:flex; justify-content:space-between; align-items:center; gap:0.5rem;">' +
+          '<h3 style="margin:0;">' + PolicyApp.escapeHtml(c.program) + '</h3><span class="badge ' + cls + '">' +
+          PolicyApp.escapeHtml(c.badge_text) + "</span></div><p style=\"margin:0.45rem 0;\">" +
+          PolicyApp.escapeHtml(c.explanation) + "</p>" +
+          (ws ? '<div class="usa-table-container--scrollable" tabindex="0"><table class="usa-table usa-table--compact usa-table--borderless data-table"><tbody>' + ws + "</tbody></table></div>" : "") + "</div>";
+      }).join("");
+    });
+
+
+    var extPanel = document.getElementById("sc-extended-panel");
+
+    document.getElementById("btn-ex-parte-live").addEventListener("click", async function() {
+      syncRosterFromInputs();
+      var caseFacts = buildCaseFacts();
+      var extWages = Math.round(Number(document.getElementById("qc-ext-wages").value || 0) * 100);
+      extPanel.style.display = "block";
+      extPanel.innerHTML = "<div class=\"muted\">Running individual-level 42 CFR sec. 435.916 MAGI &amp; Non-MAGI ABD ex parte renewal check...</div>";
+      try {
+        var rep = await PolicyApp.apiPost("/api/v1/lifecycle/ex-parte-renewal", {
+          members: roster,
+          case: caseFacts,
+          electronic_monthly_income_cents: extWages,
+          snap_certified_active: true,
+          language: "bilingual"
+        });
+        var mRows = rep.member_outcomes.map(function(m) {
+          var cls = (m.disposition === "EX_PARTE_AUTO_RENEWED" || m.disposition === "CHIP_CONTINUITY_AUTO_TRANSITION") ? "ok" : "warn";
+          return "<tr><td class=\"mono\">" + PolicyApp.escapeHtml(m.person_id) + "</td>" +
+            "<td>" + PolicyApp.escapeHtml(m.pathway) + "</td>" +
+            "<td><span class=\"badge " + cls + "\">" + PolicyApp.escapeHtml(m.disposition) + "</span></td>" +
+            "<td class=\"mono\">" + m.renewal_cadence_months + " mos (" + PolicyApp.escapeHtml(m.next_renewal_date) + ")</td>" +
+            "<td class=\"mono\">" + PolicyApp.formatCents(m.statutory_income_limit_monthly_cents) + "/mo</td>" +
+            "<td class=\"muted\">" + PolicyApp.escapeHtml(m.reasonable_compatibility_status) + "</td></tr>";
+        }).join("");
+        var noticeHtml = "";
+        if (rep.no_action_notice) {
+          noticeHtml += "<div class=\"card\" style=\"background:var(--surface-alt);\">" +
+            "<strong>No-Action Ex Parte Continuation Notice (English FK Grade " + rep.no_action_notice.english_lint_report.flesch_kincaid_grade +
+            (rep.no_action_notice.spanish_lint_report ? " | Spanish FH " + rep.no_action_notice.spanish_lint_report.fernandez_huerta_score : "") + "):</strong>" +
+            "<p style=\"margin:0.35rem 0;\">" + rep.no_action_notice.english_paragraphs.map(PolicyApp.escapeHtml).join(" ") + "</p>" +
+            (rep.no_action_notice.spanish_paragraphs.length ? "<p class=\"muted\" style=\"margin:0;\">" + rep.no_action_notice.spanish_paragraphs.map(PolicyApp.escapeHtml).join(" ") + "</p>" : "") +
+            "</div>";
+        }
+        if (rep.pre_populated_gap_packet) {
+          noticeHtml += "<div class=\"card\" style=\"background:#fff9eb;\">" +
+            "<strong>Pre-Populated Renewal Gap Form (Due " + PolicyApp.escapeHtml(rep.pre_populated_gap_packet.response_due_date) +
+            " | FK Grade " + rep.pre_populated_gap_packet.english_lint_report.flesch_kincaid_grade + "):</strong>" +
+            "<p style=\"margin:0.35rem 0;\">" + rep.pre_populated_gap_packet.english_paragraphs.map(PolicyApp.escapeHtml).join(" ") + "</p>" +
+            "<div class=\"mono muted\">Requested Items: " + PolicyApp.escapeHtml((rep.pre_populated_gap_packet.requested_gap_items || []).join(" | ") || "Confirm income") + "</div>" +
+            "</div>";
+        }
+        extPanel.innerHTML =
+          "<div style=\"display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:0.5rem;\">" +
+          "<h3 style=\"margin:0;\">Medicaid &amp; Cross-Program Ex Parte Renewal Sweep</h3>" +
+          "<span class=\"badge ok\">Caseworker Time Saved: " + rep.funnel_metrics.estimated_caseworker_minutes_saved + " mins | Ex Parte Rate: " + Math.round(rep.funnel_metrics.member_ex_parte_rate_bps / 100) + "%</span></div>" +
+          "<div class=\"muted\">" + PolicyApp.escapeHtml(rep.authorization_notice) + "</div>" +
+          "<div style=\"overflow-x:auto;\"><table class=\"data-table\"><thead><tr><th>Member</th><th>Pathway</th><th>Disposition</th><th>Renewal Cadence</th><th>Monthly Ceiling</th><th>Compatibility</th></tr></thead><tbody>" + mRows + "</tbody></table></div>" +
+          noticeHtml;
+      } catch (err) {
+        extPanel.innerHTML = "<div class=\"muted\">Ex parte renewal error: " + PolicyApp.escapeHtml(err.message) + "</div>";
+      }
+    });
+
+    document.getElementById("btn-portal-packet-live").addEventListener("click", async function() {
+      syncRosterFromInputs();
+      var caseFacts = buildCaseFacts();
+      extPanel.style.display = "block";
+      extPanel.innerHTML = "<div class=\"muted\">Building non-submitting pre-filled state portal application packet...</div>";
+      try {
+        var pkt = await PolicyApp.apiPost("/api/v1/intake/portal-packet", {
+          members: roster,
+          case: caseFacts
+        });
+        var steps = (pkt.submission_handoff_steps || []).map(function(s) {
+          return "<li>" + PolicyApp.escapeHtml(s) + "</li>";
+        }).join("");
+        var jsonHref = "data:application/json;charset=utf-8," + encodeURIComponent(JSON.stringify(pkt, null, 2));
+        extPanel.innerHTML =
+          "<div style=\"display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:0.5rem;\">" +
+          "<h3 style=\"margin:0;\">Pre-Filled Official Portal Packet: " + PolicyApp.escapeHtml(pkt.portal.portal_name) + "</h3>" +
+          "<div style=\"display:flex; gap:0.5rem;\">" +
+          "<a class=\"btn btn-sm\" href=\"" + PolicyApp.escapeHtml(pkt.portal.official_url) + "\" target=\"_blank\" rel=\"noopener\">Open " + PolicyApp.escapeHtml(pkt.portal.portal_name) + "</a>" +
+          "<a class=\"btn secondary btn-sm\" href=\"" + jsonHref + "\" download=\"portal_packet_" + PolicyApp.escapeHtml(pkt.jurisdiction) + ".json\">Download JSON Packet</a></div></div>" +
+          "<div class=\"muted\"><strong>Agency:</strong> " + PolicyApp.escapeHtml(pkt.portal.agency_name) + " | " + PolicyApp.escapeHtml(pkt.legal_authorization_disclaimer) + "</div>" +
+          "<div><strong>Target Programs Included:</strong> " + PolicyApp.escapeHtml((pkt.target_programs || []).join(", ")) + "</div>" +
+          (steps ? "<ol style=\"margin:0.25rem 0 0 0; padding-left:1.3rem; font-size:0.88rem;\">" + steps + "</ol>" : "");
+      } catch (err) {
+        extPanel.innerHTML = "<div class=\"muted\">Portal packet error: " + PolicyApp.escapeHtml(err.message) + "</div>";
+      }
+    });
+
+    document.getElementById("btn-lifecycle-optimize-live").addEventListener("click", async function() {
+      syncRosterFromInputs();
+      var caseFacts = buildCaseFacts();
+      extPanel.style.display = "block";
+      extPanel.innerHTML = "<div class=\"muted\">Evaluating certification lifecycle clocks and Z3 Optimize tax/benefit elections...</div>";
+      try {
+        var results = await Promise.all([
+          PolicyApp.apiPost("/api/v1/lifecycle/change-reporting", { members: roster, case: caseFacts }),
+          PolicyApp.apiPost("/api/v1/sessions/optimize", { members: roster, case: caseFacts })
+        ]);
+        var lc = results[0];
+        var opt = results[1];
+        var clockRows = (lc.program_clocks || []).map(function(c) {
+          return "<tr><td><strong>" + PolicyApp.escapeHtml(c.program) + "</strong></td>" +
+            "<td>" + PolicyApp.escapeHtml(c.certification_track) + "</td>" +
+            "<td class=\"mono\">" + c.certification_period_months + " mos (next " + PolicyApp.escapeHtml(c.next_recertification_date || "") + ")</td>" +
+            "<td class=\"muted\">" + PolicyApp.escapeHtml(c.action_summary) + "</td></tr>";
+        }).join("");
+        var candRows = (opt.candidate_outcomes || []).map(function(c) {
+          var isOpt = c.option_id === opt.optimal_option_id;
+          return "<tr><td>" + (isOpt ? "<strong>" + PolicyApp.escapeHtml(c.label) + " (Z3 Optimal)</strong>" : PolicyApp.escapeHtml(c.label)) + "</td>" +
+            "<td>" + (c.feasible ? "<span class=\"badge ok\">Feasible</span>" : "<span class=\"badge warn\">Infeasible</span>") + "</td>" +
+            "<td class=\"mono\">" + PolicyApp.formatCents(c.annual_benefits_cents) + "/yr</td>" +
+            "<td class=\"mono\">" + PolicyApp.formatCents(c.annual_tax_credits_cents) + "/yr</td>" +
+            "<td class=\"mono\"><strong>" + PolicyApp.formatCents(c.net_resources_cents) + "/yr</strong></td></tr>";
+        }).join("");
+        extPanel.innerHTML =
+          "<h3 style=\"margin:0;\">Mid-Period Change-Reporting Clocks &amp; Z3 Cross-Program Election Optimizer</h3>" +
+          "<div class=\"card\" style=\"background:var(--surface-alt);\">" +
+          "<strong>Z3 Optimize Recommended Election:</strong> " + PolicyApp.escapeHtml(opt.optimal_label || "Baseline") +
+          " | <strong>Optimal Annual Net Resources:</strong> <span class=\"mono\">" + PolicyApp.formatCents(opt.optimal_net_resources_cents) + "</span>" +
+          (opt.net_gain_cents > 0 ? " (<span class=\"badge ok\">+" + PolicyApp.formatCents(opt.net_gain_cents) + "/yr vs baseline</span>)" : "") +
+          "<div style=\"overflow-x:auto; margin-top:0.4rem;\"><table class=\"data-table\"><thead><tr><th>Election</th><th>Statutory Feasibility</th><th>Annual Benefits</th><th>Annual Tax Credits</th><th>Annual Net Resources</th></tr></thead><tbody>" + candRows + "</tbody></table></div></div>" +
+          "<div style=\"overflow-x:auto;\"><table class=\"data-table\"><thead><tr><th>Program</th><th>Track</th><th>Period</th><th>Reporting &amp; Renewal Guidance</th></tr></thead><tbody>" + clockRows + "</tbody></table></div>";
+      } catch (err) {
+        extPanel.innerHTML = "<div class=\"muted\">Lifecycle/optimizer error: " + PolicyApp.escapeHtml(err.message) + "</div>";
+      }
+    });
+
+
+    async function dispatchAgencySubmission(dryRun) {
+      syncRosterFromInputs();
+      var caseFacts = buildCaseFacts();
+      var tokenEl = document.getElementById("sub-7216-token");
+      var idemEl = document.getElementById("sub-idem-key");
+      var outEl = document.getElementById("sub-dispatch-result");
+      if (!outEl) return;
+      outEl.innerHTML = '<div class="muted">Signing canonical RFC 8785 JCS envelope and processing request...</div>';
+      try {
+        var rec = await PolicyApp.apiPost("/api/v1/intake/submit-packet", {
+          members: roster,
+          case: caseFacts,
+          agency_id: "pa_dhs",
+          irc_7216_consent_token: tokenEl ? (tokenEl.value.trim() || null) : null,
+          idempotency_key: idemEl ? (idemEl.value.trim() || null) : null,
+          dry_run: Boolean(dryRun)
+        });
+        var stCls = (rec.status === "ACCEPTED" || rec.status === "PREVIEW_ONLY") ? "ok" : "warn";
+        outEl.innerHTML =
+          '<div class="card" style="background:var(--surface-alt); margin-top:0.5rem;">' +
+          '<div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:0.5rem;">' +
+          '<strong>Receipt: <span class="mono">' + PolicyApp.escapeHtml(rec.submission_id) + '</span></strong>' +
+          '<span class="badge ' + stCls + '">' + PolicyApp.escapeHtml(rec.status) + (rec.idempotent_replay ? ' (Replay)' : '') + '</span></div>' +
+          '<div class="mono" style="font-size:0.82rem; margin-top:0.35rem;">' +
+          'Protocol: ' + PolicyApp.escapeHtml(rec.adapter_protocol) +
+          ' | Key ID: ' + PolicyApp.escapeHtml(rec.signature_kid) +
+          ' | FTI Included: ' + (rec.contains_fti ? 'Yes (7216 Verified)' : 'No') + '<br />' +
+          'Idempotency-Key: ' + PolicyApp.escapeHtml(rec.idempotency_key) + '<br />' +
+          'Payload SHA-256: ' + PolicyApp.escapeHtml(rec.payload_sha256) +
+          (rec.agency_receipt_id ? '<br />Agency Receipt ID: <strong>' + PolicyApp.escapeHtml(rec.agency_receipt_id) + '</strong>' : '') +
+          '</div></div>';
+      } catch (err) {
+        outEl.innerHTML = '<div class="notice-bar" style="margin-top:0.5rem;"><strong>Submission Blocked:</strong> ' + PolicyApp.escapeHtml(err.message) + '</div>';
+      }
+    }
+
+    document.getElementById("btn-agency-submit-live").addEventListener("click", async function() {
+      syncRosterFromInputs();
+      var caseFacts = buildCaseFacts();
+      extPanel.style.display = "block";
+      extPanel.innerHTML = '<div class="muted">Loading signed agency submission adapter profile...</div>';
+      try {
+        var resp = await fetch("/api/v1/intake/submission-adapters");
+        if (!resp.ok) throw new Error("Failed to load submission adapters.");
+        var adapters = await resp.json();
+        var active = adapters.find(function(a) { return a.jurisdiction_code === caseFacts.jurisdiction; }) || adapters[0];
+        var cfgBadge = active.endpoint_configured
+          ? '<span class="badge ok">Live Endpoint Configured</span>'
+          : '<span class="badge warn">Preview Mode (No Live Endpoint Configured)</span>';
+        extPanel.innerHTML =
+          '<div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:0.5rem;">' +
+          '<h3 style="margin:0;">Signed Agency Submission Adapter: ' + PolicyApp.escapeHtml(active.portal_name) + '</h3>' +
+          cfgBadge + '</div>' +
+          '<div class="muted"><strong>Agency:</strong> ' + PolicyApp.escapeHtml(active.agency_name) +
+          ' | <strong>Protocol:</strong> <span class="mono">' + PolicyApp.escapeHtml(active.adapter_protocol) + '</span>' +
+          ' | <strong>Signing:</strong> <span class="mono">' + PolicyApp.escapeHtml((active.auth_schemes || []).join(", ")) + '</span></div>' +
+          '<div class="form-row" style="margin-top:0.5rem;">' +
+          '<div class="form-group" style="flex:2;">' +
+          '<label class="usa-label" for="sub-7216-token">IRC sec. 7216 Consent Token (Required when FTI is included; <a href="/tax-consent" target="_blank" rel="noopener">Issue Token</a>)</label>' +
+          '<input class="usa-input" type="text" id="sub-7216-token" placeholder="irc7216.v1.<payload>.<sig>" />' +
+          '</div>' +
+          '<div class="form-group" style="flex:1;">' +
+          '<label class="usa-label" for="sub-idem-key">Optional Idempotency Key</label>' +
+          '<input class="usa-input" type="text" id="sub-idem-key" placeholder="auto-generated sha256" />' +
+          '</div></div>' +
+          '<div style="display:flex; gap:0.55rem; flex-wrap:wrap; align-items:center;">' +
+          '<button class="usa-button" type="button" id="btn-sub-dry-run">Generate Signed Preview (Dry Run)</button>' +
+          '<button type="button" class="usa-button usa-button--outline" id="btn-sub-dispatch"' + (active.endpoint_configured ? '' : ' disabled title="Configure POLICY_AGENCY_SUBMISSION_ENDPOINTS_JSON for live dispatch"') + '>Dispatch Signed Submission</button>' +
+          '</div>' +
+          '<div id="sub-dispatch-result"></div>';
+        try {
+          var savedTok = sessionStorage.getItem("policy_irc_7216_consent_token") || "";
+          var tokInput = document.getElementById("sub-7216-token");
+          if (savedTok && tokInput && !tokInput.value.trim()) {
+            tokInput.value = savedTok;
+            var lbl = document.querySelector('label[for="sub-7216-token"]');
+            if (lbl) lbl.innerHTML += ' <span class="badge ok">Loaded from /tax-consent</span>';
+          }
+        } catch (_) {}
+        document.getElementById("btn-sub-dry-run").addEventListener("click", function() { dispatchAgencySubmission(true); });
+        document.getElementById("btn-sub-dispatch").addEventListener("click", function() { dispatchAgencySubmission(false); });
+      } catch (err) {
+        extPanel.innerHTML = '<div class="muted">Adapter load error: ' + PolicyApp.escapeHtml(err.message) + '</div>';
+      }
+    });
+
+    renderRoster();
+  })();
+</script>
+{% endblock %}
