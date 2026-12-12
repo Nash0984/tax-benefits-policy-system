@@ -53,6 +53,9 @@ from policy_system.rules.evaluator import DwellingAndCaseFacts
 from policy_system.rules.household_units import PersonFact
 from policy_system.verification.prover import clone_case_with_updates
 
+# The rule map builds one parent and up to seven children from the household size.
+RULE_MAP_MAX_HOUSEHOLD_SIZE = 8
+
 
 def create_web_router(service_provider: Callable[[], PolicyService]) -> APIRouter:
     """
@@ -284,7 +287,7 @@ def create_web_router(service_provider: Callable[[], PolicyService]) -> APIRoute
         program: str = Query("SNAP"),
         wages_dollars: int = Query(2600, ge=0),
         rent_dollars: int = Query(1100, ge=0),
-        household_size: int = Query(3, ge=1, le=8),
+        household_size: int = Query(3, ge=1, le=RULE_MAP_MAX_HOUSEHOLD_SIZE),
         selected_node: str = Query(""),
         svc: PolicyService = Depends(service_provider),
     ) -> HTMLResponse:
@@ -302,7 +305,10 @@ def create_web_router(service_provider: Callable[[], PolicyService]) -> APIRoute
                 annual_investment_income_cents=0,
             )
         ]
-        for idx in range(2, household_size + 1):
+        # Query() already limits the size; clamp again here so the loop bound never comes
+        # straight from the address bar, even if the route is called another way.
+        member_count = min(max(household_size, 1), RULE_MAP_MAX_HOUSEHOLD_SIZE)
+        for idx in range(2, member_count + 1):
             members.append(
                 PersonFact(
                     person_id=f"child_{idx - 1}",

@@ -7,6 +7,8 @@ with the cookie must come from the application's own origin.
 
 from __future__ import annotations
 
+import base64
+import json
 import os
 from collections.abc import Callable
 from dataclasses import dataclass
@@ -193,11 +195,41 @@ def require_roles(*roles: StaffRole) -> Callable[..., StaffPrincipal]:
     return dependency
 
 
+def _json_object_segment(segment: str) -> dict[str, Any] | None:
+    """Decode one base64url JWT segment that must hold a JSON object, or return None."""
+    try:
+        raw = base64.urlsafe_b64decode(segment + "=" * (-len(segment) % 4))
+        value = json.loads(raw.decode("utf-8"))
+    except (ValueError, UnicodeDecodeError):
+        return None
+    return value if isinstance(value, dict) else None
+
+
+def issuer_for_routing_only(token: str) -> str | None:
+    """Read the issuer name from a bearer token so the request goes to the right verifier.
+
+    Nothing here checks the signature, so the result is not trusted for any decision about
+    who the caller is. It only picks which verifier runs next: the Auth0 verifier or the
+    4.4.0 OIDC verifier. Each of those checks the signature, issuer, audience and expiry.
+    Returns None for anything that is not a three-part token with JSON header and payload.
+    """
+    parts = token.split(".")
+    if len(parts) != 3:
+        return None
+    header = _json_object_segment(parts[0])
+    payload = _json_object_segment(parts[1])
+    if header is None or payload is None:
+        return None
+    issuer = payload.get("iss")
+    return issuer if isinstance(issuer, str) else None
+
+
 def presents_auth0_credential(request: Request) -> bool:
     """True when Auth0 is configured and the request carries an Auth0 token or session.
 
-    A bearer token counts when its unverified issuer is the Auth0 issuer, so tokens from
-    the 4.4.0 OIDC sign-in keep their own path.
+    A bearer token counts when the issuer named in it is the Auth0 issuer, so tokens from
+    the 4.4.0 OIDC sign-in keep their own path. This only routes the request: the Auth0
+    verifier then checks the token's signature before anyone is signed in.
     """
     runtime = _runtime(request)
     if runtime is None:
@@ -205,11 +237,7 @@ def presents_auth0_credential(request: Request) -> bool:
     authorization = request.headers.get("authorization", "")
     scheme, _, token = authorization.partition(" ")
     if scheme.lower() == "bearer" and token:
-        try:
-            claims = jwt.decode(token, options={"verify_signature": False})
-        except jwt.PyJWTError:
-            return False
-        return isinstance(claims, dict) and claims.get("iss") == runtime.issuer
+        return issuer_for_routing_only(token) == runtime.issuer
     if authorization:
         return False
     return any(name.startswith("_a0_session") for name in request.cookies)

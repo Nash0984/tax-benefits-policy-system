@@ -165,6 +165,11 @@ def main(argv: list[str] | None = None) -> int:
     lint_cmd.add_argument("--jurisdiction", default="ALL")
     lint_cmd.add_argument("--as-of", default="2026-12-07")
     lint_cmd.add_argument("--no-caper", action="store_true")
+    lint_cmd.add_argument(
+        "--base-dir",
+        default=None,
+        help="Folder the notice paths must stay inside (default: current folder)",
+    )
 
     diff_cmd = sub.add_parser("simulate-diff", help="Run SSOT 08 Statutory Diff and 1-Cent Cliff Simulation")
     diff_cmd.add_argument("--jurisdiction", default="pa")
@@ -276,6 +281,7 @@ def main(argv: list[str] | None = None) -> int:
             jurisdiction_code=str(args.jurisdiction),
             as_of_date=str(args.as_of),
             check_caper=not bool(args.no_caper),
+            base_dir=args.base_dir,
         )
         print(out_txt)
         return rc

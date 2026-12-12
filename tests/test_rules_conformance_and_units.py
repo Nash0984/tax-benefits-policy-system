@@ -1270,6 +1270,15 @@ class TestPrimarySourcePolicySystem(unittest.TestCase):
             ).status_code,
             200,
         )
+        # The household size bounds the rule map's member loop: 8 is the largest size accepted.
+        for size, status in ((8, 200), (9, 422), (0, 422)):
+            self.assertEqual(
+                client.get(
+                    "/rule-map",
+                    params={"jurisdiction": "pa", "as_of": "2026-11-29", "household_size": size},
+                ).status_code,
+                status,
+            )
         self.assertEqual(
             client.get(
                 "/screener", params={"preset": "snap_pa_bbce_working_family_3p_fy2027"}

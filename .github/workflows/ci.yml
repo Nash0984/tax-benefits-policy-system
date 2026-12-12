@@ -63,6 +63,12 @@ jobs:
           sudo apt-get update && sudo apt-get install -y --no-install-recommends postgresql-client
           python -m pip install --upgrade pip
           pip install -e ".[dev]"
+      - name: Make a one-time password for the runtime database role
+        run: |
+          # A new random password each run, hidden in the log, so none is stored in this file.
+          runtime_password="$(openssl rand -hex 24)"
+          echo "::add-mask::${runtime_password}"
+          echo "RUNTIME_DB_PASSWORD=${runtime_password}" >> "$GITHUB_ENV"
       - name: Create segregated FTI database and run policy-system db-sync
         env:
           PGPASSWORD: ci_pg19_password
@@ -71,12 +77,16 @@ jobs:
         run: |
           psql -h 127.0.0.1 -U postgres -d policy_operational -c "CREATE DATABASE policy_fti;"
           policy-system db-sync
-          psql -h 127.0.0.1 -U postgres -d policy_operational -c "ALTER ROLE policy_app_runtime WITH PASSWORD 'runtime_pw';"
-          psql -h 127.0.0.1 -U postgres -d policy_fti -c "ALTER ROLE policy_app_runtime WITH PASSWORD 'runtime_pw';"
+          # psql fills :'pw' in as a quoted literal. It does that for statements read from
+          # standard input; it does not do it for -c.
+          for db in policy_operational policy_fti; do
+            echo "ALTER ROLE policy_app_runtime WITH PASSWORD :'pw';" \
+              | psql -h 127.0.0.1 -U postgres -d "$db" -v ON_ERROR_STOP=1 -v pw="${RUNTIME_DB_PASSWORD}"
+          done
       - name: Verify pooled PostgreSQL 19 runtime, RLS isolation, and FTI 1098-T / 13614-C persistence
         env:
-          DATABASE_URL: postgresql://policy_app_runtime:runtime_pw@127.0.0.1:5432/policy_operational
-          FTI_DATABASE_URL: postgresql://policy_app_runtime:runtime_pw@127.0.0.1:5432/policy_fti
+          DATABASE_URL: postgresql://policy_app_runtime:${{ env.RUNTIME_DB_PASSWORD }}@127.0.0.1:5432/policy_operational
+          FTI_DATABASE_URL: postgresql://policy_app_runtime:${{ env.RUNTIME_DB_PASSWORD }}@127.0.0.1:5432/policy_fti
         run: |
           policy-system info
           python - << 'PY'

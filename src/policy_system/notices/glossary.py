@@ -314,8 +314,12 @@ def lint_notice_files_cli(
     jurisdiction_code: str = "ALL",
     as_of_date: str = "2026-12-07",
     check_caper: bool = True,
+    base_dir: str | None = None,
 ) -> tuple[int, str]:
-    """Runs batch file linting with SARIF v2.1.0, JSON, GitHub Actions, or text output."""
+    """Runs batch file linting with SARIF v2.1.0, JSON, GitHub Actions, or text output.
+
+    Every path must stay inside ``base_dir`` (the current working directory when not given).
+    """
     repo = load_glossary_v4_repository()
     target_jur = (
         "ALL"
@@ -331,6 +335,7 @@ def lint_notice_files_cli(
         as_of_date=as_of_date,
         check_caper=check_caper,
         fail_on="error",
+        base_dir=base_dir,
     )
     exit_code = 1 if int(batch.get("failed_file_count", 0)) > 0 else 0
     fmt = output_format.strip().lower()

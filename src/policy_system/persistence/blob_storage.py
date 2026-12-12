@@ -362,7 +362,9 @@ class S3KmsPresignedStorageAdapter:
             raise PermissionError(
                 f"WORM Object Lock COMPLIANCE active on {ticket.object_key} until {existing.worm_retain_until.isoformat()}."
             )
-        etag = f'"{hashlib.md5(raw_bytes).hexdigest()}"'
+        # S3 gives a single-part upload an ETag that is the MD5 of the bytes, so the offline
+        # ETag copies that format. Integrity is checked with sha256_digest, never with this.
+        etag = f'"{hashlib.md5(raw_bytes, usedforsecurity=False).hexdigest()}"'
         if self.live_http:
             send_headers = dict(provided_headers or ticket.required_headers)
             resp = self._client().put(ticket.upload_url, content=raw_bytes, headers=send_headers)
@@ -655,7 +657,8 @@ class LocalSignedFilesystemStorageAdapter:
             byte_length=len(raw_bytes),
             mime_type=content_type,
             sha256_digest=actual_sha,
-            etag=f'"{hashlib.md5(raw_bytes).hexdigest()}"',
+            # Same S3-style MD5 ETag as above; sha256_digest is the integrity check.
+            etag=f'"{hashlib.md5(raw_bytes, usedforsecurity=False).hexdigest()}"',
             kms_key_arn=ticket.kms_key_arn,
             kms_encryption_context=dict(ticket.kms_encryption_context),
             worm_mode="COMPLIANCE",

@@ -260,8 +260,13 @@ class TestVerificationOracleAndSimulator(unittest.TestCase):
                 "Call 1-800-692-7462 or free legal aid at 1-800-322-7572.",
                 encoding="utf-8",
             )
-            rc = cli_main(["lint-notices", str(sample_notice), "--format", "sarif", "--jurisdiction", "PA"])
+            rc = cli_main(
+                ["lint-notices", str(sample_notice), "--format", "sarif", "--jurisdiction", "PA", "--base-dir", tmpd]
+            )
             self.assertIn(rc, (0, 1))
+            # A notice path outside the named folder is refused before any file is read.
+            with self.assertRaises(PermissionError):
+                cli_main(["lint-notices", str(sample_notice), "--base-dir", str(Path(tmpd) / "inner")])
 
     def test_05_ssot_06_perceplog_qc_closed_loop_calibration_and_rls(self) -> None:
         self.assertEqual(len(PROTECTED_RLS_TABLES), 13)

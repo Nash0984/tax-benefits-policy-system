@@ -20,6 +20,7 @@ from policy_system.security.auth0_sign_in import create_auth0_router, create_aut
 from policy_system.security.staff_access import (
     _principal_from_token,
     auth0_browser_config,
+    issuer_for_routing_only,
     require_staff_principal,
 )
 from policy_system.settings import PolicySystemSettings
@@ -231,3 +232,15 @@ def test_access_log_redacts_only_auth_query_strings() -> None:
     assert "/auth/callback?[redacted]" in line("/auth/callback?code=secret&state=abc")
     assert "q=rent" in line("/api/v1/manual/search?q=rent")
     assert "/auth/login " in line("/auth/login")
+
+
+def test_issuer_for_routing_only_matches_unverified_pyjwt_read() -> None:
+    """The routing read gives the same issuer PyJWT read before, without trusting the token."""
+    key = rsa.generate_private_key(public_exponent=65537, key_size=2048)
+    signed = jwt.encode({"iss": "https://agency.example.auth0.com/", "sub": "a"}, key, algorithm="RS256")
+    assert issuer_for_routing_only(signed) == "https://agency.example.auth0.com/"
+    assert issuer_for_routing_only(signed) == jwt.decode(signed, options={"verify_signature": False})["iss"]
+    no_issuer = jwt.encode({"sub": "a"}, key, algorithm="RS256")
+    assert issuer_for_routing_only(no_issuer) is None
+    for broken in ("", "abc", "a.b", "a.b.c.d", "!!!.###.$$$", signed.split(".", 1)[1] + ".x"):
+        assert issuer_for_routing_only(broken) is None
