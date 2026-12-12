@@ -179,6 +179,15 @@ def main(argv: list[str] | None = None) -> int:
     )
     sync_cmd.add_argument("--schema-only", action="store_true", help="Apply 001_schema.sql without 002_seed_programs.sql")
 
+    purge_cmd = sub.add_parser(
+        "purge-partner-records",
+        help="Count, or with --execute delete, partner records past their retention date",
+    )
+    purge_cmd.add_argument(
+        "--execute", action="store_true",
+        help="Delete the records; without it the command only counts them",
+    )
+
     args = parser.parse_args(argv)
     command = args.command or "serve"
     use_seed_dev = bool(getattr(args, "seed_sql_dev", False))
@@ -214,6 +223,22 @@ def main(argv: list[str] | None = None) -> int:
                         if existing_cnt == 0:
                             cur.execute(seed_sql)
             print(f"Synchronized PostgreSQL 19 {label} database cleanly.")
+        return 0
+
+    if command == "purge-partner-records":
+        if not os.environ.get("DATABASE_URL", "").strip():
+            print("ERROR: Partner records require DATABASE_URL (PostgreSQL).", file=sys.stderr)
+            return 1
+        repo, _ = build_repository()
+        if not isinstance(repo, PolicyRepository):
+            print("ERROR: Partner records require PostgreSQL.", file=sys.stderr)
+            return 1
+        try:
+            count = repo.partner_store().purge_due(execute=bool(args.execute))
+        finally:
+            repo.close()
+        action = "Deleted" if args.execute else "Due for deletion (held records excluded)"
+        print(f"{action}: {count} partner records")
         return 0
 
     if command == "lint-notices":

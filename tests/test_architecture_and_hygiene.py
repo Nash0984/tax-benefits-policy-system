@@ -23,6 +23,7 @@ EXPECTED_DOMAIN_SUBPACKAGES = {
     "intake",
     "interfaces",
     "notices",
+    "partners",
     "persistence",
     "quality_control",
     "rules",
