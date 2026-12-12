@@ -14,12 +14,13 @@ dependencies = [
     "fastapi>=0.115.0",
     "httpx>=0.27.2",
     "jinja2>=3.1.4",
-    "mcp>=1.2,<2",
+    "mcp>=2.3,<3",
     "ortools>=9.8.0",
     "pillow>=10.0.0",
     "psycopg[binary]>=3.2.0",
     "psycopg_pool>=3.2.0",
     "pydantic>=2.9.0",
+    "pyjwt[crypto]>=2.10.0",
     "pypdf>=4.0.0",
     "python-multipart>=0.0.9",
     "pyyaml>=6.0.2",
@@ -34,6 +35,7 @@ Issues = "https://github.com/Nash0984/tax-benefits-policy-system/issues"
 
 [project.optional-dependencies]
 dev = [
+    "httpx2>=2.0.0",
     "mypy>=1.13.0",
     "pytest>=8.3.0",
     "ruff>=0.7.0",

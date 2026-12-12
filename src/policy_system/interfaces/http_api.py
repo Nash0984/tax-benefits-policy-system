@@ -8,6 +8,7 @@ from typing import Any, Literal, cast
 from fastapi import Depends, FastAPI, File, Form, HTTPException, Query, Request, UploadFile
 from fastapi.encoders import jsonable_encoder
 from fastapi.responses import JSONResponse, StreamingResponse
+from starlette.applications import Starlette
 
 from policy_system import __version__
 from policy_system.intake.documents import (
@@ -65,7 +66,8 @@ from policy_system.interfaces.api_models import (
     format_cents_usd,
 )
 from policy_system.interfaces.http_routes_extended import register_extended_api_and_mcp_routes
-from policy_system.interfaces.mcp_protocol import create_mcp_server
+from policy_system.interfaces.mcp_engine_tools import register_engine_mcp_tools
+from policy_system.interfaces.mcp_protocol import CataloguedMCPServer, create_mcp_server
 from policy_system.interfaces.policy_chat import (
     ChatProviderStatus,
     ChatRequest,
@@ -107,6 +109,11 @@ from policy_system.security.authentication import (
 from policy_system.security.authorization import (
     RLSRowFilter,
 )
+from policy_system.security.mcp_sign_in import (
+    MCP_REQUIRED_SCOPE,
+    MCPHTTPConfig,
+    load_mcp_http_config,
+)
 from policy_system.verification.prover import (
     AbductiveRecoursePlan,
     JointCliffSchedule,
@@ -119,16 +126,29 @@ from policy_system.verification.prover import (
 def create_app_and_mcp(
     service_provider: Callable[[], PolicyService],
     on_shutdown: Callable[[], None] | None = None,
-) -> tuple[FastAPI, Any]:
+    *,
+    mcp_http_config: MCPHTTPConfig | None = None,
+) -> tuple[FastAPI, CataloguedMCPServer]:
     """
     Creates the server-rendered multi-page FastAPI application and MCP server.
+    Remote MCP over streamable HTTP is served at /mcp only when `mcp_http_config` is given or
+    POLICY_SYSTEM_MCP_RESOURCE_URL is set; it then requires an OAuth access token.
     """
     from policy_system.interfaces.web_ui import create_web_router
+
+    mcp_http_config = mcp_http_config or load_mcp_http_config()
+    mcp_http_app: Starlette | None = None
 
     @asynccontextmanager
     async def _lifespan(_app: FastAPI) -> AsyncIterator[None]:
         try:
-            yield
+            if mcp_http_app is not None:
+                # Starlette does not run a mounted app's lifespan, so the MCP session manager
+                # starts here.
+                async with mcp_http_app.router.lifespan_context(mcp_http_app):
+                    yield
+            else:
+                yield
         finally:
             if on_shutdown is not None:
                 on_shutdown()
@@ -249,6 +269,8 @@ def create_app_and_mcp(
             "Authoritative bi-temporal policy manual and deterministic 40-program "
             "evaluator. Never guess unverified rules; return NO_VERIFIED_AUTHORITY."
         ),
+        auth=mcp_http_config.auth_settings() if mcp_http_config else None,
+        token_verifier=mcp_http_config.verifier() if mcp_http_config else None,
     )
 
     @app.get("/api/v1/jurisdictions", response_model=list[JurisdictionRecord])
@@ -583,12 +605,13 @@ def create_app_and_mcp(
     def search_living_policy_manual(
         query: str,
         jurisdiction: str = "pa",
-        as_of_date: str = "2026-11-29",
+        as_of_date: str | None = None,
         audience: AudienceLens = "caseworker",
         program: str | None = None,
     ) -> dict[str, Any]:
         """Searches verified bi-temporal policy manual chapters; fails closed when unverified."""
         svc = service_provider()
+        as_of_date = as_of_date or date.today().isoformat()
         res = svc.search_living_manual(
             query=query,
             jurisdiction=jurisdiction,
@@ -807,6 +830,43 @@ def create_app_and_mcp(
 
 
     register_extended_api_and_mcp_routes(app, mcp, service_provider)
+    register_engine_mcp_tools(mcp, service_provider)
+
+    @app.get("/api/v1/integration-catalog")
+    def api_integration_catalog() -> dict[str, Any]:
+        """Lists the REST paths and the MCP transports, tools and resources this server offers."""
+        operations = {"GET", "POST", "PUT", "PATCH", "DELETE"}
+        rest = sorted(
+            (
+                {
+                    "path": path,
+                    "methods": sorted(m.upper() for m in path_item if m.upper() in operations),
+                }
+                for path, path_item in app.openapi()["paths"].items()
+                if path.startswith("/api/v1/")
+                and any(m.upper() in operations for m in path_item)
+            ),
+            key=lambda item: str(item["path"]),
+        )
+        return {
+            "rest": rest,
+            "rest_docs": "/docs",
+            "mcp_transport": "stdio and streamable HTTP" if mcp_http_config else "stdio",
+            "mcp_command": "policy-system mcp",
+            "mcp_http_endpoint": mcp_http_config.resource_url if mcp_http_config else None,
+            "mcp_http_status": "OAuth sign-in required" if mcp_http_config else "Not configured",
+            "mcp_http_required_scope": MCP_REQUIRED_SCOPE if mcp_http_config else None,
+            "mcp_tools": list(mcp.registered_tool_names),
+            "mcp_resources": list(mcp.registered_resources),
+        }
+
+    if mcp_http_config is not None:
+        mcp_http_app = mcp.streamable_http_app(
+            streamable_http_path="/mcp",
+            stateless_http=True,
+            transport_security=mcp_http_config.transport_security(),
+        )
+        app.mount("/", mcp_http_app)
     return app, mcp
 
 

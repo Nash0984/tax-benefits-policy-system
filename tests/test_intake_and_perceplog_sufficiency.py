@@ -9,6 +9,7 @@ from pathlib import Path
 
 from fastapi.encoders import jsonable_encoder
 from fastapi.testclient import TestClient
+from mcp_test_client import call_mcp_tool
 from PIL import Image, ImageDraw
 from pypdf import PdfWriter
 
@@ -23,7 +24,6 @@ from policy_system.interfaces.http_api import (
     PolicyService,
     create_app_and_mcp,
 )
-from policy_system.interfaces.mcp_protocol import JsonRpcMCPServer
 from policy_system.persistence.seed_repository import SeedSqlMemoryRepository
 from policy_system.rules.evaluator import DwellingAndCaseFacts, MultiProgramEvaluator
 from policy_system.rules.household_units import PersonFact
@@ -515,24 +515,23 @@ class TestUnifiedDocumentIntelligence(unittest.TestCase):
         self.assertLessEqual(chk.lint_report.flesch_kincaid_grade, 6.0)
 
         # MCP JSON-RPC tools check
-        if isinstance(mcp_srv, JsonRpcMCPServer):
-            tool_resp = mcp_srv.call_tool_payload(
-                "evaluate_document_sufficiency",
-                {
-                    "payload": {
-                        "jurisdiction": "pa",
-                        "as_of_date": "2026-11-29",
-                        "document_type": "paystub",
-                        "document_effective_date": "2026-11-20",
-                        "gross_pay_cents": 90000,
-                        "human_confirmed": True,
-                    }
-                },
-            )
-            self.assertFalse(tool_resp["isError"])
-            self.assertEqual(
-                tool_resp["structuredContent"]["sufficiency"]["overall_verdict"], "SAT"
-            )
+        tool_resp = call_mcp_tool(mcp_srv,
+            "evaluate_document_sufficiency",
+            {
+                "payload": {
+                    "jurisdiction": "pa",
+                    "as_of_date": "2026-11-29",
+                    "document_type": "paystub",
+                    "document_effective_date": "2026-11-20",
+                    "gross_pay_cents": 90000,
+                    "human_confirmed": True,
+                }
+            },
+        )
+        self.assertFalse(tool_resp.is_error)
+        self.assertEqual(
+            tool_resp.structured["sufficiency"]["overall_verdict"], "SAT"
+        )
 
     # Suite 24: Static AST Zero-OCR Guard & Strict 11-Jurisdiction Scope Guard
     def test_24_static_zero_ocr_and_jurisdiction_scope_guard(self) -> None:

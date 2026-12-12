@@ -252,10 +252,11 @@ def register_extended_api_and_mcp_routes(
             raise HTTPException(status_code=400, detail=str(exc)) from exc
 
     @mcp.tool()
-    def audit_parameter_windows_mcp(as_of_date: str = "2026-12-01", warn_days: int = 60) -> dict[str, Any]:
+    def audit_parameter_windows_mcp(as_of_date: str | None = None, warn_days: int = 60) -> dict[str, Any]:
         """Audits all seeded SQL parameters offline for active, expiring-soon, expired, and future windows."""
         svc = service_provider()
-        rep = svc.audit_windows(as_of_date=date.fromisoformat(as_of_date), warn_within_days=warn_days)
+        as_of = date.fromisoformat(as_of_date) if as_of_date else date.today()
+        rep = svc.audit_windows(as_of_date=as_of, warn_within_days=warn_days)
         return cast(dict[str, Any], jsonable_encoder(rep))
 
     @mcp.tool()

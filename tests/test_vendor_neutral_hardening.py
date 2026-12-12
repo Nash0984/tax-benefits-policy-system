@@ -25,6 +25,7 @@ import httpx
 from cryptography.hazmat.primitives import serialization
 from cryptography.hazmat.primitives.asymmetric import rsa
 from fastapi.testclient import TestClient
+from mcp_test_client import call_mcp_tool, list_mcp_tool_names
 
 from policy_system.intake.documents import PreClassifiedDocument
 from policy_system.interfaces.http_api import (
@@ -489,22 +490,13 @@ class VendorNeutralHardeningTests(unittest.TestCase):
 
 
     def test_mcp_full_parity_38_tools_registered_and_callable(self) -> None:
-        from unittest.mock import patch
-
-        from policy_system.interfaces.mcp_protocol import JsonRpcMCPServer
-
         repo = SeedSqlMemoryRepository()
         svc = PolicyService(repo)
-        with patch(
-            "policy_system.interfaces.http_api.create_mcp_server",
-            side_effect=lambda *a, **kw: JsonRpcMCPServer(*a, **kw),
-        ):
-            _, jrpc_mcp = create_app_and_mcp(lambda: svc)
-        assert isinstance(jrpc_mcp, JsonRpcMCPServer)
+        _, jrpc_mcp = create_app_and_mcp(lambda: svc)
 
-        tools = jrpc_mcp.list_tools_payload()
-        tool_names = {t["name"] for t in tools}
-        self.assertEqual(len(tool_names), 38)
+        # 4.4.0's 38 tools plus 4 under GitHub main's names (mcp_engine_tools.py).
+        tool_names = list_mcp_tool_names(jrpc_mcp)
+        self.assertEqual(len(tool_names), 42)
 
         expected_new = {
             "search_glossary_terms_mcp",
@@ -526,18 +518,18 @@ class VendorNeutralHardeningTests(unittest.TestCase):
         }
         self.assertTrue(expected_new.issubset(tool_names))
 
-        portals_res = jrpc_mcp.call_tool_payload("list_benefits_portals_mcp", {})
-        self.assertFalse(portals_res["isError"])
-        self.assertEqual(len(portals_res["structuredContent"]["portals"]), 61)
+        portals_res = call_mcp_tool(jrpc_mcp, "list_benefits_portals_mcp", {})
+        self.assertFalse(portals_res.is_error)
+        self.assertEqual(len(portals_res.structured["portals"]), 61)
 
-        glossary_res = jrpc_mcp.call_tool_payload(
+        glossary_res = call_mcp_tool(jrpc_mcp,
             "search_glossary_terms_mcp",
             {"payload": {"jurisdiction": "us", "q": "SNAP", "limit": 5, "offset": 0}},
         )
-        self.assertFalse(glossary_res["isError"])
-        self.assertGreaterEqual(len(glossary_res["structuredContent"]["items"]), 1)
+        self.assertFalse(glossary_res.is_error)
+        self.assertGreaterEqual(len(glossary_res.structured["items"]), 1)
 
-        consent_issue = jrpc_mcp.call_tool_payload(
+        consent_issue = call_mcp_tool(jrpc_mcp,
             "issue_irc_7216_consent",
             {
                 "payload": {
@@ -557,17 +549,17 @@ class VendorNeutralHardeningTests(unittest.TestCase):
                 }
             },
         )
-        self.assertFalse(consent_issue["isError"])
-        tok = consent_issue["structuredContent"]["irc_7216_consent_token"]
+        self.assertFalse(consent_issue.is_error)
+        tok = consent_issue.structured["irc_7216_consent_token"]
 
-        consent_ver = jrpc_mcp.call_tool_payload(
+        consent_ver = call_mcp_tool(jrpc_mcp,
             "verify_irc_7216_consent",
             {"payload": {"token": tok, "as_of_date": "2026-12-09"}},
         )
-        self.assertFalse(consent_ver["isError"])
-        self.assertTrue(consent_ver["structuredContent"]["valid"])
+        self.assertFalse(consent_ver.is_error)
+        self.assertTrue(consent_ver.structured["valid"])
 
-        sess_res = jrpc_mcp.call_tool_payload(
+        sess_res = call_mcp_tool(jrpc_mcp,
             "create_z3_intake_session",
             {
                 "payload": {
@@ -589,10 +581,10 @@ class VendorNeutralHardeningTests(unittest.TestCase):
                 }
             },
         )
-        self.assertFalse(sess_res["isError"])
-        sid = sess_res["structuredContent"]["session_id"]
+        self.assertFalse(sess_res.is_error)
+        sid = sess_res.structured["session_id"]
 
-        turn_res = jrpc_mcp.call_tool_payload(
+        turn_res = call_mcp_tool(jrpc_mcp,
             "apply_z3_intake_turn",
             {
                 "payload": {
@@ -602,8 +594,8 @@ class VendorNeutralHardeningTests(unittest.TestCase):
                 }
             },
         )
-        self.assertFalse(turn_res["isError"])
-        self.assertEqual(turn_res["structuredContent"]["session_id"], sid)
+        self.assertFalse(turn_res.is_error)
+        self.assertEqual(turn_res.structured["session_id"], sid)
 
 
 if __name__ == "__main__":

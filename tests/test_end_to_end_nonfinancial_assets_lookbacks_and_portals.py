@@ -20,9 +20,9 @@ from __future__ import annotations
 
 import unittest
 from datetime import date
-from unittest.mock import patch
 
 from fastapi.testclient import TestClient
+from mcp_test_client import call_mcp_tool, mcp_server_version
 
 from policy_system.intake.portal_packets import (
     LEGAL_BOUNDARY_STAMP,
@@ -30,7 +30,6 @@ from policy_system.intake.portal_packets import (
     list_supported_portals,
 )
 from policy_system.interfaces.http_api import PolicyService, create_app_and_mcp
-from policy_system.interfaces.mcp_protocol import JsonRpcMCPServer
 from policy_system.persistence.seed_repository import SeedSqlMemoryRepository
 from policy_system.rules.change_reporting import evaluate_certification_lifecycle_and_reporting
 from policy_system.rules.evaluator import DwellingAndCaseFacts, MultiProgramEvaluator
@@ -602,38 +601,14 @@ class EndToEndStatutoryAndOperationalDepthTests(unittest.TestCase):
         self.assertEqual(r_lc.json()["alerts"][0]["due_date"], "2027-01-10")
 
         _ = mcp
-        with patch(
-            "policy_system.interfaces.http_api.create_mcp_server",
-            side_effect=lambda name, instructions: JsonRpcMCPServer(name=name, instructions=instructions),
-        ):
-            _, jrpc_mcp = create_app_and_mcp(lambda: svc)
-            assert isinstance(jrpc_mcp, JsonRpcMCPServer)
-
-            mcp_init = jrpc_mcp.handle_jsonrpc_message({"jsonrpc": "2.0", "id": 1, "method": "initialize", "params": {}})
-            assert mcp_init is not None
-            self.assertEqual(mcp_init["result"]["serverInfo"]["version"], "4.4.0")
-
-            mcp_pkt = jrpc_mcp.handle_jsonrpc_message(
-                {
-                    "jsonrpc": "2.0",
-                    "id": 2,
-                    "method": "tools/call",
-                    "params": {"name": "export_prefilled_portal_packet", "arguments": {"payload": req_json}},
-                }
-            )
-            assert mcp_pkt is not None
-            self.assertFalse(mcp_pkt["result"]["structuredContent"]["auto_submission_supported"])
-
-            mcp_lc = jrpc_mcp.handle_jsonrpc_message(
-                {
-                    "jsonrpc": "2.0",
-                    "id": 3,
-                    "method": "tools/call",
-                    "params": {"name": "evaluate_lifecycle_and_change_reporting", "arguments": {"payload": req_json}},
-                }
-            )
-            assert mcp_lc is not None
-            self.assertEqual(mcp_lc["result"]["structuredContent"]["alerts"][0]["due_date"], "2027-01-10")
+        _, jrpc_mcp = create_app_and_mcp(lambda: svc)
+        self.assertEqual(mcp_server_version(jrpc_mcp), "4.4.0")
+        mcp_pkt = call_mcp_tool(jrpc_mcp, "export_prefilled_portal_packet", {"payload": req_json})
+        self.assertFalse(mcp_pkt.structured["auto_submission_supported"])
+        mcp_lc = call_mcp_tool(
+            jrpc_mcp, "evaluate_lifecycle_and_change_reporting", {"payload": req_json}
+        )
+        self.assertEqual(mcp_lc.structured["alerts"][0]["due_date"], "2027-01-10")
 
 
 if __name__ == "__main__":

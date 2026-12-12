@@ -11,6 +11,7 @@ from pathlib import Path
 
 from cryptography.hazmat.primitives.asymmetric import ec, rsa
 from fastapi.testclient import TestClient
+from mcp_test_client import call_mcp_tool, list_mcp_tool_names
 from pypdf import PdfWriter
 
 from policy_system.intake.documents import (
@@ -24,7 +25,6 @@ from policy_system.interfaces.http_api import (
     PolicyService,
     create_app_and_mcp,
 )
-from policy_system.interfaces.mcp_protocol import JsonRpcMCPServer
 from policy_system.persistence.blob_storage import (
     LocalSignedFilesystemStorageAdapter,
     S3KmsPresignedStorageAdapter,
@@ -213,22 +213,21 @@ class TestNeurosymbolicRecourseAndSecurity(unittest.TestCase):
         self.assertIn("[300, 80, 380, 490]", rq_html.text)
 
         # Static AST check across ALL domain modules confirming zero OCR imports & 14 MCP tools
-        if isinstance(mcp_srv, JsonRpcMCPServer):
-            tools = mcp_srv.list_tools_payload()
-            self.assertGreaterEqual(len(tools), 14)
-            mcp_rec = mcp_srv.call_tool_payload(
-                "solve_abductive_recourse",
-                {
-                    "payload": {
-                        "jurisdiction": "nm",
-                        "as_of_date": "2026-11-29",
-                        "unsat_rule_ids": ["abawd_monthly_hours_or_exemption"],
-                        "verified_monthly_hours": 64,
-                    }
-                },
-            )
-            self.assertFalse(mcp_rec["isError"])
-            self.assertEqual(mcp_rec["structuredContent"]["actions"][0]["signed_delta"], 16)
+        tools = list_mcp_tool_names(mcp_srv)
+        self.assertGreaterEqual(len(tools), 14)
+        mcp_rec = call_mcp_tool(mcp_srv,
+            "solve_abductive_recourse",
+            {
+                "payload": {
+                    "jurisdiction": "nm",
+                    "as_of_date": "2026-11-29",
+                    "unsat_rule_ids": ["abawd_monthly_hours_or_exemption"],
+                    "verified_monthly_hours": 64,
+                }
+            },
+        )
+        self.assertFalse(mcp_rec.is_error)
+        self.assertEqual(mcp_rec.structured["actions"][0]["signed_delta"], 16)
         repo_root = Path(__file__).resolve().parents[1]
         banned_ocr = {"pytesseract", "easyocr", "pdf2image", "pypdfium2", "doctr", "paddleocr"}
         excluded_rx = re.compile("".join(chr(c) for c in (48, 68, 97, 116, 97, 49)), flags=re.IGNORECASE)

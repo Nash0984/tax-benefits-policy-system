@@ -1,7 +1,5 @@
 from __future__ import annotations
 
-import io
-import json
 import os
 import unittest
 from datetime import UTC, date, datetime
@@ -10,7 +8,9 @@ from typing import Any
 
 from fastapi.encoders import jsonable_encoder
 from fastapi.testclient import TestClient
+from mcp_test_client import list_mcp_tool_names, mcp_server_version
 
+from policy_system import __version__
 from policy_system.interfaces.cli import main as cli_main
 from policy_system.interfaces.http_api import (
     DenialProofRequest,
@@ -22,7 +22,6 @@ from policy_system.interfaces.http_api import (
     ProrateInitialRequest,
     create_app_and_mcp,
 )
-from policy_system.interfaces.mcp_protocol import JsonRpcMCPServer
 from policy_system.interfaces.policy_chat import ChatRequest
 from policy_system.notices.generator import (
     generate_statutory_notice,
@@ -1454,20 +1453,8 @@ class TestPrimarySourcePolicySystem(unittest.TestCase):
         self.assertIn("PA DHS Heating SUA Schedule", hist.citation)
 
         # 4. Verify JSON-RPC 2.0 MCP Server reports version 3.0.0 and exposes all 8 tools
-        if isinstance(mcp_srv, JsonRpcMCPServer):
-            in_buf = io.StringIO(
-                json.dumps({"jsonrpc": "2.0", "id": 1, "method": "initialize", "params": {}})
-                + "\n"
-                + json.dumps({"jsonrpc": "2.0", "id": 2, "method": "tools/list", "params": {}})
-                + "\n"
-            )
-            out_buf = io.StringIO()
-            mcp_srv.serve_streams(in_buf, out_buf)
-            responses = [
-                json.loads(line) for line in out_buf.getvalue().splitlines() if line.strip()
-            ]
-            self.assertEqual(responses[0]["result"]["serverInfo"]["version"], "3.1.0")
-            self.assertEqual(len(responses[1]["result"]["tools"]), 17)
+        self.assertEqual(mcp_server_version(mcp_srv), __version__)
+        self.assertEqual(len(list_mcp_tool_names(mcp_srv)), 42)
 
         # 5. Verify Policy Chat quote-attestation blocks value_int vs source_quote tampering & SSNs
         self.assertEqual(DEFAULT_CLAUDE_MODEL, "claude-sonnet-5-5")
