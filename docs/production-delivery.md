@@ -3,7 +3,8 @@
 The Tax and Benefits Policy Navigator is served by Vercel at
 `https://tax-benefits-policy-system.vercel.app`. Render no longer serves it.
 
-Checked 2026-12-12 after PR 31 merged (commit `af14bf5`). This records public behavior,
+Checked 2026-12-12: the page checks after PR 31 merged (commit `af14bf5`), the
+`/api/build` check after PR 33 merged (commit `03a0098`). This records public behavior,
 not private hosting configuration; public routes can change.
 
 ## Hosting
@@ -17,8 +18,12 @@ not private hosting configuration; public routes can change.
 | Data | Built-in rule data until a database is connected; Neon is the planned database |
 
 Render is retired for this application. Its service was suspended on 2026-12-12 and
-is kept, not deleted. Do
-not point links or docs back at the old `onrender.com` address.
+is kept, not deleted. Do not point links or docs back at the old `onrender.com`
+address.
+
+Railway is not a public host. `railway.json` and the `Dockerfile` remain, and a
+Railway service still builds this repository from them; neither website links to
+it.
 
 ## Public entry points
 
@@ -43,7 +48,8 @@ paths such as `/api/v1/capabilities` return each site's own 404 page there.
 `VERCEL_GIT_COMMIT_SHA` system variable, or else Railway's `RAILWAY_GIT_COMMIT_SHA`,
 with an `available` status, or a null commit with an `unavailable` status if the
 host supplies neither. It does not infer a revision. Vercel passes its variable to
-the running app only while the project setting "Automatically expose System
-Environment Variables" is on; on 2026-12-12 it was on, and `/api/build` returned
-commit `03a0098`. See
+the running app only while "Enable access to System Environment Variables" is
+checked under Project Settings > Environment Variables; a change takes effect on
+the next deployment. On 2026-12-12 it was checked, and `/api/build` returned
+commit `03a0098bdade13955b985ecf74c28dca9d1da09c`. See
 [Vercel's system environment variables](https://vercel.com/docs/environment-variables/system-environment-variables).
