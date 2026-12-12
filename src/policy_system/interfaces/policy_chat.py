@@ -38,12 +38,14 @@ else:
 
 
 from policy_system.interfaces.chat_llm_clients import (
+    EXTERNAL_PROVIDERS,
     MCP_CHAT_TOOLS_SPEC,
     AnthropicToolClient,
     GeminiToolClient,
     LLMClientProtocol,
     OpenAIToolClient,
     _HttpLLMClientBase,
+    configured_provider_options,
     discover_env_llm_client,
     enforce_no_ssn,
     extract_quote_attested_numbers,
@@ -105,15 +107,51 @@ class GroundedPolicyChatOrchestrator(ChatRuleMapMixin):
         self._settings = settings or load_settings()
 
     def _active_llm(self) -> LLMClientProtocol | None:
-        return self._explicit_llm or discover_env_llm_client(self._settings)
+        """Only a client handed to the service; no provider is picked up from the environment."""
+        return self._explicit_llm
+
+    def _selected_llm(self, req: ChatRequest) -> LLMClientProtocol | None:
+        if req.provider == "none":
+            return self._active_llm()
+        return discover_env_llm_client(
+            provider=req.provider,
+            settings=self._settings,
+            model=req.model,
+        )
+
+    def resolve_selected_llm(self, req: ChatRequest) -> LLMClientProtocol | None:
+        """Resolves only the named provider and requires per-request consent for an outside one."""
+        if req.provider in EXTERNAL_PROVIDERS and not req.external_provider_consent:
+            raise ValueError(
+                "EXTERNAL_PROVIDER_CONSENT_REQUIRED: Confirm before this outside AI company "
+                "receives your question, conversation history, or attached household results."
+            )
+        llm = self._selected_llm(req)
+        if (
+            llm is not None
+            and llm.provider_name in EXTERNAL_PROVIDERS
+            and not req.external_provider_consent
+        ):
+            raise ValueError(
+                "EXTERNAL_PROVIDER_CONSENT_REQUIRED: Confirm before this outside AI company "
+                "receives your question, conversation history, or attached household results."
+            )
+        if req.require_llm and llm is None:
+            raise RuntimeError(
+                "LLM_PROVIDER_UNCONFIGURED: Select a configured model provider to require "
+                "model-assisted answers."
+            )
+        return llm
 
     def provider_status(self) -> ChatProviderStatus:
+        providers = configured_provider_options(self._settings)
         llm = self._active_llm()
         return ChatProviderStatus(
-            llm_configured=llm is not None,
+            llm_configured=llm is not None or any(item.available for item in providers),
             active_provider=llm.provider_name if llm else None,
             active_model=llm.model_name if llm else None,
             default_claude_model=self._settings.default_claude_model,
+            providers=providers,
         )
 
     def suggest_rules(
@@ -219,12 +257,7 @@ class GroundedPolicyChatOrchestrator(ChatRuleMapMixin):
         for h in req.history:
             enforce_no_ssn(h.content)
 
-        llm = self._active_llm()
-        if req.require_llm and llm is None:
-            raise RuntimeError(
-                "LLM_PROVIDER_UNCONFIGURED: Configure an external model provider on the server "
-                "to require live LLM synthesis, or use deterministic rules synthesis."
-            )
+        llm = self.resolve_selected_llm(req)
 
         compare_dt = req.compare_as_of_date or (
             date(2025, 11, 15) if req.as_of_date >= date(2026, 10, 1) else date(2026, 11, 29)
@@ -454,8 +487,15 @@ class GroundedPolicyChatOrchestrator(ChatRuleMapMixin):
                 q = str(args.get("query") or req.message)
                 jur = str(args.get("jurisdiction") or req.jurisdiction)
                 raw_dt = str(args.get("as_of_date") or req.as_of_date.isoformat())
+                if jur != req.jurisdiction or raw_dt != req.as_of_date.isoformat():
+                    return {
+                        "error": "Search scope is fixed to the jurisdiction and date selected by "
+                        "the user."
+                    }
                 dt_val = date.fromisoformat(raw_dt)
                 prog = args.get("program")
+                if req.program is not None and prog is not None and prog != req.program:
+                    return {"error": "Search scope is fixed to the program selected by the user."}
                 hits, _ = rank_chapters_over_stored_rules(
                     repo=self._repo,
                     query=q,
@@ -483,6 +523,11 @@ class GroundedPolicyChatOrchestrator(ChatRuleMapMixin):
                 jur = str(args.get("jurisdiction") or req.jurisdiction)
                 slug = str(args.get("slug") or "")
                 raw_dt = str(args.get("as_of_date") or req.as_of_date.isoformat())
+                if jur != req.jurisdiction or raw_dt != req.as_of_date.isoformat():
+                    return {
+                        "error": "Chapter scope is fixed to the jurisdiction and date selected by "
+                        "the user."
+                    }
                 dt_val = date.fromisoformat(raw_dt)
                 ch = self._repo.get_chapter_by_slug(slug=slug, as_of=dt_val, jurisdiction=jur)
                 if ch is None:
@@ -623,6 +668,38 @@ class GroundedPolicyChatOrchestrator(ChatRuleMapMixin):
                     source_items.append(new_item)
                     authorized_slugs.add(slug)
 
+            if not raw_llm_text.strip():
+                no_answer = (
+                    "No answer is shown because the selected model returned no sentence "
+                    "that could be checked against the available source or calculation evidence."
+                )
+                audit_id = self._repo.record_audit_event(
+                    workflow_role="mcp_client",
+                    jurisdiction=req.jurisdiction,
+                    as_of_date=req.as_of_date,
+                    as_of_recorded=datetime.now(UTC),
+                    input_payload={"message": req.message},
+                    decision_output={"status": "NO_VERIFIED_AUTHORITY", "model_answer": "empty"},
+                    citations_used=[source.citation for source in source_items],
+                )
+                return ChatTurnResponse(
+                    status="NO_VERIFIED_AUTHORITY",
+                    synthesis_mode="LLM_MCP_VERIFIED",
+                    llm_provider=llm.provider_name,
+                    status_line="No supported model answer | nothing shown as advice",
+                    answer_paragraphs=[no_answer],
+                    answer_plain_text=no_answer,
+                    sources=source_items,
+                    unanswered_parts=unanswered,
+                    rule_steps=rule_steps,
+                    evaluation=eval_resp,
+                    tool_traces=tool_traces,
+                    entailment_check=EntailmentCheckResult(
+                        passed=True,
+                        notes=["No model-written answer was accepted or shown."],
+                    ),
+                    audit_event_id=audit_id,
+                )
             entailment = verify_answer_entailment(
                 answer_text=raw_llm_text,
                 authorized_cents=case_derived_cents,

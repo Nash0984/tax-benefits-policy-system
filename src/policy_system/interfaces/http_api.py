@@ -352,16 +352,11 @@ def create_app_and_mcp(
             enforce_no_ssn(req.message)
             for h in req.history:
                 enforce_no_ssn(h.content)
-            if req.require_llm and not svc.chat_status().llm_configured:
-                raise HTTPException(
-                    status_code=503,
-                    detail=(
-                        "LLM_PROVIDER_UNCONFIGURED: Set ANTHROPIC_API_KEY, "
-                        "GEMINI_API_KEY, or OPENAI_API_KEY."
-                    ),
-                )
+            svc.check_chat_provider(req)
         except ValueError as exc:
             raise HTTPException(status_code=400, detail=str(exc)) from exc
+        except RuntimeError as exc:
+            raise HTTPException(status_code=503, detail=str(exc)) from exc
         return StreamingResponse(svc.stream_grounded_chat(req), media_type="text/event-stream")
 
     @app.post("/api/v1/evaluate", response_model=HumanCenteredEvaluationResponse)

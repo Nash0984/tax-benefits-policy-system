@@ -334,6 +334,10 @@ class PolicyService:
     def run_grounded_chat(self, req: ChatRequest) -> ChatTurnResponse:
         return self._chat.run_turn(req)
 
+    def check_chat_provider(self, req: ChatRequest) -> None:
+        """Raises before any answer starts when the named provider is unusable or unconsented."""
+        self._chat.resolve_selected_llm(req)
+
     def stream_grounded_chat(self, req: ChatRequest) -> Iterator[str]:
         return self._chat.stream_turn_sse(req)
 

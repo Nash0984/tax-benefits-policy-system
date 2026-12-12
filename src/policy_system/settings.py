@@ -11,6 +11,9 @@ REPO_ROOT_DIR: Path = PACKAGE_DIR.parents[1]
 DEFAULT_CLAUDE_MODEL = "claude-sonnet-5-5"
 DEFAULT_GEMINI_MODEL = "gemini-2.5-flash"
 DEFAULT_OPENAI_MODEL = "gpt-4.1"
+# Ollama runs a model on this application host, so chat text stays on the server.
+DEFAULT_OLLAMA_URL = "http://127.0.0.1:11434"
+OLLAMA_URL_ENV_VAR = "POLICY_SYSTEM_OLLAMA_URL"
 
 
 class PolicySystemSettings(BaseModel):
@@ -19,6 +22,7 @@ class PolicySystemSettings(BaseModel):
     default_claude_model: str = Field(default=DEFAULT_CLAUDE_MODEL)
     default_gemini_model: str = Field(default=DEFAULT_GEMINI_MODEL)
     default_openai_model: str = Field(default=DEFAULT_OPENAI_MODEL)
+    ollama_url: str = Field(default=DEFAULT_OLLAMA_URL)
 
 
 def load_settings() -> PolicySystemSettings:
@@ -42,4 +46,5 @@ def load_settings() -> PolicySystemSettings:
         default_claude_model=claude_model,
         default_gemini_model=gemini_model,
         default_openai_model=openai_model,
+        ollama_url=os.environ.get(OLLAMA_URL_ENV_VAR, "").strip() or DEFAULT_OLLAMA_URL,
     )

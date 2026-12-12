@@ -364,6 +364,19 @@ class ChatMessage(BaseModel):
     content: str
 
 
+ModelProviderName = Literal["ollama", "anthropic", "gemini", "openai"]
+
+
+class ChatProviderOption(BaseModel):
+    provider: ModelProviderName
+    label: str
+    is_local: bool
+    configured: bool
+    available: bool
+    models: list[str] = Field(default_factory=list)
+    detail: str
+
+
 class ChatRequest(BaseModel):
     message: str = Field(..., min_length=1)
     history: list[ChatMessage] = Field(default_factory=list)
@@ -376,6 +389,13 @@ class ChatRequest(BaseModel):
     case: DwellingAndCaseFacts | None = None
     session_id: str | None = None
     require_llm: bool = False
+    # "none" answers from stored rules only. Any other provider is used only for this request
+    # and never replaced by another one. Anthropic, Gemini and OpenAI are outside companies:
+    # the question, recent history and attached results go to them only with
+    # external_provider_consent set for this request.
+    provider: Literal["none", "ollama", "anthropic", "gemini", "openai"] = "none"
+    model: str | None = Field(default=None, max_length=200)
+    external_provider_consent: bool = False
 
 
 class CitedSourceItem(BaseModel):
@@ -454,7 +474,16 @@ class ChatProviderStatus(BaseModel):
     active_model: str | None = None
     default_claude_model: str = "claude-sonnet-5-5"
     supported_providers: list[str] = Field(
-        default_factory=lambda: ["anthropic", "gemini", "openai"]
+        default_factory=lambda: ["ollama", "anthropic", "gemini", "openai"]
+    )
+    providers: list[ChatProviderOption] = Field(default_factory=list)
+    supported_env_vars: list[str] = Field(
+        default_factory=lambda: [
+            "POLICY_SYSTEM_OLLAMA_URL",
+            "ANTHROPIC_API_KEY",
+            "GEMINI_API_KEY",
+            "OPENAI_API_KEY",
+        ]
     )
     mcp_tools: list[str] = Field(
         default_factory=lambda: [

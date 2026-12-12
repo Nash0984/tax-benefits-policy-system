@@ -3,8 +3,10 @@ from __future__ import annotations
 import json
 import os
 import re
+import urllib.error
 import urllib.request
-from typing import TYPE_CHECKING, Any, Literal, Protocol
+from typing import TYPE_CHECKING, Any, Literal, Protocol, cast
+from urllib.parse import urlsplit
 
 from policy_system.persistence.repository import (
     ParameterRecord,
@@ -25,7 +27,9 @@ from policy_system.interfaces.chat_models import (
     _DOLLAR_PATTERN,
     _PERCENT_PATTERN,
     _SSN_PATTERN,
+    ChatProviderOption,
     EntailmentCheckResult,
+    ModelProviderName,
     _parse_dollar_to_cents,
 )
 
@@ -56,7 +60,23 @@ class _HttpLLMClientBase:
             headers={"Content-Type": "application/json", **headers},
             method="POST",
         )
-        with urllib.request.urlopen(req, timeout=30) as resp:
+        try:
+            with urllib.request.urlopen(req, timeout=30) as resp:
+                parsed: dict[str, Any] = json.loads(resp.read().decode("utf-8"))
+                return parsed
+        except urllib.error.HTTPError as exc:
+            # The provider's error body and the request URL (Gemini puts the key in it) stay
+            # out of the message and the traceback.
+            exc.close()
+            raise RuntimeError(
+                "LLM_PROVIDER_REQUEST_FAILED: The selected model provider rejected "
+                f"the request (HTTP {exc.code})."
+            ) from None
+
+    @staticmethod
+    def _get_json(url: str, timeout: float = 2.0) -> dict[str, Any]:
+        req = urllib.request.Request(url=url, headers={"Accept": "application/json"}, method="GET")
+        with urllib.request.urlopen(req, timeout=timeout) as resp:
             parsed: dict[str, Any] = json.loads(resp.read().decode("utf-8"))
             return parsed
 
@@ -100,7 +120,6 @@ class AnthropicToolClient(_HttpLLMClientBase):
                 payload={
                     "model": self.model_name,
                     "max_tokens": 1024,
-                    "temperature": 0.0,
                     "system": system_prompt,
                     "tools": anth_tools,
                     "messages": convo,
@@ -259,20 +278,206 @@ class OpenAIToolClient(_HttpLLMClientBase):
         return ""
 
 
+class OllamaToolClient(_HttpLLMClientBase):
+    """Calls Ollama on this application host, with no provider fallback."""
+
+    provider_name = "ollama"
+
+    def __init__(self, base_url: str, model: str) -> None:
+        self.base_url = _validated_local_ollama_url(base_url)
+        self.model_name = model
+
+    @staticmethod
+    def available_models(base_url: str) -> list[str]:
+        url = _validated_local_ollama_url(base_url)
+        try:
+            body = _HttpLLMClientBase._get_json(f"{url}/api/tags", timeout=2.0)
+        except (OSError, ValueError, TimeoutError):
+            return []
+        models = body.get("models")
+        if not isinstance(models, list):
+            return []
+        return sorted(
+            {
+                model["name"]
+                for model in models
+                if isinstance(model, dict)
+                and isinstance(model.get("name"), str)
+                and model["name"].strip()
+            }
+        )
+
+    def run_with_tools(
+        self,
+        system_prompt: str,
+        messages: list[dict[str, Any]],
+        tools_spec: list[dict[str, Any]],
+        tool_executor: Any,
+        max_rounds: int = 4,
+    ) -> str:
+        tools = [
+            {
+                "type": "function",
+                "function": {
+                    "name": item["name"],
+                    "description": item["description"],
+                    "parameters": item["parameters"],
+                },
+            }
+            for item in tools_spec
+        ]
+        conversation: list[dict[str, Any]] = [
+            {"role": "system", "content": system_prompt},
+            *messages,
+        ]
+        allowed = {item["name"] for item in tools_spec}
+        for _ in range(max_rounds):
+            body = self._post_json(
+                f"{self.base_url}/api/chat",
+                headers={},
+                payload={
+                    "model": self.model_name,
+                    "messages": conversation,
+                    "tools": tools,
+                    "stream": False,
+                    "options": {"temperature": 0},
+                },
+            )
+            message = body.get("message")
+            if not isinstance(message, dict):
+                return ""
+            calls = message.get("tool_calls") or []
+            if not calls:
+                return str(message.get("content") or "").strip()
+            conversation.append(message)
+            for call in calls:
+                function = call.get("function") or {}
+                name = function.get("name")
+                arguments = function.get("arguments") or {}
+                if not isinstance(name, str) or name not in allowed or not isinstance(arguments, dict):
+                    continue
+                result = tool_executor(name, arguments)
+                conversation.append({"role": "tool", "content": json.dumps(result)})
+        return ""
+
+
+def _validated_local_ollama_url(base_url: str) -> str:
+    parts = urlsplit(base_url)
+    if (
+        parts.scheme != "http"
+        or parts.hostname not in {"localhost", "127.0.0.1", "::1"}
+        or parts.username
+        or parts.password
+        or parts.query
+        or parts.fragment
+    ):
+        raise ValueError(
+            "Ollama must use an HTTP endpoint on this application host "
+            "(localhost, 127.0.0.1, or ::1)."
+        )
+    return base_url.rstrip("/")
+
+
+EXTERNAL_PROVIDERS: frozenset[str] = frozenset({"anthropic", "gemini", "openai"})
+
+
+def configured_provider_options(settings: PolicySystemSettings) -> list[ChatProviderOption]:
+    """Lists the model providers a person can choose for one chat request."""
+    ollama_models: list[str] = []
+    ollama_configured = True
+    try:
+        ollama_models = OllamaToolClient.available_models(settings.ollama_url)
+    except ValueError:
+        ollama_configured = False
+    providers = [
+        ChatProviderOption(
+            provider="ollama",
+            label="Ollama on this server",
+            is_local=True,
+            configured=ollama_configured,
+            available=bool(ollama_models),
+            models=ollama_models,
+            detail=(
+                f"Runs on this server at {settings.ollama_url}; your question does not leave it."
+                if ollama_configured
+                else "The local endpoint must use localhost."
+            ),
+        )
+    ]
+    external: tuple[tuple[ModelProviderName, str, str, str], ...] = (
+        ("anthropic", "Anthropic", "ANTHROPIC_API_KEY", settings.default_claude_model),
+        ("gemini", "Google Gemini", "GEMINI_API_KEY", settings.default_gemini_model),
+        ("openai", "OpenAI", "OPENAI_API_KEY", settings.default_openai_model),
+    )
+    for provider, label, env_name, model in external:
+        configured = bool(os.environ.get(env_name, "").strip())
+        providers.append(
+            ChatProviderOption(
+                provider=provider,
+                label=label,
+                is_local=False,
+                configured=configured,
+                available=configured,
+                models=[model] if configured else [],
+                detail=(
+                    "Outside company: your question is sent to it only when you choose it and "
+                    "agree for that question."
+                    if configured
+                    else f"Not set up; {env_name} is not set."
+                ),
+            )
+        )
+    return providers
+
+
 def discover_env_llm_client(
+    provider: ModelProviderName,
     settings: PolicySystemSettings | None = None,
-) -> LLMClientProtocol | None:
+    model: str | None = None,
+) -> LLMClientProtocol:
+    """Returns the one provider the request named; never falls back to another provider."""
     resolved_settings = settings or load_settings()
-    anth = os.environ.get("ANTHROPIC_API_KEY", "").strip()
-    if anth:
-        return AnthropicToolClient(anth, settings=resolved_settings)
-    gem = os.environ.get("GEMINI_API_KEY", "").strip()
-    if gem:
-        return GeminiToolClient(gem, settings=resolved_settings)
-    oai = os.environ.get("OPENAI_API_KEY", "").strip()
-    if oai:
-        return OpenAIToolClient(oai, settings=resolved_settings)
-    return None
+    if provider == "ollama":
+        available = OllamaToolClient.available_models(resolved_settings.ollama_url)
+        selected_model = model or ""
+        if selected_model not in available:
+            raise RuntimeError(
+                "OLLAMA_MODEL_UNAVAILABLE: Choose a model reported by the local server."
+            )
+        return OllamaToolClient(resolved_settings.ollama_url, selected_model)
+
+    provider_config: dict[
+        str,
+        tuple[str, type[AnthropicToolClient] | type[GeminiToolClient] | type[OpenAIToolClient], str],
+    ] = {
+        "anthropic": (
+            os.environ.get("ANTHROPIC_API_KEY", "").strip(),
+            AnthropicToolClient,
+            resolved_settings.default_claude_model,
+        ),
+        "gemini": (
+            os.environ.get("GEMINI_API_KEY", "").strip(),
+            GeminiToolClient,
+            resolved_settings.default_gemini_model,
+        ),
+        "openai": (
+            os.environ.get("OPENAI_API_KEY", "").strip(),
+            OpenAIToolClient,
+            resolved_settings.default_openai_model,
+        ),
+    }
+    api_key, client_type, default_model = provider_config[provider]
+    if not api_key:
+        raise RuntimeError(
+            f"LLM_PROVIDER_UNCONFIGURED: The selected {provider} provider has no "
+            "server-side credential."
+        )
+    if model is not None and model != default_model:
+        raise RuntimeError(
+            f"LLM_MODEL_UNCONFIGURED: The selected {provider} model is not "
+            "configured on this server."
+        )
+    return cast(LLMClientProtocol, client_type(api_key, settings=resolved_settings))
 
 
 MCP_CHAT_TOOLS_SPEC: list[dict[str, Any]] = [
