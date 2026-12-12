@@ -1,4 +1,4 @@
-# Product Positioning and Competitive Advantage (`v5.0.0`)
+# Product Positioning and Competitive Advantage (`v5.0.1`)
 
 ## 1. Why This Platform Exists
 
@@ -11,7 +11,7 @@ Public benefits administration and low-income tax filing break at the seam betwe
 
 ## 2. Competitive Landscape and Structural Advantage
 
-| Competitor Class | Representative Systems | Structural Failure Mode | How `tax-benefits-policy-system` (`v5.0.0`) Wins |
+| Competitor Class | Representative Systems | Structural Failure Mode | How `tax-benefits-policy-system` (`v5.0.1`) Wins |
 | :--- | :--- | :--- | :--- |
 | **Legacy State HHS Integrators** | Merative Curam, Conduent BenePath, Deloitte HHS NextGen | Separate procedural code paths for intake, eligibility math, QC auditing, and notices; rigid 40-field forms that trigger procedural denials. | Compiles **one declarative `QF_LIA` Rule IR** (`rules/`) across all 39 program schedules and 61 jurisdictions simultaneously to integer-cent execution, Z3 equivalence proofs, pre-issuance QC, and Grade-6 CAPER notices over a two-file SQL baseline. |
 | **Pure LLM / RAG & VLM Wrappers** | Generic policy chatbots, OCR form extractors | Hallucinate regional thresholds, collapse missing inputs to `\$0`, violate `IRC secs. 6103 & 7216` FTI boundaries, and cannot prove `UNSAT` denial minimality under `Goldberg v. Kelly`. | Zero free-form LLM arithmetic and zero OCR; every parameter (`7,310 / 7,310`) carries a verified SHA-256 primary-source quote digest, and every denial carries an Ed25519 RFC 8785 JCS-signed `QF_LIA` `UNSAT` proof. |

@@ -1251,7 +1251,7 @@ class TestPrimarySourcePolicySystem(unittest.TestCase):
         # 1. Verify all 8 server-rendered workspaces return HTTP 200 & zero static files exist
         ov_res = client.get("/", params={"jurisdiction": "phl", "as_of": "2026-11-29"})
         self.assertEqual(ov_res.status_code, 200)
-        self.assertIn("v5.0.0", ov_res.text)
+        self.assertIn("v5.0.1", ov_res.text)
         self.assertIn("Every stored figure matches its quote", ov_res.text)
 
         self.assertEqual(

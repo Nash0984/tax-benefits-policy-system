@@ -1,4 +1,4 @@
-# Tax and Benefits Policy Navigator (`v5.0.0`)
+# Tax and Benefits Policy Navigator (`v5.0.1`)
 
 Bi-temporal Rules-as-Code, formal neurosymbolic `QF_LIA` verification, and tax-to-benefits decision engine covering **all 61 US jurisdictions** (`50` states, `DC`, `5` territories, `4` municipal/county jurisdictions, and the federal baseline), **`40` declarative `QF_LIA` Rule IR programs**, **`1,404` bi-temporal policy chapters**, and **`7,310` SHA-256 primary-source quote-attested parameters**.
 
