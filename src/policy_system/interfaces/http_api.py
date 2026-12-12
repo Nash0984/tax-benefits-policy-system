@@ -278,6 +278,10 @@ def create_app_and_mcp(
     app.include_router(create_web_router(service_provider))
     app.include_router(build_info_router)
     install_staff_workspace(app, service_provider)
+    from policy_system.partners.partner_api_routes import router as partner_api_router
+
+    app.state.service_provider = service_provider
+    app.include_router(partner_api_router)
     mcp = create_mcp_server(
         name="Living Policy Manual MCP",
         instructions=(

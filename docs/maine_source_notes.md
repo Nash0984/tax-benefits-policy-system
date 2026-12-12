@@ -1,35 +1,40 @@
 # Maine (`me`) source notes
 
-Maine rows in `002_seed_programs.sql` carry a verbatim quote and SHA-256 from a source this
-project fetched on 2026-12-05. Anything an official page blocked is listed under "Not seeded".
+Maine rows in `migrations/002_seed_programs.sql` carry a quote and its SHA-256.
+`tests/test_maine_jurisdiction.py` checks every Maine quote hash and the figures below.
+Navigator 4.4.0 and GitHub main (2.0.0) both seed Maine. This page records where they
+differ and which figure the merged version keeps.
 
-## Seeded
+## Figures checked
 
-| Program | Parameter | Value | Source |
-|---|---|---|---|
-| SNAP | `snap_gross_limit_bps` | 20000 (FY2026 and FY2027) | USDA FNS Broad-Based Categorical Eligibility table, Maine row, pages updated 2026-06-29 (stored copy in `qc_platform`) and 2026-11-18 |
-| SNAP | `hcsua_cents` | 109600 (FY2026 only) | 10-144 CMR ch. 301 § 999-3, Chart 8, adopted by Rule #244A (effective 2026-05-17, retroactive to 2025-10-01), as captured in `qc_platform` rule record `snap.state.hcsua` on 2026-10-12. The maine.gov PDF itself was not reachable from this build |
-| CHIP | `chip_child_magi_limit_bps` | 30000 | 22 M.R.S. § 3174-G(1)(B) |
-| State EITC | `state_eitc_match_bps` | 2500 default, 5000 `childless` | 36 M.R.S. § 5219-S(1-A) |
+| Program | Parameter | 4.4.0 | GitHub main | Kept | Source |
+|---|---|---|---|---|---|
+| SNAP | `snap_gross_limit_bps` | 20000, FY2026 and FY2027 | 20000, FY2026 and FY2027 | 20000 | USDA FNS Broad-Based Categorical Eligibility chart, Maine row, page updated 2026-11-18 |
+| SNAP | `hcsua_cents` | 109600, FY2026 and FY2027 | 109600, FY2026 only | 109600 (see open questions) | 10-144 CMR ch. 301 sec. 999-3, Chart 8, adopted by Rule #244A; FNS FY2026 SUA table |
+| CHIP | `chip_child_magi_limit_bps` | 30500 | 30000 | 30500 | 22 M.R.S. sec. 3174-G(1)(B) says 300%. 4.4.0 adds the 5-point MAGI disregard to every CHIP ceiling because the CHIP check has no separate disregard step |
+| State EITC | `state_eitc_match_bps` | 2500 default and with a child, 5000 `childless` | same | same | 36 M.R.S. sec. 5219-S(1-A) |
 
-`me-medicaid-eligibility-groups` is a manual chapter without parameters. It quotes the 209%
-pregnancy group, the 100% elderly or disabled group, and the 133% plus 5% adult group, which
-equals the federal 138% default.
+## Corrected in migration 006
 
-## Conflicts in the imported materials
+The Maine SNAP chapter (`me-snap-bbce-and-options`) said the gross income limit is 130% of
+the federal poverty level. Its own parameter and the FNS chart say 200% with no asset limit.
+Migration `006_maine_snap_chapter_correction.sql` corrects the summary, the guide and the
+quoted authority. The seed repository applies the same text update.
 
-- SNAP BBCE gross limit: `jawn-iee` and the axiom corpus say 185% FPL. The FNS table says 200%.
-- Pregnancy and children: `jawn-iee` says 209%, the corpus says 200%. 22 M.R.S. § 3174-G says 209%
-  (pregnancy) and 300% (under 21).
-- TANF 60-month limit: the materials cite 22 M.R.S. § 3769, which is "Disbursements". The limit
-  is in 22 M.R.S. § 3762(18). TANF is not a program in this schema.
+## Open questions for the owner
 
-## Not seeded (agency pages blocked this container, or no schema program)
+- SNAP FFY2027 utility allowances. 4.4.0 carries the FY2026 FNS table figures into FY2027
+  for 234 utility-allowance rows across the jurisdictions, Maine included. Maine's FFY2027
+  figures are in proposed Rule #248P (posted 2026-09-30, proposed effective 2026-10-01); no
+  adopted rule was found on 2026-12-12. Ending the Maine rows at 2026-09-30 alone would make
+  Maine fall back to the `us` default of $464, which is a Texas figure, so the dates were
+  left as they are. The FY2027 dates need one decision for all jurisdictions.
+- The CHIP quote for Maine names the CMS eligibility-levels table as saying 305%. That table
+  (data as of 2023-12-01) shows 300% for Maine children with no separate CHIP program. The
+  figure works as an effective ceiling, but the quote wording does not match the CMS page.
 
-- LIHEAP Maine state median income table (ACF attachment returned an empty 202 response).
-- SNAP FFY2027 heating and cooling allowance: the captured $1,183 comes from proposed Rule #248P (posted 2026-09-30), not an adopted rule, so it stays on the federal default. Seed it when the adoption is confirmed. Non-heat ($598 FFY2026, $646 FFY2027) and phone ($114, $123) allowances have no parameter key.
-- Maine property tax fairness credit, 36 M.R.S. § 5219-II. The schema has no program for it.
+## Not seeded
 
-## Provenance of captured figures
-
-The FFY2026 heating and cooling figure was read from the adopted rule's Chart 8 by an earlier session and signed off by the repo owner on 2026-10-12. Earlier third-party figures for the Maine basic ($5) and phone ($57) allowances were wrong against that chart and were not used.
+- Maine property tax fairness credit, 36 M.R.S. sec. 5219-II. The schema has no program for it.
+- GitHub main's Maine state EITC document-review rule (its migration 013) belongs with the
+  document verification rules table, which the documents part ports.

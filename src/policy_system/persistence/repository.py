@@ -14,6 +14,7 @@ if TYPE_CHECKING:
     import psycopg_pool
 
 
+from policy_system.persistence.partner_records import PartnerRecordsRepositoryMixin
 from policy_system.persistence.repository_document_rules import PostgresDocumentRuleQueries
 from policy_system.persistence.repository_intake_ops import RepositoryIntakeMixin
 from policy_system.persistence.repository_models import (
@@ -38,7 +39,7 @@ from policy_system.persistence.repository_models import (
 )
 
 
-class PolicyRepository(RepositoryIntakeMixin, PostgresDocumentRuleQueries):
+class PolicyRepository(PartnerRecordsRepositoryMixin, RepositoryIntakeMixin, PostgresDocumentRuleQueries):
     """
     Bi-temporal PostgreSQL adapter using psycopg v3, GiST range containment,
     hash-chained audit events, and optional FTI_DATABASE_URL physical isolation (ARCH-04).

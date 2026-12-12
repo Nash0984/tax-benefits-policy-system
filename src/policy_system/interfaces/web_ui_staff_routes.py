@@ -38,6 +38,7 @@ from policy_system.interfaces.web_ui_helpers import (
     _try_resolve_browser_principal,
 )
 from policy_system.interfaces.workspace_catalog import CAPABILITY_CARDS
+from policy_system.rules.work_requirement_hours import check_form_entry
 from policy_system.security.tax_consent import (
     DEFAULT_DISCLOSURE_PURPOSE,
     REV_PROC_2013_14_MANDATORY_NOTICES,
@@ -610,14 +611,21 @@ def register_web_intake_and_staff_routes(
             )
         clean_ref = case_reference.strip()
         enforce_no_ssn(clean_ref)
-        total_hrs = max(0, int(paid_work_hours)) + max(0, int(training_or_service_hours))
         wages_cents = max(0, round(float(monthly_wages_dollars) * 100))
         is_half_time = half_time_student.strip() == "1"
-        meets_standard = (
-            total_hrs >= 80
-            or wages_cents >= 58_000
-            or is_half_time
-        )
+        try:
+            form_check = check_form_entry(
+                month=activity_month.strip(),
+                jurisdiction=jurisdiction,
+                paid_work_hours=int(paid_work_hours),
+                work_program_or_service_hours=int(training_or_service_hours),
+                half_time_student=is_half_time,
+                monthly_wages_cents=wages_cents,
+            )
+        except ValueError as exc:
+            raise HTTPException(status_code=422, detail=str(exc)) from exc
+        total_hrs = form_check.total_hours
+        meets_standard = form_check.meets_standard
         summary = (
             "Meets the 80-hour/month or $580.00/mo FLSA minimum-wage community-engagement threshold "
             "under 7 CFR sec. 273.24 and P.L. 119-21."
