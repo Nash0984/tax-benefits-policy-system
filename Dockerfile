@@ -1,9 +1,17 @@
+# uv installs the exact versions and hashes recorded in uv.lock.
+FROM ghcr.io/astral-sh/uv:0.11.32 AS uv
+
 FROM python:3.11-slim
 
 ENV PYTHONDONTWRITEBYTECODE=1 \
     PYTHONUNBUFFERED=1 \
-    PIP_NO_CACHE_DIR=1 \
-    PORT=8080
+    PORT=8080 \
+    UV_COMPILE_BYTECODE=1 \
+    UV_LINK_MODE=copy \
+    UV_NO_CACHE=1 \
+    UV_PYTHON_DOWNLOADS=never \
+    UV_PROJECT_ENVIRONMENT=/app/.venv \
+    PATH="/app/.venv/bin:$PATH"
 
 WORKDIR /app
 
@@ -12,13 +20,20 @@ RUN apt-get update \
     && rm -rf /var/lib/apt/lists/* \
     && useradd --create-home --shell /bin/bash appuser
 
-COPY pyproject.toml README.md ./
+COPY --from=uv /uv /usr/local/bin/uv
+
+# Third-party packages first, from the lock file only (--locked stops the build if uv.lock is
+# out of date with pyproject.toml), so this layer is reused until the lock changes.
+COPY pyproject.toml uv.lock README.md ./
+RUN uv sync --locked --no-dev --no-install-project
+
 COPY src ./src
 COPY migrations ./migrations
 COPY conformance ./conformance
 
-RUN pip install --upgrade pip \
-    && pip install . \
+# The project installs in editable mode so the code runs from /app/src. The code finds the
+# SQL files in /app/migrations from its own location; a copy in site-packages could not.
+RUN uv sync --locked --no-dev \
     && chown -R appuser:appuser /app
 
 USER appuser

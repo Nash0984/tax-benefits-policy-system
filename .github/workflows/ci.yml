@@ -17,14 +17,18 @@ jobs:
       - uses: actions/setup-python@v7
         with:
           python-version: "3.11"
+      - uses: astral-sh/setup-uv@v7
+        with:
+          version: "0.11.32"
       - name: Install package, Tesseract OCR and PostgreSQL server tools
         run: |
           sudo apt-get update && sudo apt-get install -y --no-install-recommends tesseract-ocr postgresql
           # initdb and pg_ctl are not on PATH by default; the PostgreSQL-backed tests start
           # their own throwaway cluster with them.
           echo "/usr/lib/postgresql/$(ls /usr/lib/postgresql | sort -V | tail -n 1)/bin" >> "$GITHUB_PATH"
-          python -m pip install --upgrade pip
-          pip install -e ".[dev]"
+          # Exact versions and hashes from uv.lock; --locked fails if the lock is out of date.
+          uv sync --locked --extra dev
+          echo "$PWD/.venv/bin" >> "$GITHUB_PATH"
       - name: Run Ruff linter and strict Mypy typecheck
         run: |
           ruff check src/ tests/
@@ -58,11 +62,15 @@ jobs:
       - uses: actions/setup-python@v7
         with:
           python-version: "3.11"
+      - uses: astral-sh/setup-uv@v7
+        with:
+          version: "0.11.32"
       - name: Install package and PostgreSQL client tools
         run: |
           sudo apt-get update && sudo apt-get install -y --no-install-recommends postgresql-client
-          python -m pip install --upgrade pip
-          pip install -e ".[dev]"
+          # Exact versions and hashes from uv.lock; --locked fails if the lock is out of date.
+          uv sync --locked --extra dev
+          echo "$PWD/.venv/bin" >> "$GITHUB_PATH"
       - name: Make a one-time password for the runtime database role
         run: |
           # A new random password each run, hidden in the log, so none is stored in this file.
