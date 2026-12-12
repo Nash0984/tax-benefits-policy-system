@@ -20,7 +20,7 @@ if TYPE_CHECKING:
 
     from policy_system.rules_corpus.rule_publication import PublishedRuleStoreProtocol
 
-APPROVED_SOURCE_HOSTS_MIGRATION = "009_rule_source_collection_and_approved_source_hosts.sql"
+APPROVED_SOURCE_HOSTS_MIGRATION = "013_reference_data_files.sql"
 _HOST_ROW = re.compile(r"^\('([a-z0-9.-]+)'\)[,;]?$")
 
 

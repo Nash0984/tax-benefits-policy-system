@@ -12,10 +12,9 @@ service dependency is a default value because its provider is local to the route
 from __future__ import annotations
 
 from collections.abc import Callable
-from datetime import date
 from typing import Annotated
 
-from fastapi import APIRouter, Depends, HTTPException, Query
+from fastapi import APIRouter, Depends, HTTPException
 
 from policy_system.interfaces.policy_service import PolicyService
 from policy_system.policy_sources.policy_authoring import (
@@ -24,7 +23,6 @@ from policy_system.policy_sources.policy_authoring import (
     StudioDraftResponse,
     StudioStatusResponse,
 )
-from policy_system.rules.staleness import RegulatoryStalenessReport
 from policy_system.security.staff_principal import StaffPrincipal, require_staff_principal
 from policy_system.verification.prover import ParameterConsistencyReport
 
@@ -72,20 +70,6 @@ def create_policy_studio_router(service_provider: Callable[[], PolicyService]) -
     ) -> ParameterConsistencyReport:
         return svc.policy_authoring.check_revision(
             req.draft, req.parameter_candidates, req.candidate_params,
-        )
-
-    @router.post("/api/v1/staleness/sources", response_model=RegulatoryStalenessReport)
-    def api_owner_live_source_check(
-        principal: Annotated[StaffPrincipal, Depends(require_owner_role)],
-        as_of_date: Annotated[date | None, Query()] = None,
-        warn_days: Annotated[int, Query(ge=0, le=3660)] = 60,
-        svc: PolicyService = Depends(service_provider),
-    ) -> RegulatoryStalenessReport:
-        """Ask eCFR and the Federal Register now; report OFFLINE_SKIPPED if they cannot be reached."""
-        return svc.check_sources(
-            as_of_date=as_of_date or date.today(),
-            warn_within_days=warn_days,
-            allow_offline_fallback=True,
         )
 
     return router

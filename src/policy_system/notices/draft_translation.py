@@ -258,6 +258,44 @@ REASONS.update({
         "No hay miembros del hogar con elegibilidad categ\u00f3rica para SNAP.",
 })
 
+# Work requirement, community engagement and consent explanations added when GitHub
+# main's work-hours check and 4.4.0's engine were combined.
+REASONS.update({
+    "An approved record shows enrollment in an educational program at least half-time, as "
+    "the school determines, which meets the rule for the month without an hour count "
+    "(42 CFR 435.552(a)(4), (c)).":
+        "Un registro aprobado muestra inscripci\u00f3n en un programa educativo al menos a medio "
+        "tiempo, seg\u00fan lo determine la escuela, lo que cumple la regla del mes sin contar "
+        "horas (42 CFR 435.552(a)(4), (c)).",
+    "An approved record shows participation in a workfare program, which fulfills the work "
+    "requirement without the 80-hour count (7 CFR 273.24(a)(1)(iv)). The agency confirms "
+    "compliance with the workfare obligation.":
+        "Un registro aprobado muestra participaci\u00f3n en un programa de trabajo a cambio de "
+        "beneficios (workfare), lo que cumple el requisito de trabajo sin contar las 80 horas "
+        "(7 CFR 273.24(a)(1)(iv)). La agencia confirma que se cumple esa obligaci\u00f3n.",
+    "Approved SNAP and Medicaid records show at least 80 hours of work, community service, "
+    "work program participation and less than half-time education, added together "
+    "(42 CFR 435.552(a)(5), (e)).":
+        "Los registros aprobados de SNAP y Medicaid muestran al menos 80 horas de trabajo, "
+        "servicio comunitario, participaci\u00f3n en un programa de trabajo y estudios de menos "
+        "de medio tiempo, sumados (42 CFR 435.552(a)(5), (e)).",
+    "Approved SNAP and Medicaid records show at least 80 hours of working, work program "
+    "participation, or both combined (7 CFR 273.24(a)(1)(i)-(iii)).":
+        "Los registros aprobados de SNAP y Medicaid muestran al menos 80 horas de trabajo, de "
+        "participaci\u00f3n en un programa de trabajo, o de ambos sumados "
+        "(7 CFR 273.24(a)(1)(i)-(iii)).",
+    "Medicaid community engagement applies to the 50 States and the District of Columbia, "
+    "not the territories.":
+        "El requisito de participaci\u00f3n comunitaria de Medicaid se aplica a los 50 estados y "
+        "al Distrito de Columbia, no a los territorios.",
+    "Needs more information: confirm the client signed the consent form to use their tax "
+    "information (26 U.S.C. sec. 7216). The benefit results above do not depend on it.":
+        "Se necesita m\u00e1s informaci\u00f3n: confirme que el cliente firm\u00f3 el formulario "
+        "de consentimiento para usar su informaci\u00f3n tributaria (26 U.S.C. sec. 7216). "
+        "Los resultados de beneficios de arriba no dependen de eso.",
+})
+
+
 _REASON_PATTERNS: tuple[tuple[str, str], ...] = (
     (
         r"No verified parameters in repository for '(.+)' on (.+): (.+)",

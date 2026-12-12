@@ -278,11 +278,11 @@ def test_atomic_load_activation_and_replay_in_isolated_postgresql():
                     "001_schema.sql", "002_seed_programs.sql",
                     "007_published_rules.sql",
                     "008_imported_rule_records.sql",
-                    "009_rule_source_collection_and_approved_source_hosts.sql",
+                    "009_rule_source_collection.sql",
                     # db-sync runs the numbered migrations on every sync.
                     "007_published_rules.sql",
                     "008_imported_rule_records.sql",
-                    "009_rule_source_collection_and_approved_source_hosts.sql",
+                    "009_rule_source_collection.sql",
                 ):
                     conn.execute((migrations / name).read_text(), prepare=False)
                 repo = PolicyRepository(conn)

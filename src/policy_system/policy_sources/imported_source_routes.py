@@ -8,11 +8,10 @@ from __future__ import annotations
 
 import logging
 from collections.abc import Callable
-from datetime import date
 from threading import Lock
 from typing import TYPE_CHECKING, Annotated, Any
 
-from fastapi import APIRouter, Body, Depends, HTTPException, Query, Request, Response
+from fastapi import APIRouter, Body, Depends, HTTPException, Response
 from fastapi.responses import HTMLResponse
 from pydantic import BaseModel, ConfigDict, Field, StringConstraints, field_validator
 
@@ -86,20 +85,6 @@ def create_imported_source_router(
         if not isinstance(repo, PublishedRulesRepositoryProtocol):
             raise HTTPException(503, "The approved source-host list is not available.")
         return repo
-
-    @router.get("/studio/imported-sources", response_class=HTMLResponse)
-    def source_comparison_page(
-        request: Request,
-        jurisdiction: str = Query("pa"),
-        as_of: date = Query(date(2026, 11, 29)),
-    ) -> HTMLResponse:
-        # The public shell allows sign-in but contains no private repository evidence.
-        from policy_system.interfaces.web_ui_helpers import _base_template_context
-
-        context = _base_template_context(
-            service_provider(), "studio", jurisdiction, as_of, "policy_editor", request=request,
-        )
-        return render_page("imported_sources.html", context)
 
     @router.get(
         "/api/v1/studio/imported-sources",

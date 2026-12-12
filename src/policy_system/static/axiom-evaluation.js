@@ -20,7 +20,7 @@
     ));
 
     if (!evaluation || typeof evaluation !== "object") {
-      section.appendChild(makeText("p", "No axiom_evaluation was included in this evaluation response."));
+      section.appendChild(makeText("p", "No published_rule_evaluation was included in this evaluation response."));
       return section;
     }
 

@@ -65,10 +65,11 @@ def test_source_hosts_rule_additions_and_glossary_are_stored_data() -> None:
 def test_reference_migrations_hold_only_policy_and_navigation_data() -> None:
     names = [path.name for path in document_rule_migration_paths()]
     assert names == [
+        "005_partner_certifications.sql",
         "010_document_verification_rules.sql",
         "011_recovered_document_verification_rules.sql",
-        "012_app_reference_data.sql",
         "013_reference_data_files.sql",
+        "014_brand_settings_and_site_navigation.sql",
     ]
     seed = parse_document_rule_seed([path.read_text() for path in document_rule_migration_paths()])
     assert len(seed.rules) == 55

@@ -9,8 +9,8 @@ from __future__ import annotations
 from collections.abc import Callable
 from datetime import date
 
-from fastapi import APIRouter, Depends, HTTPException
-from pydantic import BaseModel, Field
+from fastapi import APIRouter, Depends, HTTPException, Response
+from pydantic import AliasChoices, BaseModel, Field
 
 from policy_system.interfaces.policy_service import PolicyService
 from policy_system.quality_control.pre_issuance import (
@@ -24,7 +24,9 @@ class PayConversionRequest(BaseModel):
     raw_pay_cents: int = Field(ge=0)
     frequency: PayFrequency = "biweekly"
     jurisdiction: str = Field(default="us", min_length=2, max_length=12)
-    as_of_date: date = Field(default_factory=date.today)
+    as_of_date: date = Field(
+        default_factory=date.today, validation_alias=AliasChoices("as_of_date", "as_of"),
+    )
     conversion_mode: PayConversionMode = "strict_jurisdiction"
 
 
@@ -33,9 +35,13 @@ def create_pay_conversion_router(service_provider: Callable[[], PolicyService]) 
 
     @router.post("/api/v1/qc/convert-pay", response_model=PayConversionTrace)
     def api_convert_pay_privately(
+        response: Response,
         req: PayConversionRequest,
         svc: PolicyService = Depends(service_provider),
     ) -> PayConversionTrace:
+        # Pay amounts are private: no shared or browser cache may keep the answer.
+        response.headers["Cache-Control"] = "no-store, private"
+        response.headers["Pragma"] = "no-cache"
         try:
             return svc.convert_pay(
                 raw_pay_cents=req.raw_pay_cents,

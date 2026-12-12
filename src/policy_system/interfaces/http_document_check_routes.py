@@ -19,7 +19,7 @@ import psycopg
 from fastapi import APIRouter, Depends, HTTPException, Query, Request, Response
 from fastapi.concurrency import run_in_threadpool
 from fastapi.encoders import jsonable_encoder
-from pydantic import BaseModel, Field
+from pydantic import BaseModel
 
 from policy_system.intake import local_document_reading
 from policy_system.intake.document_verification_rules import (
@@ -56,11 +56,6 @@ from policy_system.notices.notice_drafts import generate_notice_draft as build_n
 from policy_system.persistence.repository_document_rules import (
     DocumentRuleRepositoryProtocol,
     DocumentVerificationRuleRecord,
-)
-from policy_system.quality_control.pre_issuance import (
-    PayConversionMode,
-    PayConversionTrace,
-    PayFrequency,
 )
 
 logger = logging.getLogger(__name__)
@@ -123,16 +118,6 @@ class PublicDocumentAnalysis(BaseModel):
     verification_assessment: DocumentEvidenceAssessment | None = None
     confirmation_required: bool = True
     upload_retained: bool = False
-
-
-class PayConversionRequest(BaseModel):
-    """Pay amounts go in the request body, so they stay out of URLs and access logs."""
-
-    raw_pay_cents: int = Field(ge=0)
-    frequency: PayFrequency = "biweekly"
-    jurisdiction: str = Field(default="us", min_length=2, max_length=40)
-    as_of: date = date(2026, 11, 27)
-    conversion_mode: PayConversionMode = "strict_jurisdiction"
 
 
 def _document_rules(svc: PolicyService) -> DocumentRuleRepositoryProtocol:
@@ -370,25 +355,6 @@ def create_document_check_router(
         """Run the household rules without writing the household to the audit record."""
         _no_store(response)
         return svc.evaluate_household_ephemeral(req)
-
-    @router.post("/api/v1/qc/convert-pay", response_model=PayConversionTrace)
-    def api_convert_pay_privately(
-        response: Response,
-        req: PayConversionRequest,
-        svc: PolicyService = Depends(service_provider),
-    ) -> PayConversionTrace:
-        """Same conversion as GET /api/v1/qc/convert-pay, with the amount in the body."""
-        _no_store(response)
-        try:
-            return svc.convert_pay(
-                raw_pay_cents=req.raw_pay_cents,
-                frequency=req.frequency,
-                jurisdiction=req.jurisdiction,
-                as_of_date=req.as_of,
-                conversion_mode=req.conversion_mode,
-            )
-        except ValueError as exc:
-            raise HTTPException(status_code=400, detail=str(exc)) from exc
 
     _register_document_mcp_tools(mcp, service_provider)
     return router

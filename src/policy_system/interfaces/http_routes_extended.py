@@ -4,7 +4,8 @@ from collections.abc import Callable
 from datetime import date
 from typing import Any, cast
 
-from fastapi import Depends, FastAPI, HTTPException, Query, Request
+from fastapi import Depends, FastAPI, HTTPException, Query, Request, Response
+from fastapi.concurrency import run_in_threadpool
 from fastapi.encoders import jsonable_encoder
 
 from policy_system.intake.agency_submission import (
@@ -148,25 +149,41 @@ def register_extended_api_and_mcp_routes(
         )
 
     @app.post("/api/v1/staleness/sources", response_model=RegulatoryStalenessReport)
-    def api_check_regulatory_sources_live(
+    async def api_check_regulatory_sources_live(
         request: Request,
+        response: Response,
         as_of: date | None = Query(None),
+        as_of_date: date | None = Query(None),
         warn_days: int = Query(60, ge=1, le=365),
         svc: PolicyService = Depends(service_provider),
     ) -> RegulatoryStalenessReport:
-        """Asks eCFR and the Federal Register for changes; only a signed-in administrator may."""
-        principal = svc.authorize_optional_request(
-            request,
-            required_aal="AAL2",
-            allowed_roles={"program_admin", "platform_admin"},
+        """Asks eCFR and the Federal Register for changes now.
+
+        Allowed for a 4.4.0 program or platform administrator (AAL2), or for the Owner
+        signed in through Auth0 as on GitHub main.
+        """
+        from policy_system.security.staff_access import presents_auth0_credential
+        from policy_system.security.staff_principal import (
+            require_policy_owner,
+            require_staff_principal,
         )
-        if principal is None:
-            raise HTTPException(
-                status_code=401,
-                detail="Sign in as a program or platform administrator to run the live check.",
+
+        if presents_auth0_credential(request):
+            require_policy_owner(await require_staff_principal(request, response))
+        else:
+            principal = svc.authorize_optional_request(
+                request,
+                required_aal="AAL2",
+                allowed_roles={"program_admin", "platform_admin"},
             )
-        return svc.check_sources(
-            as_of_date=as_of or date.today(),
+            if principal is None:
+                raise HTTPException(
+                    status_code=401,
+                    detail="Sign in as an administrator or the Owner to run the live check.",
+                )
+        return await run_in_threadpool(
+            svc.check_sources,
+            as_of_date=as_of or as_of_date or date.today(),
             warn_within_days=warn_days,
             allow_offline_fallback=True,
         )

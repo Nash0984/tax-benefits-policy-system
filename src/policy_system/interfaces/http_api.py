@@ -113,7 +113,6 @@ from policy_system.security.authorization import (
     RLSRowFilter,
 )
 from policy_system.security.mcp_sign_in import (
-    MCP_REQUIRED_SCOPE,
     MCPHTTPConfig,
     load_mcp_http_config,
 )
@@ -860,38 +859,10 @@ def create_app_and_mcp(
         return cast(dict[str, Any], jsonable_encoder(res))
 
 
-    app.include_router(create_public_directory_router(service_provider, mcp))
+    app.include_router(create_public_directory_router(service_provider, mcp, mcp_http_config))
     register_extended_api_and_mcp_routes(app, mcp, service_provider)
     register_engine_mcp_tools(mcp, service_provider)
     app.include_router(create_pay_conversion_router(service_provider))
-
-    @app.get("/api/v1/integration-catalog")
-    def api_integration_catalog() -> dict[str, Any]:
-        """Lists the REST paths and the MCP transports, tools and resources this server offers."""
-        operations = {"GET", "POST", "PUT", "PATCH", "DELETE"}
-        rest = sorted(
-            (
-                {
-                    "path": path,
-                    "methods": sorted(m.upper() for m in path_item if m.upper() in operations),
-                }
-                for path, path_item in app.openapi()["paths"].items()
-                if path.startswith("/api/v1/")
-                and any(m.upper() in operations for m in path_item)
-            ),
-            key=lambda item: str(item["path"]),
-        )
-        return {
-            "rest": rest,
-            "rest_docs": "/docs",
-            "mcp_transport": "stdio and streamable HTTP" if mcp_http_config else "stdio",
-            "mcp_command": "policy-system mcp",
-            "mcp_http_endpoint": mcp_http_config.resource_url if mcp_http_config else None,
-            "mcp_http_status": "OAuth sign-in required" if mcp_http_config else "Not configured",
-            "mcp_http_required_scope": MCP_REQUIRED_SCOPE if mcp_http_config else None,
-            "mcp_tools": list(mcp.registered_tool_names),
-            "mcp_resources": list(mcp.registered_resources),
-        }
 
     app.include_router(create_document_check_router(service_provider, mcp))
     include_rules_corpus_routes(app, service_provider)

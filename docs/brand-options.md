@@ -12,7 +12,7 @@ a platform administrator.
 The administrator maintains exactly three saved directions: neutral public-service,
 JAWN-led, and agency co-brand. Six shared product areas independently choose an
 identity and optional palette, typography and treatment overrides. There are no
-tenant selectors, organization-specific overrides, new roles, billing, or branding
+agency selectors, organization-specific overrides, new roles, billing, or branding
 marketplace. An optional agency name does not establish an affiliation.
 
 Only public service names, taglines, an optional agency name, supported token choices,
@@ -60,7 +60,7 @@ endorsement or government status is claimed.
 The actual configured PostgreSQL catalog, constraints, indexes and policies were
 inspected alongside all schema migrations, seed loading and runtime construction.
 The existing catalog contained policy and partner tables, but no branding table.
-There is no ORM or tenant model used to invent an agency-specific brand boundary.
+There is no ORM or per-agency data model used to invent an agency-specific brand boundary.
 
 Apply **only** `src/policy_system/migrations/005_product_brand_settings.sql` to an
 existing application database after the usual operator review. Startup does not
@@ -173,6 +173,6 @@ The configured application database has the additive table but no saved configur
 row after verification: tests did not change its active identity. No production
 publishing occurred.
 
-**Limitations:** No screen-reader user study, comprehensive assistive-technology
+**Limitations:** No screen-reader user study, full assistive-technology
 matrix or formal accessibility certification was performed. These are documented
 engineering checks, not a blanket WCAG conformance claim.

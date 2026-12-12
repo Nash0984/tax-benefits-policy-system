@@ -3,7 +3,6 @@ service guidance and the build revision. None of them reads or stores household 
 
 from __future__ import annotations
 
-import os
 import re
 from collections.abc import Callable
 from typing import Annotated, Any
@@ -18,6 +17,7 @@ from policy_system.interfaces.official_next_steps import (
     uncovered_jurisdiction_message,
 )
 from policy_system.interfaces.tool_directory import load_tool_directory
+from policy_system.security.mcp_sign_in import MCP_REQUIRED_SCOPE, MCPHTTPConfig
 
 _OPERATIONS = {"GET", "POST", "PUT", "PATCH", "DELETE"}
 _OWNER_PATHS = {
@@ -56,24 +56,14 @@ def _mcp_resource_templates(mcp: Any) -> list[str]:
 
 
 def create_public_directory_router(
-    service_provider: Callable[[], Any], mcp: Any,
+    service_provider: Callable[[], Any],
+    mcp: Any,
+    mcp_http_config: MCPHTTPConfig | None = None,
 ) -> APIRouter:
     router = APIRouter()
 
     def cards() -> list[dict[str, Any]]:
         return list(load_tool_directory(service_provider()._repo).cards)
-
-    @router.get("/api/build")
-    def api_build_info() -> dict[str, str | None]:
-        git_commit = (
-            os.environ.get("RENDER_GIT_COMMIT")
-            or os.environ.get("RAILWAY_GIT_COMMIT_SHA")
-            or None
-        )
-        return {
-            "git_commit": git_commit,
-            "status": "available" if git_commit is not None else "unavailable",
-        }
 
     @router.get("/api/v1/capabilities")
     def api_capability_cards() -> list[dict[str, Any]]:
@@ -142,11 +132,11 @@ def create_public_directory_router(
         return {
             "rest": rest,
             "rest_docs": "/docs",
-            "mcp_transport": "stdio",
+            "mcp_transport": "stdio and streamable HTTP" if mcp_http_config else "stdio",
             "mcp_command": "policy-system mcp",
-            "mcp_http_endpoint": None,
-            "mcp_http_status": "Not configured",
-            "mcp_http_required_scope": None,
+            "mcp_http_endpoint": mcp_http_config.resource_url if mcp_http_config else None,
+            "mcp_http_status": "OAuth sign-in required" if mcp_http_config else "Not configured",
+            "mcp_http_required_scope": MCP_REQUIRED_SCOPE if mcp_http_config else None,
             "mcp_tools": _mcp_tool_names(mcp),
             "mcp_resources": _mcp_resource_templates(mcp),
         }

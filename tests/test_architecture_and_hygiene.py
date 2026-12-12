@@ -53,6 +53,11 @@ TEXT_EXTENSIONS = {
     ".toml",
 }
 
+# research/ holds outside sources copied word for word (fetched pages, quotes, notes on
+# them). Rewording those copies would change the evidence, so the wording and ASCII scans
+# skip them. The "tenant" scan still covers research/.
+RESEARCH_EVIDENCE = REPO_ROOT / "research"
+
 BANNED_BUZZWORDS = (
     "significant",
     "significantly",
@@ -217,7 +222,7 @@ class ScreamingArchitectureAndHygieneGuardTests(unittest.TestCase):
                 continue
             if any(part in skip_dirs or part.endswith(".egg-info") for part in path.parts):
                 continue
-            if path.is_relative_to(VENDORED_USWDS):
+            if path.is_relative_to(VENDORED_USWDS) or path.is_relative_to(RESEARCH_EVIDENCE):
                 continue
             raw = path.read_bytes()
             bad_positions = [idx for idx, b in enumerate(raw) if b > 127]
@@ -261,6 +266,8 @@ class ScreamingArchitectureAndHygieneGuardTests(unittest.TestCase):
                 # plain-language entry that tells writers to replace "utilize" names the word.
                 continue
             if any(part in skip_dirs or part.endswith(".egg-info") for part in path.parts):
+                continue
+            if path.is_relative_to(RESEARCH_EVIDENCE):
                 continue
             text = path.read_text(encoding="utf-8")
             m = BANNED_BUZZWORD_RX.search(text)

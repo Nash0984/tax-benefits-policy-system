@@ -113,17 +113,17 @@ class PostgresDocumentRuleMigrationTests(unittest.TestCase):
                 )
 
     def test_app_reference_data_in_postgres_matches_the_seed_and_is_repeatable(self) -> None:
-        migration = (MIGRATIONS / "012_app_reference_data.sql").read_text()
-        self.connection.execute(migration, prepare=False)
-        seed = SeedSqlMemoryRepository().read_app_reference_data()
-        stored = self.repo.read_app_reference_data()
-        self.assertEqual(stored, seed)
-        self.assertEqual(len(stored.goal_sections), 6)
-        self.assertIn("me", stored.partner_jurisdictions)
-        # Re-running a repeated migration must not silently duplicate or rewrite rows.
-        with self.assertRaises(psycopg.errors.UniqueViolation):
-            self.connection.execute(migration, prepare=False)
-        self.connection.rollback()
+        # Navigation rows come from 014 and the partner list from 005. db-sync runs every
+        # numbered migration on each sync, so running them twice must change nothing.
+        names = ("005_partner_certifications.sql", "014_brand_settings_and_site_navigation.sql")
+        for _ in range(2):
+            for name in names:
+                self.connection.execute((MIGRATIONS / name).read_text(), prepare=False)
+            seed = SeedSqlMemoryRepository().read_app_reference_data()
+            stored = self.repo.read_app_reference_data()
+            self.assertEqual(stored, seed)
+            self.assertEqual(len(stored.goal_sections), 6)
+            self.assertIn("me", stored.partner_jurisdictions)
 
     def test_reference_data_file_tables_match_the_seed(self) -> None:
         for name in (

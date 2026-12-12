@@ -31,7 +31,7 @@ from policy_system.persistence.repository import PolicyRepository
 from policy_system.persistence.seed_repository import SeedSqlMemoryRepository
 
 MIGRATIONS = Path(__file__).resolve().parents[1] / "migrations"
-RULE_MIGRATIONS = {"010", "011", "012", "013"}
+RULE_MIGRATIONS = {"010", "011", "013"}
 
 
 def _approved_additions() -> dict[str, dict[str, object]]:
