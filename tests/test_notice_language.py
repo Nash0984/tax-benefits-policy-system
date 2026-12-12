@@ -67,8 +67,8 @@ class NoticeLanguageTests(unittest.TestCase):
     def test_translation_rejects_a_dropped_legal_citation(self) -> None:
         reason = "Rental or K-1 income is Out of Scope under IRS Publication 4012."
         translation = (
-            "Los ingresos de alquiler o K-1 están fuera del alcance "
-            "de la publicación 4012."
+            "Los ingresos de alquiler o K-1 est\u00e1n fuera del alcance "
+            "de la publicaci\u00f3n 4012."
         )
         with patch.dict(REASONS, {reason: translation}):
             with self.assertRaisesRegex(ValueError, "citations"):
@@ -97,7 +97,7 @@ class NoticeLanguageTests(unittest.TestCase):
             self.assertEqual(draft.missing_facts, english.missing_facts)
             self.assertEqual(draft.notice_status, "DRAFT_ONLY_NOT_AN_AGENCY_NOTICE")
             self.assertEqual(draft.versions[-1]["language"], "es")
-            self.assertIn("No es una decisión", draft.versions[-1]["explanation"])
+            self.assertIn("No es una decisi\u00f3n", draft.versions[-1]["explanation"])
 
     def test_missing_authority_is_not_a_denial_in_spanish(self) -> None:
         repo = SeedSqlMemoryRepository()

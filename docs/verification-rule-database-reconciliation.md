@@ -5,7 +5,7 @@
 Run this command explicitly against the configured PostgreSQL database:
 
 ```bash
-python -m policy_system.main check-verification-rules \
+python -m policy_system check-verification-rules \
   --as-of 2026-12-03 --jurisdiction phl
 ```
 
@@ -35,7 +35,8 @@ that a rule is absent. An authorized database operator must review access separa
 the command never repairs permissions or switches roles.
 
 The expected IDs and complete policy definitions are parsed separately from
-migrations 006–009 using the existing SQL-seed parser. The check compares every
+migrations 010 and 011 (GitHub main's 006 to 009, plus the Maine rule from main's 013)
+using the SQL-seed parser in `policy_system.persistence.repository_document_rules`. The check compares every
 record field, including source text, generated quotation checksum, policy dates,
 and every nested definition field. JSON object ordering is immaterial; list order
 and boolean-versus-number differences are preserved. Reports identify changed,
@@ -44,7 +45,7 @@ Database records with other IDs are reported separately, not silently ignored.
 
 Only the six exact ID/`source_scope`/value combinations documented below are approved
 additions. The reviewed approval data is stored in the
-`verification_rule_approved_additions` table (migration 015), which the select-only
+`verification_rule_approved_additions` table (migration 013, GitHub main's 015), which the select-only
 reconciliation role must be able to read. Approvals stored in the audited database are
 only as trustworthy as who can write that table, so restrict writes to the same operators
 who apply migrations.
@@ -135,7 +136,7 @@ socket. They require `initdb` and `pg_ctl` on PATH. They do not connect to the
 application database.
 
 The isolated tests include hidden packaged rows, a hidden additional row while all
-54 packaged IDs remain visible, default-deny RLS, an all-rows policy, hidden
+55 packaged IDs remain visible, default-deny RLS, an all-rows policy, hidden
 jurisdictions, ordinary and forced owners, superuser and `BYPASSRLS` access, a
 filtering view, and a role without SELECT. They verify the real command's exit
 status and output and preserve policy records and security metadata across checks.
@@ -150,6 +151,10 @@ These tests did not connect to the configured application database.
 
 ## Approved database change
 
+The history below uses GitHub main's migration numbers; in this repository, main's 006
+to 008 are in `migrations/010_document_verification_rules.sql` and main's 009 is
+`migrations/011_recovered_document_verification_rules.sql`.
+
 On December 3, 2026, the owner approved adding the 13 missing records from
 `src/policy_system/migrations/009_recovered_document_verification_rules.sql`
 to the external PostgreSQL database configured by `POLICY_SYSTEM_DATABASE_URL`,
@@ -162,7 +167,7 @@ The published application's connection was not independently verified.
 ## Reconciliation
 
 Read-only inspection found 41 verification-rule records corresponding to the
-packaged records from migrations 006–008. All 13 records from migration 009
+packaged records from migrations 006 to 008. All 13 records from migration 009
 were absent. The inspected database catalog contained no migration-history table,
 so this establishes record coverage, not the historical execution of each script.
 
@@ -238,12 +243,12 @@ env -u DATABASE_URL -u POLICY_SYSTEM_DATABASE_URL \
   tests/test_document_rule_coverage.py \
   tests/test_document_verification.py \
   tests/test_snap_recertification_document_facts.py \
-  tests/test_postgres_policy_publishing.py
+  tests/test_postgres_document_rules.py
 ```
 
 Result: **78 passed, 12 subtests passed**. The PostgreSQL tests used their own
 isolated local database, not the connected application database. The migration
-test applies migrations 006–009 twice and checks effective-date boundaries and
+test applies migrations 010 and 011 twice and checks effective-date boundaries and
 PostgreSQL/seed agreement.
 
 This verifies policy availability through HTTP and MCP. It does not establish
@@ -253,7 +258,7 @@ database connection.
 ## Regression protection and revised conflict policy
 
 The isolated PostgreSQL regression now reproduces the 41-record starting state
-from migrations 006–008, including the six additional `source_scope` warnings.
+from migrations 006 to 008, including the six additional `source_scope` warnings.
 It applies migration 009 twice, compares complete stored rows (including
 recorded-time ranges and additional definition fields) after each run, and checks
 all 13 recovered records against the packaged definitions through the repository.

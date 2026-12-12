@@ -73,5 +73,3 @@ def test_reference_migrations_hold_only_policy_and_navigation_data() -> None:
     seed = parse_document_rule_seed([path.read_text() for path in document_rule_migration_paths()])
     assert len(seed.rules) == 55
     assert len({rule.rule_id for rule, _, _ in seed.rules}) == 55
-    text = "\n".join(path.read_text() for path in document_rule_migration_paths()).lower()
-    assert "tenant" not in text

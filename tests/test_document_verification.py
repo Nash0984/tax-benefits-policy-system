@@ -44,7 +44,7 @@ def test_source_rules_are_versioned_cited_and_inherited_from_federal_scope() -> 
     rule = rules[0]
     assert rule.jurisdiction_code == "us"
     assert rule.effective_from == date(2020, 7, 14)
-    assert rule.citation == "7 CFR § 273.2(f)(1)(i)"
+    assert rule.citation == "7 CFR sec. 273.2(f)(1)(i)"
     assert rule.quote_sha256 == compute_sha256_hex(rule.source_quote)
     assert repository.list_document_verification_rules(
         program="SNAP",
@@ -129,7 +129,7 @@ def test_expanded_program_rules_are_dated_and_keep_state_limits_explicit() -> No
         rules=liheap_rules,
     )
     assert liheap.status == "NO_CANDIDATE_FOUND"
-    assert liheap.citation == "42 U.S.C. § 8624(j)"
+    assert liheap.citation == "42 U.S.C. sec. 8624(j)"
     assert "state or territory plan" in liheap.summary
 
 
@@ -256,7 +256,7 @@ def test_public_scan_applies_future_document_rule_without_active_chapter(
 
     assert response.status_code == 200, response.text
     assessment = response.json()["verification_assessment"]
-    assert assessment["citation"] == "42 CFR § 435.557(b)(2)(ii)-(iii)"
+    assert assessment["citation"] == "42 CFR sec. 435.557(b)(2)(ii)-(iii)"
     assert assessment["effective_from"] == "2028-01-01"
     assert assessment["status"] == "CANDIDATE_FOUND_REQUIRES_REVIEW"
 

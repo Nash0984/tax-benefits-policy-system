@@ -163,7 +163,10 @@ class EvidenceComparison(BaseModel):
 def compare_document_candidates(
     documents: list[EvidenceCandidate], *, staff: bool = False,
 ) -> EvidenceComparison:
-    """Compare the same scoped fact across all document types, independent of policy acceptance."""
+    """Compare each fact for the same person, job and period across all document types.
+
+    The comparison does not depend on whether a policy accepts the document.
+    """
     grouped: dict[tuple[object, ...], list[tuple[EvidenceCandidate, CandidateValue]]] = {}
     for document in documents:
         scope = document.evidence_scope

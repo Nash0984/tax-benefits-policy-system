@@ -534,7 +534,6 @@ INSERT INTO approved_source_hosts (host) VALUES
 ('www.floridahousing.org'),
 ('www.flrules.org'),
 ('www.flsenate.gov'),
-('www.fna.usda.gov'),
 ('www.fns.usda.gov'),
 ('www.ftb.ca.gov'),
 ('www.fwhs.org'),

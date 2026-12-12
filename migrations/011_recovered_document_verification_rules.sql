@@ -21,7 +21,7 @@ INSERT INTO recovered_document_verification_rules (
     'SNAP', 'us', 'gross_nonexempt_income', 'recertification',
     '[2016-12-22,)',
     '{"candidate_document_types":["paystub","award_notice","tax_document","business_income_record"],"candidate_fields":[],"review_summary":"An income record may be relevant at recertification when the source changed or the amount changed by more than $50. Income with the same source and a change of $50 or less is not reverified unless incomplete, inaccurate, inconsistent or outdated. The scan cannot establish the prior amount, change, or exception.","no_match_summary":"No supported income record was recognized. Do not infer that verification is missing: unchanged-source income changed by $50 or less is not reverified unless the information is incomplete, inaccurate, inconsistent or outdated.","source_scope":"Federal recertification rule, not an unconditional request for new income documents. State options and the individual case remain for review. The stored start date is the source-backed period recorded in the existing rule pack.","policy_parameters":{"income_change_threshold_cents":5000},"project_reference":{"repository":"Nash0984/qc_platform","revision":"ac9b975e07e9293f039276e93d41f3503158d44d","path":"settings/rules/snap-procedure.json","rule_id":"snap.verif.income_change_threshold_cents"}}',
-    '7 CFR § 273.2(f)(8)(i)(A)',
+    '7 CFR sec. 273.2(f)(8)(i)(A)',
     'At recertification the State agency shall verify a change in income if the source has changed or the amount has changed by more than $50.',
     'https://www.ecfr.gov/current/title-7/section-273.2#p-273.2(f)(8)(i)(A)',
     '2026-10-12'
@@ -32,7 +32,7 @@ INSERT INTO recovered_document_verification_rules (
     'SNAP', 'us', 'medical_expense', 'recertification',
     '[2016-12-22,)',
     '{"candidate_document_types":["medical_expense"],"candidate_fields":[],"review_summary":"A medical-expense record may be relevant to previously unreported expenses or recurring medical expenses changed by more than $25 at recertification. Unchanged expenses or changes of $25 or less are not reverified unless incomplete, inaccurate, inconsistent or outdated. Review the original and the prior case information.","no_match_summary":"No medical-expense record was recognized. This is not proof that a required record is missing; previously reported expenses unchanged or changed by $25 or less are not reverified unless incomplete, inaccurate, inconsistent or outdated.","source_scope":"Federal recertification baseline. The scan cannot determine the prior expense, whether it was reported, or whether an exception applies. The start date follows the recorded rule-pack period.","policy_parameters":{"expense_change_threshold_cents":2500},"project_reference":{"repository":"Nash0984/qc_platform","revision":"ac9b975e07e9293f039276e93d41f3503158d44d","path":"settings/rules/snap-procedure.json","rule_id":"snap.verif.expense_change_threshold_cents"}}',
-    '7 CFR § 273.2(f)(8)(i)(A)',
+    '7 CFR sec. 273.2(f)(8)(i)(A)',
     'Previously unreported medical expenses, actual utility expenses and total recurring medical expenses which have changed by more than $25 shall also be verified at recertification.',
     'https://www.ecfr.gov/current/title-7/section-273.2#p-273.2(f)(8)(i)(A)',
     '2026-10-12'
@@ -43,7 +43,7 @@ INSERT INTO recovered_document_verification_rules (
     'SNAP', 'us', 'utility_expense', 'recertification',
     '[2016-12-22,)',
     '{"candidate_document_types":["utility_bill"],"candidate_fields":[],"review_summary":"An actual-utility-expense record may be relevant at recertification. The scan cannot decide whether actual expenses rather than a standard allowance apply, or whether information is incomplete, inaccurate, inconsistent or outdated. Compare the claimed expense with prior information and the cited rule.","no_match_summary":"No utility bill was recognized. This does not establish that verification is missing. Unchanged actual utility expenses or changes of $25 or less are not reverified unless incomplete, inaccurate, inconsistent or outdated; a standard allowance may apply.","source_scope":"Federal rule for actual utility expenses at recertification; do not turn it into a requirement for a utility bill from every household. The start date follows the recorded rule-pack period.","policy_parameters":{"expense_change_threshold_cents":2500},"project_reference":{"repository":"Nash0984/qc_platform","revision":"ac9b975e07e9293f039276e93d41f3503158d44d","path":"settings/rules/snap-procedure.json","rule_id":"snap.verif.expense_change_threshold_cents"}}',
-    '7 CFR § 273.2(f)(8)(i)(A)',
+    '7 CFR sec. 273.2(f)(8)(i)(A)',
     'Previously unreported medical expenses, actual utility expenses and total recurring medical expenses which have changed by more than $25 shall also be verified at recertification.',
     'https://www.ecfr.gov/current/title-7/section-273.2#p-273.2(f)(8)(i)(A)',
     '2026-10-12'
@@ -54,7 +54,7 @@ INSERT INTO recovered_document_verification_rules (
     'SNAP', 'us', 'verification_response_period', 'any',
     '[2016-12-22,)',
     '{"candidate_document_types":[],"candidate_fields":[],"review_summary":"Federal SNAP procedures give households at least 10 days to provide required verification.","no_match_summary":"A document scan cannot establish whether the household received the required verification period. Federal SNAP procedures give households at least 10 days. Check the request and dates; do not treat the lack of a recognized document as noncooperation.","source_scope":"A procedural protection, not a household document requirement. Expedited-service procedures require separate review. The start date is the earliest source-backed period recorded in the existing rule pack.","policy_parameters":{"minimum_response_days":10},"project_reference":{"repository":"Nash0984/qc_platform","revision":"ac9b975e07e9293f039276e93d41f3503158d44d","path":"settings/rules/snap-procedure.json","rule_id":"snap.verif.min_days_to_provide"}}',
-    '7 CFR § 273.2(f)',
+    '7 CFR sec. 273.2(f)',
     'The State agency must give households at least 10 days to provide required verification',
     'https://www.ecfr.gov/current/title-7/section-273.2#p-273.2(f)',
     '2026-10-12'
@@ -65,7 +65,7 @@ INSERT INTO recovered_document_verification_rules (
     'SNAP', 'ny', 'verification_response_period', 'initial_application',
     '[2018-05-16,)',
     '{"candidate_document_types":[],"candidate_fields":[],"review_summary":"The recorded New York rule allows at least 10 calendar days after the application interview and notification of outstanding documentation.","no_match_summary":"Review the application interview date and notification of outstanding documents. The recorded New York rule allows at least 10 calendar days after those events to provide required verification; the scan cannot determine whether the period was provided.","source_scope":"Owner-approved NYCRR text recorded from Cornell LII. Comparison with the official NYCRR publisher remains unresolved in the source record because access was blocked. This is a response-period rule, not a checklist or an eligibility decision.","policy_parameters":{"minimum_response_days":10},"project_reference":{"repository":"Nash0984/qc_platform","revision":"ac9b975e07e9293f039276e93d41f3503158d44d","path":"settings/rules/snap-state-regs-ny.json","rule_id":"snap.state.ny.verification_days_initial"}}',
-    '18 NYCRR § 387.8',
+    '18 NYCRR sec. 387.8',
     'at least 10 calendar days following the date of the application interview and notification of outstanding documentation to provide required verification',
     'https://www.law.cornell.edu/regulations/new-york/title-18/chapter-II/subchapter-B/article-4/part-387',
     '2026-10-12'
@@ -76,7 +76,7 @@ INSERT INTO recovered_document_verification_rules (
     'SNAP', 'pa', 'verification_response_period', 'recertification',
     '[1994-12-10,)',
     '{"candidate_document_types":[],"candidate_fields":[],"review_summary":"Pennsylvania allows 30 calendar days from the county assistance office''s initial request for the verification at recertification.","no_match_summary":"Check the county assistance office''s initial request date. The recorded Pennsylvania rule allows 30 calendar days from that request for recertification verification. A scan cannot establish the request date or that the response period expired.","source_scope":"Pennsylvania recertification procedure, not the federal minimum substituted for the state period. The stored quotation is an excerpt; the full context and counting event are retained in the referenced approved rule record.","policy_parameters":{"response_days":30},"project_reference":{"repository":"Nash0984/qc_platform","revision":"ac9b975e07e9293f039276e93d41f3503158d44d","path":"settings/rules/snap-state-regs-pa.json","rule_id":"snap.state.pa.recert_verification_days"}}',
-    '55 Pa. Code § 501.9(i)',
+    '55 Pa. Code sec. 501.9(i)',
     'within 30 calendar days from the date of the CAO',
     'https://www.pacodeandbulletin.gov/Display/pacode?file=/secure/pacode/data/055/chapter501/chap501toc.html',
     '2026-10-12'
@@ -87,7 +87,7 @@ INSERT INTO recovered_document_verification_rules (
     'Medicaid', 'us', 'renewal_available_information', 'recertification',
     '[2024-11-26,)',
     '{"candidate_document_types":[],"candidate_fields":[],"review_summary":"Renew Medicaid without requesting information when reliable available data are sufficient to support continued eligibility.","no_match_summary":"Before requesting renewal documents, determine whether reliable available information is sufficient to renew Medicaid without contacting the beneficiary. A data-source response alone is not sufficient. This scan cannot determine data sufficiency.","source_scope":"Recovered federal renewal protection. The review version begins on the CMS guidance date, not the first date of the underlying obligation. State verification plans and individual coverage categories are not completely encoded.","project_reference":{"repository":"Nash0984/qc_platform","revision":"ac9b975e07e9293f039276e93d41f3503158d44d","path":"settings/rules/medicaid-chip-renewal.json","rule_id":"medicaid.qc.renewal.ex_parte"},"supporting_source_url":"https://www.medicaid.gov/federal-policy-guidance/downloads/cib11262024.pdf"}',
-    '42 CFR § 435.916(a)(2), (b); CMS CIB, November 26, 2024',
+    '42 CFR sec. 435.916(a)(2), (b); CMS CIB, November 26, 2024',
     'The agency must make a redetermination of eligibility without requiring information from the individual if able to do so based on reliable information contained in the individual''s account or other more current information available to the agency',
     'https://www.ecfr.gov/current/title-42/section-435.916',
     '2026-11-29'
@@ -98,8 +98,8 @@ INSERT INTO recovered_document_verification_rules (
     'CHIP', 'us', 'renewal_available_information', 'recertification',
     '[2024-11-26,)',
     '{"candidate_document_types":[],"candidate_fields":[],"review_summary":"Separate CHIP incorporates the available-information renewal procedure while retaining CHIP''s verification rules.","no_match_summary":"Before requesting renewal documents, review whether reliable available information supports renewal without beneficiary contact. Separate CHIP incorporates the renewal procedure but retains its own verification requirements. This scan cannot determine data sufficiency or eligibility.","source_scope":"Separate CHIP only; do not substitute this for CHIP-funded Medicaid procedures. The review version begins on the CMS guidance date, not the first date of the underlying obligation. State-specific verification choices remain unresolved where not encoded.","project_reference":{"repository":"Nash0984/qc_platform","revision":"ac9b975e07e9293f039276e93d41f3503158d44d","path":"settings/rules/medicaid-chip-renewal.json","rule_id":"chip.qc.renewal.ex_parte"},"supporting_source_url":"https://www.medicaid.gov/federal-policy-guidance/downloads/cib11262024.pdf"}',
-    '42 CFR §§ 457.343, 435.916(a)(2); CMS CIB, November 26, 2024',
-    'The renewal procedures described in § 435.916 of this chapter apply equally to the State in administering a separate CHIP',
+    '42 CFR secs. 457.343, 435.916(a)(2); CMS CIB, November 26, 2024',
+    U&'The renewal procedures described in \00A7 435.916 of this chapter apply equally to the State in administering a separate CHIP',
     'https://www.ecfr.gov/current/title-42/section-457.343',
     '2026-11-29'
 ),
@@ -109,7 +109,7 @@ INSERT INTO recovered_document_verification_rules (
     'Medicaid', 'us', 'verification_response_period', 'recertification',
     '[2024-12-20,)',
     '{"candidate_document_types":[],"candidate_fields":[],"review_summary":"If a MAGI Medicaid renewal cannot be completed from available information, provide the prepopulated renewal form and at least 30 days to respond.","no_match_summary":"For a MAGI renewal that cannot be completed from available information, check that a prepopulated form and at least 30 days from the renewal form were provided to respond with necessary information. The scan does not establish the form date, delivery, or expiration of the response period.","source_scope":"MAGI Medicaid only. This does not encode non-MAGI implementation, reconsideration, or notice after expiration. The review version begins on the recorded CMS guidance date; it does not establish the first legal effective date.","policy_parameters":{"minimum_response_days":30},"project_reference":{"repository":"Nash0984/qc_platform","revision":"ac9b975e07e9293f039276e93d41f3503158d44d","path":"settings/rules/medicaid-chip-renewal.json","rule_id":"medicaid.qc.renewal.form.magi"},"supporting_source_url":"https://www.medicaid.gov/federal-policy-guidance/downloads/cib-12202024.pdf"}',
-    '42 CFR § 435.916(a)(3)(i); CMS CIB, December 20, 2024',
+    '42 CFR sec. 435.916(a)(3)(i); CMS CIB, December 20, 2024',
     'At least 30 days from the date of the renewal form to respond and provide any necessary information',
     'https://www.ecfr.gov/current/title-42/section-435.916',
     '2026-11-29'
@@ -119,8 +119,8 @@ INSERT INTO recovered_document_verification_rules (
     'chip-renewal-verification-response-period',
     'CHIP', 'us', 'verification_response_period', 'recertification',
     '[2024-12-20,)',
-    '{"candidate_document_types":[],"candidate_fields":[],"review_summary":"When renewal cannot be completed from available information, separate CHIP incorporates the prepopulated renewal form and at least 30-day response procedure.","no_match_summary":"When available information is insufficient for renewal, check the prepopulated form and at least 30 days from the form to respond with necessary information. Apply separate CHIP verification, notice, and screening rules; a scan cannot determine whether the deadline was met.","source_scope":"Separate CHIP renewal procedure incorporated through 42 CFR § 457.343. Separate CHIP is not CHIP-funded Medicaid. State-specific choices, notice, and screening require separate review. The version starts with the recorded CMS guidance date.","policy_parameters":{"minimum_response_days":30},"project_reference":{"repository":"Nash0984/qc_platform","revision":"ac9b975e07e9293f039276e93d41f3503158d44d","path":"settings/rules/medicaid-chip-renewal.json","rule_id":"chip.qc.renewal.form"},"supporting_source_url":"https://www.ecfr.gov/current/title-42/section-457.343"}',
-    '42 CFR §§ 457.343, 435.916(a)(3)(i); CMS CIB, December 20, 2024',
+    '{"candidate_document_types":[],"candidate_fields":[],"review_summary":"When renewal cannot be completed from available information, separate CHIP incorporates the prepopulated renewal form and at least 30-day response procedure.","no_match_summary":"When available information is insufficient for renewal, check the prepopulated form and at least 30 days from the form to respond with necessary information. Apply separate CHIP verification, notice, and screening rules; a scan cannot determine whether the deadline was met.","source_scope":"Separate CHIP renewal procedure incorporated through 42 CFR sec. 457.343. Separate CHIP is not CHIP-funded Medicaid. State-specific choices, notice, and screening require separate review. The version starts with the recorded CMS guidance date.","policy_parameters":{"minimum_response_days":30},"project_reference":{"repository":"Nash0984/qc_platform","revision":"ac9b975e07e9293f039276e93d41f3503158d44d","path":"settings/rules/medicaid-chip-renewal.json","rule_id":"chip.qc.renewal.form"},"supporting_source_url":"https://www.ecfr.gov/current/title-42/section-457.343"}',
+    '42 CFR secs. 457.343, 435.916(a)(3)(i); CMS CIB, December 20, 2024',
     'At least 30 days from the date of the renewal form to respond and provide any necessary information',
     'https://www.ecfr.gov/current/title-42/section-435.916',
     '2026-11-29'

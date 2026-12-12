@@ -301,6 +301,15 @@ def parse_document_rule_seed(sql_texts: list[str]) -> DocumentRuleSeed:
     )
 
     def text(token: str) -> str:
+        stripped = token.strip()
+        if stripped.startswith("U&'") and stripped.endswith("'"):
+            # PostgreSQL Unicode escapes keep the migration files 7-bit ASCII while a
+            # verbatim source quote keeps its section signs, dashes and apostrophes.
+            return re.sub(
+                r"\\([0-9A-Fa-f]{4})|\\\\",
+                lambda m: chr(int(m.group(1), 16)) if m.group(1) else "\\",
+                stripped[3:-1],
+            )
         return _unquote_sql_str(token)
 
     def optional(token: str) -> str | None:
