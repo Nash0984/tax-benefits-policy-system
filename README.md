@@ -1,6 +1,29 @@
-# Tax and Benefits Policy Navigator (`v4.4.0`)
+# Tax and Benefits Policy Navigator (`v5.0.0`)
 
 Bi-temporal Rules-as-Code, formal neurosymbolic `QF_LIA` verification, and tax-to-benefits decision engine covering **all 61 US jurisdictions** (`50` states, `DC`, `5` territories, `4` municipal/county jurisdictions, and the federal baseline), **`40` declarative `QF_LIA` Rule IR programs**, **`1,404` bi-temporal policy chapters**, and **`7,310` SHA-256 primary-source quote-attested parameters**.
+
+## Where this version came from
+
+Version 5.0.0 combines the GitHub 2.0.0 line with the 4.4.0 package from Drive, with 4.4.0
+as the base. See [CHANGELOG.md](CHANGELOG.md) for what came from each side and why the
+version is 5.0.0.
+
+## Shared rules
+
+The owner's shared rules repository, `Nash0984/benefit-and-tax-rules`, is meant to be the one
+source of rules for every app. This version does not read it yet; its figures still come
+from `migrations/002_seed_programs.sql` and the numbered corrections after it. The planned
+path, with no second rules engine in this app:
+
+1. Pin one tagged release of the shared repository (for example `v1.1.0`) by tag and commit.
+2. Copy that release's rule records into the package at build time, with a hash manifest,
+   the way the websites already copy it.
+3. Load each record's dated versions as Navigator parameters, and retire the matching seed
+   rows once a test shows the two agree.
+
+A check on December 12, 2026 found the federal SNAP allotments, standard deductions,
+shelter cap and minimum benefit for FY2026 and FY2027 equal to the FNS cost-of-living
+memos. The homeless shelter deduction differs (see the changelog).
 
 ## Screaming Domain Architecture (`src/policy_system/`)
 
@@ -11,7 +34,7 @@ Bi-temporal Rules-as-Code, formal neurosymbolic `QF_LIA` verification, and tax-t
 - `quality_control/` (`pre_issuance.py`, `fns380_review.py`, `statutory_diff.py`): Periodic pay conversion, initial SNAP proration, `P.L. 119-21 sec. 10104` internet shelter fee stripping, FNS-380-1 supervisory sampling and review queue, and AAL3 dual-custody statutory diff simulation.
 - `persistence/` (`repository.py`, `seed_repository.py`, `blob_storage.py`): Bi-temporal PostgreSQL 19 repository (`psycopg_pool` connection pooling, DB-backed `document_submissions` / `fti_tax_extractions` / `qc_case_reviews` queues), two-file greenfield SQL baseline (`migrations/001_schema.sql` + `migrations/002_seed_programs.sql`), `26 U.S.C. secs. 6103 & 7216` FTI segregation, SHA-256 hash-chained audit ledger, and vendor-neutral `httpx` S3 (AWS/GovCloud/MinIO/R2) + GCS storage.
 - `security/` (`authentication.py`, `authorization.py`): OIDC JWT verification with HTTP JWKS discovery (`kid`-miss refresh), conditional walkthrough signer (`POLICY_SYSTEM_ENABLE_WALKTHROUGH_AUTH=1`), AAL1-AAL3 assurance enforcement, Fetch Metadata (`Sec-Fetch-Site` + `Origin`) CSRF protection, and agency-isolated RBAC (`app.agency_id` `ENABLE + FORCE ROW LEVEL SECURITY` across all 13 protected tables).
-- `interfaces/` (`http_api.py`, `web_ui.py`, `mcp_protocol.py`, `policy_chat.py`, `cli.py`, `workspace_catalog.py`): FastAPI REST/SSE API (`/healthz`, `/readyz`), server-rendered Jinja2 workspaces (`/screener`, `/staff`, `/partners`, `/sign-in`), 38-tool JSON-RPC 2.0 MCP server, quote-entailed policy Q&A, and `policy-system` CLI (`db-sync`, `check-windows`, `info`).
+- `interfaces/` (`http_api.py`, `web_ui.py`, `mcp_protocol.py`, `policy_chat.py`, `cli.py`, `workspace_catalog.py`): FastAPI REST/SSE API (`/healthz`, `/readyz`), server-rendered Jinja2 workspaces (`/screener`, `/staff`, `/partners`, `/sign-in`), 45-tool JSON-RPC 2.0 MCP server, quote-entailed policy Q&A, and `policy-system` CLI (`db-sync`, `check-windows`, `info`).
 
 ## Quick Verification
 

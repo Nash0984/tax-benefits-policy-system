@@ -202,7 +202,7 @@ class ProductUiAndWalkthroughTests(unittest.TestCase):
         self.assertEqual(overview.status_code, 200)
         self.assertIn("40-Program Screener &amp; Renewals", overview.text)
         self.assertIn("Sample Household Scenarios", overview.text)
-        self.assertIn('<span class="brand-tag">v4.4.0</span>', overview.text)
+        self.assertIn('<span class="brand-tag">v5.0.0</span>', overview.text)
         self.assertNotIn("v4.4.0 Server-Rendered", overview.text)
         self.assertNotIn("15-Program", overview.text)
         self.assertNotIn("ANTHROPIC_API_KEY", overview.text)
