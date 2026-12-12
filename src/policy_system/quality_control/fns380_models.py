@@ -399,7 +399,7 @@ def build_qc_case_review_from_evaluations(
             question_code="Q02_PRE_ISSUANCE_QC",
             question_text="Pre-issuance FNS-310 wage and shelter variance check",
             local_agency_response=pre_qc.disposition,
-            corrected_response="CLEARED_FOR_ISSUANCE" if not is_pay_err else "HOLD_FOR_SUPERVISOR_REVIEW",
+            corrected_response="HOLD_FOR_SUPERVISOR_REVIEW" if is_pay_err else pre_qc.disposition,
             is_correct=(not is_pay_err),
         ),
     ]

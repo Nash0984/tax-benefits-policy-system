@@ -173,7 +173,7 @@
     <h3>Pre-Issuance SNAP Quality Control Audit</h3>
     {% if initial_qc %}
     <div>
-      <span class="badge {{ 'ok' if initial_qc.disposition == 'CLEARED_FOR_ISSUANCE' else 'warn' }}">
+      <span class="badge {{ 'ok' if initial_qc.disposition == 'NO_FLAGS_FOR_COMPLETED_CHECKS' else 'warn' }}">
         {{ initial_qc.disposition }}
       </span>
       <span class="mono">
@@ -185,6 +185,13 @@
     <ul style="margin:0.4rem 0 0 0; padding-left:1.2rem; font-size:0.85rem;">
       {% for f in initial_qc.findings %}
       <li><strong>{{ f.element_name }}:</strong> {{ f.description }}</li>
+      {% endfor %}
+    </ul>
+    {% elif initial_qc.incomplete_reasons %}
+    <p class="muted" style="margin:0.4rem 0 0 0;">Checks not done yet:</p>
+    <ul style="margin:0.2rem 0 0 0; padding-left:1.2rem; font-size:0.85rem;">
+      {% for reason in initial_qc.incomplete_reasons %}
+      <li>{{ reason }}</li>
       {% endfor %}
     </ul>
     {% else %}
@@ -388,8 +395,11 @@
       syncRosterFromInputs();
       var caseFacts = buildCaseFacts();
       var audience = document.getElementById("ctx-audience").value;
-      var extWages = Math.round(Number(document.getElementById("qc-ext-wages").value || 0) * 100);
-      var netFee = Math.round(Number(document.getElementById("qc-internet").value || 0) * 100);
+      // A blank box means the check was not done, so it is sent as null, not $0.
+      var extWagesRaw = document.getElementById("qc-ext-wages").value.trim();
+      var netFeeRaw = document.getElementById("qc-internet").value.trim();
+      var extWages = extWagesRaw === "" ? null : Math.round(Number(extWagesRaw) * 100);
+      var netFee = netFeeRaw === "" ? null : Math.round(Number(netFeeRaw) * 100);
 
       var ev = await PolicyApp.apiPost("/api/v1/evaluate", { audience: audience, members: roster, case: caseFacts });
       var prunedInfo = ev.pruned_irrelevant_count
@@ -424,7 +434,7 @@
           external_wage_match_cents: extWages,
           internet_fee_included_in_shelter_cents: netFee
         });
-        var qcCls = qc.disposition === "CLEARED_FOR_ISSUANCE" ? "ok" : "warn";
+        var qcCls = qc.disposition === "NO_FLAGS_FOR_COMPLETED_CHECKS" ? "ok" : "warn";
         document.getElementById("sc-qc-card").innerHTML =
           '<h3>Pre-Issuance SNAP Quality Control Audit</h3>' +
           '<div><span class="badge ' + qcCls + '">' + PolicyApp.escapeHtml(qc.disposition) + '</span> ' +
@@ -434,7 +444,11 @@
             ? '<ul style="margin:0.4rem 0 0 0; padding-left:1.2rem; font-size:0.85rem;">' + qc.findings.map(function(f) {
                 return "<li><strong>" + PolicyApp.escapeHtml(f.element_name) + ":</strong> " + PolicyApp.escapeHtml(f.description) + "</li>";
               }).join("") + "</ul>"
-            : '<p class="muted" style="margin-bottom:0;">Wage variance is within the fiscal-year USDA FNS QC threshold and shelter expenses contain no prohibited internet fees.</p>');
+            : (qc.incomplete_reasons.length
+              ? '<p class="muted" style="margin:0.4rem 0 0 0;">Checks not done yet:</p><ul style="margin:0.2rem 0 0 0; padding-left:1.2rem; font-size:0.85rem;">' + qc.incomplete_reasons.map(function(r) {
+                  return "<li>" + PolicyApp.escapeHtml(r) + "</li>";
+                }).join("") + "</ul>"
+              : '<p class="muted" style="margin-bottom:0;">Wage variance is within the fiscal-year USDA FNS QC threshold and shelter expenses contain no prohibited internet fees.</p>'));
       } catch (_) {
         document.getElementById("sc-qc-card").innerHTML =
           '<h3>Pre-Issuance SNAP Quality Control Audit</h3><div class="muted">Not applicable or awaiting confirmed member wages.</div>';

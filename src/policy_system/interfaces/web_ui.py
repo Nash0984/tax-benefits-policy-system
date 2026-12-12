@@ -411,7 +411,6 @@ def create_web_router(service_provider: Callable[[], PolicyService]) -> APIRoute
             EvaluationRequest(audience=aud, members=members, case=case)
         )
 
-        reported_wages = sum((m.monthly_wages_cents or 0) for m in members)
         qc_report = None
         if base["ctx_jurisdiction"] != "pr" and all(
             m.monthly_wages_cents is not None for m in members
@@ -420,8 +419,10 @@ def create_web_router(service_provider: Callable[[], PolicyService]) -> APIRoute
                 QCPreIssuanceRequest(
                     members=members,
                     case=case,
-                    external_wage_match_cents=reported_wages + 3000,
-                    internet_fee_included_in_shelter_cents=0,
+                    # No outside wage match or fee check has been entered on this page, so the
+                    # report lists those checks as not done instead of inventing their inputs.
+                    external_wage_match_cents=None,
+                    internet_fee_included_in_shelter_cents=None,
                 )
             )
 

@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+from calendar import monthrange
 from datetime import date
 from typing import Literal
 
@@ -7,10 +8,18 @@ from pydantic import BaseModel, Field
 
 from policy_system.persistence.repository import PolicyRepositoryProtocol
 from policy_system.rules.evaluator import MultiProgramEvaluation
+from policy_system.rules.evaluator_models import ProrationMethod
 
 PayFrequency = Literal["weekly", "biweekly", "semimonthly", "monthly"]
 PayConversionMode = Literal["strict_jurisdiction", "federal_273_10_default"]
-QCDisposition = Literal["CLEARED_FOR_ISSUANCE", "HOLD_FOR_SUPERVISOR_REVIEW"]
+# NO_FLAGS_FOR_COMPLETED_CHECKS replaces CLEARED_FOR_ISSUANCE: a report with no findings only
+# speaks for the checks it ran, and INCOMPLETE says a check could not run.
+QCDisposition = Literal[
+    "INCOMPLETE",
+    "HOLD_FOR_SUPERVISOR_REVIEW",
+    "NO_FLAGS_FOR_COMPLETED_CHECKS",
+]
+
 
 
 class PayConversionTrace(BaseModel):
@@ -26,6 +35,8 @@ class PayConversionTrace(BaseModel):
 
 
 class InitialProrationTrace(BaseModel):
+    method: ProrationMethod = "standard_30_day"
+    proration_denominator_days: int = 30
     full_monthly_allotment_cents: int
     application_day_of_month: int
     effective_day_30: int
@@ -58,6 +69,8 @@ class PreIssuanceQCReport(BaseModel):
     tolerance_threshold_cents: int
     tolerance_citation: str
     findings: list[QCFinding] = Field(default_factory=list)
+    checks_completed: list[str] = Field(default_factory=list)
+    incomplete_reasons: list[str] = Field(default_factory=list)
 
 
 def convert_pay_to_monthly_cents(
@@ -133,15 +146,20 @@ def prorate_initial_snap_allotment(
     as_of_date: date,
     full_monthly_allotment_cents: int,
     application_day_of_month: int,
+    method: ProrationMethod = "standard_30_day",
 ) -> InitialProrationTrace:
     """
-    Computes initial-month SNAP proration under 7 CFR sec. 273.10(a)(1)(ii)(A) & (C):
-      1. Standard 30-day month treats application day 31 as day 30.
-      2. Multiplies full allotment by (31 - eff_day) / 30 and rounds DOWN to nearest whole dollar.
-      3. Suppresses issuance ($0) if prorated result is strictly less than $10 (parameter-backed).
+    Computes initial-month SNAP proration under 7 CFR sec. 273.10(a)(1)(ii) and (a)(1)(iii):
+      1. standard_30_day: day 31 counts as day 30 and the month has 30 days.
+         exact_calendar_month: the month of as_of_date has its real number of days.
+      2. Multiplies the full allotment by the remaining days over the month length and rounds
+         DOWN to a whole dollar.
+      3. Issues $0 when the result is under the minimum (parameter-backed, $10).
     """
     if application_day_of_month < 1 or application_day_of_month > 31:
         raise ValueError("application_day_of_month must be between 1 and 31.")
+    if full_monthly_allotment_cents < 0:
+        raise ValueError("full_monthly_allotment_cents must be zero or more.")
 
     resolved = repo.resolve_parameters(
         jurisdiction=jurisdiction,
@@ -155,20 +173,31 @@ def prorate_initial_snap_allotment(
             f"'{jurisdiction}' on {as_of_date.isoformat()}."
         )
 
-    eff_day = min(30, application_day_of_month)
-    days_remaining = 31 - eff_day
-    if eff_day == 1:
-        prorated_whole_cents = max(0, full_monthly_allotment_cents)
+    if method == "exact_calendar_month":
+        denominator = monthrange(as_of_date.year, as_of_date.month)[1]
+        if application_day_of_month > denominator:
+            raise ValueError(
+                f"Day {application_day_of_month} is not in {as_of_date.strftime('%B %Y')}."
+            )
+        eff_day = application_day_of_month
+        days_remaining = denominator - eff_day + 1
     else:
-        raw_prorated_cents = (max(0, full_monthly_allotment_cents) * days_remaining) // 30
+        denominator = 30
+        eff_day = min(30, application_day_of_month)
+        days_remaining = 31 - eff_day
+    if eff_day == 1:
+        prorated_whole_cents = full_monthly_allotment_cents
+    else:
+        raw_prorated_cents = (full_monthly_allotment_cents * days_remaining) // denominator
         prorated_whole_cents = (raw_prorated_cents // 100) * 100
 
     min_cents = min_param.value_int
-    _suppressed = 0 < prorated_whole_cents < min_cents or full_monthly_allotment_cents <= 0
     issued = 0 if proration_is_zero(prorated_whole_cents, min_cents) else prorated_whole_cents
 
     return InitialProrationTrace(
-        full_monthly_allotment_cents=max(0, full_monthly_allotment_cents),
+        method=method,
+        proration_denominator_days=denominator,
+        full_monthly_allotment_cents=full_monthly_allotment_cents,
         application_day_of_month=application_day_of_month,
         effective_day_30=eff_day,
         days_remaining=days_remaining,
@@ -223,21 +252,43 @@ def run_pre_issuance_qc_check(
     repo: PolicyRepositoryProtocol,
     evaluation: MultiProgramEvaluation,
     external_wage_match_cents: int | None = None,
-    internet_fee_included_in_shelter_cents: int = 0,
+    internet_fee_included_in_shelter_cents: int | None = None,
 ) -> PreIssuanceQCReport:
     """
     Executes pre-issuance FNS Handbook 310 / FNS-380 quality control checks on high-error
     elements (Element 311 Wages and Salaries; Element 363 Shelter Deduction). Resolves the
     fiscal-year error tolerance threshold from the repository rather than a hardcoded constant.
+    A check that cannot run (no SNAP result, no wage match, internet fee not verified) is listed
+    in incomplete_reasons, and the report is INCOMPLETE instead of reading as cleared.
     """
+    if external_wage_match_cents is not None and external_wage_match_cents < 0:
+        raise ValueError("external_wage_match_cents must be zero or more.")
+    if internet_fee_included_in_shelter_cents is not None and internet_fee_included_in_shelter_cents < 0:
+        raise ValueError("internet_fee_included_in_shelter_cents must be zero or more.")
     tolerance_cents, tolerance_cite = resolve_snap_qc_tolerance(repo, evaluation)
     findings: list[QCFinding] = []
+    checks_completed: list[str] = []
+    incomplete_reasons: list[str] = []
 
     snap_det = next((r for r in evaluation.results if r.program == "SNAP"), None)
-    if snap_det is not None and external_wage_match_cents is not None:
+    if snap_det is None:
+        incomplete_reasons.append("No SNAP determination was returned.")
+    elif snap_det.status != "ELIGIBLE":
+        incomplete_reasons.append(
+            f"The SNAP result is {snap_det.status}; no pre-issuance comparison was made."
+        )
+
+    if external_wage_match_cents is None:
+        incomplete_reasons.append("A verified external monthly wage match was not supplied.")
+    elif snap_det is not None and snap_det.status == "ELIGIBLE":
         ws_by_step = {w.step: w.amount_cents for w in snap_det.worksheet}
         reported_gross = ws_by_step.get("gross_income")
-        if reported_gross is not None:
+        if reported_gross is None:
+            incomplete_reasons.append(
+                "The SNAP result did not include a gross-income calculation to compare."
+            )
+        else:
+            checks_completed.append("external_wage_match")
             variance = abs(external_wage_match_cents - reported_gross)
             if variance > tolerance_cents:
                 tol_str = f"${tolerance_cents / 100:,.2f}"
@@ -264,7 +315,13 @@ def run_pre_issuance_qc_check(
                     )
                 )
 
-    if internet_fee_included_in_shelter_cents > 0:
+    if internet_fee_included_in_shelter_cents is None:
+        incomplete_reasons.append(
+            "The internet-fee amount was not verified; enter 0 if none was included."
+        )
+    else:
+        checks_completed.append("shelter_internet_fee")
+    if internet_fee_included_in_shelter_cents:
         net_desc = (
             "Reported shelter expenses include "
             f"${internet_fee_included_in_shelter_cents / 100:,.2f}/mo "
@@ -289,12 +346,18 @@ def run_pre_issuance_qc_check(
             )
         )
 
-    disposition: QCDisposition = (
-        "HOLD_FOR_SUPERVISOR_REVIEW" if findings else "CLEARED_FOR_ISSUANCE"
-    )
+    disposition: QCDisposition
+    if findings:
+        disposition = "HOLD_FOR_SUPERVISOR_REVIEW"
+    elif incomplete_reasons:
+        disposition = "INCOMPLETE"
+    else:
+        disposition = "NO_FLAGS_FOR_COMPLETED_CHECKS"
     return PreIssuanceQCReport(
         disposition=disposition,
         tolerance_threshold_cents=tolerance_cents,
         tolerance_citation=tolerance_cite,
         findings=findings,
+        checks_completed=checks_completed,
+        incomplete_reasons=incomplete_reasons,
     )

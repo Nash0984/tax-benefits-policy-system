@@ -681,6 +681,7 @@ class EvaluatorSnapMixin:
                 as_of_date=case.as_of_date,
                 full_monthly_allotment_cents=allotment,
                 application_day_of_month=case.snap_application_day_of_month,
+                method=case.snap_initial_proration_method,
             )
             cites_used.add(proration.citation)
             worksheet.append(

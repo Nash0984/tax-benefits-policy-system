@@ -19,6 +19,7 @@ from policy_system.persistence.blob_storage import (
 from policy_system.persistence.repository import (
     ChapterRevisionDraft,
 )
+from policy_system.quality_control.application_result_checks import ApplicationQCReport
 from policy_system.quality_control.statutory_diff import (
     StagedParameterCandidate,
 )
@@ -26,6 +27,7 @@ from policy_system.rules.evaluator import (
     DwellingAndCaseFacts,
     WorksheetLine,
 )
+from policy_system.rules.evaluator_models import ProrationMethod
 from policy_system.rules.ex_parte_renewals import (
     DEFAULT_AVS_PROXIMITY_BUFFER_CENTS,
     DEFAULT_REASONABLE_COMPATIBILITY_BPS,
@@ -100,6 +102,7 @@ class HumanCenteredEvaluationResponse(BaseModel):
     household_units: HouseholdUnitExplainer
     copy_ready_case_narrative: str | None = None
     audit_event_id: str | None = None
+    application_qc: ApplicationQCReport | None = None
 
 
 class PortalPacketExportRequest(BaseModel):
@@ -205,8 +208,9 @@ class EvaluationRequest(BaseModel):
 class QCPreIssuanceRequest(BaseModel):
     members: PersonRoster
     case: DwellingAndCaseFacts
-    external_wage_match_cents: int | None = None
-    internet_fee_included_in_shelter_cents: int = 0
+    external_wage_match_cents: int | None = Field(default=None, ge=0)
+    # Left blank means the internet fee was not verified; enter 0 when none was included.
+    internet_fee_included_in_shelter_cents: int | None = Field(default=None, ge=0)
 
 
 class ProrateInitialRequest(BaseModel):
@@ -214,6 +218,7 @@ class ProrateInitialRequest(BaseModel):
     as_of_date: date = Field(default_factory=lambda: date(2026, 11, 27))
     full_monthly_allotment_cents: int = Field(..., ge=0)
     application_day_of_month: int = Field(..., ge=1, le=31)
+    method: ProrationMethod = "standard_30_day"
 
 
 class JointCliffRequest(BaseModel):

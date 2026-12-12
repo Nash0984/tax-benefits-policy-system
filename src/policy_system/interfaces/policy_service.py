@@ -80,6 +80,7 @@ from policy_system.persistence.repository import (
     PolicyRepositoryProtocol,
     verify_parameter_against_quote,
 )
+from policy_system.quality_control.application_result_checks import run_application_qc_checks
 from policy_system.quality_control.fns380_review import (
     FNS380CaseReviewRecord,
     build_qc_case_review_from_evaluations,
@@ -436,6 +437,7 @@ class PolicyService:
             chapters_by_program.setdefault(ch.program, []).append(ch)
 
         response = self._compose_view(req.audience, raw_eval, chapters_by_program)
+        response.application_qc = run_application_qc_checks(raw_eval, chapters_by_program)
         z3_snap = self.z3_sessions.evaluate_snapshot(
             session_id="eval_oneshot",
             turn_count=1,
@@ -560,6 +562,7 @@ class PolicyService:
             as_of_date=req.as_of_date,
             full_monthly_allotment_cents=req.full_monthly_allotment_cents,
             application_day_of_month=req.application_day_of_month,
+            method=req.method,
         )
 
     def audit_pre_issuance(self, req: QCPreIssuanceRequest) -> PreIssuanceQCReport:

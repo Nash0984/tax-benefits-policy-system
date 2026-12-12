@@ -9,6 +9,9 @@ from policy_system.rules.household_units import LegalUnitPartition
 from policy_system.rules.non_financial_and_assets import FinancialAccountAsset, VehicleAsset
 
 UtilityAllowanceTier = Literal["hcsua", "lua", "tua", "none"]
+# 7 CFR 273.10(a)(1)(ii): the State agency prorates the initial month over a standard 30-day
+# month or over the exact length of the calendar month.
+ProrationMethod = Literal["standard_30_day", "exact_calendar_month"]
 
 
 class DwellingAndCaseFacts(BaseModel):
@@ -20,6 +23,7 @@ class DwellingAndCaseFacts(BaseModel):
     utility_allowance_tier: UtilityAllowanceTier | None = None
     is_homeless_with_shelter_costs: bool = False
     snap_application_day_of_month: int | None = None
+    snap_initial_proration_method: ProrationMethod = "standard_30_day"
     countable_resources_cents: int | None = None
     federal_income_tax_liability_cents: int | None = None
     has_amt_qbi_cap_gains_or_itemized_deductions: bool = False
