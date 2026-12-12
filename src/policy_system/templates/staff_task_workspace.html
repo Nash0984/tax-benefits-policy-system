@@ -360,7 +360,7 @@
           signInPanel.hidden = error.status !== 401;
           document.getElementById("staff-auth-controls").hidden = true;
           showMessage(error.status === 401
-            ? "Sign in with Auth0 to open your organization&rsquo;s staff workspace."
+            ? "Sign in with Auth0 to open your organization\u2019s staff workspace."
             : error.message, error.status === 403 ? "alert-warning" : "alert-error");
         }
       }
@@ -573,7 +573,7 @@
         document.getElementById("confirm-replace-wages-label").textContent =
           "I confirm the reviewed pay amount replaces " +
           (selected ? householdLabel(selected) : "the selected member") +
-          "&rsquo;s monthly wages for this calculation only.";
+          "\u2019s monthly wages for this calculation only.";
         householdMemberIds.forEach(function (memberId) {
           var spouse = document.getElementById("member-spouse-" + memberId);
           var dependent = document.getElementById("member-dependent-" + memberId);
@@ -625,7 +625,7 @@
         }, "Leave blank if unknown.");
         addField(facts, "Monthly wages, in dollars", "member-wages-" + memberId, "input", {
           type: "number", min: "0", step: "0.01"
-        }, "The selected member&rsquo;s amount is replaced by confirmed document pay. Leave blank if unknown.");
+        }, "The selected member\u2019s amount is replaced by confirmed document pay. Leave blank if unknown.");
         addField(facts, "Monthly unearned income, in dollars", "member-unearned-" + memberId, "input", {
           type: "number", min: "0", step: "0.01"
         }, "Leave blank if unknown. Enter 0 if there is none.");
@@ -780,9 +780,9 @@
           quality.appendChild(el(
             "p",
             "Overall check: " + response.application_qc.overall_status +
-            " &middot; Checked: " + response.application_qc.checked_count +
-            " &middot; Incomplete: " + response.application_qc.incomplete_count +
-            " &middot; Needs review: " + response.application_qc.review_count
+            " \u00b7 Checked: " + response.application_qc.checked_count +
+            " \u00b7 Incomplete: " + response.application_qc.incomplete_count +
+            " \u00b7 Needs review: " + response.application_qc.review_count
           ));
           var details = document.createElement("details");
           details.appendChild(el("summary", "Results by program"));
@@ -791,7 +791,7 @@
             var item = el("li");
             item.appendChild(el(
               "strong",
-              result.program + " &mdash; " + result.status + " (" + result.determination_status + ")"
+              result.program + " \u2014 " + result.status + " (" + result.determination_status + ")"
             ));
             var checks = document.createElement("ul");
             (result.checks || []).forEach(function (check) {
@@ -821,7 +821,7 @@
           article.appendChild(el("p", card.explanation));
           article.appendChild(el(
             "p",
-            "Estimated monthly amount: " + card.monthly_display + " &middot; Annual amount: " + card.annual_display
+            "Estimated monthly amount: " + card.monthly_display + " \u00b7 Annual amount: " + card.annual_display
           ));
           appendTextList(article, "Facts still needed for this program", card.missing_fields);
           if (card.worksheet && card.worksheet.length) {
@@ -1082,12 +1082,12 @@
         card.tabIndex = -1;
         card.appendChild(el("h4", "Document " + record.document_id.slice(0, 8)));
         card.appendChild(el("p", "Type: " + PolicyUI.documentTypeLabel(record.document_type) +
-          " &middot; Method: " + PolicyUI.documentMethodLabel(record.extraction_method) +
-          " &middot; Status: " + PolicyUI.statusLabel(record.state)));
+          " \u00b7 Method: " + PolicyUI.documentMethodLabel(record.extraction_method) +
+          " \u00b7 Status: " + PolicyUI.statusLabel(record.state)));
         if (record.evidence_scope) {
           var scope = record.evidence_scope;
           card.appendChild(el("p", "Intake " + scope.intake_id.slice(0, 8) +
-            " &middot; " + scope.member_id + " &middot; " + scope.fact_reference + " &middot; " +
+            " \u00b7 " + scope.member_id + " \u00b7 " + scope.fact_reference + " \u00b7 " +
             scope.fact_period_start + " through " + scope.fact_period_end));
         } else {
           card.appendChild(el("p", "Associate this document with an intake, member, fact reference, and evidence period before confirmation."));
@@ -1229,10 +1229,10 @@
           var context = record.verification_context;
           if (context) card.appendChild(el(
             "p",
-            "Verification context: " + context.program + " &middot; " +
-            String(context.jurisdiction).toUpperCase() + " &middot; " + context.as_of_date +
-            " &middot; " + context.verification_purpose.replaceAll("_", " ") +
-            " &middot; " + context.case_stage.replaceAll("_", " ")
+            "Verification context: " + context.program + " \u00b7 " +
+            String(context.jurisdiction).toUpperCase() + " \u00b7 " + context.as_of_date +
+            " \u00b7 " + context.verification_purpose.replaceAll("_", " ") +
+            " \u00b7 " + context.case_stage.replaceAll("_", " ")
           ));
           if (["owner", "caseworker", "supervisor"].includes(principal.role) &&
               ((!record.sampled_for_review && !record.review_decision) ||
@@ -1562,7 +1562,7 @@
           }
           card.appendChild(el("h4", "Review case " + record.document_id.slice(0, 8)));
           PolicyEvidence.renderConflicts(card, record);
-          card.appendChild(el("p", "Status: " + record.state + " &middot; Document type: " + record.document_type));
+          card.appendChild(el("p", "Status: " + record.state + " \u00b7 Document type: " + record.document_type));
           card.appendChild(el("p", record.extracted_text.slice(0, 1500)));
           if (record.evaluation) card.appendChild(el("pre", JSON.stringify(record.evaluation, null, 2), "copy-text"));
           if (!record.review_decision) {
@@ -1799,7 +1799,7 @@
 
       document.getElementById("end-session").addEventListener("click", async function () {
         var confirmed = window.confirm(
-          "Clear this organization&rsquo;s shared workspace? This removes its in-memory documents, confirmations, review cases and corrective actions for everyone in the organization. The action cannot be undone. Your sign-in stays active and a new empty workspace starts."
+          "Clear this organization\u2019s shared workspace? This removes its in-memory documents, confirmations, review cases and corrective actions for everyone in the organization. The action cannot be undone. Your sign-in stays active and a new empty workspace starts."
         );
         if (!confirmed) return;
         var button = this;

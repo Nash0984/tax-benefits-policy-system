@@ -8,15 +8,14 @@
 {% endblock %}
 {% block content %}
 
-<div class="notice-bar">
-  {% if chat_status.llm_configured %}
-  <strong>Live Provider:</strong> {{ chat_status.active_provider }} (<span class="mono">{{ chat_status.active_model }}</span>) |
-  {% else %}
-  <strong>Synthesis Mode:</strong> Deterministic Rules Engine |
-  <strong>Configured Default Claude Model:</strong> <span class="mono">{{ chat_status.default_claude_model }}</span> |
-  {% endif %}
-  <strong>Quote-SHA256 Entailment Guard:</strong> Enabled |
-  <strong>SSN Blocker:</strong> Enabled
+<div class="usa-alert {{ 'usa-alert--warning' if chat_status.llm_configured else 'usa-alert--info' }} usa-alert--slim margin-bottom-3" id="chat-model-notice">
+  <div class="usa-alert__body">
+    {% if chat_status.llm_configured %}
+    <p class="usa-alert__text"><strong>Outside AI model in use.</strong> Your question and any household facts on this page are sent to {{ chat_status.active_provider }} (<span class="mono">{{ chat_status.active_model }}</span>), an outside AI model, to write the answer. Every figure in the answer is then checked against the stored source quote. Do not enter names or Social Security numbers.</p>
+    {% else %}
+    <p class="usa-alert__text"><strong>No outside AI model is set up.</strong> Answers come from the stored rule text only, and nothing you type leaves this service. Social Security numbers are blocked.</p>
+    {% endif %}
+  </div>
 </div>
 
 <div class="grid-2">

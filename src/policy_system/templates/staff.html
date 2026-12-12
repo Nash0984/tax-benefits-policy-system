@@ -3,13 +3,9 @@
 {% block page_header %}
 <div class="page-intro page-header">
   <h1>Agency Staff Operations, Renewal &amp; Quality Control Console</h1>
-  <p class="usa-intro">
-        Human-in-the-loop verification queue, individual-level Medicaid &amp; SNAP ex parte renewal runner,
-        pre-issuance FNS-380-1 quality control checks, and hash-chained audit verification.
-        <strong>Calculation is not authorization:</strong> official eligibility decisions remain with the administering public agency.
-      </p>
-  <div class="usa-summary-box workspace-identity"><div class="usa-summary-box__body"><p class="usa-summary-box__text"><strong>Agency RLS Partition:</strong> <span class="mono">{{ staff_agency_id }}</span><br />
-        <strong>Signed-In Operator:</strong> <span class="mono">{{ staff_operator_sub }}</span> ({{ staff_role_code }})</p></div></div>
+  <p class="usa-intro">Confirm documents that need a person, run Medicaid and SNAP renewals that need no new form, check a case before benefits are issued and confirm the audit record is unbroken. <strong>Calculation is not authorization:</strong> the agency that runs each program makes the official decision.</p>
+  <div class="usa-summary-box workspace-identity"><div class="usa-summary-box__body"><p class="usa-summary-box__text"><strong>Agency:</strong> <span class="mono">{{ staff_agency_id }}</span><br />
+        <strong>Signed in as:</strong> <span class="mono">{{ staff_operator_sub }}</span> ({{ staff_role_code }})</p></div></div>
 </div>
 {% endblock %}
 {% block content %}

@@ -156,3 +156,6 @@
   .workspace-page .card { padding: 1rem; }
   .workspace-settings { padding: 0.75rem; }
 }
+
+/* Long status codes wrap instead of widening the page on a phone. */
+.workspace-page .badge { overflow-wrap: anywhere; max-width: 100%; }

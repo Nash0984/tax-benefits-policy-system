@@ -666,7 +666,7 @@
           var context = element(
             "p",
             "Context: " + document.getElementById("jurisdiction").selectedOptions[0].textContent +
-              " &middot; rules in effect on " + PolicyUI.formatDate(payload.case.as_of_date) +
+              " \u00b7 rules in effect on " + PolicyUI.formatDate(payload.case.as_of_date) +
               ". Household facts are only in this page and are not saved.",
             "result-context"
           );
@@ -709,21 +709,24 @@
           section.appendChild(element("p", dispositionCopy[data.disposition] || "The result needs review."));
           section.appendChild(element("p", "Tolerance: " + dollars(data.tolerance_threshold_cents) +
             ". " + data.tolerance_citation + ". This does not authorize issuance."));
-          if (data.checks_completed.length) {
-            section.appendChild(element("p", "Checks completed: " + data.checks_completed.join(", ") + "."));
+          // The 4.4.0 pre-issuance report has no completed-check list or incomplete reasons.
+          var checksCompleted = data.checks_completed || [];
+          var incompleteReasons = data.incomplete_reasons || [];
+          if (checksCompleted.length) {
+            section.appendChild(element("p", "Checks completed: " + checksCompleted.join(", ") + "."));
           }
           var findings = element("ul");
           data.findings.forEach(function (finding) {
-            findings.appendChild(element("li", finding.element_name + " &middot; " + finding.severity +
-              " &middot; " + finding.description + " " + finding.remediation + " Source: " + finding.citation));
+            findings.appendChild(element("li", finding.element_name + " \u00b7 " + finding.severity +
+              " \u00b7 " + finding.description + " " + finding.remediation + " Source: " + finding.citation));
           });
           section.appendChild(findings);
           if (!data.findings.length && data.disposition !== "INCOMPLETE") {
             section.appendChild(element("p", "No flags were found in the checks that ran."));
           }
-          if (data.incomplete_reasons.length) {
+          if (incompleteReasons.length) {
             var incomplete = element("ul");
-            data.incomplete_reasons.forEach(function (reason) {
+            incompleteReasons.forEach(function (reason) {
               incomplete.appendChild(element("li", reason));
             });
             section.appendChild(incomplete);
@@ -777,7 +780,7 @@
           section.appendChild(element("p", data.suppressed_under_minimum ? "Amount issued under this calculation: $0. The result is below the federal minimum issuance threshold." : "Prorated amount after whole-dollar rounding: " + dollars(data.prorated_issued_cents)));
           section.appendChild(element("p", "Method: " + data.method + "; " + data.days_in_proration_period + " of " + data.proration_denominator_days + " days."));
           appendCitations(section, [data.citation]);
-          var source = element("a", "Read 7 CFR &sect; 273.10");
+          var source = element("a", "Read 7 CFR \u00a7 273.10");
           source.href = data.source_url;
           source.target = "_blank";
           source.rel = "noopener noreferrer";

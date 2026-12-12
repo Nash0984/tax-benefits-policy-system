@@ -1301,7 +1301,9 @@ class TestPrimarySourcePolicySystem(unittest.TestCase):
             client.get("/studio", params={"jurisdiction": "pa", "as_of": "2026-11-29"}).status_code,
             200,
         )
-        self.assertEqual(client.get("/static/styles.css").status_code, 404)
+        # Pages share the vendored USWDS files; the static route never leaves its folder.
+        self.assertEqual(client.get("/static/uswds/css/uswds.min.css").status_code, 200)
+        self.assertEqual(client.get("/static/missing-file.css").status_code, 404)
 
         # 2. Verify new v3 REST endpoints (/convert-pay, /prorate-initial, /cliffs, /notices)
         tx_conv = client.get(

@@ -21,7 +21,6 @@
     <div class="usa-navbar">
       <div class="usa-logo">
         {{ site.identity_markup }}
-        <span class="brand-tag">v{{ site.version }}</span>
       </div>
       <button type="button" class="usa-menu-btn menu-button" id="menu-button" aria-expanded="false" aria-controls="site-nav">Menu</button>
     </div>
@@ -54,6 +53,7 @@
     <div class="grid-container usa-footer__secondary-section">
       <p><strong>Independent tool.</strong> It is not a government website and is not run by any agency. Results are estimates for screening and research. The agency that runs each program makes the final decision.</p>
       <p>Do not enter names, Social Security numbers or other personal details. The tool does not need them.</p>
+      <p class="footer-version">Version <span class="brand-tag">v{{ site.version }}</span></p>
       <ul class="footer-links usa-list usa-list--unstyled">
         <li><a href="/#about">About and sources</a></li>
         <li><a href="/#technical-details">Technical details</a></li>

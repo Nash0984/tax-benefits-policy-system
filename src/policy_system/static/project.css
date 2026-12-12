@@ -358,3 +358,13 @@ html[data-brand-treatment="roles"] .brand-context { font-weight: 700; text-trans
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { transition: none !important; animation: none !important; }
 }
+
+/* Shared shell additions for the combined Navigator: version note and narrow-screen buttons. */
+.footer-version { color: var(--ink-muted); font-size: 0.9375rem; }
+.site-footer .brand-tag { font-family: inherit; }
+.sign-in-nav .usa-nav__link { white-space: nowrap; }
+@media (max-width: 30em) {
+  main .usa-button { max-width: 100%; white-space: normal; }
+  /* An alert indents its content past the icon; a button there must fit the rest. */
+  main .usa-alert__body > .usa-button { max-width: calc(100% - 3rem); }
+}

@@ -28,6 +28,15 @@
       Supports direct mobile rear-camera capture (<span class="mono">capture="environment"</span>)
       and instant pre-flight blur, contrast, and PDF-header checks before formal sufficiency evaluation.
     </p>
+    <div class="usa-alert {{ 'usa-alert--warning' if document_reader_provider else 'usa-alert--info' }} usa-alert--slim margin-bottom-2" id="document-reader-notice">
+      <div class="usa-alert__body">
+        {% if document_reader_provider %}
+        <p class="usa-alert__text"><strong>Outside AI model in use.</strong> An uploaded file is sent to an outside AI model ({{ document_reader_provider }}) to read its fields. Upload only documents you are authorized to share, and remove pages you do not need.</p>
+        {% else %}
+        <p class="usa-alert__text"><strong>No outside AI model is set up.</strong> An uploaded file is checked on this service only; its fields come from what you enter below.</p>
+        {% endif %}
+      </div>
+    </div>
     <form method="post" action="/documents?{{ ctx_qs }}" enctype="multipart/form-data">
       <input type="hidden" name="scenario" value="{{ selected_scenario }}" />
       <div class="form-row">

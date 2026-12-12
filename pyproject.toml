@@ -35,6 +35,7 @@ Issues = "https://github.com/Nash0984/tax-benefits-policy-system/issues"
 [project.optional-dependencies]
 dev = [
     "mypy>=1.13.0",
+    "playwright>=1.65.2",
     "pytest>=8.3.0",
     "ruff>=0.7.0",
     "types-PyYAML>=6.0.12",

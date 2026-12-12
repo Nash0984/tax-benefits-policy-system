@@ -3,14 +3,9 @@
 {% block page_header %}
 <div class="page-intro page-header">
   <h1>Community Partner Work-Hour Certification &amp; Portal Packet Workspace</h1>
-  <p class="usa-intro">
-        Verify 80-hour/month community-engagement, training, or half-time education compliance for
-        SNAP (<span class="mono">7 CFR sec. 273.24</span>) and Medicaid (<span class="mono">P.L. 119-21</span>),
-        and prepare non-submitting pre-filled state benefits portal packets across all 61 jurisdictions.
-        <strong>Calculation is not authorization.</strong>
-      </p>
-  <div class="usa-summary-box workspace-identity"><div class="usa-summary-box__body"><p class="usa-summary-box__text"><strong>Partner Agency ID:</strong> <span class="mono">{{ partner_agency_id }}</span><br />
-        <strong>Signed-In Navigator:</strong> <span class="mono">{{ partner_operator_sub }}</span> ({{ partner_role_code }})</p></div></div>
+  <p class="usa-intro">Check a person's monthly work, training or school hours against the 80-hour rule for SNAP (<span class="mono">7 CFR sec. 273.24</span>) and Medicaid (<span class="mono">P.L. 119-21</span>), record the result and prepare a portal packet for review. Nothing is submitted for you. <strong>Calculation is not authorization.</strong></p>
+  <div class="usa-summary-box workspace-identity"><div class="usa-summary-box__body"><p class="usa-summary-box__text"><strong>Partner organization:</strong> <span class="mono">{{ partner_agency_id }}</span><br />
+        <strong>Signed in as:</strong> <span class="mono">{{ partner_operator_sub }}</span> ({{ partner_role_code }})</p></div></div>
 </div>
 {% endblock %}
 {% block content %}

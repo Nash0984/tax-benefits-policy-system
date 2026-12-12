@@ -148,12 +148,12 @@
               var operations = route.operations.map(function (operation) {
                 return operation.method + " (" + operation.access + ")";
               });
-              return route.path + " &mdash; " + operations.join(", ");
+              return route.path + " \u2014 " + operations.join(", ");
             })));
           output.appendChild(section("MCP tools", catalog.mcp_tools));
           output.appendChild(section("MCP resources", catalog.mcp_resources));
           var transport = document.createElement("p");
-          transport.textContent = "Available MCP connections: " + catalog.mcp_transport + " &middot; Local command: " + catalog.mcp_command;
+          transport.textContent = "Available MCP connections: " + catalog.mcp_transport + " \u00b7 Local command: " + catalog.mcp_command;
           output.appendChild(transport);
           var httpStatus = document.getElementById("mcp-http-status");
           if (catalog.mcp_http_endpoint) {

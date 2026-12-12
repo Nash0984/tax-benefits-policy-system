@@ -254,7 +254,7 @@
             var card = node("article", null, "border-1px border-base-light padding-2 margin-top-2 bg-white");
             card.appendChild(node("h3", referral.title));
             card.appendChild(node("p", referral.description));
-            card.appendChild(node("p", referral.source_label + (referral.scope === "program" ? " &middot; Program-specific" : " &middot; General information")));
+            card.appendChild(node("p", referral.source_label + (referral.scope === "program" ? " \u00b7 Program-specific" : " \u00b7 General information")));
             var link = node("a", "Open " + referral.source_label + " (opens in a new tab)");
             link.href = referral.url;
             link.target = "_blank";

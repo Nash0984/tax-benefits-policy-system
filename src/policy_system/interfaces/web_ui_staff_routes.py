@@ -46,6 +46,13 @@ from policy_system.security.tax_consent import (
 from policy_system.verification.prover import clone_case_with_updates
 
 
+def _document_reader_provider(svc: PolicyService) -> str | None:
+    """The outside AI model an uploaded file goes to, so the page can say so; None if none."""
+    reader = getattr(svc.documents, "_extractor", None)
+    provider = getattr(reader, "configured_provider", None)
+    return provider if isinstance(provider, str) else None
+
+
 def register_web_intake_and_staff_routes(
     router: APIRouter,
     service_provider: Callable[[], PolicyService],
@@ -79,6 +86,7 @@ def register_web_intake_and_staff_routes(
                 "eval_result": eval_res,
                 "mapped_case": mapped,
                 "checklist": checklist,
+                "document_reader_provider": _document_reader_provider(svc),
             }
         )
         return _render("documents.html", base)
@@ -194,6 +202,7 @@ def register_web_intake_and_staff_routes(
                 "eval_result": eval_res,
                 "mapped_case": mapped,
                 "checklist": checklist,
+                "document_reader_provider": _document_reader_provider(svc),
             }
         )
         return _render("documents.html", base)
