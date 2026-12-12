@@ -29,6 +29,12 @@ def build_repository(
     allow_single_db_dev: bool = False,
 ) -> tuple[PolicyRepositoryProtocol, str]:
     """Connects strictly to PostgreSQL via DATABASE_URL unless --seed-sql-dev is passed explicitly."""
+    if allow_seed_sql_dev:
+        # An explicit --seed-sql-dev wins over DATABASE_URL, as the command line asked for it.
+        return (
+            SeedSqlMemoryRepository(),
+            "Explicit Dev SQL Seed (migrations/002_seed_programs.sql)",
+        )
     db_url = os.environ.get("DATABASE_URL", "").strip()
     if db_url:
         fti_url = os.environ.get("FTI_DATABASE_URL", "").strip() or None
@@ -47,8 +53,7 @@ def build_repository(
             mode_desc,
         )
 
-    explicit_dev = allow_seed_sql_dev or os.environ.get("POLICY_SYSTEM_ALLOW_SEED_SQL_DEV") == "1"
-    if explicit_dev:
+    if os.environ.get("POLICY_SYSTEM_ALLOW_SEED_SQL_DEV") == "1":
         return (
             SeedSqlMemoryRepository(),
             "Explicit Dev SQL Seed (migrations/002_seed_programs.sql)",
