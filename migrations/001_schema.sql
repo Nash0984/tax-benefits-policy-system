@@ -902,5 +902,5 @@ GRANT SELECT, INSERT, UPDATE ON calibration_profiles, document_submissions, fti_
     document_verdicts, document_ingestion_jobs, intake_sessions, case_evaluations, hearing_appeals,
     user_program_scopes, qc_case_reviews, regulatory_staleness_runs, agency_submissions TO policy_app_runtime;
 GRANT SELECT, INSERT ON audit_events TO policy_app_runtime;
-GRANT SELECT, INSERT, UPDATE ON jurisdictions, policy_chapters, parameters, verification_evidence_catalog TO policy_app_runtime;
+GRANT SELECT, INSERT, UPDATE ON jurisdictions, policy_chapters, parameters TO policy_app_runtime;
 GRANT USAGE, SELECT ON ALL SEQUENCES IN SCHEMA public TO policy_app_runtime;
