@@ -27,7 +27,9 @@ else:
     AudienceLens = Literal["public", "caseworker", "vita_preparer", "policy_editor"]
 
 
-_SSN_PATTERN = re.compile(r"(?:\b\d{3}-\d{2}-\d{4}\b|\bssn\s*[:=#]?\s*\d{9}\b)", re.IGNORECASE)
+# "ssn", then an optional ":", "=" or "#", then nine digits. The separator and the space after it
+# sit in one optional group, so no two space runs can trade characters while matching.
+_SSN_PATTERN = re.compile(r"(?:\b\d{3}-\d{2}-\d{4}\b|\bssn\s*(?:[:=#]\s*)?\d{9}\b)", re.IGNORECASE)
 _DOLLAR_PATTERN = re.compile(r"\$([0-9][0-9,]*(?:\.[0-9]{1,2})?)")
 _PERCENT_PATTERN = re.compile(r"\b(\d+(?:\.\d+)?)%")
 _CITE_TAG_PATTERN = re.compile(r"\[cite:([a-z0-9-]+)\]")

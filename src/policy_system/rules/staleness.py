@@ -26,7 +26,9 @@ TRACKED_FR_DOCUMENT_NUMBERS: tuple[str, ...] = (
     "C1-2026-11094",
 )
 
-_CFR_CITATION_RX = re.compile(r"\b(\d+)\s+C\.?F\.?R\.?\s*(?:Part\s*(\d+)|sec. *\s*(\d+)\.(\d+))", re.IGNORECASE)
+# "7 CFR Part 273" or "7 CFR sec. 273.9". One space run after "sec." (it was " *\s*", which
+# matches the same text but lets the two runs trade spaces while backtracking).
+_CFR_CITATION_RX = re.compile(r"\b(\d+)\s+C\.?F\.?R\.?\s*(?:Part\s*(\d+)|sec.\s*(\d+)\.(\d+))", re.IGNORECASE)
 
 WindowClassification = Literal[
     "ACTIVE",
