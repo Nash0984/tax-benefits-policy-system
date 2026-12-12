@@ -64,6 +64,7 @@ from policy_system.interfaces.api_models import (
     Z3SessionTurnRequest,
     format_cents_usd,
 )
+from policy_system.interfaces.build_info_routes import router as build_info_router
 from policy_system.interfaces.http_routes_extended import register_extended_api_and_mcp_routes
 from policy_system.interfaces.mcp_protocol import create_mcp_server
 from policy_system.interfaces.policy_chat import (
@@ -107,6 +108,12 @@ from policy_system.security.authentication import (
 from policy_system.security.authorization import (
     RLSRowFilter,
 )
+from policy_system.security.staff_access import (
+    StaffPrincipal,
+    can_publish_policy,
+    optional_auth0_staff_principal,
+)
+from policy_system.staff_workspace.routes import install_staff_workspace
 from policy_system.verification.prover import (
     AbductiveRecoursePlan,
     JointCliffSchedule,
@@ -114,6 +121,8 @@ from policy_system.verification.prover import (
     Z3DenialProof,
     compute_minimal_abox_recourse,
 )
+
+OWNER_PUBLISH_MESSAGE = "Only the signed-in Owner may publish policy revisions."
 
 
 def create_app_and_mcp(
@@ -243,6 +252,8 @@ def create_app_and_mcp(
         return body
 
     app.include_router(create_web_router(service_provider))
+    app.include_router(build_info_router)
+    install_staff_workspace(app, service_provider)
     mcp = create_mcp_server(
         name="Living Policy Manual MCP",
         instructions=(
@@ -375,13 +386,19 @@ def create_app_and_mcp(
     def api_publish_chapter_revision(
         req: StudioPublishRequest | ChapterRevisionDraft,
         request: Request,
+        auth0_principal: StaffPrincipal | None = Depends(optional_auth0_staff_principal),
         svc: PolicyService = Depends(service_provider),
     ) -> PolicyChapterRecord:
-        svc.authorize_optional_request(
-            request,
-            required_aal="AAL3",
-            allowed_roles={"program_admin", "platform_admin"},
-        )
+        if auth0_principal is not None:
+            # Auth0 staff sign-in: only the Owner in the owner organization may publish.
+            if not can_publish_policy(auth0_principal):
+                raise HTTPException(status_code=403, detail=OWNER_PUBLISH_MESSAGE)
+        else:
+            svc.authorize_optional_request(
+                request,
+                required_aal="AAL3",
+                allowed_roles={"program_admin", "platform_admin"},
+            )
         try:
             if isinstance(req, StudioPublishRequest):
                 return svc.publish_revision(req.draft, req.candidate_params)
