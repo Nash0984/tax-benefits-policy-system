@@ -90,7 +90,7 @@ filterwarnings = [
 
 [tool.ruff]
 line-length = 100
-target-version = "py311"
+target-version = "py312"
 
 [tool.ruff.lint]
 select = ["E", "F", "I", "B", "UP"]
@@ -103,7 +103,7 @@ extend-immutable-calls = ["fastapi.Depends", "fastapi.Query", "fastapi.Form", "f
 "src/policy_system/notices/glossary_engine.py" = ["E501"]
 
 [tool.mypy]
-python_version = "3.11"
+python_version = "3.12"
 strict = true
 mypy_path = "src"
 
