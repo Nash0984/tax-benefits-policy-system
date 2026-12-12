@@ -11,9 +11,9 @@ router = APIRouter()
 
 @router.get("/api/build")
 def api_build_info() -> dict[str, str | None]:
-    """Reports the commit from Render (RENDER_GIT_COMMIT) or Railway (RAILWAY_GIT_COMMIT_SHA)."""
+    """Reports the commit from Vercel (VERCEL_GIT_COMMIT_SHA) or Railway (RAILWAY_GIT_COMMIT_SHA)."""
     git_commit = (
-        os.environ.get("RENDER_GIT_COMMIT")
+        os.environ.get("VERCEL_GIT_COMMIT_SHA")
         or os.environ.get("RAILWAY_GIT_COMMIT_SHA")
         or None
     )

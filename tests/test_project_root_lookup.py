@@ -17,7 +17,7 @@ class ProjectRootLookupTests(unittest.TestCase):
             self.assertEqual(find_project_root(package_dir, Path("/elsewhere")), root)
 
     def test_regular_install_uses_the_working_folder_that_holds_migrations(self) -> None:
-        # pip install . puts the package in site-packages, as on the Render service.
+        # pip install . puts the package in site-packages, away from the checkout.
         with tempfile.TemporaryDirectory() as tmp:
             checkout = Path(tmp) / "checkout"
             (checkout / "migrations").mkdir(parents=True)
