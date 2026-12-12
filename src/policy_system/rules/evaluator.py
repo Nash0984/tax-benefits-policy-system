@@ -1,5 +1,7 @@
 from __future__ import annotations
 
+from datetime import UTC, datetime
+
 from policy_system.persistence.repository import PolicyRepositoryProtocol
 from policy_system.rules.evaluator_benefits import EvaluatorBenefitsMixin
 from policy_system.rules.evaluator_models import (
@@ -41,6 +43,10 @@ class MultiProgramEvaluator(EvaluatorBenefitsMixin, EvaluatorTaxMixin):
         members: list[PersonFact],
         case: DwellingAndCaseFacts,
     ) -> MultiProgramEvaluation:
+        if case.as_of_recorded is None:
+            # One recorded time for the whole evaluation, so every program reads the same
+            # version of the rules even if a correction is recorded while it runs.
+            case = case.model_copy(update={"as_of_recorded": datetime.now(UTC)})
         units = partition_household_units(members)
         chain = self._repo.jurisdiction_chain(case.jurisdiction)
         if not chain:

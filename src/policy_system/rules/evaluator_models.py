@@ -1,9 +1,9 @@
 from __future__ import annotations
 
-from datetime import date, datetime
+from datetime import date
 from typing import Literal
 
-from pydantic import BaseModel, Field
+from pydantic import AwareDatetime, BaseModel, Field
 
 from policy_system.rules.household_units import LegalUnitPartition
 from policy_system.rules.non_financial_and_assets import FinancialAccountAsset, VehicleAsset
@@ -17,7 +17,8 @@ ProrationMethod = Literal["standard_30_day", "exact_calendar_month"]
 class DwellingAndCaseFacts(BaseModel):
     jurisdiction: str
     as_of_date: date
-    as_of_recorded: datetime | None = None
+    # A recorded time without a time zone is ambiguous across servers, so it is rejected.
+    as_of_recorded: AwareDatetime | None = None
     monthly_rent_or_mortgage_cents: int | None = None
     has_heating_cooling_or_liheap_gt_20: bool | None = None
     utility_allowance_tier: UtilityAllowanceTier | None = None
