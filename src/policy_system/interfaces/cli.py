@@ -175,7 +175,10 @@ def main(argv: list[str] | None = None) -> int:
 
     sync_cmd = sub.add_parser(
         "db-sync",
-        help="Idempotently apply migrations/001_schema.sql and 002_seed_programs.sql to PostgreSQL 19",
+        help=(
+            "Idempotently apply migrations/001_schema.sql, 002_seed_programs.sql and the "
+            "later numbered migrations to PostgreSQL 19"
+        ),
     )
     sync_cmd.add_argument("--schema-only", action="store_true", help="Apply 001_schema.sql without 002_seed_programs.sql")
 
@@ -198,6 +201,12 @@ def main(argv: list[str] | None = None) -> int:
         fti_url = os.environ.get("FTI_DATABASE_URL", "").strip()
         schema_sql = (REPO_ROOT_DIR / "migrations" / "001_schema.sql").read_text(encoding="utf-8")
         seed_sql = (REPO_ROOT_DIR / "migrations" / "002_seed_programs.sql").read_text(encoding="utf-8")
+        # Numbered migrations after 002 run in order on every sync, so each must be idempotent.
+        later_migrations = [
+            path.read_text(encoding="utf-8")
+            for path in sorted((REPO_ROOT_DIR / "migrations").glob("[0-9][0-9][0-9]_*.sql"))
+            if int(path.name[:3]) > 2
+        ]
         import psycopg
 
         targets = [("operational", db_url)]
@@ -213,6 +222,8 @@ def main(argv: list[str] | None = None) -> int:
                         existing_cnt = int(row[0]) if row else 0
                         if existing_cnt == 0:
                             cur.execute(seed_sql)
+                    for migration_sql in later_migrations:
+                        cur.execute(migration_sql)
             print(f"Synchronized PostgreSQL 19 {label} database cleanly.")
         return 0
 
