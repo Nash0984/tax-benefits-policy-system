@@ -1247,7 +1247,7 @@ class TestPrimarySourcePolicySystem(unittest.TestCase):
         ov_res = client.get("/", params={"jurisdiction": "phl", "as_of": "2026-11-29"})
         self.assertEqual(ov_res.status_code, 200)
         self.assertIn("v4.4.0", ov_res.text)
-        self.assertIn("100% SHA-256", ov_res.text)
+        self.assertIn("Every stored figure matches its quote", ov_res.text)
 
         self.assertEqual(
             client.get(

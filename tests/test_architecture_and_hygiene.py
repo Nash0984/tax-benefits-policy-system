@@ -75,6 +75,9 @@ BANNED_BUZZWORD_RX = re.compile(
     flags=re.IGNORECASE,
 )
 
+# The vendored U.S. Web Design System package keeps its upstream file names and license text.
+VENDORED_USWDS = PKG_ROOT / "static" / "uswds"
+
 FORBIDDEN_TENANT_RX = re.compile(r"tenant", flags=re.IGNORECASE)
 VERSION_STAMPED_FILENAME_RX = re.compile(r"(?:^|[_-])v\d+(?:[._-]\d+)*(?:[_.-]|$)", flags=re.IGNORECASE)
 ROWCOUNT_STAMPED_EXPORT_RX = re.compile(r"_\d{2,}\.(?:csv|json|svg)$", flags=re.IGNORECASE)
@@ -102,9 +105,12 @@ class ScreamingArchitectureAndHygieneGuardTests(unittest.TestCase):
         self.assertFalse((PKG_ROOT / "data" / "glossary_v4").exists())
         self.assertFalse((PKG_ROOT / "data" / "glossary_v4_subset.json").exists())
 
-        # 4. Strictly two SQL files in migrations/
+        # 4. The schema and seed come first; every later migration is numbered and named in
+        # plain lowercase words (the combined 4.4.0 and GitHub main features add their own).
         sql_files = sorted(p.name for p in (REPO_ROOT / "migrations").glob("*.sql"))
-        self.assertEqual(sql_files, ["001_schema.sql", "002_seed_programs.sql"])
+        self.assertEqual(sql_files[:2], ["001_schema.sql", "002_seed_programs.sql"])
+        for name in sql_files[2:]:
+            self.assertRegex(name, r"^\d{3}_[a-z0-9_]+\.sql$")
 
     def test_zero_version_stamped_or_rowcount_stamped_filenames(self) -> None:
         skip_dirs = {".mypy_cache", ".pytest_cache", ".ruff_cache", "__pycache__", "build", "dist"}
@@ -112,6 +118,8 @@ class ScreamingArchitectureAndHygieneGuardTests(unittest.TestCase):
         for folder in ("src", "tests", "docs", "exports", "conformance", "migrations"):
             for path in sorted((REPO_ROOT / folder).rglob("*")):
                 if any(part in skip_dirs or part.endswith(".egg-info") for part in path.parts):
+                    continue
+                if path.is_relative_to(VENDORED_USWDS):
                     continue
                 if VERSION_STAMPED_FILENAME_RX.search(path.name):
                     offenders.append(path.relative_to(REPO_ROOT).as_posix())
@@ -185,7 +193,7 @@ class ScreamingArchitectureAndHygieneGuardTests(unittest.TestCase):
         )
         self.assertEqual(len(issues), 2)
 
-        # 4. /api/v1/workspaces serves the 21 live workspace capability cards
+        # 4. /api/v1/workspaces serves the live tool cards from migration 014
         repo = SeedSqlMemoryRepository()
         svc = PolicyService(repo)
         app, _ = create_app_and_mcp(lambda: svc)
@@ -193,7 +201,8 @@ class ScreamingArchitectureAndHygieneGuardTests(unittest.TestCase):
         ws_resp = client.get("/api/v1/workspaces")
         self.assertEqual(ws_resp.status_code, 200)
         cards = ws_resp.json()
-        self.assertEqual(len(cards), 21)
+        self.assertEqual(cards, client.get("/api/v1/tasks").json())
+        self.assertEqual(len(cards), 27)
 
     def test_zero_non_ascii_bytes_across_entire_repository(self) -> None:
         offenders: list[str] = []
@@ -202,6 +211,8 @@ class ScreamingArchitectureAndHygieneGuardTests(unittest.TestCase):
             if not path.is_file() or path.suffix not in TEXT_EXTENSIONS:
                 continue
             if any(part in skip_dirs or part.endswith(".egg-info") for part in path.parts):
+                continue
+            if path.is_relative_to(VENDORED_USWDS):
                 continue
             raw = path.read_bytes()
             bad_positions = [idx for idx, b in enumerate(raw) if b > 127]
