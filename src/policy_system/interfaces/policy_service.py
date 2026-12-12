@@ -126,7 +126,7 @@ from policy_system.security.tax_consent import (
     issue_irc_7216_consent,
     verify_irc_7216_consent_token,
 )
-from policy_system.settings import PolicySystemSettings
+from policy_system.settings import PolicySystemSettings, audit_logging_enabled_from_env
 from policy_system.verification.oracle import (
     OracleSigningKeyManager,
 )
@@ -428,7 +428,12 @@ class PolicyService:
             chapters=formatted,
         )
 
-    def evaluate_household(self, req: EvaluationRequest) -> HumanCenteredEvaluationResponse:
+    def evaluate_household(
+        self,
+        req: EvaluationRequest,
+        *,
+        record_audit: bool = True,
+    ) -> HumanCenteredEvaluationResponse:
         recorded_ts = req.case.as_of_recorded or datetime.now(UTC)
         raw_eval = self._evaluator.evaluate_all(req.members, req.case)
         active_chapters = self._repo.list_chapters(
@@ -456,6 +461,8 @@ class PolicyService:
             self._repo, req.members, req.case
         )
 
+        if not record_audit or not audit_logging_enabled_from_env():
+            return response
         all_citations = sorted({cite for det in raw_eval.results for cite in det.citations})
         audit_id = self._repo.record_audit_event(
             workflow_role=req.audience,
@@ -468,6 +475,13 @@ class PolicyService:
         )
         response.audit_event_id = audit_id
         return response
+
+    def evaluate_household_ephemeral(
+        self,
+        req: EvaluationRequest,
+    ) -> HumanCenteredEvaluationResponse:
+        """Runs the same evaluation without writing household data to the audit ledger."""
+        return self.evaluate_household(req, record_audit=False)
 
     def create_z3_session(
         self,

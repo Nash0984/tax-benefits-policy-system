@@ -27,6 +27,7 @@ EXPECTED_DOMAIN_SUBPACKAGES = {
     "quality_control",
     "rules",
     "security",
+    "staff_workspace",
     "verification",
 }
 
@@ -102,10 +103,13 @@ class ScreamingArchitectureAndHygieneGuardTests(unittest.TestCase):
         self.assertFalse((PKG_ROOT / "data" / "glossary_v4").exists())
         self.assertFalse((PKG_ROOT / "data" / "glossary_v4_subset.json").exists())
 
-        # 4. The two-file SQL baseline comes first; later files are numbered migrations.
+        # 4. The two-file SQL baseline, then only numbered, plainly named migrations
         sql_files = sorted(p.name for p in (REPO_ROOT / "migrations").glob("*.sql"))
         self.assertEqual(sql_files[:2], ["001_schema.sql", "002_seed_programs.sql"])
-        self.assertTrue(all(re.fullmatch(r"\d{3}_[a-z0-9_]+\.sql", name) for name in sql_files))
+        numbers = [name[:3] for name in sql_files]
+        self.assertEqual(len(numbers), len(set(numbers)), sql_files)
+        for name in sql_files[2:]:
+            self.assertRegex(name, r"^\d{3}_[a-z0-9_]+\.sql$")
 
     def test_zero_version_stamped_or_rowcount_stamped_filenames(self) -> None:
         skip_dirs = {".mypy_cache", ".pytest_cache", ".ruff_cache", "__pycache__", "build", "dist"}

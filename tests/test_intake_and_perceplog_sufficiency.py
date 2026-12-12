@@ -541,7 +541,12 @@ class TestUnifiedDocumentIntelligence(unittest.TestCase):
 
         py_files = list((repo_root / "src").rglob("*.py"))
         self.assertGreaterEqual(len(py_files), 15)
+        # The staff workspace reads uploads with local Tesseract, pypdf and pypdfium2 in this
+        # one module only; nothing leaves the server. Every other module stays OCR-free.
+        local_reader = repo_root / "src/policy_system/intake/local_document_reading.py"
         for p in py_files:
+            if p == local_reader:
+                continue
             src = p.read_text(encoding="utf-8")
             tree = ast.parse(src, filename=str(p))
             for node in ast.walk(tree):

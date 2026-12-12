@@ -1,6 +1,9 @@
 from __future__ import annotations
 
 import os
+from collections.abc import Iterator
+from contextlib import contextmanager
+from contextvars import ContextVar, Token
 from pathlib import Path
 
 from pydantic import BaseModel, Field
@@ -14,6 +17,13 @@ DEFAULT_OPENAI_MODEL = "gpt-4.1"
 # Ollama runs a model on this application host, so chat text stays on the server.
 DEFAULT_OLLAMA_URL = "http://127.0.0.1:11434"
 OLLAMA_URL_ENV_VAR = "POLICY_SYSTEM_OLLAMA_URL"
+AUDIT_LOGGING_ENV_VAR = "POLICY_SYSTEM_AUDIT_LOGGING"
+_TRUE_VALUES = frozenset({"1", "true", "yes", "on"})
+_FALSE_VALUES = frozenset({"0", "false", "no", "off"})
+_AUDIT_LOGGING_OVERRIDE: ContextVar[bool | None] = ContextVar(
+    "policy_system_audit_logging_override",
+    default=None,
+)
 
 
 class PolicySystemSettings(BaseModel):
@@ -23,6 +33,35 @@ class PolicySystemSettings(BaseModel):
     default_gemini_model: str = Field(default=DEFAULT_GEMINI_MODEL)
     default_openai_model: str = Field(default=DEFAULT_OPENAI_MODEL)
     ollama_url: str = Field(default=DEFAULT_OLLAMA_URL)
+    audit_logging_enabled: bool = Field(
+        default=True,
+        description=(
+            "Household evaluations are written to the hash-chained audit ledger unless "
+            "POLICY_SYSTEM_AUDIT_LOGGING=0 (or false, no, off). The ledger stores request "
+            "and response contents."
+        ),
+    )
+
+
+def audit_logging_enabled_from_env() -> bool:
+    """Returns the request override, else the operator setting; on when the setting is unset."""
+    override = _AUDIT_LOGGING_OVERRIDE.get()
+    if override is not None:
+        return override
+    value = os.environ.get(AUDIT_LOGGING_ENV_VAR, "").strip().lower()
+    if value in _FALSE_VALUES:
+        return False
+    return value in _TRUE_VALUES or not value
+
+
+@contextmanager
+def suppress_audit_logging() -> Iterator[None]:
+    """Turns off household audit writes only for the current request context."""
+    token: Token[bool | None] = _AUDIT_LOGGING_OVERRIDE.set(False)
+    try:
+        yield
+    finally:
+        _AUDIT_LOGGING_OVERRIDE.reset(token)
 
 
 def load_settings() -> PolicySystemSettings:
@@ -47,4 +86,5 @@ def load_settings() -> PolicySystemSettings:
         default_gemini_model=gemini_model,
         default_openai_model=openai_model,
         ollama_url=os.environ.get(OLLAMA_URL_ENV_VAR, "").strip() or DEFAULT_OLLAMA_URL,
+        audit_logging_enabled=audit_logging_enabled_from_env(),
     )

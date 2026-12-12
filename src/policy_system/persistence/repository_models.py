@@ -14,6 +14,7 @@ if TYPE_CHECKING:
 
 WorkflowRole = Literal[
     "caseworker",
+    "navigator",
     "vita_preparer",
     "public",
     "mcp_client",
