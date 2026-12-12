@@ -16,7 +16,8 @@ not private hosting configuration; public routes can change.
 | Runtime | Python 3.12 (`.python-version`), entry point `app.py`, settings in `vercel.json` |
 | Data | Built-in rule data until a database is connected; Neon is the planned database |
 
-Render is retired for this application. Its service is suspended, not deleted. Do
+Render is retired for this application. Its service was suspended on 2026-12-12 and
+is kept, not deleted. Do
 not point links or docs back at the old `onrender.com` address.
 
 ## Public entry points
@@ -39,7 +40,10 @@ paths such as `/api/v1/capabilities` return each site's own 404 page there.
 ## Revision verification
 
 `GET /api/build` is public and read only. It returns the commit from Vercel's
-`VERCEL_GIT_COMMIT_SHA` system variable with an `available` status, or a null
-commit with an `unavailable` status if the host supplies none. It does not infer
-a revision. See
+`VERCEL_GIT_COMMIT_SHA` system variable, or else Railway's `RAILWAY_GIT_COMMIT_SHA`,
+with an `available` status, or a null commit with an `unavailable` status if the
+host supplies neither. It does not infer a revision. Vercel passes its variable to
+the running app only while the project setting "Automatically expose System
+Environment Variables" is on; on 2026-12-12 it was on, and `/api/build` returned
+commit `03a0098`. See
 [Vercel's system environment variables](https://vercel.com/docs/environment-variables/system-environment-variables).
