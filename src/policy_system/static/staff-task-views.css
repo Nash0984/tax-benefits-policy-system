@@ -1,0 +1,9 @@
+/* Task pages share the authorized workspace and its handlers, not new stores. */
+body[data-staff-view="documents"] #review-work,
+body[data-staff-view="documents"] #quality-control-work,
+body[data-staff-view="reviews"] #document-work,
+body[data-staff-view="reviews"] #quality-control-work,
+body[data-staff-view="exports"] #document-work,
+body[data-staff-view="exports"] #review-work {
+  display: none !important;
+}

@@ -1,0 +1,158 @@
+/*
+  Server-rendered workspace pages (screener, manual, rule map, studio, staff, partners and
+  the other pages built from templates/base.html).
+
+  Load order: USWDS, project.css, this file, then brand-tokens.css. These rules give the
+  workspace pages' panels, tags, tables and notices the USWDS look: USWDS borders, spacing,
+  type sizes and status colors. Self-hosted; loads nothing from other sites.
+*/
+
+.workspace-page {
+  --surface-alt: #f0f0f0;   /* gray-5 */
+  --muted: #565c65;         /* gray-60 */
+  --text: #1b1b1b;          /* gray-90 */
+  --primary-hover: var(--primary-dark);
+  --ok-bg: #ecf3ec;         /* green-cool-5 */
+  --ok-fg: #00a91c;
+  --warn-bg: #faf3d1;       /* yellow-5 */
+  --warn-fg: #936f38;
+  --err-bg: #f4e3db;        /* red-warm-10 */
+  --err-fg: #b50909;        /* red-60v */
+  --info-bg: #e7f6f8;       /* cyan-5 */
+  --info-fg: #1a4480;       /* blue-warm-70v */
+  padding-bottom: 3rem;
+}
+
+/* Page intro and the place, date and audience choice. */
+.workspace-page .page-intro { padding-top: 2rem; }
+.workspace-page .page-intro h1 { max-width: 48rem; }
+.workspace-identity { margin-top: 1rem; max-width: 48rem; }
+.workspace-settings {
+  background: var(--surface);
+  border: 1px solid #dfe1e2;
+  border-left: 0.5rem solid var(--primary);
+  padding: 0.75rem 1rem 0.25rem;
+  margin: 1.5rem 0;
+}
+.workspace-settings .usa-form { max-width: none; }
+.workspace-settings__heading { font-size: 1.0625rem; margin: 0 0 0.25rem; }
+.context-fields { display: flex; flex-wrap: wrap; gap: 0 1rem; align-items: flex-end; }
+.context-field { margin-top: 0.5rem; flex: 1 1 14rem; }
+.context-field .usa-label { margin-top: 0; }
+.context-field .usa-select, .context-field .usa-input { max-width: none; }
+.context-apply .usa-button { margin-top: 0.5rem; }
+.context-chain { margin: 0.75rem 0 0.5rem; }
+
+/* Layout helpers kept from the 4.4.0 pages, on the USWDS spacing scale. */
+.workspace-page .grid-2 { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 24rem), 1fr)); gap: 1.5rem; }
+.workspace-page .grid-3 { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 17rem), 1fr)); gap: 1rem; }
+.workspace-page .stack { display: flex; flex-direction: column; gap: 1rem; }
+.workspace-page .container { max-width: none; padding: 0; }
+
+/* Panels use the USWDS card container: 2px base-lighter border and 0.5rem corners. */
+.workspace-page .card {
+  background: #ffffff;
+  border: 2px solid #dfe1e2;
+  border-radius: 0.5rem;
+  padding: 1.25rem 1.5rem;
+  min-width: 0;
+}
+.workspace-page .card h2, .workspace-page .card h3 { margin-top: 0; }
+.workspace-page .stat-value { font-size: 1.5rem; font-weight: 700; line-height: 1.2; margin: 0.25rem 0; }
+.workspace-page .muted { color: #565c65; font-size: 0.9375rem; }
+.workspace-page .mono {
+  font-family: "Roboto Mono Web", "Bitstream Vera Sans Mono", Consolas, Courier, monospace;
+  font-size: 0.875rem;
+  overflow-wrap: anywhere;
+}
+
+/* Status labels follow the USWDS tag. */
+.workspace-page .badge {
+  display: inline-block;
+  padding: 0.0625rem 0.5rem;
+  border-radius: 2px;
+  font-size: 0.875rem;
+  font-weight: 700;
+  line-height: 1.5;
+  background: #dfe1e2;
+  color: #1b1b1b;
+}
+.badge.ok { background: #00a91c; color: #ffffff; }
+.badge.warn { background: #ffbe2e; color: #1b1b1b; }
+.badge.err { background: #b50909; color: #ffffff; }
+.badge.info { background: #1a4480; color: #ffffff; }
+
+/* Notices follow the USWDS info alert: left bar and light cyan background. */
+.workspace-page .notice-bar {
+  background: #e7f6f8;
+  border-left: 0.5rem solid #00bde3;
+  color: #1b1b1b;
+  padding: 1rem 1.25rem;
+  margin: 0 0 1.5rem;
+}
+.workspace-page .quote-box {
+  background: #f0f0f0;
+  border-left: 0.25rem solid var(--primary);
+  padding: 0.75rem 1rem;
+  margin: 0.5rem 0;
+}
+
+/* Tables are USWDS tables; the scroll wrapper keeps wide tables inside the page. */
+.workspace-page .usa-table-container--scrollable { margin: 0.5rem 0 1rem; }
+.workspace-page .usa-table { font-size: 0.9375rem; width: 100%; margin: 0; }
+.workspace-page .usa-table th, .workspace-page .usa-table td { vertical-align: top; }
+
+/* Forms: USWDS fields in the pages' flexible rows. */
+.workspace-page .form-row { display: flex; flex-wrap: wrap; gap: 0 1rem; align-items: flex-end; margin-bottom: 1rem; }
+.workspace-page .form-group { display: flex; flex-direction: column; flex: 1 1 10rem; min-width: 0; }
+.workspace-page .form-group .usa-label, .workspace-page .card .usa-label { margin-top: 0.75rem; }
+.workspace-page .usa-input, .workspace-page .usa-select, .workspace-page .usa-textarea { max-width: none; }
+.workspace-page table .usa-input, .workspace-page table .usa-select { min-width: 6rem; margin-top: 0; height: 2.25rem; }
+.workspace-page .usa-textarea { height: auto; min-height: 6rem; }
+
+/* Buttons. USWDS buttons; small ones for row actions. */
+.workspace-page .usa-button { margin-top: 0.5rem; }
+.workspace-page .btn-sm { padding: 0.5rem 0.75rem; font-size: 0.9375rem; }
+.workspace-page button:not([class]) {
+  background: var(--primary);
+  border: 0;
+  border-radius: 0.25rem;
+  color: #ffffff;
+  cursor: pointer;
+  font-weight: 700;
+  padding: 0.5rem 1rem;
+}
+
+/* Choice chips and selectable rule nodes. */
+.workspace-page .pill-row { display: flex; flex-wrap: wrap; gap: 0.5rem; }
+.workspace-page .pill {
+  display: inline-block;
+  padding: 0.25rem 0.75rem;
+  border: 1px solid #71767a;
+  border-radius: 2px;
+  background: #ffffff;
+  color: #1b1b1b;
+  text-decoration: none;
+  font-size: 0.9375rem;
+}
+.workspace-page .pill:hover { border-color: var(--primary); color: var(--primary); }
+.workspace-page .pill.active { background: var(--primary); border-color: var(--primary); color: #ffffff; }
+.workspace-page .rule-node {
+  display: block;
+  border: 2px solid #dfe1e2;
+  border-radius: 0.25rem;
+  padding: 0.75rem 1rem;
+  background: #ffffff;
+  color: inherit;
+  text-decoration: none;
+}
+.workspace-page .rule-node:hover { border-color: var(--primary); }
+.workspace-page .rule-node.selected { border-color: var(--primary); background: #f0f0f0; }
+
+/* Fail-closed workspace notices shown when sign-in is not set up. */
+.workspace-unavailable { padding: 2rem 0 3rem; }
+
+@media (max-width: 40em) {
+  .workspace-page .card { padding: 1rem; }
+  .workspace-settings { padding: 0.75rem; }
+}
