@@ -102,9 +102,12 @@ class ScreamingArchitectureAndHygieneGuardTests(unittest.TestCase):
         self.assertFalse((PKG_ROOT / "data" / "glossary_v4").exists())
         self.assertFalse((PKG_ROOT / "data" / "glossary_v4_subset.json").exists())
 
-        # 4. Strictly two SQL files in migrations/
+        # 4. migrations/ holds the schema, the seed and numbered follow-on migrations only
         sql_files = sorted(p.name for p in (REPO_ROOT / "migrations").glob("*.sql"))
-        self.assertEqual(sql_files, ["001_schema.sql", "002_seed_programs.sql"])
+        self.assertEqual(sql_files[:2], ["001_schema.sql", "002_seed_programs.sql"])
+        self.assertTrue(all(re.fullmatch(r"\d{3}_[a-z0-9_]+\.sql", name) for name in sql_files))
+        numbers = [name[:3] for name in sql_files]
+        self.assertEqual(len(numbers), len(set(numbers)))
 
     def test_zero_version_stamped_or_rowcount_stamped_filenames(self) -> None:
         skip_dirs = {".mypy_cache", ".pytest_cache", ".ruff_cache", "__pycache__", "build", "dist"}
@@ -239,6 +242,10 @@ class ScreamingArchitectureAndHygieneGuardTests(unittest.TestCase):
                 continue
             if "data/glossary/" in path.as_posix():
                 # Upstream Glossary v4.0.0 schema JSONs are SHA-256 manifest-locked
+                continue
+            if path.name == "013_reference_data_files.sql":
+                # Holds GitHub main's glossary rows, locked by their projection_sha256; the
+                # plain-language entry that tells writers to replace "utilize" names the word.
                 continue
             if any(part in skip_dirs or part.endswith(".egg-info") for part in path.parts):
                 continue
