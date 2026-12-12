@@ -435,6 +435,25 @@ class PolicyService:
         record_audit: bool = True,
     ) -> HumanCenteredEvaluationResponse:
         recorded_ts = req.case.as_of_recorded or datetime.now(UTC)
+        raw_eval, response = self._evaluate_household_view(req, recorded_ts)
+        if not record_audit or not audit_logging_enabled_from_env():
+            return response
+        all_citations = sorted({cite for det in raw_eval.results for cite in det.citations})
+        audit_id = self._repo.record_audit_event(
+            workflow_role=req.audience,
+            jurisdiction=req.case.jurisdiction,
+            as_of_date=req.case.as_of_date,
+            as_of_recorded=recorded_ts,
+            input_payload=cast(dict[str, Any], jsonable_encoder(req)),
+            decision_output=cast(dict[str, Any], jsonable_encoder(response)),
+            citations_used=all_citations,
+        )
+        response.audit_event_id = audit_id
+        return response
+
+    def _evaluate_household_view(
+        self, req: EvaluationRequest, recorded_ts: datetime,
+    ) -> tuple[MultiProgramEvaluation, HumanCenteredEvaluationResponse]:
         raw_eval = self._evaluator.evaluate_all(req.members, req.case)
         active_chapters = self._repo.list_chapters(
             as_of=req.case.as_of_date,
@@ -460,21 +479,7 @@ class PolicyService:
         response.snap_cliff_proof = solve_snap_gross_income_cliff(
             self._repo, req.members, req.case
         )
-
-        if not record_audit or not audit_logging_enabled_from_env():
-            return response
-        all_citations = sorted({cite for det in raw_eval.results for cite in det.citations})
-        audit_id = self._repo.record_audit_event(
-            workflow_role=req.audience,
-            jurisdiction=req.case.jurisdiction,
-            as_of_date=req.case.as_of_date,
-            as_of_recorded=recorded_ts,
-            input_payload=cast(dict[str, Any], jsonable_encoder(req)),
-            decision_output=cast(dict[str, Any], jsonable_encoder(response)),
-            citations_used=all_citations,
-        )
-        response.audit_event_id = audit_id
-        return response
+        return raw_eval, response
 
     def evaluate_household_ephemeral(
         self,

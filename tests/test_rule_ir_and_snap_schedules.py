@@ -67,6 +67,7 @@ class RuleIRAnd53JurisdictionSnapTests(unittest.TestCase):
         self.assertEqual(mig_files[:2], ["001_schema.sql", "002_seed_programs.sql"])
         # Later files are numbered migrations applied in order after the two-file baseline.
         self.assertTrue(all(re.fullmatch(r"\d{3}_[a-z0-9_]+\.sql", name) for name in mig_files))
+        self.assertEqual(len({name[:3] for name in mig_files}), len(mig_files))
         self.assertGreaterEqual(len(self.repo.parameters), 1473)
 
         for p_rec, _es, _ee, _rs, _re in self.repo.parameters:

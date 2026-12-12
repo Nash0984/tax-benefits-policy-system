@@ -125,7 +125,7 @@ def test_remote_resource_metadata_and_scope_checks() -> None:
         catalog = client.get("/api/v1/integration-catalog").json()
         assert catalog["mcp_transport"] == "stdio and streamable HTTP"
         assert catalog["mcp_http_endpoint"] == RESOURCE_URL
-        assert len(catalog["mcp_tools"]) == 42
+        assert len(catalog["mcp_tools"]) == 45
 
         request = {
             "jsonrpc": "2.0",

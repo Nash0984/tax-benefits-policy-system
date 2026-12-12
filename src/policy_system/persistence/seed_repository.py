@@ -15,6 +15,7 @@ from policy_system.persistence.repository import (
     WorkflowRole,
     compute_sha256_hex,
 )
+from policy_system.persistence.repository_document_rules import SeedDocumentRuleData
 from policy_system.persistence.seed_figure_corrections import SeedFigureCorrectionsMixin
 
 
@@ -142,7 +143,7 @@ def _parse_daterange(token: str) -> tuple[date, date | None]:
     return eff_from, eff_to
 
 
-class SeedSqlMemoryRepository(SeedFigureCorrectionsMixin):
+class SeedSqlMemoryRepository(SeedFigureCorrectionsMixin, SeedDocumentRuleData):
     """
     Explicit SQL-seed repository for automated test suites and explicit `--seed-sql-dev` runs.
     Validates SHA-256 quote integrity on load and never acts as an implicit DATABASE_URL fallback.

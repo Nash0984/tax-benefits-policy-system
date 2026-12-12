@@ -245,6 +245,10 @@ class ScreamingArchitectureAndHygieneGuardTests(unittest.TestCase):
             if "data/glossary/" in path.as_posix():
                 # Upstream Glossary v4.0.0 schema JSONs are SHA-256 manifest-locked
                 continue
+            if path.name == "013_reference_data_files.sql":
+                # Holds GitHub main's glossary rows, locked by their projection_sha256; the
+                # plain-language entry that tells writers to replace "utilize" names the word.
+                continue
             if any(part in skip_dirs or part.endswith(".egg-info") for part in path.parts):
                 continue
             text = path.read_text(encoding="utf-8")

@@ -144,6 +144,9 @@ def create_app_and_mcp(
     Remote MCP over streamable HTTP is served at /mcp only when `mcp_http_config` is given or
     POLICY_SYSTEM_MCP_RESOURCE_URL is set; it then requires an OAuth access token.
     """
+    from policy_system.interfaces.http_document_check_routes import (
+        create_document_check_router,
+    )
     from policy_system.interfaces.web_ui import create_web_router
 
     mcp_http_config = mcp_http_config or load_mcp_http_config()
@@ -886,6 +889,7 @@ def create_app_and_mcp(
             transport_security=mcp_http_config.transport_security(),
         )
         app.mount("/", mcp_http_app)
+    app.include_router(create_document_check_router(service_provider, mcp))
     return app, mcp
 
 

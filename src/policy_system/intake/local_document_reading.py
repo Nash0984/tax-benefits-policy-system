@@ -2,6 +2,11 @@
 
 Nothing is written to disk and nothing is sent to an outside service. Full tax identifiers
 are redacted from the recognized text before anything else sees it.
+
+This is GitHub main's document reader, used by the staff workspace and the public document
+check. The 4.4.0 "zero OCR" reader in `policy_system.intake.document_extraction` is a
+different path: when a key is set it sends the document bytes to an outside AI model
+(Anthropic or Gemini) for field-level extraction.
 """
 
 from __future__ import annotations

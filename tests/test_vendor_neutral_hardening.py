@@ -494,9 +494,16 @@ class VendorNeutralHardeningTests(unittest.TestCase):
         svc = PolicyService(repo)
         _, jrpc_mcp = create_app_and_mcp(lambda: svc)
 
-        # 4.4.0's 38 tools plus 4 under GitHub main's names (mcp_engine_tools.py).
+        # 4.4.0's 38 tools, 4 engine tools under GitHub main's names (mcp_engine_tools.py)
+        # and GitHub main's 3 document tools.
         tool_names = list_mcp_tool_names(jrpc_mcp)
-        self.assertEqual(len(tool_names), 42)
+        document_tools = {
+            "assess_document_evidence_candidate",
+            "get_document_verification_rules",
+            "generate_notice_draft",
+        }
+        self.assertTrue(document_tools.issubset(set(tool_names)))
+        self.assertEqual(len(tool_names), 45)
 
         expected_new = {
             "search_glossary_terms_mcp",
