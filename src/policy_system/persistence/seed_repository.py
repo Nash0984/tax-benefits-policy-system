@@ -6,6 +6,7 @@ from datetime import UTC, date, datetime
 from pathlib import Path
 from typing import Any, cast
 
+from policy_system.persistence.published_rules_repository import SeedPublishedRulesMixin
 from policy_system.persistence.repository import (
     ChapterRevisionDraft,
     JurisdictionRecord,
@@ -141,7 +142,7 @@ def _parse_daterange(token: str) -> tuple[date, date | None]:
     return eff_from, eff_to
 
 
-class SeedSqlMemoryRepository:
+class SeedSqlMemoryRepository(SeedPublishedRulesMixin):
     """
     Explicit SQL-seed repository for automated test suites and explicit `--seed-sql-dev` runs.
     Validates SHA-256 quote integrity on load and never acts as an implicit DATABASE_URL fallback.

@@ -175,7 +175,7 @@ def main(argv: list[str] | None = None) -> int:
 
     sync_cmd = sub.add_parser(
         "db-sync",
-        help="Idempotently apply migrations/001_schema.sql and 002_seed_programs.sql to PostgreSQL 19",
+        help="Apply migrations/001_schema.sql, 002_seed_programs.sql and the numbered migrations after them to PostgreSQL 19",
     )
     sync_cmd.add_argument("--schema-only", action="store_true", help="Apply 001_schema.sql without 002_seed_programs.sql")
 
@@ -213,6 +213,11 @@ def main(argv: list[str] | None = None) -> int:
                         existing_cnt = int(row[0]) if row else 0
                         if existing_cnt == 0:
                             cur.execute(seed_sql)
+                    # Numbered migrations after the two-file baseline, in order. Each one
+                    # is written to be safe to run again.
+                    for migration in sorted((REPO_ROOT_DIR / "migrations").glob("[0-9][0-9][0-9]_*.sql")):
+                        if migration.name not in {"001_schema.sql", "002_seed_programs.sql"}:
+                            cur.execute(migration.read_text(encoding="utf-8"))
             print(f"Synchronized PostgreSQL 19 {label} database cleanly.")
         return 0
 
