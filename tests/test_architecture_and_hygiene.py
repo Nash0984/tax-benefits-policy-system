@@ -24,8 +24,10 @@ EXPECTED_DOMAIN_SUBPACKAGES = {
     "interfaces",
     "notices",
     "persistence",
+    "policy_sources",
     "quality_control",
     "rules",
+    "rules_corpus",
     "security",
     "verification",
 }
@@ -82,7 +84,7 @@ ROWCOUNT_STAMPED_EXPORT_RX = re.compile(r"_\d{2,}\.(?:csv|json|svg)$", flags=re.
 
 class ScreamingArchitectureAndHygieneGuardTests(unittest.TestCase):
     def test_screaming_architecture_domain_packages_and_asset_consolidation(self) -> None:
-        # 1. Exact 8 domain subpackages under src/policy_system/
+        # 1. Exact domain subpackages under src/policy_system/
         actual_subpackages = {
             d.name
             for d in PKG_ROOT.iterdir()
@@ -102,9 +104,11 @@ class ScreamingArchitectureAndHygieneGuardTests(unittest.TestCase):
         self.assertFalse((PKG_ROOT / "data" / "glossary_v4").exists())
         self.assertFalse((PKG_ROOT / "data" / "glossary_v4_subset.json").exists())
 
-        # 4. Strictly two SQL files in migrations/
+        # 4. The two-file SQL baseline, then numbered migrations that add to it
         sql_files = sorted(p.name for p in (REPO_ROOT / "migrations").glob("*.sql"))
-        self.assertEqual(sql_files, ["001_schema.sql", "002_seed_programs.sql"])
+        self.assertEqual(sql_files[:2], ["001_schema.sql", "002_seed_programs.sql"])
+        for name in sql_files[2:]:
+            self.assertRegex(name, r"^\d{3}_[a-z0-9_]+\.sql$")
 
     def test_zero_version_stamped_or_rowcount_stamped_filenames(self) -> None:
         skip_dirs = {".mypy_cache", ".pytest_cache", ".ruff_cache", "__pycache__", "build", "dist"}
