@@ -80,17 +80,23 @@ def create_web_router(service_provider: Callable[[], PolicyService]) -> APIRoute
     ) -> HTMLResponse:
         aud = _normalize_audience(audience)
         base = _base_template_context(svc, "overview", jurisdiction, as_of, aud, request=request)
+        parent_by_code = {j.code: j.parent_code for j in base["jurisdictions"]}
+        chapter_counts = svc._repo.count_chapters_by_jurisdiction(as_of=as_of)
         jur_rows: list[dict[str, Any]] = []
         for jur in base["jurisdictions"]:
-            ch_list = svc._repo.list_chapters(as_of=as_of, jurisdiction=jur.code)
-            own_chapters = [c for c in ch_list if c.jurisdiction_code == jur.code]
-            chain = svc._repo.jurisdiction_chain(jur.code)
+            chain: list[str] = []
+            cursor: str | None = jur.code
+            while cursor is not None and cursor not in chain:
+                chain.append(cursor)
+                cursor = parent_by_code.get(cursor)
+            own_count = chapter_counts.get(jur.code, 0)
+            inherited_count = sum(chapter_counts.get(code, 0) for code in chain)
             jur_rows.append(
                 {
                     "record": jur,
                     "chain_str": " -> ".join(chain),
-                    "inherited_chapter_count": len(ch_list),
-                    "own_chapter_count": len(own_chapters),
+                    "inherited_chapter_count": inherited_count,
+                    "own_chapter_count": own_count,
                 }
             )
         vectors = _load_vectors_safe()

@@ -218,6 +218,82 @@ class PolicyRepository(
             cur.execute(sql, (chain, as_of, recorded_ts, program, program, chain))
             return [PolicyChapterRecord(**row) for row in cur.fetchall()]
 
+    def count_chapters_by_jurisdiction(
+        self,
+        as_of: date,
+        as_of_recorded: datetime | None = None,
+    ) -> dict[str, int]:
+        from psycopg.rows import dict_row
+
+        recorded_ts = as_of_recorded or datetime.now(UTC)
+        sql = """
+        SELECT
+            jurisdiction_code,
+            COUNT(*)::int AS chapter_count
+        FROM policy_chapters
+        WHERE effective_period @> %s::date
+          AND recorded_period @> %s::timestamptz
+        GROUP BY jurisdiction_code;
+        """
+        with self._checkout() as conn, conn.cursor(row_factory=dict_row) as cur:
+            cur.execute(sql, (as_of, recorded_ts))
+            return {
+                str(row["jurisdiction_code"]): int(row["chapter_count"])
+                for row in cur.fetchall()
+            }
+
+    def active_provenance_snapshot(
+        self,
+        as_of: date,
+        as_of_recorded: datetime | None = None,
+    ) -> tuple[int, list[str], list[ParameterRecord]]:
+        from psycopg.rows import dict_row
+
+        recorded_ts = as_of_recorded or datetime.now(UTC)
+        chapter_sql = """
+        SELECT
+            COUNT(*)::int AS chapter_count,
+            COALESCE(
+                array_agg(DISTINCT program ORDER BY program),
+                ARRAY[]::text[]
+            ) AS programs
+        FROM policy_chapters
+        WHERE effective_period @> %s::date
+          AND recorded_period @> %s::timestamptz;
+        """
+        param_sql = """
+        SELECT
+            p.param_id::text AS param_id,
+            p.chapter_id::text AS chapter_id,
+            p.jurisdiction_code,
+            p.param_key,
+            p.dimension,
+            p.value_int,
+            p.unit,
+            lower(p.effective_period) AS effective_from,
+            upper(p.effective_period) AS effective_to,
+            p.citation,
+            p.source_quote,
+            p.source_url,
+            p.checked_date,
+            p.quote_sha256
+        FROM parameters p
+        JOIN policy_chapters c ON c.chapter_id = p.chapter_id
+        WHERE c.effective_period @> %s::date
+          AND c.recorded_period @> %s::timestamptz
+          AND p.effective_period @> %s::date
+          AND p.recorded_period @> %s::timestamptz
+        ORDER BY p.chapter_id ASC, p.param_key ASC, p.dimension ASC;
+        """
+        with self._checkout() as conn, conn.cursor(row_factory=dict_row) as cur:
+            cur.execute(chapter_sql, (as_of, recorded_ts))
+            summary_row = cur.fetchone()
+            chapter_count = int(summary_row["chapter_count"]) if summary_row else 0
+            programs = [str(p) for p in (summary_row["programs"] or [])] if summary_row else []
+            cur.execute(param_sql, (as_of, recorded_ts, as_of, recorded_ts))
+            params = [ParameterRecord(**row) for row in cur.fetchall()]
+        return chapter_count, programs, params
+
     def get_chapter_by_slug(
         self,
         slug: str,

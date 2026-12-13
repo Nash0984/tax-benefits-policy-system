@@ -360,6 +360,43 @@ class SeedSqlMemoryRepository(
         hits.sort(key=lambda c: (chain.index(c.jurisdiction_code), c.program, c.slug))
         return hits
 
+    def count_chapters_by_jurisdiction(
+        self,
+        as_of: date,
+        as_of_recorded: datetime | None = None,
+    ) -> dict[str, int]:
+        rec_ts = as_of_recorded or datetime.now(UTC)
+        counts: dict[str, int] = {}
+        for ch, r_start, r_end in self.chapters:
+            if self._in_dates(as_of, ch.effective_from, ch.effective_to) and self._in_recorded(
+                rec_ts, r_start, r_end
+            ):
+                counts[ch.jurisdiction_code] = counts.get(ch.jurisdiction_code, 0) + 1
+        return counts
+
+    def active_provenance_snapshot(
+        self,
+        as_of: date,
+        as_of_recorded: datetime | None = None,
+    ) -> tuple[int, list[str], list[ParameterRecord]]:
+        rec_ts = as_of_recorded or datetime.now(UTC)
+        active_chapter_ids: set[str] = set()
+        programs: set[str] = set()
+        for ch, r_start, r_end in self.chapters:
+            if self._in_dates(as_of, ch.effective_from, ch.effective_to) and self._in_recorded(
+                rec_ts, r_start, r_end
+            ):
+                active_chapter_ids.add(ch.chapter_id)
+                programs.add(ch.program)
+        params = [
+            p_rec
+            for p_rec, e_start, e_end, r_start, r_end in self.parameters
+            if p_rec.chapter_id in active_chapter_ids
+            and self._in_dates(as_of, e_start, e_end)
+            and self._in_recorded(rec_ts, r_start, r_end)
+        ]
+        return len(active_chapter_ids), sorted(programs), params
+
     def get_chapter_by_slug(
         self,
         slug: str,

@@ -8,13 +8,14 @@ This project is a Python 3.11+ FastAPI application. Its runtime dependencies are
 The `Start application` workflow runs:
 
 ```bash
-env -u DATABASE_URL policy-system serve --seed-sql-dev --host 0.0.0.0 --port 5000
+env -u DATABASE_URL DATABASE_URL="$POLICY_SYSTEM_DATABASE_URL" python -m policy_system serve --host 0.0.0.0 --port 5000
 ```
 
-The workflow explicitly allows SQL-seed development mode and unsets the Replit-managed
-`DATABASE_URL`. If `POLICY_SYSTEM_DATABASE_URL` is set as a Secret, the application connects to
-that PostgreSQL database instead; otherwise it uses the packaged development seed. The workflow
-does not migrate or modify a database.
+The workflow unsets the Replit-managed `DATABASE_URL` and passes the external
+`POLICY_SYSTEM_DATABASE_URL` Secret to the application's PostgreSQL repository. The workflow does
+not migrate or modify the database on startup; run `python -m policy_system db-sync` explicitly
+when applying schema or seed updates. For local development without PostgreSQL, pass
+`--seed-sql-dev` to `python -m policy_system serve`.
 
 ## Run outside Replit
 

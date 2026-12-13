@@ -352,25 +352,18 @@ class PolicyService:
 
     def provenance_summary(self, as_of: date) -> ProvenanceSummaryResponse:
         jurisdictions = self._repo.list_jurisdictions()
-        seen_chapters: dict[str, PolicyChapterRecord] = {}
-        for jur in jurisdictions:
-            for ch in self._repo.list_chapters(as_of=as_of, jurisdiction=jur.code):
-                seen_chapters[ch.chapter_id] = ch
+        active_chapter_count, programs, active_params = self._repo.active_provenance_snapshot(
+            as_of=as_of
+        )
 
-        total_params = 0
-        verified_params = 0
-        for ch_id in seen_chapters:
-            for p in self._repo.list_chapter_parameters(chapter_id=ch_id, as_of=as_of):
-                total_params += 1
-                if verify_parameter_against_quote(p)[0]:
-                    verified_params += 1
+        total_params = len(active_params)
+        verified_params = sum(1 for p in active_params if verify_parameter_against_quote(p)[0])
 
-        programs = sorted({ch.program for ch in seen_chapters.values()})
         status = self.chat_status()
         return ProvenanceSummaryResponse(
             as_of_date=as_of,
             jurisdiction_count=len(jurisdictions),
-            active_chapter_count=len(seen_chapters),
+            active_chapter_count=active_chapter_count,
             active_parameter_count=total_params,
             quote_verified_parameter_count=verified_params,
             all_quotes_verified=(total_params == verified_params),

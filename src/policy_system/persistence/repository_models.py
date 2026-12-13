@@ -352,6 +352,18 @@ class PolicyRepositoryProtocol(Protocol):
         as_of_recorded: datetime | None = None,
     ) -> list[PolicyChapterRecord]: ...
 
+    def count_chapters_by_jurisdiction(
+        self,
+        as_of: date,
+        as_of_recorded: datetime | None = None,
+    ) -> dict[str, int]: ...
+
+    def active_provenance_snapshot(
+        self,
+        as_of: date,
+        as_of_recorded: datetime | None = None,
+    ) -> tuple[int, list[str], list[ParameterRecord]]: ...
+
     def get_chapter_by_slug(
         self,
         slug: str,
