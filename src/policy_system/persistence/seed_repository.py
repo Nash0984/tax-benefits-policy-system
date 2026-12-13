@@ -180,6 +180,7 @@ class SeedSqlMemoryRepository(
         self.fti_extractions: dict[str, dict[str, Any]] = {}
         self.qc_reviews: dict[str, dict[str, Any]] = {}
         self.agency_submissions: dict[str, dict[str, Any]] = {}
+        self.ingestion_jobs: dict[str, dict[str, Any]] = {}
         self._load_seed_sql(target_path.read_text(encoding="utf-8"))
         if sql_path is None:
             self._apply_engine_figure_corrections()
@@ -960,4 +961,23 @@ class SeedSqlMemoryRepository(
             for item in self.agency_submissions.values()
             if (agency_id is None or item["agency_id"] == agency_id)
             and (jurisdiction_code is None or item["jurisdiction_code"] == jurisdiction_code)
+        ]
+
+    def upsert_document_ingestion_job(self, job_payload: dict[str, Any]) -> None:
+        job_id = str(job_payload["job_id"])
+        self.ingestion_jobs[job_id] = json.loads(json.dumps(job_payload, default=str))
+
+    def get_document_ingestion_job(self, job_id: str) -> dict[str, Any] | None:
+        item = self.ingestion_jobs.get(job_id)
+        return dict(item) if item is not None else None
+
+    def list_document_ingestion_jobs(
+        self,
+        *,
+        agency_id: str | None = None,
+    ) -> list[dict[str, Any]]:
+        return [
+            dict(item)
+            for item in self.ingestion_jobs.values()
+            if agency_id is None or item.get("agency_id") == agency_id
         ]

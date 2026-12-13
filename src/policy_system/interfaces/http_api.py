@@ -190,13 +190,7 @@ def create_app_and_mcp(
         req_id = request.headers.get("x-request-id", "").strip() or f"req-{_uuid.uuid4().hex[:16]}"
         max_body = int(_os.environ.get("POLICY_MAX_HTTP_BODY_BYTES", "16777216"))
 
-        cl_raw = request.headers.get("content-length", "").strip()
-        if cl_raw.isdigit() and int(cl_raw) > max_body:
-            resp: Any = JSONResponse(
-                status_code=413,
-                content={"detail": f"Request payload exceeds {max_body} byte limit."},
-            )
-        elif request.method in {"POST", "PUT", "PATCH", "DELETE"}:
+        if request.method in {"POST", "PUT", "PATCH", "DELETE"}:
             sec_fetch_site = request.headers.get("sec-fetch-site", "").strip().lower()
             origin = request.headers.get("origin", "").strip()
             expected_host = (
@@ -213,7 +207,7 @@ def create_app_and_mcp(
                         f"Cross-origin state-changing request blocked: Origin {origin_host!r} != Host {expected_host!r}."
                     )
             if csrf_blocked_reason is not None:
-                resp = JSONResponse(status_code=403, content={"detail": csrf_blocked_reason})
+                resp: Any = JSONResponse(status_code=403, content={"detail": csrf_blocked_reason})
             else:
                 resp = await call_next(request)
         else:
@@ -255,6 +249,68 @@ def create_app_and_mcp(
                 flush=True,
             )
         return resp
+
+    class _MaxBodySizeMiddleware:
+        """Pure ASGI middleware enforcing POLICY_MAX_HTTP_BODY_BYTES on both Content-Length and chunked bodies."""
+
+        def __init__(self, asgi_app: Any) -> None:
+            self.asgi_app = asgi_app
+
+        async def __call__(self, scope: dict[str, Any], receive: Any, send: Any) -> None:
+            if scope.get("type") != "http":
+                await self.asgi_app(scope, receive, send)
+                return
+            import os as _os
+
+            max_body = int(_os.environ.get("POLICY_MAX_HTTP_BODY_BYTES", "16777216"))
+            headers = {
+                k.decode("latin-1").lower(): v.decode("latin-1")
+                for k, v in scope.get("headers", [])
+            }
+            cl_raw = headers.get("content-length", "").strip()
+            if cl_raw.isdigit() and int(cl_raw) > max_body:
+                resp = JSONResponse(
+                    status_code=413,
+                    content={"detail": f"Request payload exceeds {max_body} byte limit."},
+                )
+                await resp(scope, receive, send)
+                return
+            if scope.get("method") in {"POST", "PUT", "PATCH", "DELETE"} and not cl_raw.isdigit():
+                chunks: list[bytes] = []
+                total = 0
+                while True:
+                    message = await receive()
+                    if message.get("type") != "http.request":
+                        break
+                    chunk = message.get("body", b"")
+                    total += len(chunk)
+                    if total > max_body:
+                        resp = JSONResponse(
+                            status_code=413,
+                            content={"detail": f"Request payload exceeds {max_body} byte limit."},
+                        )
+                        await resp(scope, receive, send)
+                        return
+                    if chunk:
+                        chunks.append(chunk)
+                    if not message.get("more_body", False):
+                        break
+                buffered = b"".join(chunks)
+                sent = False
+
+                async def _replay_receive() -> dict[str, Any]:
+                    nonlocal sent
+                    if not sent:
+                        sent = True
+                        return {"type": "http.request", "body": buffered, "more_body": False}
+                    return {"type": "http.disconnect"}
+
+                await self.asgi_app(scope, _replay_receive, send)
+                return
+
+            await self.asgi_app(scope, receive, send)
+
+    app.add_middleware(_MaxBodySizeMiddleware)
 
     @app.get("/health")
     @app.get("/healthz")

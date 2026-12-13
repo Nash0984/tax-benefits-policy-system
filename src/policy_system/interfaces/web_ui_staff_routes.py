@@ -30,7 +30,7 @@ from policy_system.interfaces.tool_directory import load_tool_directory
 from policy_system.interfaces.web_ui_helpers import (
     _base_template_context,
     _build_document_scenario,
-    _is_clerk_oidc_configured,
+    _is_oidc_jwks_configured,
     _is_walkthrough_auth_enabled,
     _normalize_audience,
     _preview_document_without_mutating_ledger,
@@ -511,7 +511,7 @@ def register_web_intake_and_staff_routes(
                 return RedirectResponse(url="/sign-in?next=/staff", status_code=303)
             if _is_auth0_configured(request):
                 return RedirectResponse(url="/auth/login?next=/staff", status_code=303)
-            if _is_clerk_oidc_configured():
+            if _is_oidc_jwks_configured():
                 return RedirectResponse(url="/sign-in?next=/staff", status_code=303)
             return render_site_page(
                 env, "workspace_unavailable.html",
@@ -587,7 +587,7 @@ def register_web_intake_and_staff_routes(
                 return RedirectResponse(url="/sign-in?next=/partners", status_code=303)
             if _is_auth0_configured(request):
                 return RedirectResponse(url="/auth/login?next=/partners", status_code=303)
-            if _is_clerk_oidc_configured():
+            if _is_oidc_jwks_configured():
                 return RedirectResponse(url="/sign-in?next=/partners", status_code=303)
             return render_site_page(
                 env, "workspace_unavailable.html",
@@ -648,7 +648,7 @@ def register_web_intake_and_staff_routes(
         if auth0_principal is None and principal is None:
             if _is_walkthrough_auth_enabled():
                 return RedirectResponse(url="/sign-in?next=/partners", status_code=303)
-            if _is_auth0_configured(request) or _is_clerk_oidc_configured():
+            if _is_auth0_configured(request) or _is_oidc_jwks_configured():
                 raise HTTPException(
                     status_code=401,
                     detail="Sign in as a partner or staff member to submit certifications.",

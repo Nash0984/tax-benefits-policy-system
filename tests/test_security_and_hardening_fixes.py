@@ -387,6 +387,51 @@ class TestSecurityAtomicityAuditAndCacheFixes(unittest.TestCase):
         )
         self.assertEqual(drain_ok.status_code, 200)
 
+    def test_08_chunked_upload_over_limit_rejected_with_413(self) -> None:
+        def _chunks() -> Any:
+            yield b"a" * 64
+            yield b"b" * 64
+
+        with patch.dict(os.environ, {"POLICY_MAX_HTTP_BODY_BYTES": "100"}):
+            resp = self.client.post(
+                "/api/v1/evaluate",
+                content=_chunks(),
+                headers={"Content-Type": "application/json"},
+            )
+        self.assertEqual(resp.status_code, 413)
+
+    def test_09_ingestion_jobs_persist_in_repository_across_workers(self) -> None:
+        from policy_system.intake.ingestion_worker import NeurosymbolicIngestionQueue
+
+        worker_a = NeurosymbolicIngestionQueue(
+            repo=self.repo,
+            storage=self.svc.storage,
+            ledger=self.svc.documents,
+            solver_pool=self.svc.solver_pool,
+        )
+        worker_b = NeurosymbolicIngestionQueue(
+            repo=self.repo,
+            storage=self.svc.storage,
+            ledger=self.svc.documents,
+            solver_pool=self.svc.solver_pool,
+        )
+        intent = worker_a.create_upload_intent(
+            agency_id="pa_dhs",
+            owner_sub="worker-pa",
+            doc_metadata=PreClassifiedDocument(
+                document_type="pay_stub",
+                jurisdiction_code="pa",
+                as_of_date=date(2026, 11, 27),
+            ),
+            expected_mime_type="application/pdf",
+            expected_sha256="b" * 64,
+        )
+        # Worker B (separate instance, no local memory of the job) can read it from the repo
+        loaded = worker_b.get_job(intent.job.job_id)
+        self.assertEqual(loaded.job_id, intent.job.job_id)
+        self.assertEqual(loaded.agency_id, "pa_dhs")
+        self.assertFalse(hasattr(worker_a, "_jobs"))
+
 
 if __name__ == "__main__":
     unittest.main()

@@ -29,7 +29,7 @@ REPO_ROOT_DIR: Path = find_project_root(PACKAGE_DIR, Path.cwd())
 
 DEFAULT_CLAUDE_MODEL = "claude-sonnet-5-5"
 DEFAULT_GEMINI_MODEL = "gemini-2.5-flash"
-DEFAULT_OPENAI_MODEL = "gpt-4.1"
+DEFAULT_OPENAI_MODEL = "gpt-6.1-sol"
 # Ollama runs a model on this application host, so chat text stays on the server.
 DEFAULT_OLLAMA_URL = "http://127.0.0.1:11434"
 OLLAMA_URL_ENV_VAR = "POLICY_SYSTEM_OLLAMA_URL"

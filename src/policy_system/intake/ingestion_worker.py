@@ -143,9 +143,42 @@ class NeurosymbolicIngestionQueue:
         self._notifier = notifier or NoOpQueueNotifier()
         self._visibility_s = visibility_timeout_seconds
         self._lock = threading.Lock()
-        self._jobs: dict[str, DocumentIngestionJob] = {}
         self._active_row_locks: set[str] = set()
         self._doc_templates: dict[str, PreClassifiedDocument] = {}
+
+    def _save_job(self, job: DocumentIngestionJob) -> None:
+        self._repo.upsert_document_ingestion_job(job.model_dump(mode="json"))  # type: ignore[attr-defined]
+        if job.status in {
+            "COMPLETED",
+            "HOLD_HITL",
+            "QUARANTINED_CORRUPT",
+            "DEAD_LETTER_NEEDS_REVIEW",
+        }:
+            self._doc_templates.pop(job.job_id, None)
+
+    def _load_job(self, job_id: str) -> DocumentIngestionJob:
+        raw = self._repo.get_document_ingestion_job(job_id)  # type: ignore[attr-defined]
+        if raw is None:
+            raise KeyError(f"Unknown ingestion job_id {job_id!r}.")
+        return DocumentIngestionJob.model_validate(raw)
+
+    def _load_all_jobs(self, agency_id: str | None = None) -> list[DocumentIngestionJob]:
+        rows = self._repo.list_document_ingestion_jobs(agency_id=agency_id)  # type: ignore[attr-defined]
+        return [DocumentIngestionJob.model_validate(r) for r in rows]
+
+    def _resolve_doc_template(self, job: DocumentIngestionJob) -> PreClassifiedDocument:
+        tpl = self._doc_templates.get(job.job_id)
+        if tpl is not None:
+            return tpl
+        return PreClassifiedDocument(
+            case_id=job.case_id,
+            person_id=job.person_id,
+            jurisdiction=job.jurisdiction_code,
+            as_of_date=job.as_of_date,
+            document_type=job.document_type,  # type: ignore[arg-type]
+            irc_authority_code=job.irc_authority_code,  # type: ignore[arg-type]
+            irc_7216_consent_signed=job.irc_7216_consent_signed,
+        )
 
     @property
     def postgres_skip_locked_sql(self) -> str:
@@ -153,16 +186,12 @@ class NeurosymbolicIngestionQueue:
 
     def list_jobs(self, agency_id: str | None = None) -> list[DocumentIngestionJob]:
         with self._lock:
-            items = list(self._jobs.values())
-        if agency_id is not None:
-            items = [j for j in items if j.agency_id == agency_id]
+            items = self._load_all_jobs(agency_id=agency_id)
         return sorted(items, key=lambda j: (j.priority, j.created_at))
 
     def get_job(self, job_id: str) -> DocumentIngestionJob:
         with self._lock:
-            if job_id not in self._jobs:
-                raise KeyError(f"Unknown ingestion job_id {job_id!r}.")
-            return self._jobs[job_id]
+            return self._load_job(job_id)
 
     def create_upload_intent(
         self,
@@ -249,8 +278,8 @@ class NeurosymbolicIngestionQueue:
             updated_at=now,
         )
         with self._lock:
-            self._jobs[job_id] = job
             self._doc_templates[job_id] = doc_metadata
+            self._save_job(job)
         return UploadIntentResponse(job=job, upload_ticket=ticket)
 
     def commit_upload_and_enqueue(
@@ -265,9 +294,7 @@ class NeurosymbolicIngestionQueue:
         """
         now = now_utc or datetime.now(UTC)
         with self._lock:
-            if job_id not in self._jobs:
-                raise KeyError(f"Unknown ingestion job_id {job_id!r}.")
-            job = self._jobs[job_id]
+            job = self._load_job(job_id)
             if job.status != "AWAITING_UPLOAD":
                 return job
 
@@ -284,6 +311,7 @@ class NeurosymbolicIngestionQueue:
                 job.state_history.append("QUARANTINED_CORRUPT")
                 job.last_error = "Stored object digest or MIME did not match upload intent."
                 job.updated_at = now
+                self._save_job(job)
             raise ValueError(job.last_error)
 
         self._repo.record_audit_event(
@@ -310,6 +338,7 @@ class NeurosymbolicIngestionQueue:
             job.next_attempt_at = now
             job.updated_at = now
             job.state_history.append("QUEUED")
+            self._save_job(job)
 
         self._notifier.notify_job_queued(job.job_id, job.agency_id, job.is_fti)
         return job
@@ -328,8 +357,9 @@ class NeurosymbolicIngestionQueue:
         now = now_utc or datetime.now(UTC)
         claimed: list[DocumentIngestionJob] = []
         with self._lock:
+            all_jobs = self._load_all_jobs()
             # Reclaim stale visibility leases first
-            for j in self._jobs.values():
+            for j in all_jobs:
                 if (
                     j.status in {"EXTRACTING_VLM", "VERIFYING_CPSAT"}
                     and j.visibility_expires_at is not None
@@ -339,11 +369,12 @@ class NeurosymbolicIngestionQueue:
                     j.status = "QUEUED"
                     j.locked_by_worker = None
                     j.visibility_expires_at = None
+                    self._save_job(j)
 
             candidates = sorted(
                 (
                     j
-                    for j in self._jobs.values()
+                    for j in all_jobs
                     if j.status == "QUEUED"
                     and j.next_attempt_at <= now
                     and j.job_id not in self._active_row_locks
@@ -358,6 +389,7 @@ class NeurosymbolicIngestionQueue:
                 job.visibility_expires_at = now + timedelta(seconds=self._visibility_s)
                 job.updated_at = now
                 job.state_history.append("EXTRACTING_VLM")
+                self._save_job(job)
                 claimed.append(job)
         return claimed
 
@@ -390,6 +422,7 @@ class NeurosymbolicIngestionQueue:
                     job.updated_at = now
                     job.state_history.append("QUARANTINED_CORRUPT")
                     self._active_row_locks.discard(job.job_id)
+                    self._save_job(job)
                 return job
 
             if simulate_failure is not None:
@@ -399,7 +432,8 @@ class NeurosymbolicIngestionQueue:
                 job.status = "VERIFYING_CPSAT"
                 job.updated_at = now
                 job.state_history.append("VERIFYING_CPSAT")
-                base_doc = self._doc_templates[job.job_id]
+                self._save_job(job)
+                base_doc = self._resolve_doc_template(job)
 
             def _run_eval() -> Any:
                 return self._ledger.evaluate_and_record(
@@ -426,12 +460,13 @@ class NeurosymbolicIngestionQueue:
                 job.updated_at = now
                 job.state_history.append(final_state)
                 self._active_row_locks.discard(job.job_id)
+                self._save_job(job)
             return job
 
         except Exception as exc:
             err_msg = f"{type(exc).__name__}: {exc}"
             with self._lock:
-                base_doc = self._doc_templates[job.job_id]
+                base_doc = self._resolve_doc_template(job)
                 exhausted = job.attempt_count >= job.max_attempts
                 if not exhausted:
                     backoff_s = compute_retry_backoff_seconds(job.attempt_count)
@@ -443,6 +478,7 @@ class NeurosymbolicIngestionQueue:
                     job.updated_at = now
                     job.state_history.append("QUEUED")
                     self._active_row_locks.discard(job.job_id)
+                    self._save_job(job)
                     return job
 
             # Exhausted retries -> fail closed to DEAD_LETTER_NEEDS_REVIEW in the review queue!
@@ -478,6 +514,7 @@ class NeurosymbolicIngestionQueue:
                 job.updated_at = now
                 job.state_history.append("DEAD_LETTER_NEEDS_REVIEW")
                 self._active_row_locks.discard(job.job_id)
+                self._save_job(job)
             return job
 
     def drain_ready(

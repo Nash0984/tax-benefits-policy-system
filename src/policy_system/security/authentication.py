@@ -183,11 +183,7 @@ class OIDCTokenVerifier:
         resolved_jwks_url = (
             jwks_url
             if jwks_url is not None
-            else (
-                os.environ.get("OIDC_JWKS_URL", "").strip()
-                or os.environ.get("CLERK_JWKS_URL", "").strip()
-                or None
-            )
+            else (os.environ.get("OIDC_JWKS_URL", "").strip() or None)
         )
         self.jwks_url: str | None = resolved_jwks_url
         self._http_client = http_client

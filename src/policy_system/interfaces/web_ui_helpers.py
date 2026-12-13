@@ -384,13 +384,8 @@ def _is_walkthrough_auth_enabled() -> bool:
     return os.environ.get("POLICY_SYSTEM_ENABLE_WALKTHROUGH_AUTH", "").strip() == "1"
 
 
-def _is_clerk_oidc_configured() -> bool:
-    if os.environ.get("OIDC_JWKS_URL", "").strip():
-        return True
-    return bool(
-        os.environ.get("CLERK_PUBLISHABLE_KEY", "").strip()
-        and os.environ.get("CLERK_JWKS_URL", "").strip()
-    )
+def _is_oidc_jwks_configured() -> bool:
+    return bool(os.environ.get("OIDC_JWKS_URL", "").strip())
 
 
 def _is_https_request(request: Request) -> bool:
