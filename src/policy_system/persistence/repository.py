@@ -6,6 +6,8 @@ import threading
 import uuid
 from collections.abc import Iterator
 from contextlib import contextmanager
+from contextvars import ContextVar, Token
+from dataclasses import dataclass, field
 from datetime import UTC, date, datetime
 from typing import TYPE_CHECKING, Any, cast
 
@@ -39,6 +41,26 @@ from policy_system.persistence.repository_models import (
     verify_parameter_against_quote,
 )
 from policy_system.persistence.site_navigation_store import PostgresSiteNavigationMixin
+
+
+@dataclass
+class _RequestSnapshotCache:
+    """Request-scoped cache for jurisdiction chains, parameters, and published rules."""
+
+    default_recorded_ts: datetime
+    chains: dict[str, list[str]] = field(default_factory=dict)
+    params: dict[tuple[tuple[str, ...], date, datetime], dict[tuple[str, str], ParameterRecord]] = (
+        field(default_factory=dict)
+    )
+    published_rules: dict[tuple[tuple[str, ...], date, datetime], list[Any]] = field(
+        default_factory=dict
+    )
+
+
+_PARAMETER_SNAPSHOT_CACHE: ContextVar[_RequestSnapshotCache | None] = ContextVar(
+    "policy_system_param_snapshot_cache",
+    default=None,
+)
 
 
 class PolicyRepository(
@@ -157,8 +179,27 @@ class PolicyRepository(
             cur.execute(sql)
             return [JurisdictionRecord(**row) for row in cur.fetchall()]
 
+    @contextmanager
+    def parameter_snapshot_cache(
+        self, *, recorded_ts: datetime | None = None
+    ) -> Iterator[None]:
+        """Reuses jurisdiction chains and active parameter snapshots for one request."""
+        if _PARAMETER_SNAPSHOT_CACHE.get() is not None:
+            yield
+            return
+        cache = _RequestSnapshotCache(default_recorded_ts=recorded_ts or datetime.now(UTC))
+        token: Token[_RequestSnapshotCache | None] = _PARAMETER_SNAPSHOT_CACHE.set(cache)
+        try:
+            yield
+        finally:
+            _PARAMETER_SNAPSHOT_CACHE.reset(token)
+
     def jurisdiction_chain(self, code: str) -> list[str]:
         from psycopg.rows import dict_row
+
+        cache = _PARAMETER_SNAPSHOT_CACHE.get()
+        if cache is not None and code in cache.chains:
+            return list(cache.chains[code])
 
         sql = """
         WITH RECURSIVE chain AS (
@@ -175,7 +216,10 @@ class PolicyRepository(
         """
         with self._checkout() as conn, conn.cursor(row_factory=dict_row) as cur:
             cur.execute(sql, (code,))
-            return [str(r["code"]) for r in cur.fetchall()]
+            result = [str(r["code"]) for r in cur.fetchall()]
+        if cache is not None:
+            cache.chains[code] = result
+        return list(result)
 
     def list_chapters(
         self,
@@ -388,6 +432,49 @@ class PolicyRepository(
         chain = self.jurisdiction_chain(jurisdiction)
         if not chain or not keys_and_dimensions:
             return {}
+        cache = _PARAMETER_SNAPSHOT_CACHE.get()
+        if cache is not None:
+            recorded_ts = as_of_recorded or cache.default_recorded_ts
+            cache_key = (tuple(chain), as_of, recorded_ts)
+            full_map = cache.params.get(cache_key)
+            if full_map is None:
+                all_sql = """
+                SELECT DISTINCT ON (p.param_key, p.dimension)
+                    p.param_id::text AS param_id,
+                    p.chapter_id::text AS chapter_id,
+                    p.jurisdiction_code,
+                    p.param_key,
+                    p.dimension,
+                    p.value_int,
+                    p.unit,
+                    lower(p.effective_period) AS effective_from,
+                    upper(p.effective_period) AS effective_to,
+                    p.citation,
+                    p.source_quote,
+                    p.source_url,
+                    p.checked_date,
+                    p.quote_sha256
+                FROM parameters p
+                JOIN policy_chapters c ON c.chapter_id = p.chapter_id
+                WHERE p.jurisdiction_code = ANY(%s::text[])
+                  AND p.effective_period @> %s::date
+                  AND p.recorded_period @> %s::timestamptz
+                  AND c.recorded_period @> %s::timestamptz
+                ORDER BY
+                    p.param_key ASC,
+                    p.dimension ASC,
+                    array_position(%s::text[], p.jurisdiction_code) ASC;
+                """
+                with self._checkout() as conn, conn.cursor(row_factory=dict_row) as cur:
+                    cur.execute(all_sql, (chain, as_of, recorded_ts, recorded_ts, chain))
+                    full_map = {
+                        (r.param_key, r.dimension): r
+                        for r in (ParameterRecord(**row) for row in cur.fetchall())
+                    }
+                cache.params[cache_key] = full_map
+            wanted = set(keys_and_dimensions)
+            return {k: full_map[k] for k in wanted if k in full_map}
+
         recorded_ts = as_of_recorded or datetime.now(UTC)
         wanted_keys = sorted({k for k, _ in keys_and_dimensions})
         sql = """
@@ -548,7 +635,7 @@ class PolicyRepository(
             %s::daterange, tstzrange(%s::timestamptz, NULL, '[)')
         FROM closed_params;
         """
-        with self._checkout() as conn, conn.cursor(row_factory=dict_row) as cur:
+        with self._checkout() as conn, conn.transaction(), conn.cursor(row_factory=dict_row) as cur:
             cur.execute(
                 close_sql,
                 (
@@ -597,6 +684,11 @@ class PolicyRepository(
         citations_used: list[str],
     ) -> str:
         from psycopg.rows import dict_row
+
+        from policy_system.settings import audit_logging_enabled_from_env
+
+        if not audit_logging_enabled_from_env():
+            return ""
 
         op_payload, fti_payload, has_fti = segregate_fti_payload(input_payload)
         if has_fti and self._fti_conn is None and not self._allow_single_db_dev:

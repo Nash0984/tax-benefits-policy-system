@@ -150,7 +150,8 @@ def test_ephemeral_evaluation_and_notice_draft_do_not_add_audit_rows() -> None:
     assert len(repo.audit_log) == before
 
 
-def test_audited_evaluation_still_records_its_audit_event() -> None:
+def test_audited_evaluation_still_records_its_audit_event(monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setenv("POLICY_SYSTEM_AUDIT_LOGGING", "1")
     repo = SeedSqlMemoryRepository()
     with client(repo) as http:
         evaluation = http.post("/api/v1/evaluate", json=household().model_dump(mode="json"))

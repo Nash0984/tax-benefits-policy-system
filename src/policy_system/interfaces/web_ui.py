@@ -418,36 +418,37 @@ def create_web_router(service_provider: Callable[[], PolicyService]) -> APIRoute
                 irc_7216_consent_signed=True,
             )
 
-        base = _base_template_context(svc, "screener", eff_jur, eff_date, aud)
-        eval_resp = svc.evaluate_household(
-            EvaluationRequest(audience=aud, members=members, case=case)
-        )
-
-        qc_report = None
-        if base["ctx_jurisdiction"] != "pr" and all(
-            m.monthly_wages_cents is not None for m in members
-        ):
-            qc_report = svc.audit_pre_issuance(
-                QCPreIssuanceRequest(
-                    members=members,
-                    case=case,
-                    # No outside wage match or fee check has been entered on this page, so the
-                    # report lists those checks as not done instead of inventing their inputs.
-                    external_wage_match_cents=None,
-                    internet_fee_included_in_shelter_cents=None,
-                )
+        with svc.parameter_snapshot_scope():
+            base = _base_template_context(svc, "screener", eff_jur, eff_date, aud)
+            eval_resp = svc.evaluate_household(
+                EvaluationRequest(audience=aud, members=members, case=case)
             )
 
-        phl_compare = None
-        if "phl" in base["ctx_chain"] and case.property_assessed_value_cents:
-            prior_val = max(10000000, (case.property_assessed_value_cents * 100) // 160)
-            phl_compare = svc.compare_phl_property_relief(
-                PhlReliefCompareRequest(
-                    case=case,
-                    prior_assessed_value_cents=prior_val,
-                    members=members,
+            qc_report = None
+            if base["ctx_jurisdiction"] != "pr" and all(
+                m.monthly_wages_cents is not None for m in members
+            ):
+                qc_report = svc.audit_pre_issuance(
+                    QCPreIssuanceRequest(
+                        members=members,
+                        case=case,
+                        # No outside wage match or fee check has been entered on this page, so the
+                        # report lists those checks as not done instead of inventing their inputs.
+                        external_wage_match_cents=None,
+                        internet_fee_included_in_shelter_cents=None,
+                    )
                 )
-            )
+
+            phl_compare = None
+            if "phl" in base["ctx_chain"] and case.property_assessed_value_cents:
+                prior_val = max(10000000, (case.property_assessed_value_cents * 100) // 160)
+                phl_compare = svc.compare_phl_property_relief(
+                    PhlReliefCompareRequest(
+                        case=case,
+                        prior_assessed_value_cents=prior_val,
+                        members=members,
+                    )
+                )
 
         base.update(
             {

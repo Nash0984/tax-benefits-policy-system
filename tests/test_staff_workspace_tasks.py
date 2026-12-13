@@ -214,6 +214,9 @@ class StaffWorkspaceTaskTests(unittest.TestCase):
 
     def test_audit_switch_and_request_override(self) -> None:
         with patch.dict(os.environ, {"POLICY_SYSTEM_AUDIT_LOGGING": ""}):
+            self.assertIsNone(self.service.evaluate_household(self.household()).audit_event_id)
+            self.assertFalse(load_settings().audit_logging_enabled)
+        with patch.dict(os.environ, {"POLICY_SYSTEM_AUDIT_LOGGING": "1"}):
             self.assertIsNotNone(self.service.evaluate_household(self.household()).audit_event_id)
             with suppress_audit_logging():
                 self.assertIsNone(

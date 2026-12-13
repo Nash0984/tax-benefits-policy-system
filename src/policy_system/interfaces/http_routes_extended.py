@@ -196,6 +196,8 @@ def register_extended_api_and_mcp_routes(
         svc: PolicyService = Depends(service_provider),
     ) -> FNS380CaseReviewRecord:
         principal = svc.authorize_optional_request(request, required_aal="AAL2", forbid_applicant=True)
+        if principal is None:
+            raise HTTPException(status_code=401, detail="OIDC AAL2+ authentication required for QC schedules.")
         try:
             return svc.record_qc_fns380_review(req, principal=principal)
         except PermissionError as exc:
@@ -220,11 +222,9 @@ def register_extended_api_and_mcp_routes(
         svc: PolicyService = Depends(service_provider),
     ) -> FNS380XmlSubmissionResult:
         principal = svc.authorize_optional_request(request, required_aal="AAL2", forbid_applicant=True)
-        visible = (
-            cast(list[FNS380CaseReviewRecord], RLSRowFilter.filter_qc_review_rows(svc.qc_reviews, principal))
-            if principal is not None
-            else list(svc.qc_reviews)
-        )
+        if principal is None:
+            raise HTTPException(status_code=401, detail="OIDC AAL2+ authentication required for QC schedules.")
+        visible = cast(list[FNS380CaseReviewRecord], RLSRowFilter.filter_qc_review_rows(svc.qc_reviews, principal))
         matched = [
             r for r in visible
             if r.sample_month == req.sample_month and (not req.review_ids or r.review_id in req.review_ids)
@@ -246,11 +246,9 @@ def register_extended_api_and_mcp_routes(
         svc: PolicyService = Depends(service_provider),
     ) -> dict[str, Any]:
         principal = svc.authorize_optional_request(request, required_aal="AAL2", forbid_applicant=True)
-        visible = (
-            cast(list[FNS380CaseReviewRecord], RLSRowFilter.filter_qc_review_rows(svc.qc_reviews, principal))
-            if principal is not None
-            else list(svc.qc_reviews)
-        )
+        if principal is None:
+            raise HTTPException(status_code=401, detail="OIDC AAL2+ authentication required for QC schedules.")
+        visible = cast(list[FNS380CaseReviewRecord], RLSRowFilter.filter_qc_review_rows(svc.qc_reviews, principal))
         matched = [
             r for r in visible
             if r.sample_month == req.sample_month and (not req.review_ids or r.review_id in req.review_ids)

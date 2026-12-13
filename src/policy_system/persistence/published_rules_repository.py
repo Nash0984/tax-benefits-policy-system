@@ -72,9 +72,15 @@ class PostgresPublishedRulesMixin:
     ) -> list[PublishedRuleRecord]:
         from psycopg.rows import dict_row
 
+        from policy_system.persistence.repository import _PARAMETER_SNAPSHOT_CACHE
+
         chain = self.jurisdiction_chain(jurisdiction)
         if not chain:
             return []
+        cache = _PARAMETER_SNAPSHOT_CACHE.get()
+        cache_key = (tuple(chain), as_of, as_of_recorded)
+        if cache is not None and cache_key in cache.published_rules:
+            return list(cache.published_rules[cache_key])
         with self._checkout() as conn, conn.cursor(row_factory=dict_row) as cur:
             cur.execute("""
                 SELECT rule_record
@@ -84,9 +90,12 @@ class PostgresPublishedRulesMixin:
                   AND recorded_period @> %s::timestamptz
                 ORDER BY program_code, rule_id, version
             """, (chain, as_of, as_of_recorded))
-            return [
+            records = [
                 PublishedRuleRecord.model_validate(row["rule_record"]) for row in cur.fetchall()
             ]
+        if cache is not None:
+            cache.published_rules[cache_key] = records
+        return list(records)
 
     def list_approved_source_hosts(self) -> frozenset[str]:
         with self._checkout() as conn, conn.cursor() as cur:

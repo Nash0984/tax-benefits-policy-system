@@ -1203,24 +1203,27 @@ class TestPrimarySourcePolicySystem(unittest.TestCase):
             months_since_tax_refund_receipt=3,
             irc_7216_consent_signed=True,
         )
-        svc.evaluate_household(
-            EvaluationRequest(audience="vita_preparer", members=members, case=case)
-        )
-        svc.evaluate_household(
-            EvaluationRequest(
-                audience="caseworker",
-                members=[
-                    PersonFact(
-                        person_id="p1",
-                        age=30,
-                        is_primary_applicant=True,
-                        monthly_wages_cents=150_000,
-                        monthly_unearned_income_cents=0,
-                    )
-                ],
-                case=DwellingAndCaseFacts(jurisdiction="pa", as_of_date=date(2026, 11, 27)),
+        from unittest.mock import patch
+
+        with patch.dict(os.environ, {"POLICY_SYSTEM_AUDIT_LOGGING": "1"}):
+            svc.evaluate_household(
+                EvaluationRequest(audience="vita_preparer", members=members, case=case)
             )
-        )
+            svc.evaluate_household(
+                EvaluationRequest(
+                    audience="caseworker",
+                    members=[
+                        PersonFact(
+                            person_id="p1",
+                            age=30,
+                            is_primary_applicant=True,
+                            monthly_wages_cents=150_000,
+                            monthly_unearned_income_cents=0,
+                        )
+                    ],
+                    case=DwellingAndCaseFacts(jurisdiction="pa", as_of_date=date(2026, 11, 27)),
+                )
+            )
 
         # Verify hash chain is intact across both events and FTI was segregated out of
         # operational_payload
@@ -1437,8 +1440,39 @@ class TestPrimarySourcePolicySystem(unittest.TestCase):
         self.assertEqual(phl_res.json()["loop_10yr_savings_cents"], 2099700)
 
         before_ts = datetime(2026, 6, 1, tzinfo=UTC)
+        from cryptography.hazmat.primitives.asymmetric import ec
+
+        from policy_system.security.authentication import (
+            export_ec_p256_public_jwk,
+            sign_oidc_jwt,
+        )
+
+        admin_priv = ec.generate_private_key(ec.SECP256R1())
+        service.oidc_verifier.register_jwk(
+            export_ec_p256_public_jwk(admin_priv.public_key(), kid="test-studio-k1")
+        )
+        now_ts = int(datetime.now(UTC).timestamp())
+        admin_tok = sign_oidc_jwt(
+            {
+                "iss": service.oidc_verifier.expected_issuer,
+                "aud": service.oidc_verifier.expected_audience,
+                "sub": "policy-admin-1",
+                "agency_id": "pa_dhs",
+                "role_code": "platform_admin",
+                "acr": "AAL3",
+                "amr": ["pwd", "fido2_hw"],
+                "auth_time": now_ts - 5,
+                "iat": now_ts - 5,
+                "exp": now_ts + 300,
+                "nonce": "studio-publish-nonce-1",
+            },
+            admin_priv,
+            kid="test-studio-k1",
+            alg="ES256",
+        )
         rev_res = client.post(
             "/api/v1/studio/chapters",
+            headers={"Authorization": f"Bearer {admin_tok}"},
             json=jsonable_encoder(
                 ChapterRevisionDraft(
                     slug="pa-snap-bbce-200",

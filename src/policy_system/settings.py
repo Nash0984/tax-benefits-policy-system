@@ -50,24 +50,24 @@ class PolicySystemSettings(BaseModel):
     default_openai_model: str = Field(default=DEFAULT_OPENAI_MODEL)
     ollama_url: str = Field(default=DEFAULT_OLLAMA_URL)
     audit_logging_enabled: bool = Field(
-        default=True,
+        default=False,
         description=(
-            "Household evaluations are written to the hash-chained audit ledger unless "
-            "POLICY_SYSTEM_AUDIT_LOGGING=0 (or false, no, off). The ledger stores request "
-            "and response contents."
+            "Household evaluations are written to the hash-chained audit ledger only when "
+            "POLICY_SYSTEM_AUDIT_LOGGING=1 (or true, yes, on). Off by default so case data "
+            "is not persisted unless explicitly enabled."
         ),
     )
 
 
 def audit_logging_enabled_from_env() -> bool:
-    """Returns the request override, else the operator setting; on when the setting is unset."""
+    """Returns the request override, else the operator setting; off when the setting is unset."""
     override = _AUDIT_LOGGING_OVERRIDE.get()
     if override is not None:
         return override
     value = os.environ.get(AUDIT_LOGGING_ENV_VAR, "").strip().lower()
     if value in _FALSE_VALUES:
         return False
-    return value in _TRUE_VALUES or not value
+    return value in _TRUE_VALUES
 
 
 @contextmanager

@@ -424,11 +424,13 @@ def create_app_and_mcp(
             if not can_publish_policy(auth0_principal):
                 raise HTTPException(status_code=403, detail=OWNER_PUBLISH_MESSAGE)
         else:
-            svc.authorize_optional_request(
+            principal = svc.authorize_optional_request(
                 request,
                 required_aal="AAL3",
                 allowed_roles={"program_admin", "platform_admin"},
             )
+            if principal is None:
+                raise HTTPException(status_code=401, detail=OWNER_PUBLISH_MESSAGE)
         try:
             if isinstance(req, StudioPublishRequest):
                 return svc.publish_revision(req.draft, req.candidate_params)
@@ -766,8 +768,43 @@ def create_app_and_mcp(
     @app.post("/api/v1/documents/upload-complete/{job_id}", response_model=DocumentIngestionJob)
     def api_commit_upload_complete(
         job_id: str,
+        request: Request,
+        auth0_principal: StaffPrincipal | None = Depends(optional_auth0_staff_principal),
         svc: PolicyService = Depends(service_provider),
     ) -> DocumentIngestionJob:
+        oidc_principal = (
+            None
+            if auth0_principal is not None
+            else svc.authorize_optional_request(request, required_aal="AAL1")
+        )
+        if auth0_principal is None and oidc_principal is None:
+            raise HTTPException(
+                status_code=401,
+                detail="Authentication is required to commit a document upload.",
+            )
+        try:
+            job = svc.ingestion_queue.get_job(job_id)
+        except KeyError as exc:
+            raise HTTPException(status_code=404, detail=str(exc)) from exc
+        if auth0_principal is not None:
+            if (
+                auth0_principal.role != "owner"
+                and auth0_principal.organization_id
+                and job.agency_id != auth0_principal.organization_id
+            ):
+                raise HTTPException(
+                    status_code=403,
+                    detail="Cannot commit a document upload belonging to another agency.",
+                )
+        elif (
+            oidc_principal is not None
+            and oidc_principal.role_code != "platform_admin"
+            and job.agency_id != oidc_principal.agency_id
+        ):
+            raise HTTPException(
+                status_code=403,
+                detail="Cannot commit a document upload belonging to another agency.",
+            )
         try:
             return svc.ingestion_queue.commit_upload_and_enqueue(job_id)
         except KeyError as exc:
@@ -777,9 +814,23 @@ def create_app_and_mcp(
 
     @app.post("/api/v1/documents/worker/drain", response_model=list[DocumentIngestionJob])
     def api_drain_ingestion_queue(
+        request: Request,
         worker_id: str = Query("api-worker-1"),
+        auth0_principal: StaffPrincipal | None = Depends(optional_auth0_staff_principal),
         svc: PolicyService = Depends(service_provider),
     ) -> list[DocumentIngestionJob]:
+        oidc_principal = (
+            None
+            if auth0_principal is not None
+            else svc.authorize_optional_request(
+                request, required_aal="AAL2", forbid_applicant=True
+            )
+        )
+        if auth0_principal is None and oidc_principal is None:
+            raise HTTPException(
+                status_code=401,
+                detail="Staff authentication is required to drain the ingestion queue.",
+            )
         return svc.ingestion_queue.drain_ready(worker_id=worker_id)
 
     @app.get("/api/v1/auth/pkce-challenge", response_model=PKCEChallengePair)

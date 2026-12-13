@@ -610,8 +610,11 @@ class SeedSqlMemoryRepository(
             compute_audit_event_digest,
             segregate_fti_payload,
         )
+        from policy_system.settings import audit_logging_enabled_from_env
 
         _ = AuditChainVerificationReport
+        if not audit_logging_enabled_from_env():
+            return ""
         op_payload, fti_payload, has_fti = segregate_fti_payload(input_payload)
         seq_id = len(self.audit_log) + 1
         prev_hash = (

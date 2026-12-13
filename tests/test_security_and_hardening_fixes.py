@@ -1,0 +1,392 @@
+"""Regression tests for the audit-report security, atomicity, and caching fixes."""
+
+from __future__ import annotations
+
+import os
+import unittest
+from contextlib import contextmanager
+from datetime import UTC, date, datetime
+from typing import Any
+from unittest.mock import patch
+
+from cryptography.hazmat.primitives.asymmetric import ec
+from fastapi.encoders import jsonable_encoder
+from fastapi.testclient import TestClient
+
+from policy_system.intake.documents import PreClassifiedDocument
+from policy_system.interfaces.api_models import (
+    CreateUploadIntentRequest,
+    EvaluationRequest,
+    QCFNS380ExportRequest,
+    QCFNS380ReviewCreateRequest,
+)
+from policy_system.interfaces.http_api import create_app_and_mcp
+from policy_system.interfaces.policy_service import PolicyService
+from policy_system.persistence.repository import ChapterRevisionDraft, PolicyRepository
+from policy_system.persistence.seed_repository import SeedSqlMemoryRepository
+from policy_system.rules.evaluator import DwellingAndCaseFacts, PersonFact
+from policy_system.security.authentication import export_ec_p256_public_jwk, sign_oidc_jwt
+from policy_system.security.staff_access import StaffPrincipal, optional_auth0_staff_principal
+from policy_system.settings import audit_logging_enabled_from_env
+
+
+def _mint_token(
+    priv_key: ec.EllipticCurvePrivateKey,
+    svc: PolicyService,
+    *,
+    sub: str,
+    role_code: str,
+    agency_id: str,
+    aal_level: str = "AAL2",
+) -> str:
+    now_ts = int(datetime.now(UTC).timestamp())
+    return sign_oidc_jwt(
+        {
+            "iss": svc.oidc_verifier.expected_issuer,
+            "aud": svc.oidc_verifier.expected_audience,
+            "sub": sub,
+            "agency_id": agency_id,
+            "role_code": role_code,
+            "acr": aal_level,
+            "amr": ["pwd", "fido2_hw"],
+            "auth_time": now_ts - 5,
+            "iat": now_ts - 5,
+            "exp": now_ts + 300,
+            "nonce": f"nonce-{sub}-{now_ts}",
+        },
+        priv_key,
+        kid="fix-test-kid",
+        alg="ES256",
+    )
+
+
+class TestSecurityAtomicityAuditAndCacheFixes(unittest.TestCase):
+    def setUp(self) -> None:
+        self.repo = SeedSqlMemoryRepository()
+        self.svc = PolicyService(self.repo, strict_auth=False)
+        self.priv = ec.generate_private_key(ec.SECP256R1())
+        self.svc.oidc_verifier.register_jwk(
+            export_ec_p256_public_jwk(self.priv.public_key(), kid="fix-test-kid")
+        )
+        self.app, _ = create_app_and_mcp(lambda: self.svc)
+        self.client = TestClient(self.app)
+
+    def test_01_unauthenticated_studio_chapter_publish_rejected_with_401(self) -> None:
+        draft = ChapterRevisionDraft(
+            slug="pa-snap-bbce-200",
+            program="SNAP",
+            jurisdiction_code="pa",
+            citation="55 Pa. Code sec. 501.7",
+            title="Unauthorized Edit Attempt",
+            effective_from=date(2026, 10, 1),
+            effective_to=date(2027, 10, 1),
+            public_summary="Summary.",
+            practitioner_guide="Guide.",
+            verbatim_authority="200% FPIG.",
+            source_url="https://www.pa.gov/agencies/dhs/resources/snap",
+        )
+        resp = self.client.post("/api/v1/studio/chapters", json=jsonable_encoder(draft))
+        self.assertEqual(resp.status_code, 401)
+
+    def test_02_unauthenticated_qc_fns380_write_and_exports_rejected_with_401(self) -> None:
+        members = [
+            PersonFact(
+                person_id="p1",
+                age=30,
+                is_primary_applicant=True,
+                monthly_wages_cents=150_000,
+                monthly_unearned_income_cents=0,
+            )
+        ]
+        case = DwellingAndCaseFacts(jurisdiction="pa", as_of_date=date(2026, 11, 27))
+        create_req = QCFNS380ReviewCreateRequest(
+            jurisdiction_code="pa",
+            federal_fiscal_year=2027,
+            sample_month="11/2026",
+            case_id=10001,
+            agency_worker_sub="worker-pa-1",
+            qc_reviewer_sub="qc-pa-1",
+            agency_members=members,
+            agency_case=case,
+            qc_verified_members=members,
+            qc_verified_case=case,
+        )
+        export_req = QCFNS380ExportRequest(
+            jurisdiction_code="pa",
+            federal_fiscal_year=2027,
+            sample_month="11/2026",
+        )
+        self.assertEqual(
+            self.client.post(
+                "/api/v1/qc/fns380/reviews", json=jsonable_encoder(create_req)
+            ).status_code,
+            401,
+        )
+        self.assertEqual(
+            self.client.post(
+                "/api/v1/qc/fns380/xml", json=jsonable_encoder(export_req)
+            ).status_code,
+            401,
+        )
+        self.assertEqual(
+            self.client.post(
+                "/api/v1/qc/fns380/snapqcs", json=jsonable_encoder(export_req)
+            ).status_code,
+            401,
+        )
+
+    def test_03_partners_and_staff_fail_closed_and_accept_auth0_staff(self) -> None:
+        with patch.dict(
+            os.environ,
+            {"OIDC_JWKS_URL": "https://example.invalid/.well-known/jwks.json"},
+        ):
+            r_post = self.client.post(
+                "/partners",
+                data={
+                    "case_reference": "CASE-100",
+                    "activity_month": "2026-11",
+                    "paid_work_hours": "80",
+                },
+                follow_redirects=False,
+            )
+            self.assertEqual(r_post.status_code, 401)
+            r_staff = self.client.get("/staff", follow_redirects=False)
+            self.assertEqual(r_staff.status_code, 303)
+
+        # Signed-in Auth0 staff member can access /staff, GET /partners, and POST /partners
+        auth0_staff = StaffPrincipal(
+            subject="auth0|staff-1",
+            role="caseworker",
+            organization_id="org_pa_dhs",
+        )
+        self.app.dependency_overrides[optional_auth0_staff_principal] = lambda: auth0_staff
+        try:
+            self.assertEqual(self.client.get("/staff").status_code, 200)
+            self.assertEqual(self.client.get("/partners").status_code, 200)
+            r_cert = self.client.post(
+                "/partners",
+                data={
+                    "case_reference": "CASE-AUTH0-1",
+                    "activity_month": "2026-11",
+                    "paid_work_hours": "84",
+                },
+            )
+            self.assertEqual(r_cert.status_code, 200)
+            self.assertIn("CASE-AUTH0-1", r_cert.text)
+        finally:
+            self.app.dependency_overrides.pop(optional_auth0_staff_principal, None)
+
+    def test_04_publish_chapter_revision_runs_inside_db_transaction(self) -> None:
+        events: list[str] = []
+
+        class _FakeCursor:
+            def __enter__(self) -> _FakeCursor:
+                return self
+
+            def __exit__(self, *args: object) -> None:
+                return None
+
+            def execute(self, sql: str, params: Any = None) -> None:
+                events.append("execute")
+
+            def fetchall(self) -> list[dict[str, Any]]:
+                return [{"old_chapter_id": "00000000-0000-0000-0000-000000000001"}]
+
+            def fetchone(self) -> dict[str, Any]:
+                return {
+                    "chapter_id": "00000000-0000-0000-0000-000000000002",
+                    "slug": "pa-snap-bbce-200",
+                    "program": "SNAP",
+                    "jurisdiction_code": "pa",
+                    "citation": "55 Pa. Code sec. 501.7",
+                    "title": "Test",
+                    "effective_from": date(2026, 10, 1),
+                    "effective_to": date(2027, 10, 1),
+                    "public_summary": "Summary",
+                    "practitioner_guide": "Guide",
+                    "verbatim_authority": "200% FPIG",
+                    "source_url": "https://www.pa.gov/snap",
+                }
+
+        class _FakeConn:
+            @contextmanager
+            def transaction(self) -> Any:
+                events.append("tx_begin")
+                try:
+                    yield
+                    events.append("tx_commit")
+                except BaseException:
+                    events.append("tx_rollback")
+                    raise
+
+            def cursor(self, **kwargs: Any) -> _FakeCursor:
+                return _FakeCursor()
+
+        fake_repo = PolicyRepository.__new__(PolicyRepository)
+
+        @contextmanager
+        def _fake_checkout(use_fti: bool = False) -> Any:
+            yield _FakeConn()
+
+        fake_repo._checkout = _fake_checkout  # type: ignore[method-assign]
+        draft = ChapterRevisionDraft(
+            slug="pa-snap-bbce-200",
+            program="SNAP",
+            jurisdiction_code="pa",
+            citation="55 Pa. Code sec. 501.7",
+            title="Test",
+            effective_from=date(2026, 10, 1),
+            effective_to=date(2027, 10, 1),
+            public_summary="Summary",
+            practitioner_guide="Guide",
+            verbatim_authority="200% FPIG",
+            source_url="https://www.pa.gov/snap",
+        )
+        fake_repo.publish_chapter_revision(draft)
+        self.assertEqual(events[0], "tx_begin")
+        self.assertEqual(events[-1], "tx_commit")
+        self.assertGreaterEqual(events.count("execute"), 3)
+
+    def test_05_audit_logging_defaults_off_and_blocks_direct_repo_writes(self) -> None:
+        with patch.dict(os.environ, {"POLICY_SYSTEM_AUDIT_LOGGING": ""}):
+            self.assertFalse(audit_logging_enabled_from_env())
+            ev_id = self.repo.record_audit_event(
+                workflow_role="caseworker",
+                jurisdiction="pa",
+                as_of_date=date(2026, 11, 27),
+                as_of_recorded=datetime.now(UTC),
+                input_payload={"federal_tax_refund_cents": 100_000},
+                decision_output={"status": "ELIGIBLE"},
+                citations_used=[],
+            )
+            self.assertEqual(ev_id, "")
+            self.assertEqual(self.repo.audit_log, [])
+
+        with patch.dict(os.environ, {"POLICY_SYSTEM_AUDIT_LOGGING": "1"}):
+            self.assertTrue(audit_logging_enabled_from_env())
+            ev_id = self.repo.record_audit_event(
+                workflow_role="caseworker",
+                jurisdiction="pa",
+                as_of_date=date(2026, 11, 27),
+                as_of_recorded=datetime.now(UTC),
+                input_payload={"agency_id": "pa_dhs"},
+                decision_output={"status": "ELIGIBLE"},
+                citations_used=[],
+            )
+            self.assertTrue(bool(ev_id))
+            self.assertEqual(len(self.repo.audit_log), 1)
+
+    def test_06_parameter_snapshot_cache_deduplicates_postgres_queries(self) -> None:
+        query_count = 0
+
+        class _FakeCursor:
+            def __init__(self) -> None:
+                self._last_sql = ""
+
+            def __enter__(self) -> _FakeCursor:
+                return self
+
+            def __exit__(self, *args: object) -> None:
+                return None
+
+            def execute(self, sql: str, params: Any = None) -> None:
+                nonlocal query_count
+                query_count += 1
+                self._last_sql = sql
+
+            def fetchall(self) -> list[dict[str, Any]]:
+                if "FROM jurisdictions" in self._last_sql:
+                    return [{"code": "pa"}, {"code": "us"}]
+                if "FROM parameters" in self._last_sql:
+                    return [
+                        {
+                            "param_id": "00000000-0000-0000-0000-000000000010",
+                            "chapter_id": "00000000-0000-0000-0000-000000000011",
+                            "jurisdiction_code": "pa",
+                            "param_key": "snap_gross_income_limit_pct_fpig",
+                            "dimension": "default",
+                            "value_int": 20000,
+                            "unit": "bps",
+                            "effective_from": date(2026, 10, 1),
+                            "effective_to": date(2027, 10, 1),
+                            "citation": "55 Pa. Code sec. 501.7",
+                            "source_quote": "200% FPIG",
+                            "source_url": "https://www.pa.gov/snap",
+                            "checked_date": date(2026, 10, 1),
+                            "quote_sha256": "abc",
+                        }
+                    ]
+                return []
+
+        class _FakeConn:
+            def cursor(self, **kwargs: Any) -> _FakeCursor:
+                return _FakeCursor()
+
+        fake_repo = PolicyRepository.__new__(PolicyRepository)
+
+        @contextmanager
+        def _fake_checkout(use_fti: bool = False) -> Any:
+            yield _FakeConn()
+
+        fake_repo._checkout = _fake_checkout  # type: ignore[method-assign]
+        ts = datetime(2026, 11, 27, tzinfo=UTC)
+        with fake_repo.parameter_snapshot_cache(recorded_ts=ts):
+            for _ in range(5):
+                res = fake_repo.resolve_parameters(
+                    "pa", date(2026, 11, 27), [("snap_gross_income_limit_pct_fpig", "default")], ts
+                )
+                self.assertIn(("snap_gross_income_limit_pct_fpig", "default"), res)
+        # 1 query for jurisdiction_chain + 1 query for all active parameters = 2 total
+        self.assertEqual(query_count, 2)
+
+    def test_07_document_upload_complete_and_worker_drain_require_auth(self) -> None:
+        tok_pa = _mint_token(
+            self.priv, self.svc, sub="worker-pa", role_code="eligibility_worker", agency_id="pa_dhs"
+        )
+        tok_tx = _mint_token(
+            self.priv, self.svc, sub="worker-tx", role_code="eligibility_worker", agency_id="tx_hhsc"
+        )
+        intent_req = CreateUploadIntentRequest(
+            agency_id="pa_dhs",
+            owner_sub="worker-pa",
+            document=PreClassifiedDocument(
+                document_type="pay_stub",
+                jurisdiction_code="pa",
+                as_of_date=date(2026, 11, 27),
+            ),
+            expected_mime_type="application/pdf",
+            expected_sha256="a" * 64,
+        )
+        intent_resp = self.client.post(
+            "/api/v1/documents/upload-intent",
+            headers={"Authorization": f"Bearer {tok_pa}"},
+            json=jsonable_encoder(intent_req),
+        )
+        self.assertEqual(intent_resp.status_code, 200)
+        job_id = intent_resp.json()["job"]["job_id"]
+
+        # Unauthenticated calls fail with 401
+        self.assertEqual(
+            self.client.post(f"/api/v1/documents/upload-complete/{job_id}").status_code, 401
+        )
+        self.assertEqual(self.client.post("/api/v1/documents/worker/drain").status_code, 401)
+
+        # Cross-agency commit fails with 403
+        self.assertEqual(
+            self.client.post(
+                f"/api/v1/documents/upload-complete/{job_id}",
+                headers={"Authorization": f"Bearer {tok_tx}"},
+            ).status_code,
+            403,
+        )
+
+        # Authenticated staff can drain queue
+        drain_ok = self.client.post(
+            "/api/v1/documents/worker/drain",
+            headers={"Authorization": f"Bearer {tok_pa}"},
+        )
+        self.assertEqual(drain_ok.status_code, 200)
+
+
+if __name__ == "__main__":
+    unittest.main()

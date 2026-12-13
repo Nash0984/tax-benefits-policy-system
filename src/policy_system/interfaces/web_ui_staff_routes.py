@@ -39,6 +39,11 @@ from policy_system.interfaces.web_ui_helpers import (
     _try_resolve_browser_principal,
 )
 from policy_system.rules.work_requirement_hours import check_form_entry
+from policy_system.security.staff_access import (
+    StaffPrincipal,
+    auth0_browser_config,
+    optional_auth0_staff_principal,
+)
 from policy_system.security.tax_consent import (
     DEFAULT_DISCLOSURE_PURPOSE,
     REV_PROC_2013_14_MANDATORY_NOTICES,
@@ -488,34 +493,39 @@ def register_web_intake_and_staff_routes(
         redirect.delete_cookie(key="policy_oidc_session", path="/")
         return redirect
 
+    def _is_auth0_configured(request: Request) -> bool:
+        return bool(auth0_browser_config(request).get("configured"))
+
     @router.get("/staff", response_model=None)
     def page_staff_workspace(
         request: Request,
         jurisdiction: str = Query("phl"),
         as_of: date = Query(date(2026, 12, 8)),
         audience: str = Query("caseworker"),
+        auth0_principal: StaffPrincipal | None = Depends(optional_auth0_staff_principal),
         svc: PolicyService = Depends(service_provider),
     ) -> HTMLResponse | RedirectResponse:
-        principal = _try_resolve_browser_principal(svc, request)
-        if principal is None:
+        principal = None if auth0_principal is not None else _try_resolve_browser_principal(svc, request)
+        if auth0_principal is None and principal is None:
             if _is_walkthrough_auth_enabled():
                 return RedirectResponse(url="/sign-in?next=/staff", status_code=303)
-            if not _is_clerk_oidc_configured():
-                return render_site_page(
-                    env, "workspace_unavailable.html",
-                    {
-                        "page_title": "Staff workspace unavailable",
-                        "heading": "Staff Workspace Unavailable",
-                        "message": (
-                            "Staff sign-in stays closed because identity verification is not "
-                            "set up for this environment. Public policy and screening tools "
-                            "remain available."
-                        ),
-                    },
-                    repo=svc._repo, active_path="/staff", status_code=503,
-                )
-            if svc.strict_auth:
+            if _is_auth0_configured(request):
+                return RedirectResponse(url="/auth/login?next=/staff", status_code=303)
+            if _is_clerk_oidc_configured():
                 return RedirectResponse(url="/sign-in?next=/staff", status_code=303)
+            return render_site_page(
+                env, "workspace_unavailable.html",
+                {
+                    "page_title": "Staff workspace unavailable",
+                    "heading": "Staff Workspace Unavailable",
+                    "message": (
+                        "Staff sign-in stays closed because identity verification is not "
+                        "set up for this environment. Public policy and screening tools "
+                        "remain available."
+                    ),
+                },
+                repo=svc._repo, active_path="/staff", status_code=503,
+            )
 
         if principal is not None and principal.role_code == "applicant":
             raise HTTPException(
@@ -536,16 +546,24 @@ def register_web_intake_and_staff_routes(
                         "confidence_bps": sub.confidence_bps,
                     }
                 )
-        staff_agency = principal.agency_id if principal else "pa_dhs"
+        if auth0_principal is not None:
+            staff_agency = auth0_principal.organization_id or "pa_dhs"
+            staff_operator_sub = auth0_principal.subject
+            staff_role_code = auth0_principal.role
+        else:
+            assert principal is not None
+            staff_agency = principal.agency_id
+            staff_operator_sub = principal.sub
+            staff_role_code = principal.role_code
         agency_subs = svc._repo.list_agency_submissions(agency_id=staff_agency)
         adapters = list_agency_submission_adapters()
         base.update(
             {
-                "staff_agency_id": principal.agency_id if principal else "oidc-configured-agency",
+                "staff_agency_id": staff_agency,
                 "agency_submissions": agency_subs,
                 "submission_adapters": adapters,
-                "staff_operator_sub": principal.sub if principal else "oidc-staff-session",
-                "staff_role_code": principal.role_code if principal else "eligibility_worker",
+                "staff_operator_sub": staff_operator_sub,
+                "staff_role_code": staff_role_code,
                 "pending_docs": pending_docs,
                 "doc_telemetry": svc.document_telemetry(),
                 "window_report": svc.audit_windows(as_of_date=as_of),
@@ -560,27 +578,29 @@ def register_web_intake_and_staff_routes(
         jurisdiction: str = Query("pa"),
         as_of: date = Query(date(2026, 12, 8)),
         audience: str = Query("caseworker"),
+        auth0_principal: StaffPrincipal | None = Depends(optional_auth0_staff_principal),
         svc: PolicyService = Depends(service_provider),
     ) -> HTMLResponse | RedirectResponse:
-        principal = _try_resolve_browser_principal(svc, request)
-        if principal is None:
+        principal = None if auth0_principal is not None else _try_resolve_browser_principal(svc, request)
+        if auth0_principal is None and principal is None:
             if _is_walkthrough_auth_enabled():
                 return RedirectResponse(url="/sign-in?next=/partners", status_code=303)
-            if not _is_clerk_oidc_configured():
-                return render_site_page(
-                    env, "workspace_unavailable.html",
-                    {
-                        "page_title": "Partner workspace unavailable",
-                        "heading": "Partner Workspace Unavailable",
-                        "message": (
-                            "Community partner sign-in stays closed because identity "
-                            "verification is not set up for this environment."
-                        ),
-                    },
-                    repo=svc._repo, active_path="/partners", status_code=503,
-                )
-            if svc.strict_auth:
+            if _is_auth0_configured(request):
+                return RedirectResponse(url="/auth/login?next=/partners", status_code=303)
+            if _is_clerk_oidc_configured():
                 return RedirectResponse(url="/sign-in?next=/partners", status_code=303)
+            return render_site_page(
+                env, "workspace_unavailable.html",
+                {
+                    "page_title": "Partner workspace unavailable",
+                    "heading": "Partner Workspace Unavailable",
+                    "message": (
+                        "Community partner sign-in stays closed because identity "
+                        "verification is not set up for this environment."
+                    ),
+                },
+                repo=svc._repo, active_path="/partners", status_code=503,
+            )
 
         if principal is not None and principal.role_code == "applicant":
             raise HTTPException(
@@ -588,13 +608,22 @@ def register_web_intake_and_staff_routes(
                 detail="Applicant role is prohibited from accessing the Community Partner Portal.",
             )
 
+        if auth0_principal is not None:
+            partner_agency_id = auth0_principal.organization_id or "auth0-partner-org"
+            partner_operator_sub = auth0_principal.subject
+            partner_role_code = auth0_principal.role
+        else:
+            assert principal is not None
+            partner_agency_id = principal.agency_id
+            partner_operator_sub = principal.sub
+            partner_role_code = principal.role_code
         aud = _normalize_audience(audience)
         base = _base_template_context(svc, "partners", jurisdiction, as_of, aud, request=request)
         base.update(
             {
-                "partner_agency_id": principal.agency_id if principal else "oidc-partner-org",
-                "partner_operator_sub": principal.sub if principal else "oidc-partner-navigator",
-                "partner_role_code": principal.role_code if principal else "community_navigator",
+                "partner_agency_id": partner_agency_id,
+                "partner_operator_sub": partner_operator_sub,
+                "partner_role_code": partner_role_code,
                 "cert_result": None,
             }
         )
@@ -612,12 +641,18 @@ def register_web_intake_and_staff_routes(
         jurisdiction: str = Query("pa"),
         as_of: date = Query(date(2026, 12, 8)),
         audience: str = Query("caseworker"),
+        auth0_principal: StaffPrincipal | None = Depends(optional_auth0_staff_principal),
         svc: PolicyService = Depends(service_provider),
     ) -> HTMLResponse | RedirectResponse:
-        principal = _try_resolve_browser_principal(svc, request)
-        if principal is None and not _is_clerk_oidc_configured():
+        principal = None if auth0_principal is not None else _try_resolve_browser_principal(svc, request)
+        if auth0_principal is None and principal is None:
             if _is_walkthrough_auth_enabled():
                 return RedirectResponse(url="/sign-in?next=/partners", status_code=303)
+            if _is_auth0_configured(request) or _is_clerk_oidc_configured():
+                raise HTTPException(
+                    status_code=401,
+                    detail="Sign in as a partner or staff member to submit certifications.",
+                )
             raise HTTPException(
                 status_code=503,
                 detail="Community partner certification sign-in is fail-closed.",
@@ -627,6 +662,15 @@ def register_web_intake_and_staff_routes(
                 status_code=403,
                 detail="Applicant role is prohibited from submitting partner certifications.",
             )
+        if auth0_principal is not None:
+            partner_agency_id = auth0_principal.organization_id or "auth0-partner-org"
+            partner_operator_sub = auth0_principal.subject
+            partner_role_code = auth0_principal.role
+        else:
+            assert principal is not None
+            partner_agency_id = principal.agency_id
+            partner_operator_sub = principal.sub
+            partner_role_code = principal.role_code
         clean_ref = case_reference.strip()
         enforce_no_ssn(clean_ref)
         wages_cents = max(0, round(float(monthly_wages_dollars) * 100))
@@ -657,7 +701,7 @@ def register_web_intake_and_staff_routes(
             as_of_date=as_of,
             as_of_recorded=datetime.now(UTC),
             input_payload={
-                "partner_agency_id": principal.agency_id if principal else "oidc-partner-org",
+                "partner_agency_id": partner_agency_id,
                 "case_reference": clean_ref,
                 "activity_month": activity_month.strip(),
                 "total_verified_hours": total_hrs,
@@ -674,9 +718,9 @@ def register_web_intake_and_staff_routes(
         base = _base_template_context(svc, "partners", jurisdiction, as_of, aud, request=request)
         base.update(
             {
-                "partner_agency_id": principal.agency_id if principal else "oidc-partner-org",
-                "partner_operator_sub": principal.sub if principal else "oidc-partner-navigator",
-                "partner_role_code": principal.role_code if principal else "community_navigator",
+                "partner_agency_id": partner_agency_id,
+                "partner_operator_sub": partner_operator_sub,
+                "partner_role_code": partner_role_code,
                 "cert_result": {
                     "case_reference": clean_ref,
                     "activity_month": activity_month.strip(),

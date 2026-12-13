@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 from collections.abc import Iterator
+from contextlib import AbstractContextManager, nullcontext
 from datetime import UTC, date, datetime
 from typing import Any, cast
 
@@ -453,38 +454,47 @@ class PolicyService:
         response.audit_event_id = audit_id
         return response
 
+    def parameter_snapshot_scope(
+        self, recorded_ts: datetime | None = None
+    ) -> AbstractContextManager[None]:
+        cache_fn = getattr(self._repo, "parameter_snapshot_cache", None)
+        if callable(cache_fn):
+            return cast(AbstractContextManager[None], cache_fn(recorded_ts=recorded_ts))
+        return nullcontext()
+
     def _evaluate_household_view(
         self, req: EvaluationRequest, recorded_ts: datetime,
     ) -> tuple[MultiProgramEvaluation, HumanCenteredEvaluationResponse]:
         # Pin one recorded time for the whole evaluation, so the result, the cited chapters,
         # the Z3 snapshot and the proofs all read the same version of the rules.
-        case = req.case.model_copy(update={"as_of_recorded": recorded_ts})
-        raw_eval = self._evaluator.evaluate_all(req.members, case)
-        active_chapters = self._repo.list_chapters(
-            as_of=req.case.as_of_date,
-            jurisdiction=req.case.jurisdiction,
-            as_of_recorded=recorded_ts,
-        )
-        chapters_by_program: dict[str, list[PolicyChapterRecord]] = {}
-        for ch in active_chapters:
-            chapters_by_program.setdefault(ch.program, []).append(ch)
+        with self.parameter_snapshot_scope(recorded_ts=recorded_ts):
+            case = req.case.model_copy(update={"as_of_recorded": recorded_ts})
+            raw_eval = self._evaluator.evaluate_all(req.members, case)
+            active_chapters = self._repo.list_chapters(
+                as_of=req.case.as_of_date,
+                jurisdiction=req.case.jurisdiction,
+                as_of_recorded=recorded_ts,
+            )
+            chapters_by_program: dict[str, list[PolicyChapterRecord]] = {}
+            for ch in active_chapters:
+                chapters_by_program.setdefault(ch.program, []).append(ch)
 
-        response = self._compose_view(req.audience, raw_eval, chapters_by_program)
-        response.application_qc = run_application_qc_checks(raw_eval, chapters_by_program)
-        z3_snap = self.z3_sessions.evaluate_snapshot(
-            session_id="eval_oneshot",
-            turn_count=1,
-            agency_id=case.agency_id if hasattr(case, "agency_id") else "aps-policy-core",
-            members=req.members,
-            case=case,
-        )
-        response.remaining_unknown_fields = z3_snap.remaining_unknowns
-        response.pruned_irrelevant_count = z3_snap.pruned_irrelevant_count
-        response.snap_z3_proof = prove_snap_denial_unsat_core(self._repo, req.members, case)
-        response.snap_cliff_proof = solve_snap_gross_income_cliff(
-            self._repo, req.members, case
-        )
-        return raw_eval, response
+            response = self._compose_view(req.audience, raw_eval, chapters_by_program)
+            response.application_qc = run_application_qc_checks(raw_eval, chapters_by_program)
+            z3_snap = self.z3_sessions.evaluate_snapshot(
+                session_id="eval_oneshot",
+                turn_count=1,
+                agency_id=case.agency_id if hasattr(case, "agency_id") else "aps-policy-core",
+                members=req.members,
+                case=case,
+            )
+            response.remaining_unknown_fields = z3_snap.remaining_unknowns
+            response.pruned_irrelevant_count = z3_snap.pruned_irrelevant_count
+            response.snap_z3_proof = prove_snap_denial_unsat_core(self._repo, req.members, case)
+            response.snap_cliff_proof = solve_snap_gross_income_cliff(
+                self._repo, req.members, case
+            )
+            return raw_eval, response
 
     def evaluate_household_ephemeral(
         self,
@@ -595,13 +605,14 @@ class PolicyService:
         )
 
     def audit_pre_issuance(self, req: QCPreIssuanceRequest) -> PreIssuanceQCReport:
-        ev = self._evaluator.evaluate_all(req.members, req.case)
-        return run_pre_issuance_qc_check(
-            repo=self._repo,
-            evaluation=ev,
-            external_wage_match_cents=req.external_wage_match_cents,
-            internet_fee_included_in_shelter_cents=req.internet_fee_included_in_shelter_cents,
-        )
+        with self.parameter_snapshot_scope(recorded_ts=req.case.as_of_recorded):
+            ev = self._evaluator.evaluate_all(req.members, req.case)
+            return run_pre_issuance_qc_check(
+                repo=self._repo,
+                evaluation=ev,
+                external_wage_match_cents=req.external_wage_match_cents,
+                internet_fee_included_in_shelter_cents=req.internet_fee_included_in_shelter_cents,
+            )
 
     def analyze_joint_cliffs(self, req: JointCliffRequest) -> JointCliffSchedule:
         return compute_joint_cliff_schedule(
