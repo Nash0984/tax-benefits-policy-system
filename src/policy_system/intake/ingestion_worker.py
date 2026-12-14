@@ -16,6 +16,7 @@ from policy_system.persistence.blob_storage import (
     StoredObjectMetadata,
 )
 from policy_system.persistence.repository import PolicyRepositoryProtocol
+from policy_system.persistence.repository_ingestion_jobs import CLAIM_DOCUMENT_INGESTION_JOBS_SQL
 from policy_system.rules.evaluator import DwellingAndCaseFacts, MultiProgramEvaluator
 from policy_system.rules.household_units import PersonFact
 from policy_system.verification.solver_pool import PreWarmedCpSatPool
@@ -35,28 +36,6 @@ DEFAULT_VISIBILITY_TIMEOUT_SECONDS = 90
 RETRY_BASE_SECONDS = 2
 RETRY_MAX_SECONDS = 60
 DEFAULT_MAX_ATTEMPTS = 3
-
-POSTGRES_SKIP_LOCKED_CLAIM_SQL = """
-WITH candidate AS (
-    SELECT job_id
-    FROM document_ingestion_jobs
-    WHERE status = 'QUEUED'
-      AND next_attempt_at <= %s::timestamptz
-    ORDER BY priority ASC, created_at ASC
-    LIMIT %s
-    FOR UPDATE SKIP LOCKED
-)
-UPDATE document_ingestion_jobs j
-SET status = 'EXTRACTING_VLM',
-    attempt_count = j.attempt_count + 1,
-    locked_by_worker = %s,
-    visibility_expires_at = %s::timestamptz,
-    updated_at = %s::timestamptz
-FROM candidate c
-WHERE j.job_id = c.job_id
-RETURNING j.job_id::text;
-""".strip()
-
 
 class CloudQueueNotificationPort(Protocol):
     """Optional wake-up hook (SQS / EventBridge) paired with PostgreSQL SKIP LOCKED outbox."""
@@ -80,7 +59,7 @@ class DocumentIngestionJob(BaseModel):
     person_id: str
     owner_sub: str
     jurisdiction_code: str
-    as_of_date: date
+    as_of_date: date | None
     document_type: str
     is_fti: bool
     irc_authority_code: str | None = None
@@ -104,6 +83,7 @@ class DocumentIngestionJob(BaseModel):
     result_record_id: str | None = None
     last_error: str | None = None
     state_history: list[IngestionJobStatus] = Field(default_factory=_default_state_history)
+    document_metadata: dict[str, Any] | None = None
     created_at: datetime
     updated_at: datetime
 
@@ -143,11 +123,19 @@ class NeurosymbolicIngestionQueue:
         self._notifier = notifier or NoOpQueueNotifier()
         self._visibility_s = visibility_timeout_seconds
         self._lock = threading.Lock()
-        self._active_row_locks: set[str] = set()
         self._doc_templates: dict[str, PreClassifiedDocument] = {}
 
     def _save_job(self, job: DocumentIngestionJob) -> None:
-        self._repo.upsert_document_ingestion_job(job.model_dump(mode="json"))  # type: ignore[attr-defined]
+        if job.status in {
+            "COMPLETED",
+            "HOLD_HITL",
+            "QUARANTINED_CORRUPT",
+            "DEAD_LETTER_NEEDS_REVIEW",
+        }:
+            job.document_metadata = None
+            job.as_of_date = None
+            job.irc_7216_consent_signed = False
+        self._repo.upsert_document_ingestion_job(job.model_dump(mode="json"))
         if job.status in {
             "COMPLETED",
             "HOLD_HITL",
@@ -157,32 +145,29 @@ class NeurosymbolicIngestionQueue:
             self._doc_templates.pop(job.job_id, None)
 
     def _load_job(self, job_id: str) -> DocumentIngestionJob:
-        raw = self._repo.get_document_ingestion_job(job_id)  # type: ignore[attr-defined]
+        raw = self._repo.get_document_ingestion_job(job_id)
         if raw is None:
             raise KeyError(f"Unknown ingestion job_id {job_id!r}.")
         return DocumentIngestionJob.model_validate(raw)
 
     def _load_all_jobs(self, agency_id: str | None = None) -> list[DocumentIngestionJob]:
-        rows = self._repo.list_document_ingestion_jobs(agency_id=agency_id)  # type: ignore[attr-defined]
+        rows = self._repo.list_document_ingestion_jobs(agency_id=agency_id)
         return [DocumentIngestionJob.model_validate(r) for r in rows]
 
     def _resolve_doc_template(self, job: DocumentIngestionJob) -> PreClassifiedDocument:
         tpl = self._doc_templates.get(job.job_id)
         if tpl is not None:
             return tpl
-        return PreClassifiedDocument(
-            case_id=job.case_id,
-            person_id=job.person_id,
-            jurisdiction=job.jurisdiction_code,
-            as_of_date=job.as_of_date,
-            document_type=job.document_type,  # type: ignore[arg-type]
-            irc_authority_code=job.irc_authority_code,  # type: ignore[arg-type]
-            irc_7216_consent_signed=job.irc_7216_consent_signed,
-        )
+        if job.document_metadata is None:
+            raise ValueError(
+                "The active ingestion job has no persisted document metadata; "
+                "manual review is required instead of processing incomplete facts."
+            )
+        return PreClassifiedDocument.model_validate(job.document_metadata)
 
     @property
     def postgres_skip_locked_sql(self) -> str:
-        return POSTGRES_SKIP_LOCKED_CLAIM_SQL
+        return CLAIM_DOCUMENT_INGESTION_JOBS_SQL
 
     def list_jobs(self, agency_id: str | None = None) -> list[DocumentIngestionJob]:
         with self._lock:
@@ -260,6 +245,7 @@ class NeurosymbolicIngestionQueue:
             is_fti=is_fti,
             irc_authority_code=doc_metadata.irc_authority_code if is_fti else None,
             irc_7216_consent_signed=doc_metadata.irc_7216_consent_signed,
+            document_metadata=doc_metadata.model_dump(mode="json"),
             storage_bucket=ticket.bucket,
             storage_object_key=ticket.object_key,
             expected_mime_type=expected_mime_type,
@@ -297,6 +283,15 @@ class NeurosymbolicIngestionQueue:
             job = self._load_job(job_id)
             if job.status != "AWAITING_UPLOAD":
                 return job
+            if job.as_of_date is None or job.document_metadata is None:
+                job.status = "DEAD_LETTER_NEEDS_REVIEW"
+                job.last_error = (
+                    "The upload job is missing its original document facts; manual review is required."
+                )
+                job.state_history.append("DEAD_LETTER_NEEDS_REVIEW")
+                job.updated_at = now
+                self._save_job(job)
+                raise ValueError(job.last_error)
 
         stored: StoredObjectMetadata | None = self._storage.head_object(
             is_fti=job.is_fti, object_key=job.storage_object_key
@@ -355,43 +350,13 @@ class NeurosymbolicIngestionQueue:
         another concurrent worker (`FOR UPDATE SKIP LOCKED` parity), reclaiming expired visibility leases.
         """
         now = now_utc or datetime.now(UTC)
-        claimed: list[DocumentIngestionJob] = []
-        with self._lock:
-            all_jobs = self._load_all_jobs()
-            # Reclaim stale visibility leases first
-            for j in all_jobs:
-                if (
-                    j.status in {"EXTRACTING_VLM", "VERIFYING_CPSAT"}
-                    and j.visibility_expires_at is not None
-                    and j.visibility_expires_at <= now
-                ):
-                    self._active_row_locks.discard(j.job_id)
-                    j.status = "QUEUED"
-                    j.locked_by_worker = None
-                    j.visibility_expires_at = None
-                    self._save_job(j)
-
-            candidates = sorted(
-                (
-                    j
-                    for j in all_jobs
-                    if j.status == "QUEUED"
-                    and j.next_attempt_at <= now
-                    and j.job_id not in self._active_row_locks
-                ),
-                key=lambda item: (item.priority, item.created_at),
-            )
-            for job in candidates[: max(1, batch_size)]:
-                self._active_row_locks.add(job.job_id)
-                job.status = "EXTRACTING_VLM"
-                job.attempt_count += 1
-                job.locked_by_worker = worker_id
-                job.visibility_expires_at = now + timedelta(seconds=self._visibility_s)
-                job.updated_at = now
-                job.state_history.append("EXTRACTING_VLM")
-                self._save_job(job)
-                claimed.append(job)
-        return claimed
+        rows = self._repo.claim_document_ingestion_jobs(
+            worker_id=worker_id,
+            batch_size=max(1, batch_size),
+            now_utc=now,
+            visibility_timeout_seconds=self._visibility_s,
+        )
+        return [DocumentIngestionJob.model_validate(row) for row in rows]
 
     def process_claimed_job(
         self,
@@ -421,7 +386,6 @@ class NeurosymbolicIngestionQueue:
                     job.last_error = "SHA-256 mismatch detected at worker read time."
                     job.updated_at = now
                     job.state_history.append("QUARANTINED_CORRUPT")
-                    self._active_row_locks.discard(job.job_id)
                     self._save_job(job)
                 return job
 
@@ -459,7 +423,6 @@ class NeurosymbolicIngestionQueue:
                 job.visibility_expires_at = None
                 job.updated_at = now
                 job.state_history.append(final_state)
-                self._active_row_locks.discard(job.job_id)
                 self._save_job(job)
             return job
 
@@ -477,7 +440,6 @@ class NeurosymbolicIngestionQueue:
                     job.visibility_expires_at = None
                     job.updated_at = now
                     job.state_history.append("QUEUED")
-                    self._active_row_locks.discard(job.job_id)
                     self._save_job(job)
                     return job
 
@@ -513,7 +475,6 @@ class NeurosymbolicIngestionQueue:
                 job.visibility_expires_at = None
                 job.updated_at = now
                 job.state_history.append("DEAD_LETTER_NEEDS_REVIEW")
-                self._active_row_locks.discard(job.job_id)
                 self._save_job(job)
             return job
 

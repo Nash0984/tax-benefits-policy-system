@@ -19,7 +19,7 @@ if TYPE_CHECKING:
 from policy_system.persistence.partner_records import PartnerRecordsRepositoryMixin
 from policy_system.persistence.published_rules_repository import PostgresPublishedRulesMixin
 from policy_system.persistence.repository_document_rules import PostgresDocumentRuleQueries
-from policy_system.persistence.repository_intake_ops import RepositoryIntakeMixin
+from policy_system.persistence.repository_ingestion_jobs import RepositoryIngestionJobsMixin
 from policy_system.persistence.repository_models import (
     _FTI_CASE_KEYS,
     _FTI_MEMBER_KEYS,
@@ -66,7 +66,7 @@ _PARAMETER_SNAPSHOT_CACHE: ContextVar[_RequestSnapshotCache | None] = ContextVar
 class PolicyRepository(
     PartnerRecordsRepositoryMixin,
     PostgresPublishedRulesMixin,
-    RepositoryIntakeMixin,
+    RepositoryIngestionJobsMixin,
     PostgresDocumentRuleQueries,
     PostgresSiteNavigationMixin,
 ):

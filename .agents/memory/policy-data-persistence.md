@@ -14,3 +14,9 @@ The owner approved limited persistent partner-portal records: organization appro
 **Why:** The owner approved this limited-retention design so partners can return to submissions and reviewers can receive and review them independently of the submitting session.
 
 **How to apply:** Establish applicable retention and deletion periods before enabling persistent submissions. Keep general audit logging off; only the explicitly approved review-history fields belong to this exception. Original-document retention requires a separate decision.
+
+The owner separately approved persisting complete document metadata with ingestion jobs in Neon so another worker can resume processing. Keep document facts, effective date, and consent only while a job is active; delete them when the job reaches a terminal status, while retaining job status and known state history. Route older active jobs that lack the original metadata to human review instead of reconstructing facts.
+
+**Why:** The owner approved this specific exception for cross-worker recovery and chose deletion at job completion to limit retention.
+
+**How to apply:** Keep original document inputs in the operational job record only during active processing. Do not add completed-job metadata retention or use created timestamps as substitutes for missing document facts without a separate owner decision.

@@ -456,6 +456,25 @@ class PolicyRepositoryProtocol(Protocol):
         agency_id: str | None = None,
     ) -> list[dict[str, Any]]: ...
 
+    def upsert_document_ingestion_job(self, job_payload: dict[str, Any]) -> None: ...
+
+    def get_document_ingestion_job(self, job_id: str) -> dict[str, Any] | None: ...
+
+    def list_document_ingestion_jobs(
+        self,
+        *,
+        agency_id: str | None = None,
+    ) -> list[dict[str, Any]]: ...
+
+    def claim_document_ingestion_jobs(
+        self,
+        *,
+        worker_id: str,
+        batch_size: int,
+        now_utc: datetime,
+        visibility_timeout_seconds: int,
+    ) -> list[dict[str, Any]]: ...
+
     def upsert_fti_extraction(
         self,
         *,

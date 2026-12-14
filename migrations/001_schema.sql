@@ -413,11 +413,15 @@ CREATE TABLE IF NOT EXISTS document_ingestion_jobs (
     person_id                  TEXT NOT NULL,
     owner_sub                  TEXT NOT NULL,
     jurisdiction_code          TEXT NOT NULL REFERENCES jurisdictions(code),
+    as_of_date                 DATE,
     document_type              TEXT NOT NULL,
     is_fti                     BOOLEAN NOT NULL DEFAULT FALSE,
     irc_authority_code         TEXT CHECK (
         irc_authority_code IS NULL OR irc_authority_code IN ('6103_l_7', '6103_l_21', '7216_vita')
     ),
+    irc_7216_consent_signed    BOOLEAN NOT NULL DEFAULT FALSE,
+    state_history              JSONB NOT NULL DEFAULT '[]'::jsonb,
+    document_metadata          JSONB,
     storage_bucket             TEXT NOT NULL,
     storage_object_key         TEXT NOT NULL UNIQUE,
     expected_mime_type         TEXT NOT NULL CHECK (expected_mime_type IN (
@@ -745,7 +749,20 @@ CREATE POLICY rls_perm_verdicts_all ON document_verdicts
 DROP POLICY IF EXISTS rls_restrict_agency_jobs ON document_ingestion_jobs;
 CREATE POLICY rls_restrict_agency_jobs ON document_ingestion_jobs
     AS RESTRICTIVE FOR ALL TO policy_app_runtime
-    USING (agency_id = current_setting('app.agency_id', true));
+    USING (
+        agency_id = current_setting('app.agency_id', true)
+        OR (
+            current_setting('app.role_code', true) = 'platform_admin'
+            AND current_setting('app.aal_level', true) = 'AAL3'
+        )
+    )
+    WITH CHECK (
+        agency_id = current_setting('app.agency_id', true)
+        OR (
+            current_setting('app.role_code', true) = 'platform_admin'
+            AND current_setting('app.aal_level', true) = 'AAL3'
+        )
+    );
 
 DROP POLICY IF EXISTS rls_perm_jobs_all ON document_ingestion_jobs;
 CREATE POLICY rls_perm_jobs_all ON document_ingestion_jobs

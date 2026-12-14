@@ -6,6 +6,7 @@ import re
 import unittest
 from datetime import date
 from pathlib import Path
+from unittest.mock import patch
 
 from fastapi.encoders import jsonable_encoder
 from fastapi.testclient import TestClient
@@ -406,7 +407,8 @@ class TestUnifiedDocumentIntelligence(unittest.TestCase):
         confirmed_w2 = PreClassifiedDocument(
             **{**jsonable_encoder(unconfirmed_w2), "human_confirmed": True}
         )
-        eval_doc = self.svc.evaluate_document(confirmed_w2)
+        with patch.dict("os.environ", {"POLICY_SYSTEM_AUDIT_LOGGING": "1"}):
+            eval_doc = self.svc.evaluate_document(confirmed_w2)
         self.assertTrue(eval_doc.is_fti_record)
         self.assertEqual(len(self.svc.documents.fti_extractions), 1)
         self.assertEqual(len(self.svc.documents.submissions), 0)

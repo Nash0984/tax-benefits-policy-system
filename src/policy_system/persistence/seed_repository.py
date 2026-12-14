@@ -2,6 +2,7 @@ from __future__ import annotations
 
 import json
 import re
+import threading
 from datetime import UTC, date, datetime
 from pathlib import Path
 from typing import Any, cast
@@ -20,6 +21,7 @@ from policy_system.persistence.repository import (
 from policy_system.persistence.repository_document_rules import SeedDocumentRuleData
 from policy_system.persistence.seed_chapter_corrections import ChapterCorrectionsSeedMixin
 from policy_system.persistence.seed_figure_corrections import SeedFigureCorrectionsMixin
+from policy_system.persistence.seed_ingestion_jobs import SeedIngestionJobsMixin
 from policy_system.persistence.site_navigation_store import SeedSiteNavigationMixin
 
 
@@ -152,6 +154,7 @@ class SeedSqlMemoryRepository(
     ChapterCorrectionsSeedMixin,
     SeedFigureCorrectionsMixin,
     SeedDocumentRuleData,
+    SeedIngestionJobsMixin,
     SeedPublishedRulesMixin,
     SeedSiteNavigationMixin,
 ):
@@ -181,6 +184,7 @@ class SeedSqlMemoryRepository(
         self.qc_reviews: dict[str, dict[str, Any]] = {}
         self.agency_submissions: dict[str, dict[str, Any]] = {}
         self.ingestion_jobs: dict[str, dict[str, Any]] = {}
+        self._ingestion_jobs_lock = threading.RLock()
         self._load_seed_sql(target_path.read_text(encoding="utf-8"))
         if sql_path is None:
             self._apply_engine_figure_corrections()
@@ -525,8 +529,7 @@ class SeedSqlMemoryRepository(
             else:
                 if r_start <= rec_ts and (r_end is None or rec_ts < r_end):
                     out.append(p_rec)
-        return out
-
+            return out
     def publish_chapter_revision(self, draft: ChapterRevisionDraft) -> PolicyChapterRecord:
         now_utc = datetime.now(UTC)
         new_id = f"rev-{len(self.chapters) + 1}"
@@ -961,23 +964,4 @@ class SeedSqlMemoryRepository(
             for item in self.agency_submissions.values()
             if (agency_id is None or item["agency_id"] == agency_id)
             and (jurisdiction_code is None or item["jurisdiction_code"] == jurisdiction_code)
-        ]
-
-    def upsert_document_ingestion_job(self, job_payload: dict[str, Any]) -> None:
-        job_id = str(job_payload["job_id"])
-        self.ingestion_jobs[job_id] = json.loads(json.dumps(job_payload, default=str))
-
-    def get_document_ingestion_job(self, job_id: str) -> dict[str, Any] | None:
-        item = self.ingestion_jobs.get(job_id)
-        return dict(item) if item is not None else None
-
-    def list_document_ingestion_jobs(
-        self,
-        *,
-        agency_id: str | None = None,
-    ) -> list[dict[str, Any]]:
-        return [
-            dict(item)
-            for item in self.ingestion_jobs.values()
-            if agency_id is None or item.get("agency_id") == agency_id
         ]

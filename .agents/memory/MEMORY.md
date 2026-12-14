@@ -1,6 +1,6 @@
 - [Real-app UI work](real-app-ui-work.md)  -  Make UI changes in the application itself; do not build mockups unless the user asks.
 - [USWDS guidance](uswds-ui-guidance.md): The app ships the official USWDS 3 package; pages move onto it a few at a time; no government status claimed.
-- [Policy-data persistence](policy-data-persistence.md)  -  Policy/program storage plus an approved limited partner-record exception; establish retention before enabling submissions; general audit logging stays off.
+- [Policy-data persistence](policy-data-persistence.md)  -  Keep household data transient except for approved partner records and active upload jobs; delete upload metadata at job completion.
 - [Neuro-symbolic policy-service rationale](neuro-symbolic-policy-service.md)  -  Keep language AI separate from authoritative, versioned benefit rules; compare market claims by evidence maturity.
 - [Portable runtime](portable-runtime.md)  -  Do not introduce Replit-specific runtime dependencies; keep this app runnable outside Replit.
 - [Document intelligence scope](document-intelligence-scope.md)  -  Preserve distinct document-intelligence paths; do not silently collapse or remove them.

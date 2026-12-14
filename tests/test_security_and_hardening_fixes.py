@@ -16,7 +16,6 @@ from fastapi.testclient import TestClient
 from policy_system.intake.documents import PreClassifiedDocument
 from policy_system.interfaces.api_models import (
     CreateUploadIntentRequest,
-    EvaluationRequest,
     QCFNS380ExportRequest,
     QCFNS380ReviewCreateRequest,
 )
@@ -415,22 +414,56 @@ class TestSecurityAtomicityAuditAndCacheFixes(unittest.TestCase):
             ledger=self.svc.documents,
             solver_pool=self.svc.solver_pool,
         )
+        metadata = PreClassifiedDocument(
+            document_type="paystub",
+            jurisdiction="pa",
+            as_of_date=date(2026, 11, 27),
+            application_stage="renewal",
+            target_programs=["SNAP"],
+            extraction_mode="multimodal_zero_ocr",
+            confidence_bps=8250,
+            human_confirmed=False,
+            tin_or_last4="4872",
+            irc_7216_consent_signed=True,
+            gross_pay_cents=7654321,
+        )
         intent = worker_a.create_upload_intent(
             agency_id="pa_dhs",
             owner_sub="worker-pa",
-            doc_metadata=PreClassifiedDocument(
-                document_type="pay_stub",
-                jurisdiction_code="pa",
-                as_of_date=date(2026, 11, 27),
-            ),
+            doc_metadata=metadata,
             expected_mime_type="application/pdf",
             expected_sha256="b" * 64,
         )
-        # Worker B (separate instance, no local memory of the job) can read it from the repo
+        # A separate worker must recover every fact, not just the queue identifiers.
         loaded = worker_b.get_job(intent.job.job_id)
         self.assertEqual(loaded.job_id, intent.job.job_id)
         self.assertEqual(loaded.agency_id, "pa_dhs")
+        self.assertEqual(loaded.as_of_date, date(2026, 11, 27))
+        self.assertTrue(loaded.irc_7216_consent_signed)
+        self.assertEqual(worker_b._resolve_doc_template(loaded), metadata)
         self.assertFalse(hasattr(worker_a, "_jobs"))
+
+        loaded.status = "QUEUED"
+        loaded.state_history.append("QUEUED")
+        worker_a._save_job(loaded)
+        claim_a = worker_a.claim_batch_skip_locked(worker_id="worker-a", now_utc=datetime.now(UTC))
+        claim_b = worker_b.claim_batch_skip_locked(worker_id="worker-b", now_utc=datetime.now(UTC))
+        self.assertEqual([item.job_id for item in claim_a], [intent.job.job_id])
+        self.assertEqual(claim_b, [])
+        self.assertEqual(claim_a[0].document_metadata, metadata.model_dump(mode="json"))
+
+        terminal = worker_a.get_job(intent.job.job_id)
+        terminal.status = "COMPLETED"
+        terminal.state_history.append("COMPLETED")
+        worker_a._save_job(terminal)
+        completed = worker_b.get_job(intent.job.job_id)
+        self.assertIsNone(completed.document_metadata)
+        self.assertIsNone(completed.as_of_date)
+        self.assertFalse(completed.irc_7216_consent_signed)
+        self.assertEqual(
+            completed.state_history,
+            ["AWAITING_UPLOAD", "QUEUED", "EXTRACTING_VLM", "COMPLETED"],
+        )
 
 
 if __name__ == "__main__":
