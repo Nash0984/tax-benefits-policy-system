@@ -87,11 +87,25 @@ BANNED_BUZZWORD_RX = re.compile(
 # The vendored U.S. Web Design System package keeps its upstream file names and license text.
 VENDORED_USWDS = PKG_ROOT / "static" / "uswds"
 
-# Folders that tools create next to the code: installed packages, caches and build output.
-# They are not part of the repository, so the hygiene checks never read them.
+# Tool caches, installed packages, build output, and untracked user reference files are not
+# authored application source, so repository hygiene checks do not read them.
 SKIPPED_FOLDER_NAMES = frozenset(
-    {".git", ".venv", "venv", "node_modules", ".mypy_cache", ".pytest_cache", ".ruff_cache",
-     "__pycache__", "build", "dist"}
+    {
+        ".cache",
+        ".git",
+        ".local",
+        ".mypy_cache",
+        ".pytest_cache",
+        ".pythonlibs",
+        ".ruff_cache",
+        ".venv",
+        "__pycache__",
+        "attached_assets",
+        "build",
+        "dist",
+        "node_modules",
+        "venv",
+    }
 )
 
 

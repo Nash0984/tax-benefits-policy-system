@@ -18,10 +18,6 @@ from policy_system.intake.documents import (
     RequiredDocumentChecklist,
     SufficiencyTelemetryReport,
 )
-from policy_system.intake.ingestion_worker import (
-    DocumentIngestionJob,
-    UploadIntentResponse,
-)
 from policy_system.interfaces.api_models import (
     _TAX_CREDIT_PROGRAMS,
     AbductiveRecourseRequest,
@@ -66,6 +62,7 @@ from policy_system.interfaces.api_models import (
     format_cents_usd,
 )
 from policy_system.interfaces.build_info_routes import router as build_info_router
+from policy_system.interfaces.document_upload_routes import include_document_upload_routes
 from policy_system.interfaces.http_routes_extended import register_extended_api_and_mcp_routes
 from policy_system.interfaces.mcp_engine_tools import register_engine_mcp_tools
 from policy_system.interfaces.mcp_protocol import CataloguedMCPServer, create_mcp_server
@@ -797,105 +794,7 @@ def create_app_and_mcp(
             days_until_expiration=req.days_until_expiration,
         )
 
-    @app.post("/api/v1/documents/upload-intent", response_model=UploadIntentResponse)
-    def api_create_upload_intent(
-        req: CreateUploadIntentRequest,
-        request: Request,
-        svc: PolicyService = Depends(service_provider),
-    ) -> UploadIntentResponse:
-        principal = svc.authorize_optional_request(request, required_aal="AAL1")
-        eff_agency = principal.agency_id if principal else req.agency_id
-        eff_owner = principal.sub if principal else req.owner_sub
-        try:
-            return svc.ingestion_queue.create_upload_intent(
-                agency_id=eff_agency,
-                owner_sub=eff_owner,
-                doc_metadata=req.document,
-                expected_mime_type=req.expected_mime_type,
-                expected_sha256=req.expected_sha256,
-                members=req.members,
-                case=req.case,
-            )
-        except ValueError as exc:
-            raise HTTPException(status_code=400, detail=str(exc)) from exc
-
-    @app.post("/api/v1/documents/upload-complete/{job_id}", response_model=DocumentIngestionJob)
-    def api_commit_upload_complete(
-        job_id: str,
-        request: Request,
-        auth0_principal: StaffPrincipal | None = Depends(optional_auth0_staff_principal),
-        svc: PolicyService = Depends(service_provider),
-    ) -> DocumentIngestionJob:
-        oidc_principal = (
-            None
-            if auth0_principal is not None
-            else svc.authorize_optional_request(request, required_aal="AAL1")
-        )
-        if auth0_principal is None and oidc_principal is None:
-            raise HTTPException(
-                status_code=401,
-                detail="Authentication is required to commit a document upload.",
-            )
-        try:
-            job = svc.ingestion_queue.get_job(job_id)
-        except KeyError as exc:
-            raise HTTPException(status_code=404, detail=str(exc)) from exc
-        if auth0_principal is not None:
-            if (
-                auth0_principal.role != "owner"
-                and auth0_principal.organization_id
-                and job.agency_id != auth0_principal.organization_id
-            ):
-                raise HTTPException(
-                    status_code=403,
-                    detail="Cannot commit a document upload belonging to another agency.",
-                )
-        elif (
-            oidc_principal is not None
-            and oidc_principal.role_code != "platform_admin"
-            and job.agency_id != oidc_principal.agency_id
-        ):
-            raise HTTPException(
-                status_code=403,
-                detail="Cannot commit a document upload belonging to another agency.",
-            )
-        try:
-            return svc.ingestion_queue.commit_upload_and_enqueue(job_id)
-        except KeyError as exc:
-            raise HTTPException(status_code=404, detail=str(exc)) from exc
-        except (FileNotFoundError, ValueError) as exc:
-            raise HTTPException(status_code=400, detail=str(exc)) from exc
-
-    @app.post("/api/v1/documents/worker/drain", response_model=list[DocumentIngestionJob])
-    def api_drain_ingestion_queue(
-        request: Request,
-        worker_id: str = Query("api-worker-1"),
-        auth0_principal: StaffPrincipal | None = Depends(optional_auth0_staff_principal),
-        svc: PolicyService = Depends(service_provider),
-    ) -> list[DocumentIngestionJob]:
-        if auth0_principal is not None:
-            raise HTTPException(
-                status_code=403,
-                detail=(
-                    "A verified AAL3 platform administrator sign-in is required "
-                    "to drain the ingestion queue."
-                ),
-            )
-        oidc_principal = svc.authorize_optional_request(
-            request,
-            required_aal="AAL3",
-            forbid_applicant=True,
-            allowed_roles={"platform_admin"},
-        )
-        if oidc_principal is None:
-            raise HTTPException(
-                status_code=401,
-                detail=(
-                    "A verified AAL3 platform administrator sign-in is required "
-                    "to drain the ingestion queue."
-                ),
-            )
-        return svc.ingestion_queue.drain_ready(worker_id=worker_id)
+    include_document_upload_routes(app, service_provider)
 
     @app.get("/api/v1/auth/pkce-challenge", response_model=PKCEChallengePair)
     def api_generate_pkce_challenge() -> PKCEChallengePair:

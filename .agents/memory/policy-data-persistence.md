@@ -20,3 +20,9 @@ The owner separately approved persisting complete document metadata with ingesti
 **Why:** The owner approved this specific exception for cross-worker recovery and chose deletion at job completion to limit retention.
 
 **How to apply:** Keep original document inputs in the operational job record only during active processing. Do not add completed-job metadata retention or use created timestamps as substitutes for missing document facts without a separate owner decision.
+
+Neon migration preparation splits SQL on semicolons without respecting comments or quoted strings. Avoid semicolons inside migration comments and string literals passed to the preparer.
+
+**Why:** The migration preparer rejected valid SQL when it split text inside a comment and a string literal.
+
+**How to apply:** Before preparing a migration through Neon, check for semicolons beyond statement terminators and rewrite those phrases without semicolons.

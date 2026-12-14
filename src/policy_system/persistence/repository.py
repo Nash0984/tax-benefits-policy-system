@@ -45,7 +45,7 @@ from policy_system.persistence.site_navigation_store import PostgresSiteNavigati
 
 @dataclass
 class _RequestSnapshotCache:
-    """Request-scoped cache for jurisdiction chains, parameters, and published rules."""
+    """Per-request cache for jurisdiction chains, parameters, and published rules."""
 
     default_recorded_ts: datetime
     chains: dict[str, list[str]] = field(default_factory=dict)
