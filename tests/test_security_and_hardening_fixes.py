@@ -379,12 +379,54 @@ class TestSecurityAtomicityAuditAndCacheFixes(unittest.TestCase):
             403,
         )
 
-        # Authenticated staff can drain queue
+        # Agency staff and AAL2 platform admins cannot drain the cross-agency queue.
+        self.assertEqual(
+            self.client.post(
+                "/api/v1/documents/worker/drain",
+                headers={"Authorization": f"Bearer {tok_pa}"},
+            ).status_code,
+            403,
+        )
+        tok_admin_aal2 = _mint_token(
+            self.priv,
+            self.svc,
+            sub="admin-aal2",
+            role_code="platform_admin",
+            agency_id="aps-policy-core",
+            aal_level="AAL2",
+        )
+        self.assertEqual(
+            self.client.post(
+                "/api/v1/documents/worker/drain",
+                headers={"Authorization": f"Bearer {tok_admin_aal2}"},
+            ).status_code,
+            403,
+        )
+
+        tok_admin_aal3 = _mint_token(
+            self.priv,
+            self.svc,
+            sub="admin-aal3",
+            role_code="platform_admin",
+            agency_id="aps-policy-core",
+            aal_level="AAL3",
+        )
         drain_ok = self.client.post(
             "/api/v1/documents/worker/drain",
-            headers={"Authorization": f"Bearer {tok_pa}"},
+            headers={"Authorization": f"Bearer {tok_admin_aal3}"},
         )
         self.assertEqual(drain_ok.status_code, 200)
+
+        # Auth0 roles do not carry verified AAL claims in this application.
+        self.app.dependency_overrides[optional_auth0_staff_principal] = lambda: StaffPrincipal(
+            subject="auth0|owner",
+            role="owner",
+            organization_id="owner-organization",
+        )
+        try:
+            self.assertEqual(self.client.post("/api/v1/documents/worker/drain").status_code, 403)
+        finally:
+            self.app.dependency_overrides.pop(optional_auth0_staff_principal, None)
 
     def test_08_chunked_upload_over_limit_rejected_with_413(self) -> None:
         def _chunks() -> Any:

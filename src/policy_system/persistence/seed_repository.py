@@ -529,7 +529,8 @@ class SeedSqlMemoryRepository(
             else:
                 if r_start <= rec_ts and (r_end is None or rec_ts < r_end):
                     out.append(p_rec)
-            return out
+        return out
+
     def publish_chapter_revision(self, draft: ChapterRevisionDraft) -> PolicyChapterRecord:
         now_utc = datetime.now(UTC)
         new_id = f"rev-{len(self.chapters) + 1}"

@@ -188,8 +188,6 @@ def create_app_and_mcp(
 
         started = _time.perf_counter()
         req_id = request.headers.get("x-request-id", "").strip() or f"req-{_uuid.uuid4().hex[:16]}"
-        max_body = int(_os.environ.get("POLICY_MAX_HTTP_BODY_BYTES", "16777216"))
-
         if request.method in {"POST", "PUT", "PATCH", "DELETE"}:
             sec_fetch_site = request.headers.get("sec-fetch-site", "").strip().lower()
             origin = request.headers.get("origin", "").strip()
@@ -875,17 +873,27 @@ def create_app_and_mcp(
         auth0_principal: StaffPrincipal | None = Depends(optional_auth0_staff_principal),
         svc: PolicyService = Depends(service_provider),
     ) -> list[DocumentIngestionJob]:
-        oidc_principal = (
-            None
-            if auth0_principal is not None
-            else svc.authorize_optional_request(
-                request, required_aal="AAL2", forbid_applicant=True
+        if auth0_principal is not None:
+            raise HTTPException(
+                status_code=403,
+                detail=(
+                    "A verified AAL3 platform administrator sign-in is required "
+                    "to drain the ingestion queue."
+                ),
             )
+        oidc_principal = svc.authorize_optional_request(
+            request,
+            required_aal="AAL3",
+            forbid_applicant=True,
+            allowed_roles={"platform_admin"},
         )
-        if auth0_principal is None and oidc_principal is None:
+        if oidc_principal is None:
             raise HTTPException(
                 status_code=401,
-                detail="Staff authentication is required to drain the ingestion queue.",
+                detail=(
+                    "A verified AAL3 platform administrator sign-in is required "
+                    "to drain the ingestion queue."
+                ),
             )
         return svc.ingestion_queue.drain_ready(worker_id=worker_id)
 

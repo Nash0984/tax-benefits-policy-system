@@ -1,4 +1,4 @@
--- 019: Preserve worker inputs while jobs are active; remove them on terminal transitions.
+-- 019: Preserve worker inputs while jobs are active, then remove them on terminal transitions.
 ALTER TABLE document_ingestion_jobs
     ADD COLUMN IF NOT EXISTS as_of_date DATE,
     ADD COLUMN IF NOT EXISTS irc_7216_consent_signed BOOLEAN NOT NULL DEFAULT FALSE,
@@ -19,7 +19,7 @@ UPDATE document_ingestion_jobs
 SET status = 'DEAD_LETTER_NEEDS_REVIEW',
     last_error = COALESCE(
         last_error,
-        'This job predates complete metadata persistence; manual review is required.'
+        'This job predates complete metadata persistence, so manual review is required.'
     ),
     locked_by_worker = NULL,
     visibility_expires_at = NULL,
