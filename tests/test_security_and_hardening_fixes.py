@@ -16,7 +16,6 @@ from fastapi.testclient import TestClient
 from policy_system.intake.documents import PreClassifiedDocument
 from policy_system.interfaces.api_models import (
     CreateUploadIntentRequest,
-    EvaluationRequest,
     QCFNS380ExportRequest,
     QCFNS380ReviewCreateRequest,
 )
