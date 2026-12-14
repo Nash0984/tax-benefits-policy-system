@@ -11,7 +11,7 @@ from __future__ import annotations
 
 import copy
 from datetime import date, datetime
-from typing import Any, Literal
+from typing import Any, Literal, cast
 
 from pydantic import BaseModel, ConfigDict, Field
 
@@ -515,7 +515,9 @@ def run_statutory_diff_simulation(
         for idx, c in enumerate(staged_candidates or [])
     ]
     candidate_repo: PolicyRepositoryProtocol = (
-        _OverlayStagingRepository(repo, staged_recs) if staged_recs else repo
+        cast(PolicyRepositoryProtocol, _OverlayStagingRepository(repo, staged_recs))
+        if staged_recs
+        else repo
     )
 
     chain = repo.jurisdiction_chain(jur)

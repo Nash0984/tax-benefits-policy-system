@@ -198,7 +198,10 @@ def test_shared_evaluator_does_not_execute_pending_corpus_or_change_base_results
     assert evaluation.published_rule_evaluation.executed_rule_count == 0
 
 
-def test_published_rule_checks_reach_shared_service_and_reconcile_existing_calculator():
+def test_published_rule_checks_reach_shared_service_and_reconcile_existing_calculator(
+    monkeypatch: pytest.MonkeyPatch,
+):
+    monkeypatch.setenv("POLICY_SYSTEM_AUDIT_LOGGING", "1")
     repo = SeedSqlMemoryRepository()
     repo.published_rules.append(rule_fixture())
     service = PolicyService(repo)

@@ -175,7 +175,7 @@ class NeurosymbolicIngestionQueue:
             person_id=job.person_id,
             jurisdiction=job.jurisdiction_code,
             as_of_date=job.as_of_date,
-            document_type=job.document_type,  # type: ignore[arg-type]
+            document_type=job.document_type,
             irc_authority_code=job.irc_authority_code,  # type: ignore[arg-type]
             irc_7216_consent_signed=job.irc_7216_consent_signed,
         )
