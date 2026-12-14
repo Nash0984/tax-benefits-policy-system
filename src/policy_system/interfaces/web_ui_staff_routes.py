@@ -420,6 +420,10 @@ def register_web_intake_and_staff_routes(
         base = _base_template_context(svc, "sign_in", jurisdiction, as_of, aud, request=request)
         base.update(
             {
+                "auth0_configured": _is_auth0_configured(request),
+                "auth0_login_url": auth0_browser_config(request).get(
+                    "login_url", "/auth/login"
+                ),
                 "walkthrough_enabled": _is_walkthrough_auth_enabled(),
                 "walkthrough_profiles": svc.walkthrough_signer.list_profiles(),
                 "next_path": _sanitize_next_path(next_path, "/staff"),
@@ -469,6 +473,10 @@ def register_web_intake_and_staff_routes(
             )
             base.update(
                 {
+                    "auth0_configured": _is_auth0_configured(request),
+                    "auth0_login_url": auth0_browser_config(request).get(
+                        "login_url", "/auth/login"
+                    ),
                     "walkthrough_enabled": _is_walkthrough_auth_enabled(),
                     "walkthrough_profiles": svc.walkthrough_signer.list_profiles(),
                     "next_path": _sanitize_next_path(next_path, "/staff"),
@@ -510,7 +518,9 @@ def register_web_intake_and_staff_routes(
             if _is_walkthrough_auth_enabled():
                 return RedirectResponse(url="/sign-in?next=/staff", status_code=303)
             if _is_auth0_configured(request):
-                return RedirectResponse(url="/auth/login?next=/staff", status_code=303)
+                return RedirectResponse(
+                    url="/auth/login?returnTo=/staff", status_code=303
+                )
             if _is_oidc_jwks_configured():
                 return RedirectResponse(url="/sign-in?next=/staff", status_code=303)
             return render_site_page(
@@ -586,7 +596,9 @@ def register_web_intake_and_staff_routes(
             if _is_walkthrough_auth_enabled():
                 return RedirectResponse(url="/sign-in?next=/partners", status_code=303)
             if _is_auth0_configured(request):
-                return RedirectResponse(url="/auth/login?next=/partners", status_code=303)
+                return RedirectResponse(
+                    url="/auth/login?returnTo=/partners", status_code=303
+                )
             if _is_oidc_jwks_configured():
                 return RedirectResponse(url="/sign-in?next=/partners", status_code=303)
             return render_site_page(

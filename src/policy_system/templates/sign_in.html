@@ -2,8 +2,8 @@
 {% block title %}Sign in{% endblock %}
 {% block page_header %}
 <div class="page-intro page-header">
-  <h1>Staff, partner and VITA sign-in</h1>
-  <p class="usa-intro">Sign in with your organization account, or pick a walkthrough account where walkthroughs are turned on. Each session sees only its own agency's records.</p>
+  <h1>Staff and partner sign-in</h1>
+  <p class="usa-intro">Use the organization account assigned to you. Access depends on your assigned role and agency.</p>
 </div>
 {% endblock %}
 {% block content %}
@@ -35,6 +35,24 @@
     </div>
   </div>
 </div>
+{% endif %}
+
+{% if auth0_configured %}
+<section class="card stack" aria-labelledby="organization-sign-in-heading">
+  <div>
+    <h2 id="organization-sign-in-heading" style="margin:0; font-size:1.12rem;">Sign in with your organization account</h2>
+    <p class="muted" style="margin:0.35rem 0 0 0;">Continue to the organization's secure sign-in page. You will return to the page you requested.</p>
+  </div>
+  <div>
+    <a class="usa-button" href="{{ auth0_login_url }}?returnTo={{ next_path | urlencode }}">Continue to sign in</a>
+  </div>
+</section>
+{% else %}
+<section class="notice-bar" role="status" aria-live="polite">
+  <strong>Organization sign-in is not set up for this environment.</strong>
+  <p style="margin:0.35rem 0 0 0;">Staff and partner pages remain unavailable until the project owner completes the Auth0 settings.</p>
+  <p style="margin:0.35rem 0 0 0;"><a href="/developer#staff-setup-heading">View the sign-in setup steps</a></p>
+</section>
 {% endif %}
 
 {% if walkthrough_enabled %}
@@ -77,28 +95,25 @@
 <div class="card" style="margin-bottom:1rem;">
   <strong>Walkthrough Accounts Disabled in This Environment</strong>
   <p class="muted" style="margin:0.3rem 0 0 0;">
-    Synthetic walkthrough accounts are turned off by default. Set
-    <span class="mono">POLICY_SYSTEM_ENABLE_WALKTHROUGH_AUTH=1</span> for isolated walkthrough review
-    or sign in below with a verified OIDC / Clerk ID or Access token.
+    Walkthrough accounts are turned off here. Use the organization sign-in option above when it is configured.
   </p>
 </div>
 {% endif %}
 
-<div class="card stack">
-  <h2 style="margin:0; font-size:1.12rem;">Sign In With OIDC / Clerk JWS Token</h2>
-  <p class="muted" style="margin:0;">
-    Verifies your RS256 or ES256 token against the configured JWKS keyset and stores an
-    <span class="mono">HttpOnly</span> browser session cookie (<span class="mono">policy_oidc_session</span>).
-  </p>
-  <form method="post" action="/sign-in/token" class="stack">
-    <input type="hidden" name="next_path" value="{{ next_path or '/staff' }}" />
-    <div class="form-group">
-      <label class="usa-label" for="raw-jwt-input">Signed OIDC Bearer Token (JWS)</label>
-      <textarea class="usa-textarea" id="raw-jwt-input" name="raw_jwt" rows="3" placeholder="eyJhbGciOiJSUzI1NiIsImtpZCI6..." required></textarea>
-    </div>
-    <div>
-      <button type="submit" class="usa-button usa-button--outline">Verify Token &amp; Establish Browser Session</button>
-    </div>
-  </form>
-</div>
+<details class="card">
+  <summary>Advanced: use an existing verified OIDC token</summary>
+  <div class="details-body stack">
+    <p class="muted" style="margin:0;">This is an administrator option, not the normal way to sign in. The server checks the token against its configured identity provider.</p>
+    <form method="post" action="/sign-in/token" class="stack">
+      <input type="hidden" name="next_path" value="{{ next_path or '/staff' }}" />
+      <div class="form-group">
+        <label class="usa-label" for="raw-jwt-input">Signed OIDC token</label>
+        <textarea class="usa-textarea" id="raw-jwt-input" name="raw_jwt" rows="3" required></textarea>
+      </div>
+      <div>
+        <button type="submit" class="usa-button usa-button--outline">Verify token and establish session</button>
+      </div>
+    </form>
+  </div>
+</details>
 {% endblock %}

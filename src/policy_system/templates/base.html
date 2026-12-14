@@ -1,11 +1,12 @@
 {% extends "layout.html" %}
-{# Server-rendered workspace pages: the shared shell plus the place, date and audience choice. #}
+{# Server-rendered workspace pages: the shared shell and optional policy context controls. #}
 {% block head_extra %}
   <link rel="stylesheet" href="/static/workspace-pages.css" />
 {% endblock %}
 {% block main %}
 <main id="main-content" class="grid-container workspace-page" tabindex="-1">
   {% block page_header %}{% endblock %}
+  {% if active_page != "sign_in" %}
   <section class="workspace-settings" aria-labelledby="settings-heading">
     <form class="usa-form context-form" method="get" id="global-context-form">
       <h2 id="settings-heading" class="workspace-settings__heading">Choose where and when</h2>
@@ -42,6 +43,7 @@
       </p>
     </form>
   </section>
+  {% endif %}
   {% block content %}{% endblock %}
 </main>
 {% endblock %}

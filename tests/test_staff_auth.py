@@ -39,6 +39,21 @@ def test_unconfigured_auth0_has_no_browser_credentials() -> None:
         assert create_auth0_runtime() is None
 
 
+def test_unconfigured_sign_in_explains_setup_and_keeps_token_flow_advanced() -> None:
+    with patch.dict(os.environ, {}, clear=True):
+        app, _ = create_app_and_mcp(lambda: _SERVICE)
+
+    with TestClient(app) as client:
+        response = client.get("/sign-in")
+
+    assert response.status_code == 200
+    assert "Organization sign-in is not set up for this environment." in response.text
+    assert 'href="/developer#staff-setup-heading"' in response.text
+    assert "Choose where and when" not in response.text
+    assert "Advanced: use an existing verified OIDC token" in response.text
+    assert "Continue to sign in" not in response.text
+
+
 @pytest.fixture
 def runtime():
     """Test-only configuration: never authorizes live users."""
@@ -213,6 +228,32 @@ def test_configured_auth0_returns_401_without_a_session_or_token(runtime) -> Non
         assert client.get("/api/v1/staff/documents").status_code == 401
         bad = client.get("/api/v1/staff/me", headers={"authorization": "Bearer x"})
         assert bad.status_code == 401
+
+
+def test_configured_sign_in_and_staff_pages_use_supported_auth0_return_to() -> None:
+    env = {
+        "AUTH0_DOMAIN": "identity.auth0.com",
+        "AUTH0_CLIENT_ID": "unit-client",
+        "AUTH0_CLIENT_SECRET": "unit-client-secret",
+        "SESSION_SECRET": "test-session-secret-not-for-deployment",
+        "APP_BASE_URL": "https://app.example.test",
+        "AUTH0_AUDIENCE": "https://app.example.test/api",
+        "AUTH0_OWNER_ORGANIZATION_ID": "org-owner",
+    }
+    with patch.dict(os.environ, env, clear=True):
+        app, _ = create_app_and_mcp(lambda: _SERVICE)
+
+    with TestClient(app, base_url="https://app.example.test") as client:
+        sign_in = client.get("/sign-in?next=/partners")
+        staff = client.get("/staff", follow_redirects=False)
+        partners = client.get("/partners", follow_redirects=False)
+
+    assert sign_in.status_code == 200
+    assert 'href="/auth/login?returnTo=/partners"' in sign_in.text
+    assert staff.status_code == 303
+    assert staff.headers["location"] == "/auth/login?returnTo=/staff"
+    assert partners.status_code == 303
+    assert partners.headers["location"] == "/auth/login?returnTo=/partners"
 
 
 def test_access_log_redacts_only_auth_query_strings() -> None:

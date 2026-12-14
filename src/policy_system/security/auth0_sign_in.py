@@ -70,7 +70,7 @@ def create_auth0_runtime() -> Auth0Runtime | None:
         or parts.query
         or parts.fragment
     ):
-        raise ValueError("APP_BASE_URL must be the HTTPS origin of the published application.")
+        raise ValueError("APP_BASE_URL must be an HTTPS application origin without a path.")
     audience_parts = urlsplit(audience)
     if (
         audience_parts.scheme != "https"

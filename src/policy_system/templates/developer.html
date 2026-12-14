@@ -72,8 +72,14 @@
         <details>
           <summary>Configure authentication and document processing</summary>
           <div class="details-body">
-            <p>Configure <code>AUTH0_DOMAIN</code>, <code>AUTH0_CLIENT_ID</code>, <code>AUTH0_CLIENT_SECRET</code>, <code>SESSION_SECRET</code>, <code>APP_BASE_URL</code>, <code>AUTH0_AUDIENCE</code>, and <code>AUTH0_OWNER_ORGANIZATION_ID</code> on the host. Keep secrets server-side. Register the published origin followed by <code>/auth/callback</code> as the Auth0 callback URL and the origin as an allowed logout URL.</p>
-            <p>Enable Auth0 API role-based access control and its access-token permissions claim. Roles set for each organization must grant exactly one of <code>staff:owner</code>, <code>staff:caseworker</code>, <code>staff:reviewer</code>, <code>staff:supervisor</code>, or <code>staff:partner</code>. Configure the application's organization login experience. Verify these assignments with genuine logins before opening protected access.</p>
+            <ol>
+              <li>In Auth0, open <strong>Applications &gt; APIs</strong> and select the API used by this application. Copy its <strong>Identifier</strong>; this is <code>AUTH0_AUDIENCE</code>.</li>
+              <li>In Auth0, open <strong>Organizations</strong> and identify the organization designated as the platform owner. Copy its ID into <code>AUTH0_OWNER_ORGANIZATION_ID</code>. Do not substitute an agency organization.</li>
+              <li>In Replit, open <strong>Tools &gt; Secrets &gt; Configurations</strong> and add <code>AUTH0_AUDIENCE</code>, <code>AUTH0_OWNER_ORGANIZATION_ID</code>, and <code>APP_BASE_URL</code> for the environment you are configuring. Set <code>APP_BASE_URL</code> to that environment's HTTPS origin only, without a path or trailing route.</li>
+              <li>In Auth0, open <strong>Applications &gt; your application &gt; Settings &gt; Application URIs</strong>. Add <code>APP_BASE_URL/auth/callback</code> to <strong>Allowed Callback URLs</strong>, and <code>APP_BASE_URL</code> to <strong>Allowed Logout URLs</strong>.</li>
+            </ol>
+            <p>Keep <code>AUTH0_CLIENT_SECRET</code> and <code>SESSION_SECRET</code> in the host's secret store. Configure Auth0 API role-based access control and the access-token permissions claim; assign only the required staff role to each organization. Verify with real organization accounts before opening protected access.</p>
+            <p>Roles set for each organization must grant exactly one of <code>staff:owner</code>, <code>staff:caseworker</code>, <code>staff:reviewer</code>, <code>staff:supervisor</code>, or <code>staff:partner</code>. Configure the application's organization login experience.</p>
             <p>Install Tesseract OCR 5 or later and make <code>tesseract</code> available on <code>PATH</code>. PDF text extraction and image OCR run on the host in process memory.</p>
           </div>
         </details>
