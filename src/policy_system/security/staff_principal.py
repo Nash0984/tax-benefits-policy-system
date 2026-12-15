@@ -1,15 +1,4 @@
-"""One staff sign-in check for the partner, rules corpus, policy studio and brand routes.
-
-Two sign-ins reach these routes:
-
-- Auth0, as GitHub main 2.0.0 uses it: an organization member with one staff role.
-  ``security.staff_access`` verifies it.
-- The 4.4.0 OIDC sign-in (``security.authentication``): a verified token whose role code
-  maps to one staff role below. The organization is the account's agency_id.
-
-A request that carries an Auth0 token or session goes to the Auth0 check. Any other
-bearer token or ``policy_oidc_session`` cookie goes to the 4.4.0 check.
-"""
+"""One staff role mapping shared by Auth0 and the separate generic OIDC API paths."""
 
 from __future__ import annotations
 
@@ -112,7 +101,7 @@ def _oidc_verifier(request: Request) -> OIDCTokenVerifier | None:
 
 
 async def require_staff_principal(request: Request, response: Response) -> StaffPrincipal:
-    """FastAPI dependency: the signed-in staff member from either sign-in, or 401/503."""
+    """FastAPI dependency for either Auth0 staff sessions or configured OIDC API tokens."""
     if presents_auth0_credential(request):
         return await require_auth0_staff_principal(request, response)
     verifier = _oidc_verifier(request)
@@ -122,7 +111,6 @@ async def require_staff_principal(request: Request, response: Response) -> Staff
     if not token:
         raise HTTPException(status_code=401, detail="Sign in as staff to continue.")
     try:
-        # A token with an unknown key id makes the verifier fetch keys over the network.
         verified = await run_in_threadpool(verifier.verify_token, token)
     except (PermissionError, ValueError) as exc:
         raise HTTPException(status_code=401, detail="Sign in as staff again to continue.") from exc

@@ -423,16 +423,9 @@ class VendorNeutralHardeningTests(unittest.TestCase):
             )
             self.assertEqual(too_big.status_code, 413)
 
-        # 5. HTTPS forwarded requests set Secure attribute on policy_oidc_session cookie
-        with patch.dict(os.environ, {"POLICY_SYSTEM_ENABLE_WALKTHROUGH_AUTH": "1"}, clear=False):
-            https_login = client.post(
-                "/sign-in/walkthrough",
-                data={"profile_id": "pa_caseworker", "next_path": "/staff"},
-                headers={"X-Forwarded-Proto": "https"},
-                follow_redirects=False,
-            )
-            self.assertEqual(https_login.status_code, 303)
-            self.assertIn("Secure", https_login.headers.get("set-cookie", ""))
+        # 5. Legacy token and sample-account sign-in endpoints are not registered.
+        self.assertEqual(client.post("/sign-in/token").status_code, 404)
+        self.assertEqual(client.post("/sign-in/walkthrough").status_code, 404)
 
     def test_all_rendered_html_inline_scripts_pass_node_syntax_check(self) -> None:
         node_bin = shutil.which("node")
@@ -441,11 +434,17 @@ class VendorNeutralHardeningTests(unittest.TestCase):
 
         svc = PolicyService(SeedSqlMemoryRepository())
         app, _ = create_app_and_mcp(lambda: svc)
+        from policy_system.security.staff_access import (
+            StaffPrincipal,
+            optional_auth0_staff_principal,
+        )
+
+        app.dependency_overrides[optional_auth0_staff_principal] = lambda: StaffPrincipal(
+            "render-test-user", "caseworker", "render-test-organization",
+        )
         script_rx = re.compile(r"<script(?![^>]*type=['\"]application/json['\"])[^>]*>(.*?)</script>", re.DOTALL | re.IGNORECASE)
 
-        with patch.dict(os.environ, {"POLICY_SYSTEM_ENABLE_WALKTHROUGH_AUTH": "1"}, clear=False):
-            client = TestClient(app)
-            client.post("/sign-in/walkthrough", data={"profile_id": "pa_caseworker", "next_path": "/staff"})
+        with TestClient(app) as client:
             routes = (
                 "/",
                 "/chat",

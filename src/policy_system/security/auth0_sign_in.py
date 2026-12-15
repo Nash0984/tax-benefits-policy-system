@@ -1,8 +1,7 @@
 """Auth0 staff sign-in: the server-side Auth0 client and its /auth/{action} routes.
 
 Staff sign in through Auth0 Universal Login. The Auth0 SDK keeps the sign-in transaction
-in a secure, HTTP-only cookie and the signed-in session in an encrypted cookie. The
-4.4.0 walkthrough and token sign-in (``/sign-in``) stay available beside it.
+in a secure, HTTP-only cookie and the signed-in session in an encrypted cookie.
 """
 
 from __future__ import annotations
@@ -51,7 +50,6 @@ def create_auth0_runtime() -> Auth0Runtime | None:
             session_secret,
             app_base_url,
             audience,
-            owner_organization_id,
         )
     ):
         return None

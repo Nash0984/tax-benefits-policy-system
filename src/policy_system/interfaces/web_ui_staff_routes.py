@@ -30,13 +30,9 @@ from policy_system.interfaces.tool_directory import load_tool_directory
 from policy_system.interfaces.web_ui_helpers import (
     _base_template_context,
     _build_document_scenario,
-    _is_oidc_jwks_configured,
-    _is_walkthrough_auth_enabled,
     _normalize_audience,
     _preview_document_without_mutating_ledger,
     _sanitize_next_path,
-    _set_oidc_session_cookie,
-    _try_resolve_browser_principal,
 )
 from policy_system.rules.work_requirement_hours import check_form_entry
 from policy_system.security.staff_access import (
@@ -424,80 +420,15 @@ def register_web_intake_and_staff_routes(
                 "auth0_login_url": auth0_browser_config(request).get(
                     "login_url", "/auth/login"
                 ),
-                "walkthrough_enabled": _is_walkthrough_auth_enabled(),
-                "walkthrough_profiles": svc.walkthrough_signer.list_profiles(),
                 "next_path": _sanitize_next_path(next_path, "/staff"),
                 "error_message": error.strip() or None,
             }
         )
         return _render("sign_in.html", base)
 
-    @router.post("/sign-in/walkthrough", response_model=None)
-    def submit_walkthrough_sign_in(
-        request: Request,
-        profile_id: str = Form(...),
-        next_path: str = Form("/staff"),
-        svc: PolicyService = Depends(service_provider),
-    ) -> HTMLResponse | RedirectResponse:
-        if not _is_walkthrough_auth_enabled():
-            raise HTTPException(
-                status_code=403,
-                detail="Walkthrough sign-in is disabled unless POLICY_SYSTEM_ENABLE_WALKTHROUGH_AUTH=1.",
-            )
-        try:
-            jwt_tok, prof = svc.walkthrough_signer.issue_session_jwt(profile_id.strip())
-        except KeyError as exc:
-            raise HTTPException(status_code=400, detail=str(exc)) from exc
-        dest = _sanitize_next_path(next_path, prof.default_destination)
-        sep = "&" if "?" in dest else "?"
-        redirect = RedirectResponse(
-            url=f"{dest}{sep}jurisdiction={prof.default_jurisdiction}",
-            status_code=303,
-        )
-        _set_oidc_session_cookie(redirect, request, jwt_tok)
-        return redirect
-
-    @router.post("/sign-in/token", response_model=None)
-    def submit_oidc_token_sign_in(
-        request: Request,
-        raw_jwt: str = Form(...),
-        next_path: str = Form("/staff"),
-        svc: PolicyService = Depends(service_provider),
-    ) -> HTMLResponse | RedirectResponse:
-        cleaned = raw_jwt.strip()
-        try:
-            principal = svc.oidc_verifier.verify_token(cleaned)
-        except PermissionError as exc:
-            base = _base_template_context(
-                svc, "sign_in", "phl", date(2026, 12, 8), "caseworker", request=request
-            )
-            base.update(
-                {
-                    "auth0_configured": _is_auth0_configured(request),
-                    "auth0_login_url": auth0_browser_config(request).get(
-                        "login_url", "/auth/login"
-                    ),
-                    "walkthrough_enabled": _is_walkthrough_auth_enabled(),
-                    "walkthrough_profiles": svc.walkthrough_signer.list_profiles(),
-                    "next_path": _sanitize_next_path(next_path, "/staff"),
-                    "error_message": str(exc),
-                }
-            )
-            return HTMLResponse(
-                content=env.get_template("sign_in.html").render(**base),
-                status_code=401,
-            )
-        _ = principal
-        redirect = RedirectResponse(
-            url=_sanitize_next_path(next_path, "/staff"),
-            status_code=303,
-        )
-        _set_oidc_session_cookie(redirect, request, cleaned)
-        return redirect
-
     @router.post("/sign-out")
     def submit_sign_out() -> RedirectResponse:
-        redirect = RedirectResponse(url="/sign-in", status_code=303)
+        redirect = RedirectResponse(url="/auth/logout?returnTo=/", status_code=303)
         redirect.delete_cookie(key="policy_oidc_session", path="/")
         return redirect
 
@@ -513,16 +444,9 @@ def register_web_intake_and_staff_routes(
         auth0_principal: StaffPrincipal | None = Depends(optional_auth0_staff_principal),
         svc: PolicyService = Depends(service_provider),
     ) -> HTMLResponse | RedirectResponse:
-        principal = None if auth0_principal is not None else _try_resolve_browser_principal(svc, request)
-        if auth0_principal is None and principal is None:
-            if _is_walkthrough_auth_enabled():
-                return RedirectResponse(url="/sign-in?next=/staff", status_code=303)
+        if auth0_principal is None:
             if _is_auth0_configured(request):
-                return RedirectResponse(
-                    url="/auth/login?returnTo=/staff", status_code=303
-                )
-            if _is_oidc_jwks_configured():
-                return RedirectResponse(url="/sign-in?next=/staff", status_code=303)
+                return RedirectResponse(url="/auth/login?returnTo=/staff", status_code=303)
             return render_site_page(
                 env, "workspace_unavailable.html",
                 {
@@ -535,12 +459,6 @@ def register_web_intake_and_staff_routes(
                     ),
                 },
                 repo=svc._repo, active_path="/staff", status_code=503,
-            )
-
-        if principal is not None and principal.role_code == "applicant":
-            raise HTTPException(
-                status_code=403,
-                detail="Applicant role is prohibited from accessing the Agency Staff Console.",
             )
 
         aud = _normalize_audience(audience)
@@ -556,15 +474,10 @@ def register_web_intake_and_staff_routes(
                         "confidence_bps": sub.confidence_bps,
                     }
                 )
-        if auth0_principal is not None:
-            staff_agency = auth0_principal.organization_id or "pa_dhs"
-            staff_operator_sub = auth0_principal.subject
-            staff_role_code = auth0_principal.role
-        else:
-            assert principal is not None
-            staff_agency = principal.agency_id
-            staff_operator_sub = principal.sub
-            staff_role_code = principal.role_code
+        assert auth0_principal is not None
+        staff_agency = auth0_principal.organization_id
+        staff_operator_sub = auth0_principal.subject
+        staff_role_code = auth0_principal.role
         agency_subs = svc._repo.list_agency_submissions(agency_id=staff_agency)
         adapters = list_agency_submission_adapters()
         base.update(
@@ -591,16 +504,9 @@ def register_web_intake_and_staff_routes(
         auth0_principal: StaffPrincipal | None = Depends(optional_auth0_staff_principal),
         svc: PolicyService = Depends(service_provider),
     ) -> HTMLResponse | RedirectResponse:
-        principal = None if auth0_principal is not None else _try_resolve_browser_principal(svc, request)
-        if auth0_principal is None and principal is None:
-            if _is_walkthrough_auth_enabled():
-                return RedirectResponse(url="/sign-in?next=/partners", status_code=303)
+        if auth0_principal is None:
             if _is_auth0_configured(request):
-                return RedirectResponse(
-                    url="/auth/login?returnTo=/partners", status_code=303
-                )
-            if _is_oidc_jwks_configured():
-                return RedirectResponse(url="/sign-in?next=/partners", status_code=303)
+                return RedirectResponse(url="/auth/login?returnTo=/partners", status_code=303)
             return render_site_page(
                 env, "workspace_unavailable.html",
                 {
@@ -614,21 +520,10 @@ def register_web_intake_and_staff_routes(
                 repo=svc._repo, active_path="/partners", status_code=503,
             )
 
-        if principal is not None and principal.role_code == "applicant":
-            raise HTTPException(
-                status_code=403,
-                detail="Applicant role is prohibited from accessing the Community Partner Portal.",
-            )
-
-        if auth0_principal is not None:
-            partner_agency_id = auth0_principal.organization_id or "auth0-partner-org"
-            partner_operator_sub = auth0_principal.subject
-            partner_role_code = auth0_principal.role
-        else:
-            assert principal is not None
-            partner_agency_id = principal.agency_id
-            partner_operator_sub = principal.sub
-            partner_role_code = principal.role_code
+        assert auth0_principal is not None
+        partner_agency_id = auth0_principal.organization_id
+        partner_operator_sub = auth0_principal.subject
+        partner_role_code = auth0_principal.role
         aud = _normalize_audience(audience)
         base = _base_template_context(svc, "partners", jurisdiction, as_of, aud, request=request)
         base.update(
@@ -656,11 +551,8 @@ def register_web_intake_and_staff_routes(
         auth0_principal: StaffPrincipal | None = Depends(optional_auth0_staff_principal),
         svc: PolicyService = Depends(service_provider),
     ) -> HTMLResponse | RedirectResponse:
-        principal = None if auth0_principal is not None else _try_resolve_browser_principal(svc, request)
-        if auth0_principal is None and principal is None:
-            if _is_walkthrough_auth_enabled():
-                return RedirectResponse(url="/sign-in?next=/partners", status_code=303)
-            if _is_auth0_configured(request) or _is_oidc_jwks_configured():
+        if auth0_principal is None:
+            if _is_auth0_configured(request):
                 raise HTTPException(
                     status_code=401,
                     detail="Sign in as a partner or staff member to submit certifications.",
@@ -669,20 +561,9 @@ def register_web_intake_and_staff_routes(
                 status_code=503,
                 detail="Community partner certification sign-in is fail-closed.",
             )
-        if principal is not None and principal.role_code == "applicant":
-            raise HTTPException(
-                status_code=403,
-                detail="Applicant role is prohibited from submitting partner certifications.",
-            )
-        if auth0_principal is not None:
-            partner_agency_id = auth0_principal.organization_id or "auth0-partner-org"
-            partner_operator_sub = auth0_principal.subject
-            partner_role_code = auth0_principal.role
-        else:
-            assert principal is not None
-            partner_agency_id = principal.agency_id
-            partner_operator_sub = principal.sub
-            partner_role_code = principal.role_code
+        partner_agency_id = auth0_principal.organization_id
+        partner_operator_sub = auth0_principal.subject
+        partner_role_code = auth0_principal.role
         clean_ref = case_reference.strip()
         enforce_no_ssn(clean_ref)
         wages_cents = max(0, round(float(monthly_wages_dollars) * 100))

@@ -2,14 +2,12 @@ from __future__ import annotations
 
 import hashlib
 import json
-import os
 from datetime import date
 from typing import Any
 
 import jinja2
 from fastapi import Request
 from fastapi.encoders import jsonable_encoder
-from fastapi.responses import RedirectResponse
 
 from policy_system.intake.documents import (
     DOCTYPE_CROSS_PROGRAM_MAP,
@@ -30,7 +28,6 @@ from policy_system.persistence.repository import (
 from policy_system.rules.conformance import ConformanceVector, load_conformance_vectors
 from policy_system.rules.evaluator import DwellingAndCaseFacts
 from policy_system.rules.household_units import PersonFact
-from policy_system.security.authentication import OIDCPrincipal
 from policy_system.settings import PACKAGE_DIR, REPO_ROOT_DIR
 from policy_system.verification.prover import clone_case_with_updates, prove_document_sufficiency
 
@@ -359,55 +356,9 @@ def _vector_to_roster_and_case(
     return members, case
 
 
-def _try_resolve_browser_principal(
-    svc: PolicyService,
-    request: Request | None,
-) -> OIDCPrincipal | None:
-    if request is None:
-        return None
-    auth_hdr = request.headers.get("authorization", "").strip()
-    cookie_tok = request.cookies.get("policy_oidc_session", "").strip()
-    raw_tok = ""
-    if auth_hdr.lower().startswith("bearer "):
-        raw_tok = auth_hdr[7:].strip()
-    elif cookie_tok:
-        raw_tok = cookie_tok
-    if not raw_tok:
-        return None
-    try:
-        return svc.oidc_verifier.verify_token(raw_tok)
-    except PermissionError:
-        return None
-
-
-def _is_walkthrough_auth_enabled() -> bool:
-    return os.environ.get("POLICY_SYSTEM_ENABLE_WALKTHROUGH_AUTH", "").strip() == "1"
-
-
-def _is_oidc_jwks_configured() -> bool:
-    return bool(os.environ.get("OIDC_JWKS_URL", "").strip())
-
-
 def _is_https_request(request: Request) -> bool:
     fwd_proto = request.headers.get("x-forwarded-proto", "").split(",")[0].strip().lower()
     return request.url.scheme == "https" or fwd_proto == "https"
-
-
-def _set_oidc_session_cookie(
-    redirect: RedirectResponse,
-    request: Request,
-    jwt_token: str,
-    max_age: int = 3600,
-) -> None:
-    redirect.set_cookie(
-        key="policy_oidc_session",
-        value=jwt_token,
-        max_age=max_age,
-        httponly=True,
-        secure=_is_https_request(request),
-        samesite="lax",
-        path="/",
-    )
 
 
 def _sanitize_next_path(next_path: str, fallback: str = "/staff") -> str:
@@ -431,14 +382,10 @@ def _base_template_context(
     prov = svc.provenance_summary(as_of=as_of)
     chat_st = svc.chat_status()
     chain = svc._repo.jurisdiction_chain(resolved_jur)
-    principal = _try_resolve_browser_principal(svc, request)
     return {
         "site": build_site_shell(
             svc._repo,
             PAGE_PATHS.get(active_page, "/"),
-            signed_in_label=(
-                f"{principal.agency_id} ({principal.role_code})" if principal else None
-            ),
         ),
         "active_page": active_page,
         "jurisdictions": jurs,
@@ -449,7 +396,6 @@ def _base_template_context(
         "ctx_qs": f"jurisdiction={resolved_jur}&as_of={as_of.isoformat()}&audience={audience}",
         "provenance": prov,
         "chat_status": chat_st,
-        "active_principal": principal,
     }
 
 

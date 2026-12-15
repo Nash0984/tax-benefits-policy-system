@@ -242,7 +242,7 @@ class TestVerificationOracleAndSimulator(unittest.TestCase):
         post_g = self.client.post("/api/v1/glossary/search", json={"jurisdiction": "pa", "q": "income", "limit": 10, "offset": 0})
         self.assertEqual(post_g.status_code, 200)
 
-        # Fail-closed /staff and /partners returning HTTP 503 when Clerk OIDC env vars are unset
+        # Staff and partner workspaces fail closed when Auth0 is not configured.
         r_staff = self.client.get("/staff")
         self.assertEqual(r_staff.status_code, 503)
         self.assertIn("Sign-in is not set up here", r_staff.text)

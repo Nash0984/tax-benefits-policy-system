@@ -16,7 +16,7 @@ from policy_system.security.authentication import (
 )
 from policy_system.security.staff_principal import StaffPrincipal, can_publish_policy
 
-OWNER_AGENCY = "owner-agency"
+OWNER_AGENCY = "org_owneragency"
 
 
 def signed_token(private_key: ec.EllipticCurvePrivateKey, role: str, aal: str) -> str:

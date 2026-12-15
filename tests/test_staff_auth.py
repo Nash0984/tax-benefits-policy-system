@@ -18,8 +18,10 @@ from policy_system.interfaces.http_api import PolicyService, create_app_and_mcp
 from policy_system.persistence.seed_repository import SeedSqlMemoryRepository
 from policy_system.security.auth0_sign_in import create_auth0_router, create_auth0_runtime
 from policy_system.security.staff_access import (
+    StaffPrincipal,
     _principal_from_token,
     auth0_browser_config,
+    can_publish_policy,
     issuer_for_routing_only,
     require_staff_principal,
 )
@@ -39,7 +41,26 @@ def test_unconfigured_auth0_has_no_browser_credentials() -> None:
         assert create_auth0_runtime() is None
 
 
-def test_unconfigured_sign_in_explains_setup_and_keeps_token_flow_advanced() -> None:
+def test_owner_organization_is_not_required_for_login_and_must_be_an_auth0_id() -> None:
+    env = {
+        "AUTH0_DOMAIN": "identity.auth0.com",
+        "AUTH0_CLIENT_ID": "unit-client",
+        "AUTH0_CLIENT_SECRET": "unit-client-secret",
+        "SESSION_SECRET": "test-session-secret-not-for-deployment",
+        "APP_BASE_URL": "https://app.example.test",
+        "AUTH0_AUDIENCE": "https://app.example.test/api",
+    }
+    with patch.dict(os.environ, env, clear=True):
+        assert create_auth0_runtime() is not None
+        principal = StaffPrincipal("owner-user", "owner", "org_owner")
+        assert not can_publish_policy(principal)
+    with patch.dict(os.environ, {"AUTH0_OWNER_ORGANIZATION_ID": "org_owner"}, clear=False):
+        assert can_publish_policy(principal)
+    with patch.dict(os.environ, {"AUTH0_OWNER_ORGANIZATION_ID": "https://tenant.example/me/"}, clear=False):
+        assert not can_publish_policy(principal)
+
+
+def test_unconfigured_sign_in_explains_setup_without_legacy_token_login() -> None:
     with patch.dict(os.environ, {}, clear=True):
         app, _ = create_app_and_mcp(lambda: _SERVICE)
 
@@ -50,7 +71,8 @@ def test_unconfigured_sign_in_explains_setup_and_keeps_token_flow_advanced() -> 
     assert "Organization sign-in is not set up for this environment." in response.text
     assert 'href="/developer#staff-setup-heading"' in response.text
     assert "Choose where and when" not in response.text
-    assert "Advanced: use an existing verified OIDC token" in response.text
+    assert "/sign-in/token" not in response.text
+    assert "/sign-in/walkthrough" not in response.text
     assert "Continue to sign in" not in response.text
 
 
@@ -96,6 +118,8 @@ def test_sdk_routes_use_auth0_and_secure_transaction_cookie(runtime) -> None:
     params = parse_qs(destination.query)
     assert params["redirect_uri"] == ["https://app.example.test/auth/callback"]
     assert params["audience"] == [runtime.audience]
+    assert params["response_type"] == ["code"]
+    assert "openid" in params["scope"][0].split()
     assert params["state"] and params["code_challenge"]
     assert params["code_challenge_method"] == ["S256"]
     cookie = response.headers["set-cookie"]
@@ -245,6 +269,7 @@ def test_configured_sign_in_and_staff_pages_use_supported_auth0_return_to() -> N
 
     with TestClient(app, base_url="https://app.example.test") as client:
         sign_in = client.get("/sign-in?next=/partners")
+        client.cookies.set("policy_oidc_session", "ignored-legacy-cookie")
         staff = client.get("/staff", follow_redirects=False)
         partners = client.get("/partners", follow_redirects=False)
 

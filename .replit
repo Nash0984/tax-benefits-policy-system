@@ -38,6 +38,9 @@ externalPort = 80
 [userenv]
 
 [userenv.development]
+AUTH0_AUDIENCE = "https://aplllc.us.auth0.com/my-org/"
+AUTH0_OWNER_ORGANIZATION_ID = "https://aplllc.us.auth0.com/me/"
+APP_BASE_URL = "https://34ff58e1-1295-43b1-960b-221d3f7b75e6-00-c6c6ekhpap9n.sisko.replit.dev"
 
 [userenv.shared]
 AUTH0_CLIENT_ID = "wKVUSf7v2DmyriJ1gZ5ywNnl7nPUDWl5"
