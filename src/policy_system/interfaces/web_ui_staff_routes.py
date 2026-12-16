@@ -436,6 +436,7 @@ def register_web_intake_and_staff_routes(
     @router.post("/sign-out")
     def submit_sign_out() -> RedirectResponse:
         redirect = RedirectResponse(url="/auth/logout?returnTo=/", status_code=303)
+        redirect.delete_cookie(key="policy_oidc_auth_session", path="/")
         redirect.delete_cookie(key="policy_staff_session", path="/")
         redirect.delete_cookie(key="policy_oidc_session", path="/")
         return redirect

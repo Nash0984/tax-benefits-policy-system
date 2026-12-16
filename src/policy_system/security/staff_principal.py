@@ -10,12 +10,14 @@ from typing import TYPE_CHECKING
 from fastapi import HTTPException, Request, Response
 from fastapi.concurrency import run_in_threadpool
 
-from policy_system.security.authentication import AALLevel, OIDCPrincipal
+from policy_system.security.authentication import OIDCPrincipal
 from policy_system.security.authorization import AAL_RANK, ROLE_MINIMUM_AAL
 from policy_system.security.staff_access import (
     StaffPrincipal,
     can_publish_policy,
     presents_oidc_credential,
+)
+from policy_system.security.staff_access import (
     require_staff_principal as require_oidc_staff_principal,
 )
 

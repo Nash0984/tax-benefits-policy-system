@@ -6,7 +6,7 @@ import base64
 import json
 import os
 import time
-from collections.abc import Callable
+from collections.abc import Awaitable, Callable
 from dataclasses import dataclass, field
 from functools import lru_cache
 from typing import Annotated, Any, cast
@@ -149,7 +149,12 @@ async def require_staff_principal(request: Request, response: Response) -> Staff
     authorization = request.headers.get("authorization", "")
     if authorization:
         scheme, _, token = authorization.partition(" ")
-        if scheme.lower() != "bearer" or not token or len(token) > MAX_ACCESS_TOKEN_CHARACTERS:
+        if (
+            scheme.lower() != "bearer"
+            or not token
+            or len(token) > MAX_ACCESS_TOKEN_CHARACTERS
+            or token.count(".") != 2
+        ):
             raise HTTPException(status_code=401, detail="A valid staff sign-in token is required.")
         try:
             metadata = await runtime.load_metadata()
@@ -187,7 +192,7 @@ async def optional_oidc_staff_principal(
     return await require_staff_principal(request, response)
 
 
-def require_roles(*roles: StaffRole) -> Callable[..., StaffPrincipal]:
+def require_roles(*roles: StaffRole) -> Callable[..., Awaitable[StaffPrincipal]]:
     """Allows the named roles; Owner access still requires its separate organization gate."""
     allowed_roles = frozenset(roles)
     if not allowed_roles or not allowed_roles.issubset(STAFF_ROLES):

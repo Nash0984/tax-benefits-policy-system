@@ -203,7 +203,7 @@ def test_only_platform_organization_owner_can_edit(connection):
             assert client.get("/api/v1/admin/branding").status_code == 403
             assert client.put("/api/v1/admin/branding", json=payload).status_code == 403
         app.dependency_overrides[require_staff_principal] = lambda: StaffPrincipal(
-            "test_principal", "owner", "org_Platform",
+            "test_principal", "owner", "org_Platform", aal_level="AAL3",
         )
         assert client.get("/api/v1/admin/branding").json()["persistent"] is True
         result = client.put("/api/v1/admin/branding", json=payload)
@@ -218,7 +218,7 @@ def test_seed_mode_never_claims_persistence():
     repo = SeedSqlMemoryRepository()
     app = client_for(repo)
     app.dependency_overrides[require_staff_principal] = lambda: StaffPrincipal(
-        "test_principal", "owner", "org_Platform",
+        "test_principal", "owner", "org_Platform", aal_level="AAL3",
     )
     with patch.dict(os.environ, {"PLATFORM_OWNER_ORGANIZATION_ID": "org_Platform"}):
         client = TestClient(app)

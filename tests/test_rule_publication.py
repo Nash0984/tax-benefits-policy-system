@@ -33,7 +33,7 @@ from policy_system.rules_corpus.source_rule_corpus import (
 from policy_system.security.staff_principal import StaffPrincipal, require_staff_principal
 
 SOURCE_ID = "axiomData/pa:fr_pa_tanf_lifetime_limit"
-OWNER = StaffPrincipal("test-owner", "owner", "test-owner-org")
+OWNER = StaffPrincipal("test-owner", "owner", "test-owner-org", aal_level="AAL3")
 AUTHORITY_TEXT = "Technical fixture: this sentence tests exact source retrieval only."
 
 

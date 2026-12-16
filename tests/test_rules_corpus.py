@@ -132,7 +132,7 @@ def test_corpus_inventory_requires_owner_and_returns_uncached_read_only_data():
             assert client.get(inventory_path).status_code == 403
 
             app.dependency_overrides[require_staff_principal] = lambda: StaffPrincipal(
-                "owner", "owner", "owner-org"
+                "owner", "owner", "owner-org", aal_level="AAL3",
             )
             response = client.get(inventory_path, params={"collection": "registered"})
             assert response.status_code == 200

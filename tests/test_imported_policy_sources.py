@@ -352,7 +352,7 @@ def test_owner_gate_no_network_scope_no_store_and_no_policy_writes(pair):
                 assert client.get(path).status_code == 403
                 assert client.post(path).status_code == 403
             app.dependency_overrides[require_staff_principal] = lambda: StaffPrincipal(
-                "owner", "owner", "owner-org",
+                "owner", "owner", "owner-org", aal_level="AAL3",
             )
             response = client.get(path)
             assert response.status_code == 200

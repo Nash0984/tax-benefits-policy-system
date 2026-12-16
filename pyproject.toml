@@ -10,7 +10,7 @@ readme = "README.md"
 requires-python = ">=3.11"
 license = "MIT"
 dependencies = [
-    "auth0-fastapi>=1.0.0b12",
+    "authlib>=1.6.0",
     "cryptography>=38.0.0",
     "fastapi>=0.115.0",
     "httpx>=0.27.2",
@@ -81,10 +81,6 @@ addopts = "-ra -q"
 filterwarnings = [
     "error",
     "ignore:Using .httpx. with .starlette.testclient.",
-    # auth0-fastapi 1.0.0b12 and auth0-server-python 1.0.0b20 (both the latest releases)
-    # declare pydantic models with class-based Config; the warning comes from those
-    # libraries' own models, not from this code.
-    "ignore:Support for class-based `config` is deprecated:pydantic.warnings.PydanticDeprecatedSince20:auth0_(fastapi|server_python)",
 ]
 
 [tool.ruff]
@@ -107,6 +103,6 @@ strict = true
 mypy_path = "src"
 
 [[tool.mypy.overrides]]
-module = ["auth0_fastapi", "auth0_fastapi.*", "auth0_server_python", "auth0_server_python.*", "mcp", "mcp.*", "ortools", "ortools.*", "psycopg_pool", "psycopg_pool.*", "pypdfium2", "pypdfium2.*", "uvicorn", "uvicorn.*", "z3", "z3.*"]
+module = ["authlib", "authlib.*", "mcp", "mcp.*", "ortools", "ortools.*", "psycopg_pool", "psycopg_pool.*", "pypdfium2", "pypdfium2.*", "uvicorn", "uvicorn.*", "z3", "z3.*"]
 ignore_missing_imports = true
 

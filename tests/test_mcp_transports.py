@@ -31,14 +31,14 @@ from policy_system.interfaces.http_api import PolicyService, create_app_and_mcp
 from policy_system.persistence.seed_repository import SeedSqlMemoryRepository
 from policy_system.security.mcp_sign_in import (
     MCP_RESOURCE_URL_ENV,
-    Auth0OAuthTokenVerifier,
     MCPHTTPConfig,
+    OIDCOAuthTokenVerifier,
     load_mcp_http_config,
 )
 
 ROOT = Path(__file__).resolve().parents[1]
 RESOURCE_URL = "https://testserver/mcp"
-ISSUER_URL = "https://identity.auth0.com/"
+ISSUER_URL = "https://identity.example.test/realms/staff"
 
 
 class FakeAccessTokenVerifier(TokenVerifier):
@@ -81,15 +81,15 @@ def test_remote_mcp_is_disabled_until_its_public_resource_is_configured(
     monkeypatch: MonkeyPatch,
 ) -> None:
     monkeypatch.delenv(MCP_RESOURCE_URL_ENV, raising=False)
-    monkeypatch.setenv("AUTH0_DOMAIN", "identity.auth0.com")
+    monkeypatch.setenv("OIDC_ISSUER_URL", ISSUER_URL)
     assert load_mcp_http_config() is None
 
     monkeypatch.setenv(MCP_RESOURCE_URL_ENV, RESOURCE_URL)
-    monkeypatch.delenv("AUTH0_DOMAIN", raising=False)
+    monkeypatch.delenv("OIDC_ISSUER_URL", raising=False)
     try:
         load_mcp_http_config()
     except RuntimeError as exc:
-        assert "AUTH0_DOMAIN is required" in str(exc)
+        assert "OIDC_ISSUER_URL is required" in str(exc)
     else:
         raise AssertionError("An endpoint without its issuer must fail closed.")
 
@@ -152,7 +152,7 @@ def test_remote_resource_metadata_and_scope_checks() -> None:
         ).status_code == 421
 
 
-def test_auth0_oauth_verifier_checks_signature_issuer_and_resource() -> None:
+def test_oidc_oauth_verifier_checks_signature_issuer_and_resource() -> None:
     private_key = rsa.generate_private_key(public_exponent=65537, key_size=2048)
     public_key = private_key.public_key()
 
@@ -160,7 +160,7 @@ def test_auth0_oauth_verifier_checks_signature_issuer_and_resource() -> None:
         def get_signing_key_from_jwt(self, token: str) -> SimpleNamespace:
             return SimpleNamespace(key=public_key)
 
-    verifier = Auth0OAuthTokenVerifier(
+    verifier = OIDCOAuthTokenVerifier(
         ISSUER_URL,
         RESOURCE_URL,
         jwks_client=StubJwksClient(),  # type: ignore[arg-type]

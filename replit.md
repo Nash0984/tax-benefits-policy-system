@@ -63,8 +63,8 @@ Replace `APP_ORIGIN` with the running application's HTTPS origin. On this Nix en
 the existing Node executable through Playwright's supported `PLAYWRIGHT_NODEJS_PATH` setting;
 the bundled Node executable can fail to load `libatomic.so.1`.
 
-Signed-in browser checks require genuine Auth0-created identities and server-created sessions.
+Signed-in browser checks require genuine OIDC-provider identities and server-created sessions.
 Never use forged claims, real household records, or committed authentication fixtures.
 Private browser-state files used by the signed-in runners must be mode 0600, outside Git,
 and removed with temporary test accounts and organizations after verification.
-Auth0 uses the host environment, not a Replit runtime SDK; see README.md for required settings.
+OIDC staff sign-in uses standard host environment variables (`OIDC_ISSUER_URL`, `OIDC_CLIENT_ID`, `OIDC_CLIENT_SECRET`, `OIDC_AUDIENCE`, `APP_BASE_URL`, `SESSION_SECRET`, and `PLATFORM_OWNER_ORGANIZATION_ID`), not a Replit runtime SDK.

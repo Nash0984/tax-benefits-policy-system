@@ -45,8 +45,8 @@ from policy_system.rules.household_units import PersonFact
 from policy_system.security.oidc_sign_in import install_oidc_sign_in
 from policy_system.security.staff_access import (
     StaffPrincipal,
-    oidc_browser_config,
     can_publish_policy,
+    oidc_browser_config,
     require_roles,
     require_staff_principal,
 )

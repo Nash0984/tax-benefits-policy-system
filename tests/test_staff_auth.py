@@ -2,15 +2,14 @@
 
 from __future__ import annotations
 
-import asyncio
 import json
 import os
+import time
 from types import SimpleNamespace
 from unittest.mock import AsyncMock, patch
 from urllib.parse import parse_qs, urlsplit
 
-import pytest
-from fastapi import FastAPI, HTTPException, Request, Response
+from fastapi import FastAPI, Request
 from fastapi.testclient import TestClient
 
 from policy_system.interfaces.http_api import PolicyService, create_app_and_mcp
@@ -27,7 +26,6 @@ from policy_system.security.staff_access import (
     can_publish_policy,
     issuer_for_routing_only,
     optional_oidc_staff_principal,
-    require_staff_principal,
 )
 from policy_system.settings import PolicySystemSettings
 
@@ -108,7 +106,7 @@ def test_oidc_login_uses_discovery_pkce_and_encrypted_state_cookie() -> None:
         assert params["code_challenge_method"] == ["S256"]
         assert params["code_challenge"]
         assert params["nonce"] and params["state"]
-        cookie = client.cookies.get("policy_staff_session")
+        cookie = client.cookies.get("policy_oidc_auth_session")
         assert cookie
         assert params["state"][0] not in cookie
         assert "code_verifier" not in cookie
@@ -148,6 +146,7 @@ def test_oidc_callback_stores_only_minimized_verified_staff_claims(monkeypatch) 
     assert runtime is not None
     metadata = _metadata()
     runtime.provider.server_metadata.update(metadata)
+    now = int(time.time())
     fake_principal = OIDCPrincipal(
         iss=str(_ENV["OIDC_ISSUER_URL"]),
         sub="owner-user",
@@ -156,9 +155,9 @@ def test_oidc_callback_stores_only_minimized_verified_staff_claims(monkeypatch) 
         role_code="owner",
         aal_level="AAL3",
         amr=["fido2_hw"],
-        auth_time=1_800_000_000,
-        iat=1_800_000_000,
-        exp=1_800_000_300,
+        auth_time=now - 60,
+        iat=now - 60,
+        exp=now + 300,
         nonce="nonce",
     )
 
@@ -186,20 +185,21 @@ def test_oidc_callback_stores_only_minimized_verified_staff_claims(monkeypatch) 
 
         assert callback.status_code == 303
         assert callback.headers["location"] == "/staff"
-        cookie = client.cookies.get("policy_staff_session")
+        cookie = client.cookies.get("policy_oidc_auth_session")
         assert cookie
         session = json.loads(_session_middleware(app).fernet.decrypt(cookie.encode()))
-        assert session["staff"] == {
+        staff = session["staff"]
+        assert {k: v for k, v in staff.items() if k != "expires_at"} == {
             "subject": "owner-user",
             "role": "owner",
             "organization_id": "owner-org",
             "aal_level": "AAL3",
             "amr": ["fido2_hw"],
-            "auth_time": 1_800_000_000,
-            "expires_at": 1_800_000_300,
+            "auth_time": now - 60,
         }
-        assert "id_token" not in session["staff"]
-        assert "email" not in session["staff"]
+        assert now < staff["expires_at"] <= now + 8 * 60 * 60 + 5
+        assert "id_token" not in staff
+        assert "email" not in staff
 
 
 def test_oidc_owner_gate_requires_configured_org_and_aal3() -> None:

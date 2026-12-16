@@ -4,9 +4,9 @@
 
 `/admin/brand-options` is the sign-in entry point. The page shell and the identities
 shown elsewhere in the product are public. The editor is hidden and cleared until
-`GET /api/v1/admin/branding` verifies the Auth0 session and access token. Reading editor metadata
-and saving settings both require role `owner` **and** membership in the organization
-configured by `AUTH0_OWNER_ORGANIZATION_ID`. An Owner in another organization is not
+`GET /api/v1/admin/branding` verifies the OIDC session or access token. Reading editor metadata
+and saving settings both require role `owner` at AAL3 **and** membership in the organization
+configured by `PLATFORM_OWNER_ORGANIZATION_ID`. An Owner in another organization is not
 a platform administrator.
 
 The administrator maintains exactly three saved directions: neutral public-service,
@@ -122,7 +122,7 @@ or replace rendered-page, keyboard, zoom or assistive-technology testing.
 
 Verified against the implemented application:
 
-The following results predate the Auth0 migration and do not verify current sign-in.
+The following results predate the provider-neutral OIDC migration and do not verify current sign-in.
 
 - **92 automated tests and 287 subtests passed**, including real PostgreSQL storage,
   reconnect, reapplying the additive migration, stale-revision rejection, invalid
@@ -162,12 +162,10 @@ PLAYWRIGHT_NODEJS_PATH="$(command -v node)" python tests/browser_brand_options.p
 ```
 
 `APP_ORIGIN` means the running app's origin. `PRIVATE_FIXTURE` is a mode-0600
-manifest of approved Auth0 test identities and private browser-state paths from
-genuine logins; see README.md. The branding runner requires an approved
-`AUTH0_BROWSER_TEST_ORIGIN` HTTPS origin proxied to its local port 5001, creates
-and removes an isolated PostgreSQL instance, and does not capture browser state.
-Provider test identities and state files must be provisioned and removed separately.
-Historical Clerk results above must not be treated as verification of Auth0.
+manifest of approved OIDC test identities and private browser-state paths from
+genuine logins. Provider test identities and state files must be provisioned and
+removed separately. Historical results above must not be treated as verification
+of the current OIDC sign-in layer.
 
 The configured application database has the additive table but no saved configuration
 row after verification: tests did not change its active identity. No production

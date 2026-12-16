@@ -11,29 +11,29 @@ import re
 import time
 from collections.abc import Awaitable, Callable
 from dataclasses import dataclass, field
+from typing import cast
 from urllib.parse import urlsplit
 
 from authlib.integrations.starlette_client import OAuth, OAuthError
 from cryptography.fernet import Fernet, InvalidToken
 from cryptography.hazmat.primitives import hashes
 from cryptography.hazmat.primitives.kdf.hkdf import HKDF
-from fastapi import APIRouter, Depends, FastAPI, HTTPException, Request
+from fastapi import APIRouter, FastAPI, HTTPException, Request
 from fastapi.responses import JSONResponse, RedirectResponse
-from starlette.datastructures import Headers, MutableHeaders
 from starlette.concurrency import run_in_threadpool
+from starlette.datastructures import Headers, MutableHeaders
 from starlette.responses import Response
 from starlette.types import ASGIApp, Message, Receive, Scope, Send
 
 from policy_system.security.authentication import (
+    AAL1_MAX_SESSION_SECONDS,
     AAL2_ADMIN_MAX_SESSION_SECONDS,
     AAL2_STAFF_MAX_SESSION_SECONDS,
     AAL3_MAX_SESSION_SECONDS,
-    AAL1_MAX_SESSION_SECONDS,
-    OIDCPrincipal,
     OIDCTokenVerifier,
 )
 
-SESSION_COOKIE = "policy_staff_session"
+SESSION_COOKIE = "policy_oidc_auth_session"
 SESSION_COOKIE_MAX_AGE = 8 * 60 * 60
 MAX_SESSION_COOKIE_BYTES = 12_000
 _ALLOWED_ID_TOKEN_ALGORITHMS = frozenset({"RS256", "ES256"})
@@ -77,7 +77,9 @@ class OIDCRuntime:
         default_factory=dict, init=False, repr=False,
     )
 
-    async def load_metadata(self) -> dict[str, object]:
+    async def load_metadata(self, *, force_refresh: bool = False) -> dict[str, object]:
+        if self._metadata is not None and not force_refresh:
+            return self._metadata
         metadata = await self.provider.load_server_metadata()  # type: ignore[attr-defined]
         if not isinstance(metadata, dict) or metadata.get("issuer") != self.issuer:
             raise ValueError("OIDC discovery issuer does not match the configured issuer.")
@@ -256,11 +258,14 @@ def create_oidc_router(runtime: OIDCRuntime | None) -> APIRouter:
         try:
             await runtime.load_metadata()
             request.session["return_to"] = return_to
-            return await runtime.provider.authorize_redirect(  # type: ignore[attr-defined]
-                request,
-                f"{runtime.app_base_url}/auth/callback",
-                resource=runtime.audience,
-                **({"prompt": prompt} if prompt else {}),
+            return cast(
+                Response,
+                await runtime.provider.authorize_redirect(  # type: ignore[attr-defined]
+                    request,
+                    f"{runtime.app_base_url}/auth/callback",
+                    resource=runtime.audience,
+                    **({"prompt": prompt} if prompt else {}),
+                ),
             )
         except Exception as exc:
             _LOGGER.warning("OIDC sign-in could not start (%s).", type(exc).__name__)
@@ -328,7 +333,8 @@ def create_oidc_router(runtime: OIDCRuntime | None) -> APIRouter:
     async def logout(request: Request) -> Response:
         _validate_query(request, {"returnTo"})
         return_to = _safe_return_to(request.query_params.get("returnTo", "/"))
-        request.session.clear()
+        if "session" in request.scope:
+            request.session.clear()
         return RedirectResponse(url=return_to, status_code=303)
 
     if runtime is None:
