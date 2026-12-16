@@ -2,12 +2,14 @@
 
 from __future__ import annotations
 
+import time
 from collections.abc import Callable
 from typing import TYPE_CHECKING
 
 from fastapi import HTTPException, Request, Response
 from fastapi.concurrency import run_in_threadpool
 
+from policy_system.security.authentication import AALLevel, OIDCPrincipal
 from policy_system.security.authorization import AAL_RANK, ROLE_MINIMUM_AAL
 from policy_system.security.staff_access import (
     MAX_ACCESS_TOKEN_CHARACTERS,
@@ -21,7 +23,7 @@ from policy_system.security.staff_access import (
 )
 
 if TYPE_CHECKING:
-    from policy_system.security.authentication import OIDCPrincipal, OIDCTokenVerifier
+    from policy_system.security.authentication import OIDCTokenVerifier
 
 OWNER_ORGANIZATION_ENV = "AUTH0_OWNER_ORGANIZATION_ID"
 SESSION_COOKIE = "policy_oidc_session"
@@ -38,6 +40,42 @@ STAFF_ROLE_BY_ROLE_CODE: dict[str, str] = {
     "program_admin": "supervisor",
     "agency_director": "supervisor",
 }
+
+POLICY_ROLE_BY_STAFF_ROLE: dict[str, str] = {
+    "owner": "platform_admin",
+    "caseworker": "eligibility_worker",
+    "reviewer": "qc_reviewer",
+    "supervisor": "supervisor",
+    "partner": "community_navigator",
+}
+
+
+def oidc_principal_from_staff(principal: StaffPrincipal) -> OIDCPrincipal:
+    """Map an Auth0 staff principal onto the policy engine's role and organization model."""
+    now = int(time.time())
+    if principal.role == "owner" and can_publish_policy(principal):
+        role_code = "platform_admin"
+        aal_level: AALLevel = "AAL3"
+    elif principal.role == "owner":
+        role_code = "supervisor"
+        aal_level = "AAL2"
+    else:
+        role_code = POLICY_ROLE_BY_STAFF_ROLE.get(principal.role, "community_navigator")
+        aal_level = "AAL2"
+    return OIDCPrincipal(
+        iss="auth0",
+        sub=principal.subject,
+        aud="auth0",
+        agency_id=principal.organization_id or "",
+        role_code=role_code,
+        aal_level=aal_level,
+        amr=[],
+        irc_authorities=[],
+        auth_time=now,
+        iat=now,
+        exp=now + 3600,
+        nonce="auth0-session",
+    )
 
 
 def staff_principal_from_oidc(principal: OIDCPrincipal) -> StaffPrincipal:
@@ -129,11 +167,13 @@ def require_policy_owner(principal: StaffPrincipal) -> StaffPrincipal:
 
 __all__ = [
     "OWNER_ORGANIZATION_ENV",
+    "POLICY_ROLE_BY_STAFF_ROLE",
     "SESSION_COOKIE",
     "STAFF_ROLES",
     "STAFF_ROLE_BY_ROLE_CODE",
     "StaffPrincipal",
     "can_publish_policy",
+    "oidc_principal_from_staff",
     "require_policy_owner",
     "require_staff_principal",
     "staff_principal_from_oidc",

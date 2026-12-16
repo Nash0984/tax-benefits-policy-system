@@ -40,8 +40,9 @@ def can_publish_policy(principal: StaffPrincipal) -> bool:
     """Only the Owner signed in through the configured owner organization may publish."""
     owner_organization = os.environ.get("AUTH0_OWNER_ORGANIZATION_ID", "").strip()
     return bool(
-        owner_organization.startswith("org_")
-        and len(owner_organization) > len("org_")
+        owner_organization
+        and "://" not in owner_organization
+        and "/" not in owner_organization
         and principal.role == "owner"
         and principal.organization_id == owner_organization
     )

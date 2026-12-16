@@ -12,6 +12,7 @@ from policy_system.interfaces.api_models import CreateUploadIntentRequest
 from policy_system.interfaces.policy_service import PolicyService
 from policy_system.security.staff_access import (
     StaffPrincipal,
+    can_publish_policy,
     optional_auth0_staff_principal,
 )
 
@@ -26,11 +27,16 @@ def include_document_upload_routes(
     def api_create_upload_intent(
         req: CreateUploadIntentRequest,
         request: Request,
+        auth0_principal: StaffPrincipal | None = Depends(optional_auth0_staff_principal),
         svc: PolicyService = Depends(service_provider),
     ) -> UploadIntentResponse:
-        principal = svc.authorize_optional_request(request, required_aal="AAL1")
-        eff_agency = principal.agency_id if principal else req.agency_id
-        eff_owner = principal.sub if principal else req.owner_sub
+        if auth0_principal is not None:
+            eff_agency = auth0_principal.organization_id or req.agency_id
+            eff_owner = auth0_principal.subject
+        else:
+            principal = svc.authorize_optional_request(request, required_aal="AAL1")
+            eff_agency = principal.agency_id if principal else req.agency_id
+            eff_owner = principal.sub if principal else req.owner_sub
         try:
             return svc.ingestion_queue.create_upload_intent(
                 agency_id=eff_agency,
@@ -105,13 +111,12 @@ def include_document_upload_routes(
         svc: PolicyService = Depends(service_provider),
     ) -> list[DocumentIngestionJob]:
         if auth0_principal is not None:
-            raise HTTPException(
-                status_code=403,
-                detail=(
-                    "A verified AAL3 platform administrator sign-in is required "
-                    "to drain the ingestion queue."
-                ),
-            )
+            if not can_publish_policy(auth0_principal):
+                raise HTTPException(
+                    status_code=403,
+                    detail="Owner access in the platform-owner organization is required to drain the ingestion queue.",
+                )
+            return svc.ingestion_queue.drain_ready(worker_id=worker_id)
         oidc_principal = svc.authorize_optional_request(
             request,
             required_aal="AAL3",

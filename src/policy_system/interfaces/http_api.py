@@ -819,12 +819,28 @@ def create_app_and_mcp(
     def api_list_fti_extractions(
         request: Request,
         raw_export: bool = Query(False),
+        auth0_principal: StaffPrincipal | None = Depends(optional_auth0_staff_principal),
         svc: PolicyService = Depends(service_provider),
     ) -> list[dict[str, Any]]:
-        req_aal: AALLevel = "AAL3" if raw_export else "AAL2"
-        principal = svc.authorize_optional_request(request, required_aal=req_aal, forbid_applicant=True)
-        if principal is None:
-            raise HTTPException(status_code=401, detail="OIDC authentication required for FTI table access.")
+        if auth0_principal is not None:
+            if raw_export and not can_publish_policy(auth0_principal):
+                raise HTTPException(
+                    status_code=403,
+                    detail="Owner access in the platform-owner organization is required for raw FTI export.",
+                )
+            from policy_system.security.staff_principal import oidc_principal_from_staff
+
+            principal = oidc_principal_from_staff(auth0_principal)
+        else:
+            req_aal: AALLevel = "AAL3" if raw_export else "AAL2"
+            principal = svc.authorize_optional_request(
+                request, required_aal=req_aal, forbid_applicant=True
+            )
+            if principal is None:
+                raise HTTPException(
+                    status_code=401,
+                    detail="Auth0 or OIDC authentication required for FTI table access.",
+                )
         rows = RLSRowFilter.filter_fti_rows(svc.documents.fti_extractions, principal)
         return cast(list[dict[str, Any]], jsonable_encoder(rows))
 

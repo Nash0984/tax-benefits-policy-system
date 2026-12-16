@@ -310,3 +310,34 @@ def test_issuer_for_routing_only_matches_unverified_pyjwt_read() -> None:
     assert issuer_for_routing_only(no_issuer) is None
     for broken in ("", "abc", "a.b", "a.b.c.d", "!!!.###.$$$", signed.split(".", 1)[1] + ".x"):
         assert issuer_for_routing_only(broken) is None
+
+
+def test_auth0_role_mapping_and_protected_api_routes() -> None:
+    from policy_system.security.staff_access import optional_auth0_staff_principal
+    from policy_system.security.staff_principal import oidc_principal_from_staff
+
+    with patch.dict(os.environ, {"AUTH0_OWNER_ORGANIZATION_ID": "org_owner"}, clear=False):
+        owner = oidc_principal_from_staff(StaffPrincipal("u1", "owner", "org_owner"))
+        assert (owner.role_code, owner.aal_level) == ("platform_admin", "AAL3")
+        other_owner = oidc_principal_from_staff(StaffPrincipal("u2", "owner", "org_other"))
+        assert (other_owner.role_code, other_owner.aal_level) == ("supervisor", "AAL2")
+        assert oidc_principal_from_staff(StaffPrincipal("u3", "caseworker", "org_a")).role_code == "eligibility_worker"
+        assert oidc_principal_from_staff(StaffPrincipal("u4", "reviewer", "org_a")).role_code == "qc_reviewer"
+        assert oidc_principal_from_staff(StaffPrincipal("u5", "supervisor", "org_a")).role_code == "supervisor"
+        assert oidc_principal_from_staff(StaffPrincipal("u6", "partner", "org_a")).role_code == "community_navigator"
+
+        app, _ = create_app_and_mcp(lambda: _SERVICE)
+        app.dependency_overrides[optional_auth0_staff_principal] = lambda: StaffPrincipal(
+            "rev-1", "reviewer", "org_a"
+        )
+        with TestClient(app) as client:
+            assert client.get("/api/v1/qc/fns380/reviews").status_code == 200
+            assert client.post("/api/v1/documents/worker/drain").status_code == 403
+            assert client.get("/api/v1/fti/extractions?raw_export=true").status_code == 403
+
+        app.dependency_overrides[optional_auth0_staff_principal] = lambda: StaffPrincipal(
+            "own-1", "owner", "org_owner"
+        )
+        with TestClient(app) as client:
+            assert client.post("/api/v1/documents/worker/drain").status_code == 200
+            assert client.get("/api/v1/fti/extractions?raw_export=true").status_code == 200

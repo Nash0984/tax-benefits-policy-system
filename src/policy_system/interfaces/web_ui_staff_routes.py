@@ -217,9 +217,11 @@ def register_web_intake_and_staff_routes(
         audience: str = Query("caseworker"),
         verdict: str = Query("ALL"),
         inspect_id: str = Query(""),
+        auth0_principal: StaffPrincipal | None = Depends(optional_auth0_staff_principal),
         svc: PolicyService = Depends(service_provider),
     ) -> HTMLResponse:
-        svc.authorize_optional_request(request, required_aal="AAL2", forbid_applicant=True)
+        if auth0_principal is None:
+            svc.authorize_optional_request(request, required_aal="AAL2", forbid_applicant=True)
         aud = _normalize_audience(audience)
         base = _base_template_context(svc, "review_queue", jurisdiction, as_of, aud)
         flt = verdict.upper() if verdict.upper() in {"ALL", "NEEDS_REVIEW", "UNSAT", "SAT"} else "ALL"
@@ -276,9 +278,13 @@ def register_web_intake_and_staff_routes(
         record_id: str = Form(...),
         action: ReviewAction = Form("approve"),
         override_rationale_code: str = Form(""),
+        auth0_principal: StaffPrincipal | None = Depends(optional_auth0_staff_principal),
         svc: PolicyService = Depends(service_provider),
     ) -> HTMLResponse:
-        principal = svc.authorize_optional_request(request, required_aal="AAL2", forbid_applicant=True)
+        principal_sub = auth0_principal.subject if auth0_principal is not None else None
+        if auth0_principal is None:
+            principal = svc.authorize_optional_request(request, required_aal="AAL2", forbid_applicant=True)
+            principal_sub = principal.sub if principal else None
         aud = _normalize_audience(audience)
         role_val: Any = aud if aud in {"caseworker", "vita_preparer", "policy_editor"} else "caseworker"
         rat_val: Any = override_rationale_code.strip() or None
@@ -287,7 +293,7 @@ def register_web_intake_and_staff_routes(
                 record_id=record_id,
                 action=action,
                 reviewer_role=role_val,
-                principal_sub=principal.sub if principal else None,
+                principal_sub=principal_sub,
                 override_rationale_code=rat_val,
             )
         )
@@ -298,6 +304,7 @@ def register_web_intake_and_staff_routes(
             audience=audience,
             verdict=verdict,
             inspect_id=record_id,
+            auth0_principal=auth0_principal,
             svc=svc,
         )
 
