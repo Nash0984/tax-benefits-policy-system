@@ -37,8 +37,8 @@ from policy_system.interfaces.web_ui_helpers import (
 from policy_system.rules.work_requirement_hours import check_form_entry
 from policy_system.security.staff_access import (
     StaffPrincipal,
-    auth0_browser_config,
-    optional_auth0_staff_principal,
+    oidc_browser_config,
+    optional_oidc_staff_principal,
 )
 from policy_system.security.tax_consent import (
     DEFAULT_DISCLOSURE_PURPOSE,
@@ -217,10 +217,10 @@ def register_web_intake_and_staff_routes(
         audience: str = Query("caseworker"),
         verdict: str = Query("ALL"),
         inspect_id: str = Query(""),
-        auth0_principal: StaffPrincipal | None = Depends(optional_auth0_staff_principal),
+        oidc_staff: StaffPrincipal | None = Depends(optional_oidc_staff_principal),
         svc: PolicyService = Depends(service_provider),
     ) -> HTMLResponse:
-        if auth0_principal is None:
+        if oidc_staff is None:
             svc.authorize_optional_request(request, required_aal="AAL2", forbid_applicant=True)
         aud = _normalize_audience(audience)
         base = _base_template_context(svc, "review_queue", jurisdiction, as_of, aud)
@@ -278,11 +278,11 @@ def register_web_intake_and_staff_routes(
         record_id: str = Form(...),
         action: ReviewAction = Form("approve"),
         override_rationale_code: str = Form(""),
-        auth0_principal: StaffPrincipal | None = Depends(optional_auth0_staff_principal),
+        oidc_staff: StaffPrincipal | None = Depends(optional_oidc_staff_principal),
         svc: PolicyService = Depends(service_provider),
     ) -> HTMLResponse:
-        principal_sub = auth0_principal.subject if auth0_principal is not None else None
-        if auth0_principal is None:
+        principal_sub = oidc_staff.subject if oidc_staff is not None else None
+        if oidc_staff is None:
             principal = svc.authorize_optional_request(request, required_aal="AAL2", forbid_applicant=True)
             principal_sub = principal.sub if principal else None
         aud = _normalize_audience(audience)
@@ -304,7 +304,7 @@ def register_web_intake_and_staff_routes(
             audience=audience,
             verdict=verdict,
             inspect_id=record_id,
-            auth0_principal=auth0_principal,
+            oidc_staff=oidc_staff,
             svc=svc,
         )
 
@@ -423,8 +423,8 @@ def register_web_intake_and_staff_routes(
         base = _base_template_context(svc, "sign_in", jurisdiction, as_of, aud, request=request)
         base.update(
             {
-                "auth0_configured": _is_auth0_configured(request),
-                "auth0_login_url": auth0_browser_config(request).get(
+                "oidc_configured": _is_oidc_configured(request),
+                "oidc_login_url": oidc_browser_config(request).get(
                     "login_url", "/auth/login"
                 ),
                 "next_path": _sanitize_next_path(next_path, "/staff"),
@@ -436,11 +436,12 @@ def register_web_intake_and_staff_routes(
     @router.post("/sign-out")
     def submit_sign_out() -> RedirectResponse:
         redirect = RedirectResponse(url="/auth/logout?returnTo=/", status_code=303)
+        redirect.delete_cookie(key="policy_staff_session", path="/")
         redirect.delete_cookie(key="policy_oidc_session", path="/")
         return redirect
 
-    def _is_auth0_configured(request: Request) -> bool:
-        return bool(auth0_browser_config(request).get("configured"))
+    def _is_oidc_configured(request: Request) -> bool:
+        return bool(oidc_browser_config(request).get("configured"))
 
     @router.get("/staff", response_model=None)
     def page_staff_workspace(
@@ -448,11 +449,11 @@ def register_web_intake_and_staff_routes(
         jurisdiction: str = Query("phl"),
         as_of: date = Query(date(2026, 12, 8)),
         audience: str = Query("caseworker"),
-        auth0_principal: StaffPrincipal | None = Depends(optional_auth0_staff_principal),
+        oidc_staff: StaffPrincipal | None = Depends(optional_oidc_staff_principal),
         svc: PolicyService = Depends(service_provider),
     ) -> HTMLResponse | RedirectResponse:
-        if auth0_principal is None:
-            if _is_auth0_configured(request):
+        if oidc_staff is None:
+            if _is_oidc_configured(request):
                 return RedirectResponse(url="/auth/login?returnTo=/staff", status_code=303)
             return render_site_page(
                 env, "workspace_unavailable.html",
@@ -481,10 +482,10 @@ def register_web_intake_and_staff_routes(
                         "confidence_bps": sub.confidence_bps,
                     }
                 )
-        assert auth0_principal is not None
-        staff_agency = auth0_principal.organization_id
-        staff_operator_sub = auth0_principal.subject
-        staff_role_code = auth0_principal.role
+        assert oidc_staff is not None
+        staff_agency = oidc_staff.organization_id
+        staff_operator_sub = oidc_staff.subject
+        staff_role_code = oidc_staff.role
         agency_subs = svc._repo.list_agency_submissions(agency_id=staff_agency)
         adapters = list_agency_submission_adapters()
         base.update(
@@ -508,11 +509,11 @@ def register_web_intake_and_staff_routes(
         jurisdiction: str = Query("pa"),
         as_of: date = Query(date(2026, 12, 8)),
         audience: str = Query("caseworker"),
-        auth0_principal: StaffPrincipal | None = Depends(optional_auth0_staff_principal),
+        oidc_staff: StaffPrincipal | None = Depends(optional_oidc_staff_principal),
         svc: PolicyService = Depends(service_provider),
     ) -> HTMLResponse | RedirectResponse:
-        if auth0_principal is None:
-            if _is_auth0_configured(request):
+        if oidc_staff is None:
+            if _is_oidc_configured(request):
                 return RedirectResponse(url="/auth/login?returnTo=/partners", status_code=303)
             return render_site_page(
                 env, "workspace_unavailable.html",
@@ -527,10 +528,10 @@ def register_web_intake_and_staff_routes(
                 repo=svc._repo, active_path="/partners", status_code=503,
             )
 
-        assert auth0_principal is not None
-        partner_agency_id = auth0_principal.organization_id
-        partner_operator_sub = auth0_principal.subject
-        partner_role_code = auth0_principal.role
+        assert oidc_staff is not None
+        partner_agency_id = oidc_staff.organization_id
+        partner_operator_sub = oidc_staff.subject
+        partner_role_code = oidc_staff.role
         aud = _normalize_audience(audience)
         base = _base_template_context(svc, "partners", jurisdiction, as_of, aud, request=request)
         base.update(
@@ -555,11 +556,11 @@ def register_web_intake_and_staff_routes(
         jurisdiction: str = Query("pa"),
         as_of: date = Query(date(2026, 12, 8)),
         audience: str = Query("caseworker"),
-        auth0_principal: StaffPrincipal | None = Depends(optional_auth0_staff_principal),
+        oidc_staff: StaffPrincipal | None = Depends(optional_oidc_staff_principal),
         svc: PolicyService = Depends(service_provider),
     ) -> HTMLResponse | RedirectResponse:
-        if auth0_principal is None:
-            if _is_auth0_configured(request):
+        if oidc_staff is None:
+            if _is_oidc_configured(request):
                 raise HTTPException(
                     status_code=401,
                     detail="Sign in as a partner or staff member to submit certifications.",
@@ -568,9 +569,9 @@ def register_web_intake_and_staff_routes(
                 status_code=503,
                 detail="Community partner certification sign-in is fail-closed.",
             )
-        partner_agency_id = auth0_principal.organization_id
-        partner_operator_sub = auth0_principal.subject
-        partner_role_code = auth0_principal.role
+        partner_agency_id = oidc_staff.organization_id
+        partner_operator_sub = oidc_staff.subject
+        partner_role_code = oidc_staff.role
         clean_ref = case_reference.strip()
         enforce_no_ssn(clean_ref)
         wages_cents = max(0, round(float(monthly_wages_dollars) * 100))

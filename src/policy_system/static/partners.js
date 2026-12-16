@@ -730,7 +730,7 @@
   document.getElementById("sign-out").addEventListener("click", function () {
     clearWorkspace();
     updateOrganizationControl();
-    showStatus("Information was cleared from this page; saved organization records were not deleted. Signing out through Auth0.", "alert-info");
+    showStatus("Information was cleared from this page; saved organization records were not deleted. Signing out of the organization account.", "alert-info");
     window.location.assign(window.PolicyAuth.logoutUrl());
   });
 
@@ -756,7 +756,7 @@
       var config = await response.json();
       if (!config.configured) {
         showSignInSetupFailure(
-          "Auth0 sign-in is not configured for this deployment.",
+          "Organization sign-in is not configured for this deployment.",
           "alert-warning"
         );
         return;

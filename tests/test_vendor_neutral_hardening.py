@@ -436,10 +436,10 @@ class VendorNeutralHardeningTests(unittest.TestCase):
         app, _ = create_app_and_mcp(lambda: svc)
         from policy_system.security.staff_access import (
             StaffPrincipal,
-            optional_auth0_staff_principal,
+            optional_oidc_staff_principal,
         )
 
-        app.dependency_overrides[optional_auth0_staff_principal] = lambda: StaffPrincipal(
+        app.dependency_overrides[optional_oidc_staff_principal] = lambda: StaffPrincipal(
             "render-test-user", "caseworker", "render-test-organization",
         )
         script_rx = re.compile(r"<script(?![^>]*type=['\"]application/json['\"])[^>]*>(.*?)</script>", re.DOTALL | re.IGNORECASE)

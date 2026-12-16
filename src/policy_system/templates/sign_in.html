@@ -13,20 +13,20 @@
 </div>
 {% endif %}
 
-{% if auth0_configured %}
+{% if oidc_configured %}
 <section class="card stack" aria-labelledby="organization-sign-in-heading">
   <div>
     <h2 id="organization-sign-in-heading" style="margin:0; font-size:1.12rem;">Sign in with your organization account</h2>
     <p class="muted" style="margin:0.35rem 0 0 0;">Continue to the organization's secure sign-in page. You will return to the page you requested.</p>
   </div>
   <div>
-    <a class="usa-button" href="{{ auth0_login_url }}?returnTo={{ next_path | urlencode }}">Continue to sign in</a>
+    <a class="usa-button" href="{{ oidc_login_url }}?returnTo={{ next_path | urlencode }}">Continue to sign in</a>
   </div>
 </section>
 {% else %}
 <section class="notice-bar" role="status" aria-live="polite">
   <strong>Organization sign-in is not set up for this environment.</strong>
-  <p style="margin:0.35rem 0 0 0;">Staff and partner pages remain unavailable until the project owner completes the Auth0 settings.</p>
+  <p style="margin:0.35rem 0 0 0;">Staff and partner pages remain unavailable until the project owner configures an identity provider.</p>
   <p style="margin:0.35rem 0 0 0;"><a href="/developer#staff-setup-heading">View the sign-in setup steps</a></p>
 </section>
 {% endif %}

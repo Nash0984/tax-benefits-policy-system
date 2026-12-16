@@ -65,17 +65,17 @@ def _access_for_route(route: APIRoute, method: str) -> str:
     if path == "/api/v1/staff/config":
         return "Public setup information"
     if path == "/api/v1/studio/chapters" and method == "POST":
-        return "Auth0 Owner in the platform-owner organization, or agency administrator sign-in (AAL3)"
+        return "AAL3 Owner in the platform-owner organization, or agency administrator sign-in (AAL3)"
     if path == "/api/v1/staleness/sources" and method == "POST":
-        return "Agency administrator sign-in (AAL2) or Auth0 Owner in the platform-owner organization"
+        return "Agency administrator sign-in (AAL2) or Owner in the platform-owner organization"
     names = _dependency_names(route.dependant)
     short = {name.rsplit(".", 1)[-1] for name in names}
     if short & _OWNER_CHECKS or (path, method) in _OWNER_CHECKED_IN_HANDLER:
         return "Owner sign-in in the platform-owner organization"
     if "policy_system.security.staff_principal.require_staff_principal" in names:
-        return "Staff sign-in (Auth0, or agency sign-in at the role's level) with an approved staff role"
+        return "Organization sign-in at the role's required level with an approved staff role"
     if any(name.startswith("policy_system.security.staff_access.") for name in names):
-        return "Auth0 sign-in and an assigned staff role"
+        return "Organization sign-in and an assigned staff role"
     if _endpoint_checks_agency_sign_in(route.endpoint):
         return "Agency sign-in (OIDC); signed-out requests get public results or are refused"
     return _PUBLIC

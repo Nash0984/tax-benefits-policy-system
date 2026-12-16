@@ -116,7 +116,7 @@ from policy_system.security.mcp_sign_in import (
 from policy_system.security.staff_access import (
     StaffPrincipal,
     can_publish_policy,
-    optional_auth0_staff_principal,
+    optional_oidc_staff_principal,
 )
 from policy_system.staff_workspace.routes import install_staff_workspace
 from policy_system.verification.prover import (
@@ -467,12 +467,11 @@ def create_app_and_mcp(
     def api_publish_chapter_revision(
         req: StudioPublishRequest | ChapterRevisionDraft,
         request: Request,
-        auth0_principal: StaffPrincipal | None = Depends(optional_auth0_staff_principal),
+        oidc_staff: StaffPrincipal | None = Depends(optional_oidc_staff_principal),
         svc: PolicyService = Depends(service_provider),
     ) -> PolicyChapterRecord:
-        if auth0_principal is not None:
-            # Auth0 staff sign-in: only the Owner in the owner organization may publish.
-            if not can_publish_policy(auth0_principal):
+        if oidc_staff is not None:
+            if not can_publish_policy(oidc_staff):
                 raise HTTPException(status_code=403, detail=OWNER_PUBLISH_MESSAGE)
         else:
             principal = svc.authorize_optional_request(
@@ -819,18 +818,18 @@ def create_app_and_mcp(
     def api_list_fti_extractions(
         request: Request,
         raw_export: bool = Query(False),
-        auth0_principal: StaffPrincipal | None = Depends(optional_auth0_staff_principal),
+        oidc_staff: StaffPrincipal | None = Depends(optional_oidc_staff_principal),
         svc: PolicyService = Depends(service_provider),
     ) -> list[dict[str, Any]]:
-        if auth0_principal is not None:
-            if raw_export and not can_publish_policy(auth0_principal):
+        if oidc_staff is not None:
+            if raw_export and not can_publish_policy(oidc_staff):
                 raise HTTPException(
                     status_code=403,
                     detail="Owner access in the platform-owner organization is required for raw FTI export.",
                 )
             from policy_system.security.staff_principal import oidc_principal_from_staff
 
-            principal = oidc_principal_from_staff(auth0_principal)
+            principal = oidc_principal_from_staff(oidc_staff)
         else:
             req_aal: AALLevel = "AAL3" if raw_export else "AAL2"
             oidc_principal = svc.authorize_optional_request(
@@ -839,7 +838,7 @@ def create_app_and_mcp(
             if oidc_principal is None:
                 raise HTTPException(
                     status_code=401,
-                    detail="Auth0 or OIDC authentication required for FTI table access.",
+                    detail="A verified organization sign-in is required for FTI table access.",
                 )
             principal = oidc_principal
         rows = RLSRowFilter.filter_fti_rows(svc.documents.fti_extractions, principal)

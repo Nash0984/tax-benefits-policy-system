@@ -290,6 +290,7 @@ class OIDCTokenVerifier:
         now_epoch: int | None = None,
         last_activity_epoch: int | None = None,
         enforce_nonce_single_use: bool = False,
+        require_nonce: bool = True,
     ) -> OIDCPrincipal:
         parts = raw_jwt.strip().split(".")
         if len(parts) != 3:
@@ -319,9 +320,9 @@ class OIDCTokenVerifier:
             raise PermissionError("OIDC token issued in the future (clock skew > 60s).")
 
         nonce = str(claims.get("nonce", "")).strip()
-        if not nonce:
+        if require_nonce and not nonce:
             raise PermissionError("OIDC token missing required 'nonce' claim.")
-        if enforce_nonce_single_use:
+        if require_nonce and enforce_nonce_single_use:
             if nonce in self._consumed_nonces:
                 raise PermissionError("OIDC nonce replay detected.")
             self._consumed_nonces[nonce] = None

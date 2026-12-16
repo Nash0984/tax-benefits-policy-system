@@ -25,7 +25,7 @@ from policy_system.persistence.repository import ChapterRevisionDraft, PolicyRep
 from policy_system.persistence.seed_repository import SeedSqlMemoryRepository
 from policy_system.rules.evaluator import DwellingAndCaseFacts, PersonFact
 from policy_system.security.authentication import export_ec_p256_public_jwk, sign_oidc_jwt
-from policy_system.security.staff_access import StaffPrincipal, optional_auth0_staff_principal
+from policy_system.security.staff_access import StaffPrincipal, optional_oidc_staff_principal
 from policy_system.settings import audit_logging_enabled_from_env
 
 
@@ -134,7 +134,7 @@ class TestSecurityAtomicityAuditAndCacheFixes(unittest.TestCase):
             401,
         )
 
-    def test_03_partners_and_staff_fail_closed_and_accept_auth0_staff(self) -> None:
+    def test_03_partners_and_staff_fail_closed_and_accept_oidc_staff(self) -> None:
         with patch.dict(
             os.environ,
             {"OIDC_JWKS_URL": "https://example.invalid/.well-known/jwks.json"},
@@ -152,28 +152,28 @@ class TestSecurityAtomicityAuditAndCacheFixes(unittest.TestCase):
             r_staff = self.client.get("/staff", follow_redirects=False)
             self.assertEqual(r_staff.status_code, 503)
 
-        # Signed-in Auth0 staff member can access /staff, GET /partners, and POST /partners
-        auth0_staff = StaffPrincipal(
-            subject="auth0|staff-1",
+        # A verified organization member can access staff and partner pages.
+        oidc_staff = StaffPrincipal(
+            subject="provider|staff-1",
             role="caseworker",
             organization_id="org_pa_dhs",
         )
-        self.app.dependency_overrides[optional_auth0_staff_principal] = lambda: auth0_staff
+        self.app.dependency_overrides[optional_oidc_staff_principal] = lambda: oidc_staff
         try:
             self.assertEqual(self.client.get("/staff").status_code, 200)
             self.assertEqual(self.client.get("/partners").status_code, 200)
             r_cert = self.client.post(
                 "/partners",
                 data={
-                    "case_reference": "CASE-AUTH0-1",
+                    "case_reference": "CASE-OIDC-1",
                     "activity_month": "2026-11",
                     "paid_work_hours": "84",
                 },
             )
             self.assertEqual(r_cert.status_code, 200)
-            self.assertIn("CASE-AUTH0-1", r_cert.text)
+            self.assertIn("CASE-OIDC-1", r_cert.text)
         finally:
-            self.app.dependency_overrides.pop(optional_auth0_staff_principal, None)
+            self.app.dependency_overrides.pop(optional_oidc_staff_principal, None)
 
     def test_04_publish_chapter_revision_runs_inside_db_transaction(self) -> None:
         events: list[str] = []
@@ -417,16 +417,16 @@ class TestSecurityAtomicityAuditAndCacheFixes(unittest.TestCase):
         )
         self.assertEqual(drain_ok.status_code, 200)
 
-        # Auth0 roles do not carry verified AAL claims in this application.
-        self.app.dependency_overrides[optional_auth0_staff_principal] = lambda: StaffPrincipal(
-            subject="auth0|owner",
+        self.app.dependency_overrides[optional_oidc_staff_principal] = lambda: StaffPrincipal(
+            subject="provider|owner",
             role="owner",
             organization_id="owner-organization",
+            aal_level="AAL3",
         )
         try:
             self.assertEqual(self.client.post("/api/v1/documents/worker/drain").status_code, 403)
         finally:
-            self.app.dependency_overrides.pop(optional_auth0_staff_principal, None)
+            self.app.dependency_overrides.pop(optional_oidc_staff_principal, None)
 
     def test_08_chunked_upload_over_limit_rejected_with_413(self) -> None:
         def _chunks() -> Any:

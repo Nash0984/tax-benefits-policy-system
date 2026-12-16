@@ -231,10 +231,10 @@ class StaffWorkspaceTaskTests(unittest.TestCase):
         self.assertIsNone(result.audit_event_id)
         self.assertEqual(len(self.repo.audit_log), before)
 
-    def test_unconfigured_auth0_closes_every_staff_route(self) -> None:
+    def test_unconfigured_oidc_closes_every_staff_route(self) -> None:
         app, _ = create_app_and_mcp(lambda: self.service)
         with (
-            patch.dict(os.environ, {"AUTH0_DOMAIN": "", "AUTH0_CLIENT_ID": ""}),
+            patch.dict(os.environ, {"OIDC_ISSUER_URL": "", "OIDC_CLIENT_ID": ""}),
             TestClient(app) as client,
         ):
             for method, path in (

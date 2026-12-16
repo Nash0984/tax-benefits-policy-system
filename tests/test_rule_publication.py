@@ -73,7 +73,7 @@ def activation_request(**updates: object) -> RuleActivationRequest:
 
 @pytest.fixture(autouse=True)
 def owner_configuration(monkeypatch):
-    monkeypatch.setenv("AUTH0_OWNER_ORGANIZATION_ID", "test-owner-org")
+    monkeypatch.setenv("PLATFORM_OWNER_ORGANIZATION_ID", "test-owner-org")
 
 
 def test_full_import_keeps_all_representation_identities_and_raw_files():

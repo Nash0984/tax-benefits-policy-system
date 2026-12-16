@@ -4,13 +4,16 @@ import pytest
 
 
 @pytest.fixture(autouse=True)
-def isolate_tests_from_live_auth0_settings(monkeypatch: pytest.MonkeyPatch) -> None:
-    """Keep ordinary tests from using the Replit project's live Auth0 settings."""
+def isolate_tests_from_live_oidc_settings(monkeypatch: pytest.MonkeyPatch) -> None:
+    """Keep ordinary tests from using the project's live identity-provider settings."""
     for name in (
-        "AUTH0_DOMAIN",
-        "AUTH0_CLIENT_ID",
-        "AUTH0_AUDIENCE",
-        "AUTH0_OWNER_ORGANIZATION_ID",
+        "OIDC_ISSUER_URL",
+        "OIDC_CLIENT_ID",
+        "OIDC_CLIENT_SECRET",
+        "OIDC_AUDIENCE",
+        "OIDC_JWKS_URL",
+        "PLATFORM_OWNER_ORGANIZATION_ID",
         "APP_BASE_URL",
+        "SESSION_SECRET",
     ):
         monkeypatch.delenv(name, raising=False)

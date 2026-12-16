@@ -106,7 +106,7 @@ from policy_system.security.authorization import (
 )
 from policy_system.security.staff_access import (
     StaffPrincipal,
-    optional_auth0_staff_principal,
+    optional_oidc_staff_principal,
 )
 from policy_system.security.staff_principal import oidc_principal_from_staff
 from policy_system.security.tax_consent import (
@@ -164,16 +164,16 @@ def register_extended_api_and_mcp_routes(
     ) -> RegulatoryStalenessReport:
         """Asks eCFR and the Federal Register for changes now.
 
-        Allowed for a 4.4.0 program or platform administrator (AAL2), or for the Owner
-        signed in through Auth0 as on GitHub main.
+        Allowed for a 4.4.0 program or platform administrator (AAL2), or for the
+        platform Owner signed in through the configured OIDC provider.
         """
-        from policy_system.security.staff_access import presents_auth0_credential
+        from policy_system.security.staff_access import presents_oidc_credential
         from policy_system.security.staff_principal import (
             require_policy_owner,
             require_staff_principal,
         )
 
-        if presents_auth0_credential(request):
+        if presents_oidc_credential(request):
             require_policy_owner(await require_staff_principal(request, response))
         else:
             principal = await run_in_threadpool(
@@ -198,16 +198,16 @@ def register_extended_api_and_mcp_routes(
     def api_create_qc_fns380_review(
         req: QCFNS380ReviewCreateRequest,
         request: Request,
-        auth0_principal: StaffPrincipal | None = Depends(optional_auth0_staff_principal),
+        oidc_staff: StaffPrincipal | None = Depends(optional_oidc_staff_principal),
         svc: PolicyService = Depends(service_provider),
     ) -> FNS380CaseReviewRecord:
         principal = (
-            oidc_principal_from_staff(auth0_principal)
-            if auth0_principal is not None
+            oidc_principal_from_staff(oidc_staff)
+            if oidc_staff is not None
             else svc.authorize_optional_request(request, required_aal="AAL2", forbid_applicant=True)
         )
         if principal is None:
-            raise HTTPException(status_code=401, detail="Auth0 or OIDC AAL2+ authentication required for QC schedules.")
+            raise HTTPException(status_code=401, detail="A verified AAL2+ staff sign-in is required for QC schedules.")
         try:
             return svc.record_qc_fns380_review(req, principal=principal)
         except PermissionError as exc:
@@ -218,32 +218,32 @@ def register_extended_api_and_mcp_routes(
     @app.get("/api/v1/qc/fns380/reviews", response_model=list[FNS380CaseReviewRecord])
     def api_list_qc_fns380_reviews(
         request: Request,
-        auth0_principal: StaffPrincipal | None = Depends(optional_auth0_staff_principal),
+        oidc_staff: StaffPrincipal | None = Depends(optional_oidc_staff_principal),
         svc: PolicyService = Depends(service_provider),
     ) -> list[FNS380CaseReviewRecord]:
         principal = (
-            oidc_principal_from_staff(auth0_principal)
-            if auth0_principal is not None
+            oidc_principal_from_staff(oidc_staff)
+            if oidc_staff is not None
             else svc.authorize_optional_request(request, required_aal="AAL2", forbid_applicant=True)
         )
         if principal is None:
-            raise HTTPException(status_code=401, detail="Auth0 or OIDC AAL2+ authentication required for QC schedules.")
+            raise HTTPException(status_code=401, detail="A verified AAL2+ staff sign-in is required for QC schedules.")
         return cast(list[FNS380CaseReviewRecord], RLSRowFilter.filter_qc_review_rows(svc.qc_reviews, principal))
 
     @app.post("/api/v1/qc/fns380/xml", response_model=FNS380XmlSubmissionResult)
     def api_export_fns380_xml(
         req: QCFNS380ExportRequest,
         request: Request,
-        auth0_principal: StaffPrincipal | None = Depends(optional_auth0_staff_principal),
+        oidc_staff: StaffPrincipal | None = Depends(optional_oidc_staff_principal),
         svc: PolicyService = Depends(service_provider),
     ) -> FNS380XmlSubmissionResult:
         principal = (
-            oidc_principal_from_staff(auth0_principal)
-            if auth0_principal is not None
+            oidc_principal_from_staff(oidc_staff)
+            if oidc_staff is not None
             else svc.authorize_optional_request(request, required_aal="AAL2", forbid_applicant=True)
         )
         if principal is None:
-            raise HTTPException(status_code=401, detail="Auth0 or OIDC AAL2+ authentication required for QC schedules.")
+            raise HTTPException(status_code=401, detail="A verified AAL2+ staff sign-in is required for QC schedules.")
         visible = cast(list[FNS380CaseReviewRecord], RLSRowFilter.filter_qc_review_rows(svc.qc_reviews, principal))
         matched = [
             r for r in visible
@@ -263,16 +263,16 @@ def register_extended_api_and_mcp_routes(
     def api_export_snapqcs_v10_18(
         req: QCFNS380ExportRequest,
         request: Request,
-        auth0_principal: StaffPrincipal | None = Depends(optional_auth0_staff_principal),
+        oidc_staff: StaffPrincipal | None = Depends(optional_oidc_staff_principal),
         svc: PolicyService = Depends(service_provider),
     ) -> dict[str, Any]:
         principal = (
-            oidc_principal_from_staff(auth0_principal)
-            if auth0_principal is not None
+            oidc_principal_from_staff(oidc_staff)
+            if oidc_staff is not None
             else svc.authorize_optional_request(request, required_aal="AAL2", forbid_applicant=True)
         )
         if principal is None:
-            raise HTTPException(status_code=401, detail="Auth0 or OIDC AAL2+ authentication required for QC schedules.")
+            raise HTTPException(status_code=401, detail="A verified AAL2+ staff sign-in is required for QC schedules.")
         visible = cast(list[FNS380CaseReviewRecord], RLSRowFilter.filter_qc_review_rows(svc.qc_reviews, principal))
         matched = [
             r for r in visible
@@ -634,12 +634,12 @@ def register_extended_api_and_mcp_routes(
     def api_submit_agency_portal_packet(
         request: Request,
         payload: AgencySubmissionRequest,
-        auth0_principal: StaffPrincipal | None = Depends(optional_auth0_staff_principal),
+        oidc_staff: StaffPrincipal | None = Depends(optional_oidc_staff_principal),
         svc: PolicyService = Depends(service_provider),
     ) -> AgencySubmissionReceipt:
         principal = (
-            oidc_principal_from_staff(auth0_principal)
-            if auth0_principal is not None
+            oidc_principal_from_staff(oidc_staff)
+            if oidc_staff is not None
             else svc.authorize_optional_request(request, required_aal="AAL1")
         )
         eff_agency = principal.agency_id if principal is not None else payload.agency_id
@@ -668,12 +668,12 @@ def register_extended_api_and_mcp_routes(
         request: Request,
         agency_id: str | None = None,
         jurisdiction_code: str | None = None,
-        auth0_principal: StaffPrincipal | None = Depends(optional_auth0_staff_principal),
+        oidc_staff: StaffPrincipal | None = Depends(optional_oidc_staff_principal),
         svc: PolicyService = Depends(service_provider),
     ) -> list[AgencySubmissionReceipt]:
         principal = (
-            oidc_principal_from_staff(auth0_principal)
-            if auth0_principal is not None
+            oidc_principal_from_staff(oidc_staff)
+            if oidc_staff is not None
             else svc.authorize_optional_request(request, required_aal="AAL1")
         )
         eff_agency = principal.agency_id if principal is not None else (agency_id or "pa_dhs")
@@ -688,12 +688,12 @@ def register_extended_api_and_mcp_routes(
         submission_id: str,
         request: Request,
         agency_id: str | None = None,
-        auth0_principal: StaffPrincipal | None = Depends(optional_auth0_staff_principal),
+        oidc_staff: StaffPrincipal | None = Depends(optional_oidc_staff_principal),
         svc: PolicyService = Depends(service_provider),
     ) -> AgencySubmissionReceipt:
         principal = (
-            oidc_principal_from_staff(auth0_principal)
-            if auth0_principal is not None
+            oidc_principal_from_staff(oidc_staff)
+            if oidc_staff is not None
             else svc.authorize_optional_request(request, required_aal="AAL1")
         )
         eff_agency = principal.agency_id if principal is not None else (agency_id or "pa_dhs")
@@ -788,12 +788,12 @@ def register_extended_api_and_mcp_routes(
     def api_create_z3_session(
         request: Request,
         payload: Z3SessionCreateRequest,
-        auth0_principal: StaffPrincipal | None = Depends(optional_auth0_staff_principal),
+        oidc_staff: StaffPrincipal | None = Depends(optional_oidc_staff_principal),
         svc: PolicyService = Depends(service_provider),
     ) -> Z3IntakeSessionState:
         principal = (
-            oidc_principal_from_staff(auth0_principal)
-            if auth0_principal is not None
+            oidc_principal_from_staff(oidc_staff)
+            if oidc_staff is not None
             else svc.authorize_optional_request(request)
         )
         try:
@@ -807,12 +807,12 @@ def register_extended_api_and_mcp_routes(
     def api_apply_z3_session_turn(
         request: Request,
         payload: Z3SessionTurnRequest,
-        auth0_principal: StaffPrincipal | None = Depends(optional_auth0_staff_principal),
+        oidc_staff: StaffPrincipal | None = Depends(optional_oidc_staff_principal),
         svc: PolicyService = Depends(service_provider),
     ) -> Z3SessionTurnResult:
         principal = (
-            oidc_principal_from_staff(auth0_principal)
-            if auth0_principal is not None
+            oidc_principal_from_staff(oidc_staff)
+            if oidc_staff is not None
             else svc.authorize_optional_request(request)
         )
         try:

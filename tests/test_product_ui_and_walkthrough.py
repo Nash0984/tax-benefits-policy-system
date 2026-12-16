@@ -2,7 +2,7 @@
 1. Operational /staff and /partners consoles with fail-closed 503 default and RBAC enforcement.
 2. Interactive /screener UI wiring for Ex Parte Renewals + Grade-6 Notices, 61-State Portal Packets, Lifecycle Clocks, and Z3 Optimize Elections.
 3. Plain product copy replacing compiler jargon (40-Program, Load Sample Household Scenario, Not provided yet, zero ANTHROPIC_API_KEY / Unconfirmed (null)).
-4. Auth0-only staff sign-in and fail-closed behavior.
+4. Provider-neutral OIDC staff sign-in and fail-closed behavior.
 """
 
 from __future__ import annotations
@@ -23,7 +23,7 @@ class ProductUiAndWalkthroughTests(unittest.TestCase):
         self.svc = PolicyService(self.repo)
         self.app, _ = create_app_and_mcp(lambda: self.svc)
 
-    def test_staff_sign_in_is_auth0_only_and_fails_closed_when_unconfigured(self) -> None:
+    def test_staff_sign_in_uses_oidc_and_fails_closed_when_unconfigured(self) -> None:
         with patch.dict(os.environ, {}, clear=True):
             app, _ = create_app_and_mcp(lambda: self.svc)
             client = TestClient(app)

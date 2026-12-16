@@ -1,4 +1,4 @@
-"""Isolated server authorization tests; these do not establish a real Auth0 login."""
+"""Isolated server authorization tests; these do not establish a live OIDC login."""
 from __future__ import annotations
 
 import io
@@ -17,6 +17,11 @@ from PIL import Image, ImageDraw, ImageFont
 from policy_system.interfaces.http_api import PolicyService, create_app_and_mcp
 from policy_system.persistence.repository import ChapterRevisionDraft
 from policy_system.persistence.seed_repository import SeedSqlMemoryRepository
+from policy_system.security.authentication import OIDCTokenVerifier, export_rsa_public_jwk
+
+OIDC_ISSUER = "https://identity.example.test/realms/staff"
+OIDC_AUDIENCE = "https://testserver/api"
+OIDC_JWKS = "https://identity.example.test/realms/staff/protocol/openid-connect/certs"
 
 
 class StaffWorkspaceAccessTests(unittest.TestCase):
@@ -34,37 +39,61 @@ class StaffWorkspaceAccessTests(unittest.TestCase):
 
     def setUp(self) -> None:
         env = patch.dict(os.environ, {
-            "AUTH0_DOMAIN": "identity.auth0.com",
-            "AUTH0_CLIENT_ID": "unit-client",
-            "AUTH0_CLIENT_SECRET": "unit-client-secret",
+            "OIDC_ISSUER_URL": OIDC_ISSUER,
+            "OIDC_CLIENT_ID": "unit-client",
+            "OIDC_CLIENT_SECRET": "unit-client-secret",
             "SESSION_SECRET": "test-session-secret-not-for-deployment",
             "APP_BASE_URL": "https://testserver",
-            "AUTH0_AUDIENCE": "https://testserver/api",
-            "AUTH0_OWNER_ORGANIZATION_ID": "org-a",
+            "OIDC_AUDIENCE": OIDC_AUDIENCE,
+            "PLATFORM_OWNER_ORGANIZATION_ID": "org-a",
             "POLICY_SYSTEM_AUDIT_LOGGING": "0",
         })
         env.start()
         self.addCleanup(env.stop)
-        jwks = patch("policy_system.security.staff_access._jwks_client")
-        client = jwks.start()
-        client.return_value.get_signing_key_from_jwt.return_value = SimpleNamespace(
-            key=self.key.public_key(),
+        self.verifier = OIDCTokenVerifier(
+            expected_issuer=OIDC_ISSUER,
+            expected_audience=OIDC_AUDIENCE,
+            jwks_keys=[export_rsa_public_jwk(self.key.public_key(), "staff-test-key")],
         )
-        self.addCleanup(jwks.stop)
+        verifier_patch = patch(
+            "policy_system.security.staff_access._verifier",
+            return_value=self.verifier,
+        )
+        verifier_patch.start()
+        self.addCleanup(verifier_patch.stop)
         self.repo = SeedSqlMemoryRepository()
         service = PolicyService(self.repo)
         self.app, _ = create_app_and_mcp(lambda: service)
+        self.app.state.oidc_runtime._metadata = {
+            "issuer": OIDC_ISSUER,
+            "jwks_uri": OIDC_JWKS,
+        }
         self.clients: list[TestClient] = []
         self.addCleanup(lambda: [client.close() for client in self.clients])
 
     def browser(self, role: str, subject: str, organization: str = "org-a") -> TestClient:
-        now = datetime.now(UTC)
+        now = int(datetime.now(UTC).timestamp())
+        role_code = {
+            "caseworker": "eligibility_worker",
+            "reviewer": "qc_reviewer",
+            "supervisor": "supervisor",
+            "owner": "platform_admin" if organization == "org-a" else "owner",
+            "navigator": "community_navigator",
+        }.get(role, role)
+        assurance = "AAL3" if role_code == "platform_admin" else "AAL2"
         claims = {
-            "iss": "https://identity.auth0.com/", "aud": "https://testserver/api",
-            "sub": subject, "sid": "session-" + subject, "exp": now + timedelta(minutes=5),
-            "iat": now, "org_id": organization, "permissions": ["staff:" + role],
+            "iss": OIDC_ISSUER, "aud": OIDC_AUDIENCE,
+            "sub": subject, "exp": now + 300, "iat": now,
+            "agency_id": organization, "role_code": role_code,
+            "acr": assurance, "amr": ["pwd", "fido2_hw"],
+            "auth_time": now - 10,
         }
-        token = jwt.encode(claims, self.key, algorithm="RS256")
+        token = jwt.encode(
+            claims,
+            self.key,
+            algorithm="RS256",
+            headers={"kid": "staff-test-key"},
+        )
         client = TestClient(
             self.app, base_url="https://testserver",
             headers={"Authorization": "Bearer " + token},
@@ -170,25 +199,26 @@ class StaffWorkspaceAccessTests(unittest.TestCase):
             self.assertEqual(worker.get("/api/v1/staff/session").status_code, 401)
         now = datetime.now(UTC)
         claims = {
-            "iss": "https://identity.auth0.com/", "aud": "https://testserver/api",
-            "sub": "worker", "sid": "session-worker", "exp": now - timedelta(minutes=2),
-            "org_id": "org-a", "permissions": ["staff:owner"],
+            "iss": OIDC_ISSUER, "aud": OIDC_AUDIENCE,
+            "sub": "worker", "exp": int(now.timestamp()) - 120,
+            "iat": int(now.timestamp()) - 180,
+            "agency_id": "org-a", "role_code": "platform_admin",
+            "acr": "AAL3", "amr": ["pwd", "fido2_hw"],
+            "auth_time": int(now.timestamp()) - 180,
         }
-        expired = jwt.encode(claims, self.key, algorithm="RS256")
+        expired = jwt.encode(claims, self.key, algorithm="RS256", headers={"kid": "staff-test-key"})
         self.assertEqual(worker.get(
             "/api/v1/staff/me", headers={"Authorization": "Bearer " + expired},
         ).status_code, 401)
-        claims["exp"] = now + timedelta(minutes=2)
+        claims["exp"] = int(now.timestamp()) + 120
         claims["aud"] = "https://unapproved.example.test"
-        wrong_origin = jwt.encode(claims, self.key, algorithm="RS256")
+        wrong_origin = jwt.encode(claims, self.key, algorithm="RS256", headers={"kid": "staff-test-key"})
         self.assertEqual(worker.get(
             "/api/v1/staff/me", headers={"Authorization": "Bearer " + wrong_origin},
         ).status_code, 401)
-        claims["aud"] = "https://testserver/api"
-        claims.pop("permissions")
-        claims["role"] = "owner"
-        claims["org"] = {"id": "org-a", "rol": "owner"}
-        unsupported = jwt.encode(claims, self.key, algorithm="RS256")
+        claims["aud"] = OIDC_AUDIENCE
+        claims["role_code"] = "applicant"
+        unsupported = jwt.encode(claims, self.key, algorithm="RS256", headers={"kid": "staff-test-key"})
         self.assertEqual(worker.get(
             "/api/v1/staff/me", headers={"Authorization": "Bearer " + unsupported},
         ).status_code, 403)

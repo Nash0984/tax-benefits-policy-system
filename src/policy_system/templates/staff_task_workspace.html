@@ -41,7 +41,7 @@
       <div id="staff-status" role="status" aria-live="polite" class="section">Checking staff sign-in setup.</div>
       <section id="sign-in-panel" class="section" aria-labelledby="sign-in-heading" hidden>
         <h2 id="sign-in-heading">Sign in</h2>
-        <a id="staff-sign-in-link" class="button-secondary" href="/auth/login">Sign in with Auth0</a>
+        <a id="staff-sign-in-link" class="button-secondary" href="/auth/login">Sign in with your organization</a>
       </section>
       <div id="staff-auth-controls" hidden>
         <button type="button" class="button-secondary" id="sign-out">Sign out</button>
@@ -360,7 +360,7 @@
           signInPanel.hidden = error.status !== 401;
           document.getElementById("staff-auth-controls").hidden = true;
           showMessage(error.status === 401
-            ? "Sign in with Auth0 to open your organization\u2019s staff workspace."
+            ? "Sign in with your organization account to open your staff workspace."
             : error.message, error.status === 403 ? "alert-warning" : "alert-error");
         }
       }
@@ -1064,7 +1064,7 @@
           if (!data.configured) {
             document.getElementById("staff-sign-in-link").hidden = true;
             showSignInSetupFailure(
-              "Auth0 sign-in is not configured for this deployment. Staff records remain unavailable until the Auth0 application and API settings are configured.",
+              "Organization sign-in is not configured for this deployment. Staff records remain unavailable until OIDC provider settings are configured.",
               "alert-warning"
             );
             return;

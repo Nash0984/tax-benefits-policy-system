@@ -343,7 +343,7 @@ def test_owner_gate_no_network_scope_no_store_and_no_policy_writes(pair):
         assert client.get(path).status_code in (401, 503)
         assert client.post(path).status_code in (401, 503)
         reader.assert_not_called()
-        with patch.dict("os.environ", {"AUTH0_OWNER_ORGANIZATION_ID": "owner-org"}):
+        with patch.dict("os.environ", {"PLATFORM_OWNER_ORGANIZATION_ID": "owner-org"}):
             for principal in (
                 StaffPrincipal("reader", "reviewer", "owner-org"),
                 StaffPrincipal("other", "owner", "other-org"),

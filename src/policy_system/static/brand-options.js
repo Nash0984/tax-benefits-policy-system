@@ -325,13 +325,13 @@
     signInMount.href = window.PolicyAuth.loginUrl();
     signInMount.hidden = false;
     signOutButton.hidden = true;
-    setStatus("Checking Auth0 sign-in and organization access.", "alert alert-info");
+    setStatus("Checking sign-in and organization access.", "alert alert-info");
     try {
       var principal = await authorizedRequest("/api/v1/staff/me", null, generation);
       if (!principal || generation !== accessGeneration) return;
       if (principal.role !== "owner" || !principal.can_publish_policy) {
         clearEditor("Brand settings require Owner access in the platform-owner organization.");
-        setStatus("This Auth0 organization does not have platform-owner access.", "alert alert-warning");
+        setStatus("This organization does not have platform-owner access.", "alert alert-warning");
         return;
       }
       signInMount.hidden = true;
@@ -345,7 +345,7 @@
       if (error.status === 401) {
         signInMount.hidden = false;
         signOutButton.hidden = true;
-        clearEditor("Sign in through Auth0 with access to the platform-owner organization.");
+        clearEditor("Sign in with access to the platform-owner organization.");
       } else {
         clearEditor(error.message);
       }

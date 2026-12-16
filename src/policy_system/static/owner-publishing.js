@@ -62,7 +62,7 @@
     } catch (error) {
       if (generation !== accessGeneration) return;
       status.textContent = error.status === 401
-        ? "Public checks remain available. Sign in with Auth0 to check Owner access."
+        ? "Public checks remain available. Sign in with your organization to check Owner access."
         : error.message;
     }
     window.dispatchEvent(new Event("owner-access-changed"));

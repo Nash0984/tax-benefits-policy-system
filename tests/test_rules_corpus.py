@@ -128,7 +128,7 @@ def test_corpus_inventory_requires_owner_and_returns_uncached_read_only_data():
         app.dependency_overrides[require_staff_principal] = lambda: StaffPrincipal(
             "reader", "reviewer", "owner-org"
         )
-        with patch.dict("os.environ", {"AUTH0_OWNER_ORGANIZATION_ID": "owner-org"}):
+        with patch.dict("os.environ", {"PLATFORM_OWNER_ORGANIZATION_ID": "owner-org"}):
             assert client.get(inventory_path).status_code == 403
 
             app.dependency_overrides[require_staff_principal] = lambda: StaffPrincipal(

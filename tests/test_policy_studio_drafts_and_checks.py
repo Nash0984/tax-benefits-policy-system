@@ -307,7 +307,7 @@ class PolicyStudioDraftAndCheckTests(unittest.TestCase):
             403,
         )
         # The live source check reads the sign-in on the request itself (a 4.4.0 administrator
-        # or the Auth0 Owner), so a request with neither is refused as not signed in.
+        # or the platform Owner), so a request with neither is refused as not signed in.
         self.assertEqual(client.post("/api/v1/staleness/sources").status_code, 401)
 
     def test_external_rule_draft_requires_consent_before_provider_selection(self) -> None:

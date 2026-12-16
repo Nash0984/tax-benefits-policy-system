@@ -677,7 +677,7 @@
       signOutButton.hidden = false;
       if (me.can_publish_policy !== true) {
         clearProtectedData("Access is unavailable for this account. The protected comparison requires Owner authorization.");
-        showAuthMessage("This Auth0 organization does not have policy-owner access.", "warning");
+        showAuthMessage("This organization does not have policy-owner access.", "warning");
         return;
       }
       authorized = true;
@@ -702,7 +702,7 @@
       clearProtectedData("Protected source data is unavailable until Owner access is confirmed.");
       signInMount.hidden = error.status !== 401;
       showAuthMessage(error.status === 401
-        ? "Sign in with Auth0 through the policy-owner organization."
+        ? "Sign in through the policy-owner organization."
         : error.message, error.status === 403 ? "warning" : "error");
     }
   }

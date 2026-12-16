@@ -1,7 +1,7 @@
-"""HTTP routes for the staff workspace under /api/v1/staff, signed in through Auth0.
+"""HTTP routes for the staff workspace under /api/v1/staff, signed in through OIDC.
 
 Paths and methods match GitHub main so existing pages and clients keep working.
-Every route needs an Auth0 staff role. Responses are never cached.
+Every route needs an approved staff role. Responses are never cached.
 """
 
 from __future__ import annotations
@@ -42,10 +42,10 @@ from policy_system.quality_control.snap_qcs_upload_file import (
 )
 from policy_system.rules.evaluator import DwellingAndCaseFacts
 from policy_system.rules.household_units import PersonFact
-from policy_system.security.auth0_sign_in import install_auth0_sign_in
+from policy_system.security.oidc_sign_in import install_oidc_sign_in
 from policy_system.security.staff_access import (
     StaffPrincipal,
-    auth0_browser_config,
+    oidc_browser_config,
     can_publish_policy,
     require_roles,
     require_staff_principal,
@@ -213,7 +213,7 @@ def create_staff_workspace_router(
 
     @router.get(f"{STAFF_API_PREFIX}/config")
     def api_staff_browser_config(request: Request) -> dict[str, str | bool]:
-        return auth0_browser_config(request)
+        return oidc_browser_config(request)
 
     @router.get(f"{STAFF_API_PREFIX}/me")
     def api_staff_identity(principal: StaffAny) -> dict[str, str | bool | None]:
@@ -818,8 +818,8 @@ def install_staff_workspace(
     app: FastAPI,
     service_provider: Callable[[], PolicyService],
 ) -> EphemeralStaffSessions:
-    """Adds Auth0 staff sign-in and the /api/v1/staff routes to the app."""
-    install_auth0_sign_in(app)
+    """Adds provider-neutral OIDC sign-in and the /api/v1/staff routes to the app."""
+    install_oidc_sign_in(app)
     sessions = EphemeralStaffSessions()
     app.state.staff_sessions = sessions
     app.include_router(create_staff_workspace_router(service_provider, sessions))

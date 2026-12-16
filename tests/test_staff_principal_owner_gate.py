@@ -42,17 +42,21 @@ def signed_token(private_key: ec.EllipticCurvePrivateKey, role: str, aal: str) -
     )
 
 
-def test_owner_needs_the_owner_role_and_the_owner_organization(monkeypatch):
-    monkeypatch.delenv("AUTH0_OWNER_ORGANIZATION_ID", raising=False)
-    assert not can_publish_policy(StaffPrincipal("owner", "owner", OWNER_AGENCY))
-    monkeypatch.setenv("AUTH0_OWNER_ORGANIZATION_ID", OWNER_AGENCY)
-    assert can_publish_policy(StaffPrincipal("owner", "owner", OWNER_AGENCY))
-    assert not can_publish_policy(StaffPrincipal("owner", "owner", "other-agency"))
+def test_owner_needs_aal3_and_the_owner_organization(monkeypatch):
+    monkeypatch.delenv("PLATFORM_OWNER_ORGANIZATION_ID", raising=False)
+    aal3_owner = StaffPrincipal("owner", "owner", OWNER_AGENCY, aal_level="AAL3")
+    assert not can_publish_policy(aal3_owner)
+    monkeypatch.setenv("PLATFORM_OWNER_ORGANIZATION_ID", OWNER_AGENCY)
+    assert can_publish_policy(aal3_owner)
+    assert not can_publish_policy(
+        StaffPrincipal("owner", "owner", OWNER_AGENCY, aal_level="AAL2")
+    )
+    assert not can_publish_policy(StaffPrincipal("owner", "owner", "other-agency", aal_level="AAL3"))
     assert not can_publish_policy(StaffPrincipal("reviewer", "reviewer", OWNER_AGENCY))
 
 
 def test_verified_platform_admin_token_at_aal3_reaches_owner_routes(monkeypatch):
-    monkeypatch.setenv("AUTH0_OWNER_ORGANIZATION_ID", OWNER_AGENCY)
+    monkeypatch.setenv("PLATFORM_OWNER_ORGANIZATION_ID", OWNER_AGENCY)
     private_key = ec.generate_private_key(ec.SECP256R1())
     verifier = OIDCTokenVerifier(
         jwks_keys=[export_ec_p256_public_jwk(private_key.public_key(), "staff-test-key")],

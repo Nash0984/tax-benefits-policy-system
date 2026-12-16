@@ -3,11 +3,11 @@ name: Staff access and case data
 description: The owner's approved staff identity and role model, plus the unresolved case-data lifecycle.
 ---
 
-The owner withdrew the earlier choice of Clerk, selected Auth0, and repeatedly requested implementing the migration. Do not return to Clerk or Replit-managed authentication. Implementing the code is authorized; opening protected access still requires verified Auth0 organization-specific role assignments and genuine sign-in. The approved caseworker, independent reviewer, supervisor, Owner, and Navigator roles remain. Owner is the application administrator and may publish policy revisions; enforce permissions on the server.
+The owner requested a provider-neutral staff login that can work with compatible identity providers, rather than binding application code to Auth0 or restoring Clerk. No provider has been selected or verified for live sign-in. The approved caseworker, independent reviewer, supervisor, Owner, and Navigator roles remain. Owner is the application administrator and may publish policy revisions; enforce permissions on the server.
 
 The owner approved this Auth0 mapping: Owner in the configured platform-owner organization maps to `platform_admin`; Owner in another organization maps to `supervisor`; `caseworker` maps to `eligibility_worker`; `reviewer` maps to `qc_reviewer`; `supervisor` maps to `supervisor`; and `partner` maps to `community_navigator`. Only AAL3 platform administrators may claim cross-agency upload jobs.
 
-**Why:** The owner explicitly approved this mapping for protected APIs and upload-worker authorization.
+**Why:** The owner explicitly approved this mapping for protected APIs and upload-worker authorization, independent of the identity provider.
 
 **How to apply:** Keep the platform-owner organization check separate from the role claim, require AAL3 for cross-agency job claims, and verify the actual Auth0 claims and assurance level before enabling these paths.
 
@@ -17,13 +17,13 @@ Session-only in-memory processing is approved. Do not persist real household doc
 
 **Why:** The owner approved Auth0 subject to verifying organization roles, then explicitly instructed completing the migration rather than continuing to defer implementation. That does not establish that the Auth0 account supports or has configured those assignments.
 
-**How to apply:** Complete the provider replacement without claiming it operational until Auth0 organization roles, actual token claims, and genuine login are verified. Do not invent identity or organization mappings. Keep case data transient in memory and retain explicit session clearing. Do not add a persistent household-record store without a separate decision.
+**How to apply:** Keep protected access closed until a real provider, its organization membership and role claims, assurance level, and genuine sign-in are verified. Do not invent identity or organization mappings. Keep case data transient in memory and retain explicit session clearing. Do not add a persistent household-record store without a separate decision.
 
-Do not carry Clerk-specific token or organization-role assumptions into the replacement provider. A passing test with locally generated claims does not prove real sign-in or authorization.
+Do not carry vendor-specific token or organization-role assumptions into the provider-neutral layer. A passing test with locally generated claims does not prove real sign-in or authorization.
 
-**Why:** Auth0 has not been configured for this app, so its actual claim format and membership assignments are not yet verified.
+**Why:** No live identity provider has been selected and verified, so actual claim formats and membership assignments remain unknown.
 
-**How to apply:** Recheck the selected provider's primary documentation and verify a genuine sign-in before mapping claims to app roles.
+**How to apply:** Use the selected provider's primary documentation and verify a genuine sign-in before mapping claims to app roles.
 
 Isolated task previews can have a different address from the original development
 preview. Live sign-in must use an explicitly authorized address; temporary test

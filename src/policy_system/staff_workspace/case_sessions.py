@@ -1,4 +1,4 @@
-"""The staff case workspace: one shared, memory-only session per Auth0 organization.
+"""The staff case workspace: one shared, memory-only session per verified organization.
 
 Documents, intake groups and corrective actions live only in process memory. A session
 ends after 30 idle minutes, when a supervisor clears it, or when the server restarts.

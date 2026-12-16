@@ -52,7 +52,7 @@ UI_PAGE_ROUTES = {
 }
 # Pages a signed-in walkthrough account opens; not reachable in this unsigned client.
 SIGNED_IN_TEMPLATES = {"staff.html", "partners.html"}
-# GitHub main's Auth0 partner-records page waits for the partners part's routes; see the
+# The partner-records page waits for the partners part's routes; see the
 # integration notes. It renders here so it stays ready.
 UNROUTED_TEMPLATES = {"partner_certification_records.html"}
 SHELL_TEMPLATES = {"layout.html", "base.html"}

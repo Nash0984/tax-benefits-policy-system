@@ -48,8 +48,8 @@
         <h3>Hosted connection</h3>
         <p id="mcp-http-status">Checking whether this server has a hosted MCP endpoint.</p>
         <ol>
-          <li>Set <code>POLICY_SYSTEM_MCP_RESOURCE_URL</code> to the public HTTPS production address ending in <code>/mcp</code>, and set <code>AUTH0_DOMAIN</code>.</li>
-          <li>Configure an Auth0 API with that exact identifier and the <code>policy:use</code> permission. Use an OAuth access token whose audience is that identifier.</li>
+          <li>Set <code>POLICY_SYSTEM_MCP_RESOURCE_URL</code> to the public HTTPS production address ending in <code>/mcp</code>, and configure <code>OIDC_ISSUER_URL</code>.</li>
+          <li>Configure the identity provider to issue a signed JWT access token for that exact resource with the <code>policy:use</code> scope.</li>
           <li>Register MCP clients through the OAuth provider; this app does not offer open client registration.</li>
         </ol>
         <p>Remote MCP exposes its registered tools, not document uploads or the staff review queue; use the signed-in workspace for those. MCP tool calls do not write request data or results to the audit ledger.</p>
@@ -64,27 +64,26 @@
       <section class="section" aria-labelledby="staff-setup-heading">
         <h2 id="staff-setup-heading">Protected staff workspace</h2>
         <ul>
-          <li><strong>Authentication:</strong> Auth0 Universal Login and encrypted, HttpOnly session cookies. API clients may supply Auth0 access tokens. Roles and organizations are checked by the server, not accepted from browser labels.</li>
+          <li><strong>Authentication:</strong> Provider-neutral OIDC Authorization Code + PKCE with encrypted, HttpOnly session cookies. The server verifies identity, role, organization, and assurance claims.</li>
           <li><strong>Staff sessions:</strong> Available to <code>owner</code>, <code>caseworker</code>, <code>reviewer</code>, and <code>supervisor</code>. An Owner satisfies requested staff-role guards, but organization and record-access checks still apply.</li>
-          <li><strong>Policy publication:</strong> Requires an Owner in <code>AUTH0_OWNER_ORGANIZATION_ID</code>.</li>
+          <li><strong>Policy publication:</strong> Requires an AAL3 Owner in <code>PLATFORM_OWNER_ORGANIZATION_ID</code>.</li>
           <li><strong>Shared data:</strong> Signing out clears browser access, not the organization's workspace. Authorized clearing, more than 30 minutes of inactivity, or a process stop removes the in-memory data.</li>
         </ul>
         <details>
           <summary>Configure authentication and document processing</summary>
           <div class="details-body">
             <ol>
-              <li>In Auth0, open <strong>Applications &gt; your application &gt; Settings</strong>. Copy the tenant <strong>Domain</strong> into <code>AUTH0_DOMAIN</code>, and keep the application's existing Client ID in <code>AUTH0_CLIENT_ID</code>.</li>
-              <li>In Auth0, open <strong>Applications &gt; APIs</strong> and select the API used by this application. Copy its <strong>Identifier</strong> exactly into <code>AUTH0_AUDIENCE</code>.</li>
-              <li>In Auth0, open <strong>Organizations</strong> and identify the organization designated as the platform owner. Copy its ID, which starts with <code>org_</code>, into <code>AUTH0_OWNER_ORGANIZATION_ID</code>. Do not enter a URL or substitute an agency organization. Until this is valid, staff sign-in can work but policy publication stays blocked.</li>
-              <li>In Replit, open <strong>Tools &gt; Secrets &gt; Configurations</strong> and set <code>AUTH0_DOMAIN</code>, <code>AUTH0_AUDIENCE</code>, and <code>APP_BASE_URL</code> for the environment you are configuring. Set <code>APP_BASE_URL</code> to that environment's HTTPS app origin only, without a path or trailing route.</li>
-              <li>In Auth0, open <strong>Applications &gt; your application &gt; Settings &gt; Application URIs</strong>. Add <code>APP_BASE_URL/auth/callback</code> to <strong>Allowed Callback URLs</strong>, and <code>APP_BASE_URL</code> to <strong>Allowed Logout URLs</strong>.</li>
+              <li>Choose an OIDC provider and create a confidential web application. Configure its exact issuer as <code>OIDC_ISSUER_URL</code>, plus <code>OIDC_CLIENT_ID</code> and <code>OIDC_CLIENT_SECRET</code>.</li>
+              <li>Set <code>OIDC_AUDIENCE</code> to the API resource identifier. The provider must issue signed JWTs with <code>agency_id</code>, <code>role_code</code>, <code>acr</code>, and <code>amr</code> claims; the server does not trust browser-supplied roles.</li>
+              <li>Set <code>PLATFORM_OWNER_ORGANIZATION_ID</code> to the exact organization ID designated as platform owner. Do not use a URL or an agency organization. Until this is valid, Owners cannot publish or claim cross-agency jobs.</li>
+              <li>Set <code>APP_BASE_URL</code> to the environment's HTTPS origin, without a path or trailing route. Register <code>APP_BASE_URL/auth/callback</code> as the provider's callback URL.</li>
+              <li>Keep <code>OIDC_CLIENT_SECRET</code> and <code>SESSION_SECRET</code> in the host's secret store. Set a high-entropy session secret of at least 32 characters.</li>
             </ol>
-            <p>Keep <code>AUTH0_CLIENT_SECRET</code> and <code>SESSION_SECRET</code> in the host's secret store. Configure Auth0 API role-based access control and the access-token permissions claim; assign only the required staff role to each organization. Verify with real organization accounts before opening protected access.</p>
-            <p>Roles set for each organization must grant exactly one of <code>staff:owner</code>, <code>staff:caseworker</code>, <code>staff:reviewer</code>, <code>staff:supervisor</code>, or <code>staff:partner</code>. Configure the application's organization login experience.</p>
+            <p>Each login must resolve to exactly one approved <code>role_code</code> and one <code>agency_id</code>. Map the provider's assigned roles and organization membership into those claims. Never infer the platform-owner organization from a user's name or email.</p>
             <p>Install Tesseract OCR 5 or later and make <code>tesseract</code> available on <code>PATH</code>. PDF text extraction and image OCR run on the host in process memory.</p>
           </div>
         </details>
-        <p>The staff, partner and policy-editor pages use server-managed Auth0 sign-in;
+        <p>The staff, partner and policy-editor pages use server-managed OIDC sign-in;
           no identity-provider browser package or browser-accessible token is needed. Public scanning and calculation do not require sign-in.
           Partner records additionally require PostgreSQL migration <code>004_partner_certifications.sql</code>;
           a connected rules database alone does not create those tables.</p>
@@ -164,7 +163,7 @@
           output.appendChild(transport);
           var httpStatus = document.getElementById("mcp-http-status");
           if (catalog.mcp_http_endpoint) {
-            httpStatus.textContent = "Hosted Streamable HTTP is enabled at " + catalog.mcp_http_endpoint + ". Sign in through Auth0 OAuth and request the policy:use scope.";
+            httpStatus.textContent = "Hosted Streamable HTTP is enabled at " + catalog.mcp_http_endpoint + ". Sign in through the configured OIDC provider and request the policy:use scope.";
           } else {
             httpStatus.textContent = "Hosted Streamable HTTP is not configured on this server. Local standard input/output remains available.";
           }
