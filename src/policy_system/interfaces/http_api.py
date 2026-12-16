@@ -833,14 +833,15 @@ def create_app_and_mcp(
             principal = oidc_principal_from_staff(auth0_principal)
         else:
             req_aal: AALLevel = "AAL3" if raw_export else "AAL2"
-            principal = svc.authorize_optional_request(
+            oidc_principal = svc.authorize_optional_request(
                 request, required_aal=req_aal, forbid_applicant=True
             )
-            if principal is None:
+            if oidc_principal is None:
                 raise HTTPException(
                     status_code=401,
                     detail="Auth0 or OIDC authentication required for FTI table access.",
                 )
+            principal = oidc_principal
         rows = RLSRowFilter.filter_fti_rows(svc.documents.fti_extractions, principal)
         return cast(list[dict[str, Any]], jsonable_encoder(rows))
 

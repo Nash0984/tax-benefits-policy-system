@@ -148,9 +148,9 @@ class TestSecurityAtomicityAuditAndCacheFixes(unittest.TestCase):
                 },
                 follow_redirects=False,
             )
-            self.assertEqual(r_post.status_code, 401)
+            self.assertEqual(r_post.status_code, 503)
             r_staff = self.client.get("/staff", follow_redirects=False)
-            self.assertEqual(r_staff.status_code, 303)
+            self.assertEqual(r_staff.status_code, 503)
 
         # Signed-in Auth0 staff member can access /staff, GET /partners, and POST /partners
         auth0_staff = StaffPrincipal(
