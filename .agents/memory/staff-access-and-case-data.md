@@ -5,6 +5,12 @@ description: The owner's approved staff identity and role model, plus the unreso
 
 The owner withdrew the earlier choice of Clerk, selected Auth0, and repeatedly requested implementing the migration. Do not return to Clerk or Replit-managed authentication. Implementing the code is authorized; opening protected access still requires verified Auth0 organization-specific role assignments and genuine sign-in. The approved caseworker, independent reviewer, supervisor, Owner, and Navigator roles remain. Owner is the application administrator and may publish policy revisions; enforce permissions on the server.
 
+The owner approved this Auth0 mapping: Owner in the configured platform-owner organization maps to `platform_admin`; Owner in another organization maps to `supervisor`; `caseworker` maps to `eligibility_worker`; `reviewer` maps to `qc_reviewer`; `supervisor` maps to `supervisor`; and `partner` maps to `community_navigator`. Only AAL3 platform administrators may claim cross-agency upload jobs.
+
+**Why:** The owner explicitly approved this mapping for protected APIs and upload-worker authorization.
+
+**How to apply:** Keep the platform-owner organization check separate from the role claim, require AAL3 for cross-agency job claims, and verify the actual Auth0 claims and assurance level before enabling these paths.
+
 SNAP outreach providers, ACA navigators, benefits-access workers, and VITA navigators are models for the single Navigator role, not a request to build a provider directory or four separate account roles. Public service options should tailor guidance. Every service should retain a public option; public access does not include protected household documents, review work, or administrative publishing.
 
 Session-only in-memory processing is approved. Do not persist real household documents, OCR text, extracted facts, or review results to databases, files, browser storage, or logs, except for the explicitly approved limited partner-portal records described in [Policy-data persistence](policy-data-persistence.md). That exception does not authorize raw-document retention or persistent general household workspaces.
