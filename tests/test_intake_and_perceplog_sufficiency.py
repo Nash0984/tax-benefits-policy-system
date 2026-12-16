@@ -2,6 +2,7 @@ from __future__ import annotations
 
 import ast
 import io
+import os
 import re
 import unittest
 from datetime import date
@@ -348,6 +349,7 @@ class TestUnifiedDocumentIntelligence(unittest.TestCase):
         self.assertEqual(ab_ok.overall_verdict, "SAT")
 
     # Suite 22: FTI Segregation (DOC-03), Confirmation Gate (DOC-02), & W-2 Phila. Wage Tax Refund
+    @patch.dict(os.environ, {"POLICY_SYSTEM_AUDIT_LOGGING": "1"})
     def test_22_fti_segregation_confirmation_gate_and_phl_w2_wage_tax_refund(self) -> None:
         last4, masked = mask_tin_to_last4("900-12-4821")
         self.assertEqual(last4, "4821")
