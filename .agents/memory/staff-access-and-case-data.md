@@ -19,11 +19,11 @@ Session-only in-memory processing is approved. Do not persist real household doc
 
 **How to apply:** Keep protected access closed until a real provider, its organization membership and role claims, assurance level, and genuine sign-in are verified. Do not invent identity or organization mappings. Keep case data transient in memory and retain explicit session clearing. Do not add a persistent household-record store without a separate decision.
 
-Do not carry vendor-specific token or organization-role assumptions into the provider-neutral layer. A passing test with locally generated claims does not prove real sign-in or authorization. Preserve the existing Owner AAL3 requirement unless the owner explicitly approves a change.
+Do not infer MFA from Workspace membership or a deployment setting. Require verified token `amr` evidence and `auth_time` for AAL2/AAL3, and fail closed if the provider omits them. The approved Owner mapping uses the configured exact verified email and hosted domain; other staff roles require explicit server-side bindings.
 
-**Why:** The owner chose managed OIDC to reduce operations and identified Google Workspace as an available option, but Google has not been configured or verified against the app's role and assurance requirements.
+**Why:** The owner approved normal Workspace MFA (AAL2), but Google documents `amr` and `auth_time` as optional claims. A domain match alone cannot prove that the account used MFA.
 
-**How to apply:** Choose a managed provider that can issue verified `agency_id`, `role_code`, `acr`, and `amr` claims compatible with the app. Use its primary documentation and verify genuine sign-in before mapping claims to app roles.
+**How to apply:** Request `amr` and `auth_time` as essential ID-token claims, verify them from a genuine provider response, and keep production sign-in closed until the required secrets and live claims are confirmed. Locally generated token tests verify code paths, not provider behavior.
 
 Isolated task previews can have a different address from the original development
 preview. Live sign-in must use an explicitly authorized address; temporary test

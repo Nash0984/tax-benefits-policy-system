@@ -263,6 +263,15 @@ def create_oidc_router(runtime: OIDCRuntime | None) -> APIRouter:
                 redirect_params["resource"] = runtime.audience
             if prompt:
                 redirect_params["prompt"] = prompt
+            redirect_params["claims"] = json.dumps(
+                {
+                    "id_token": {
+                        "amr": {"essential": True},
+                        "auth_time": {"essential": True},
+                    },
+                },
+                separators=(",", ":"),
+            )
             return cast(
                 Response,
                 await runtime.provider.authorize_redirect(  # type: ignore[attr-defined]

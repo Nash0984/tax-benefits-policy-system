@@ -102,6 +102,12 @@ def test_oidc_login_uses_discovery_pkce_and_encrypted_state_cookie() -> None:
         assert params["response_type"] == ["code"]
         assert params["scope"] == ["openid email"]
         assert params["resource"] == ["https://app.example.test/api"]
+        assert json.loads(params["claims"][0]) == {
+            "id_token": {
+                "amr": {"essential": True},
+                "auth_time": {"essential": True},
+            },
+        }
         assert params["code_challenge_method"] == ["S256"]
         assert params["code_challenge"]
         assert params["nonce"] and params["state"]
@@ -302,10 +308,15 @@ def test_workspace_owner_and_staff_bindings_resolve_google_style_id_tokens() -> 
         "OIDC_STAFF_ROLE_BINDINGS": json.dumps({
             "reviewer@example.org": {"agency_id": "example.org", "role_code": "qc_reviewer"},
         }),
-        "OIDC_ENFORCED_WORKSPACE_MFA_AAL": "AAL2",
     }
     with patch.dict(os.environ, env, clear=False):
-        owner_jwt = mint(email="owner@example.org", email_verified=True, hd="example.org")
+        owner_jwt = mint(
+            email="owner@example.org",
+            email_verified=True,
+            hd="example.org",
+            amr=["mfa"],
+            auth_time=now - 10,
+        )
         owner_oidc = verifier.verify_token(owner_jwt)
         owner_staff = staff_principal_from_oidc(owner_oidc)
         assert owner_staff.role == "owner"
@@ -318,6 +329,8 @@ def test_workspace_owner_and_staff_bindings_resolve_google_style_id_tokens() -> 
             email="reviewer@example.org",
             email_verified=True,
             hd="example.org",
+            amr=["mfa"],
+            auth_time=now - 10,
         )
         reviewer_staff = staff_principal_from_oidc(verifier.verify_token(reviewer_jwt))
         assert reviewer_staff.role == "reviewer"
@@ -334,7 +347,7 @@ def test_workspace_owner_and_staff_bindings_resolve_google_style_id_tokens() -> 
             with pytest.raises(PermissionError):
                 verifier.verify_token(mint(**bad_claims))
 
-    # Without OIDC_ENFORCED_WORKSPACE_MFA_AAL and without amr, Owner fails closed at AAL1.
+    # Without token MFA evidence, Owner fails closed at AAL1.
     no_mfa_env = {
         "PLATFORM_OWNER_ORGANIZATION_ID": "example.org",
         "PLATFORM_OWNER_EMAIL": "owner@example.org",
@@ -350,10 +363,26 @@ def test_workspace_owner_and_staff_bindings_resolve_google_style_id_tokens() -> 
 
         # With RFC 8176 amr=["mfa"], AAL2 is derived directly from the token.
         mfa_oidc = verifier.verify_token(
-            mint(email="owner@example.org", email_verified=True, hd="example.org", amr=["mfa"])
+            mint(
+                email="owner@example.org",
+                email_verified=True,
+                hd="example.org",
+                amr=["mfa"],
+                auth_time=now - 10,
+            )
         )
         assert mfa_oidc.aal_level == "AAL2"
         assert staff_principal_from_oidc(mfa_oidc).role == "owner"
+
+        with pytest.raises(PermissionError, match="auth_time"):
+            verifier.verify_token(
+                mint(
+                    email="owner@example.org",
+                    email_verified=True,
+                    hd="example.org",
+                    amr=["mfa"],
+                )
+            )
 
 
 def test_oidc_login_omits_resource_param_when_audience_matches_client_id() -> None:

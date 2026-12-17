@@ -320,7 +320,8 @@ class OIDCTokenVerifier:
 
         exp = int(claims.get("exp", 0))
         iat = int(claims.get("iat", 0))
-        auth_time = int(claims.get("auth_time", iat))
+        raw_auth_time = claims.get("auth_time")
+        auth_time = int(raw_auth_time) if raw_auth_time is not None else iat
         if now >= exp:
             raise PermissionError("OIDC token is expired.")
         if iat > now + 60:
@@ -339,7 +340,9 @@ class OIDCTokenVerifier:
         agency_id, role_code = resolve_identity_claims(claims)
         if not agency_id:
             raise PermissionError("OIDC token missing required multi-agency 'agency_id' claim.")
-        aal, amr_list = resolve_assurance_claims(claims, resolved_agency_id=agency_id)
+        aal, amr_list = resolve_assurance_claims(claims)
+        if aal in {"AAL2", "AAL3"} and raw_auth_time is None:
+            raise PermissionError("OIDC token missing required 'auth_time' claim for MFA.")
 
         # Enforce NIST SP 800-63B-4 AAL factor & session duration gates
         session_age = max(0, now - auth_time)

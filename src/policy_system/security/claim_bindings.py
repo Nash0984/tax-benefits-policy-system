@@ -96,10 +96,8 @@ def resolve_identity_claims(claims: dict[str, Any]) -> tuple[str, str]:
 
 def resolve_assurance_claims(
     claims: dict[str, Any],
-    *,
-    resolved_agency_id: str,
 ) -> tuple[AALLevel, list[str]]:
-    """Resolve (aal_level, amr) from explicit acr, RFC 8176 amr, or opted-in Workspace MFA."""
+    """Resolve (aal_level, amr) only from assurance evidence in the verified token."""
     raw_amr = claims.get("amr", [])
     amr_list = [str(x) for x in raw_amr] if isinstance(raw_amr, list) else []
 
@@ -117,16 +115,6 @@ def resolve_assurance_claims(
         return "AAL2", amr_list
     if amr_list:
         return "AAL1", amr_list
-
-    enforced = os.environ.get("OIDC_ENFORCED_WORKSPACE_MFA_AAL", "").strip().upper()
-    hosted_domain = str(claims.get("hd", "")).strip().lower()
-    if (
-        enforced == "AAL2"
-        and hosted_domain
-        and resolved_agency_id
-        and hosted_domain == resolved_agency_id.lower()
-    ):
-        return "AAL2", ["mfa", "workspace_enforced"]
 
     return "AAL1", []
 
