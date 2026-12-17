@@ -3,7 +3,7 @@ name: Staff access and case data
 description: The owner's approved staff identity and role model, plus the unresolved case-data lifecycle.
 ---
 
-The owner requested a provider-neutral staff login that can work with compatible identity providers, rather than binding application code to Auth0 or restoring Clerk. No provider has been selected or verified for live sign-in. The approved caseworker, independent reviewer, supervisor, Owner, and Navigator roles remain. Owner is the application administrator and may publish policy revisions; enforce permissions on the server.
+The owner selected managed, provider-neutral OIDC for staff sign-in. Keep the application on Railway and use its existing Neon policy database; do not deploy Keycloak or create a separate identity database. The specific provider and its live claim mapping remain unverified. The approved caseworker, independent reviewer, supervisor, Owner, and Navigator roles remain. Owner is the application administrator and may publish policy revisions; enforce permissions on the server.
 
 The owner approved this Auth0 mapping: Owner in the configured platform-owner organization maps to `platform_admin`; Owner in another organization maps to `supervisor`; `caseworker` maps to `eligibility_worker`; `reviewer` maps to `qc_reviewer`; `supervisor` maps to `supervisor`; and `partner` maps to `community_navigator`. Only AAL3 platform administrators may claim cross-agency upload jobs.
 
@@ -19,11 +19,11 @@ Session-only in-memory processing is approved. Do not persist real household doc
 
 **How to apply:** Keep protected access closed until a real provider, its organization membership and role claims, assurance level, and genuine sign-in are verified. Do not invent identity or organization mappings. Keep case data transient in memory and retain explicit session clearing. Do not add a persistent household-record store without a separate decision.
 
-Do not carry vendor-specific token or organization-role assumptions into the provider-neutral layer. A passing test with locally generated claims does not prove real sign-in or authorization.
+Do not carry vendor-specific token or organization-role assumptions into the provider-neutral layer. A passing test with locally generated claims does not prove real sign-in or authorization. Preserve the existing Owner AAL3 requirement unless the owner explicitly approves a change.
 
-**Why:** No live identity provider has been selected and verified, so actual claim formats and membership assignments remain unknown.
+**Why:** The owner chose managed OIDC to reduce operations, but no specific provider has been selected or verified, so actual claim formats and membership assignments remain unknown.
 
-**How to apply:** Use the selected provider's primary documentation and verify a genuine sign-in before mapping claims to app roles.
+**How to apply:** Choose a managed provider that can issue verified `agency_id`, `role_code`, `acr`, and `amr` claims compatible with the app. Use its primary documentation and verify genuine sign-in before mapping claims to app roles.
 
 Isolated task previews can have a different address from the original development
 preview. Live sign-in must use an explicitly authorized address; temporary test
