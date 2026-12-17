@@ -3,7 +3,7 @@ name: Staff access and case data
 description: The owner's approved staff identity and role model, plus the unresolved case-data lifecycle.
 ---
 
-The owner selected managed, provider-neutral OIDC for staff sign-in. Keep the application on Railway and use its existing Neon policy database; do not deploy Keycloak or create a separate identity database. The specific provider and its live claim mapping remain unverified. The approved caseworker, independent reviewer, supervisor, Owner, and Navigator roles remain. Owner is the application administrator and may publish policy revisions; enforce permissions on the server.
+The owner selected managed, provider-neutral OIDC for staff sign-in, wants the application to remain on Railway with its existing Neon policy database, and does not want self-hosted Keycloak or a separate identity database. The organization uses Google Workspace and is considering it as the first provider; its claim mapping and security compatibility remain unverified. The approved caseworker, independent reviewer, supervisor, Owner, and Navigator roles remain. Owner is the application administrator and may publish policy revisions; enforce permissions on the server.
 
 The owner approved this Auth0 mapping: Owner in the configured platform-owner organization maps to `platform_admin`; Owner in another organization maps to `supervisor`; `caseworker` maps to `eligibility_worker`; `reviewer` maps to `qc_reviewer`; `supervisor` maps to `supervisor`; and `partner` maps to `community_navigator`. Only AAL3 platform administrators may claim cross-agency upload jobs.
 
@@ -21,7 +21,7 @@ Session-only in-memory processing is approved. Do not persist real household doc
 
 Do not carry vendor-specific token or organization-role assumptions into the provider-neutral layer. A passing test with locally generated claims does not prove real sign-in or authorization. Preserve the existing Owner AAL3 requirement unless the owner explicitly approves a change.
 
-**Why:** The owner chose managed OIDC to reduce operations, but no specific provider has been selected or verified, so actual claim formats and membership assignments remain unknown.
+**Why:** The owner chose managed OIDC to reduce operations and identified Google Workspace as an available option, but Google has not been configured or verified against the app's role and assurance requirements.
 
 **How to apply:** Choose a managed provider that can issue verified `agency_id`, `role_code`, `acr`, and `amr` claims compatible with the app. Use its primary documentation and verify genuine sign-in before mapping claims to app roles.
 
