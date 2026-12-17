@@ -56,7 +56,7 @@ def _access_for_route(route: APIRoute, method: str) -> str:
     if path == "/api/v1/staff/config":
         return "Public setup information"
     if path == "/api/v1/studio/chapters" and method == "POST":
-        return "AAL3 Owner in the platform-owner organization"
+        return "MFA-verified (AAL2+) Owner in the platform-owner organization"
     if path == "/api/v1/staleness/sources" and method == "POST":
         return "Owner sign-in in the platform-owner organization"
     names = _dependency_names(route.dependant)

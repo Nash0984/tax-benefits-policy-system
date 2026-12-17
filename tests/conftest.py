@@ -13,6 +13,9 @@ def isolate_tests_from_live_oidc_settings(monkeypatch: pytest.MonkeyPatch) -> No
         "OIDC_AUDIENCE",
         "OIDC_JWKS_URL",
         "PLATFORM_OWNER_ORGANIZATION_ID",
+        "PLATFORM_OWNER_EMAIL",
+        "OIDC_STAFF_ROLE_BINDINGS",
+        "OIDC_ENFORCED_WORKSPACE_MFA_AAL",
         "APP_BASE_URL",
         "SESSION_SECRET",
     ):

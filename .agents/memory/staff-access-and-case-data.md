@@ -3,13 +3,13 @@ name: Staff access and case data
 description: The owner's approved staff identity and role model, plus the unresolved case-data lifecycle.
 ---
 
-The owner selected managed, provider-neutral OIDC for staff sign-in, wants the application to remain on Railway with its existing Neon policy database, and does not want self-hosted Keycloak or a separate identity database. The organization uses Google Workspace and is considering it as the first provider; its claim mapping and security compatibility remain unverified. The approved caseworker, independent reviewer, supervisor, Owner, and Navigator roles remain. Owner is the application administrator and may publish policy revisions; enforce permissions on the server.
+The owner selected managed, provider-neutral OIDC for staff sign-in, wants the application to remain on Railway with its existing Neon policy database, and does not want self-hosted Keycloak or a separate identity database. The owner selected Google Workspace as the first configured provider and explicitly approved normal Workspace MFA (AAL2) for Owner access instead of requiring a physical hardware key (AAL3). Live Google Workspace sign-in in production remains to be configured and verified. The approved caseworker, independent reviewer, supervisor, Owner, and Navigator roles remain. Owner is the application administrator and may publish policy revisions; enforce permissions on the server.
 
-The owner approved this Auth0 mapping: Owner in the configured platform-owner organization maps to `platform_admin`; Owner in another organization maps to `supervisor`; `caseworker` maps to `eligibility_worker`; `reviewer` maps to `qc_reviewer`; `supervisor` maps to `supervisor`; and `partner` maps to `community_navigator`. Only AAL3 platform administrators may claim cross-agency upload jobs.
+The owner approved this mapping: Owner in the configured platform-owner organization maps to `platform_admin`; Owner in another organization maps to `supervisor`; `caseworker` maps to `eligibility_worker`; `reviewer` maps to `qc_reviewer`; `supervisor` maps to `supervisor`; and `partner` maps to `community_navigator`. MFA-verified (AAL2+) platform administrators may claim cross-agency upload jobs.
 
-**Why:** The owner explicitly approved this mapping for protected APIs and upload-worker authorization, independent of the identity provider.
+**Why:** The owner explicitly approved normal Workspace MFA (AAL2) for Owner access and Google Workspace as the first managed OIDC provider, while keeping the app's OIDC layer compatible with other standard providers.
 
-**How to apply:** Keep the platform-owner organization check separate from the role claim, require AAL3 for cross-agency job claims, and verify the actual Auth0 claims and assurance level before enabling these paths.
+**How to apply:** Keep the platform-owner organization check separate from the role claim, allow AAL2 or AAL3 for Owner and cross-agency job claims, require verified email and exact hosted-domain (`hd`) matching for Workspace role bindings, and verify genuine live sign-in before declaring production sign-in complete.
 
 SNAP outreach providers, ACA navigators, benefits-access workers, and VITA navigators are models for the single Navigator role, not a request to build a provider directory or four separate account roles. Public service options should tailor guidance. Every service should retain a public option; public access does not include protected household documents, review work, or administrative publishing.
 

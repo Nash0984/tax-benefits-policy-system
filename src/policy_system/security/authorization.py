@@ -86,7 +86,7 @@ ROLE_MINIMUM_AAL: dict[str, AALLevel] = {
     "supervisor": "AAL2",
     "program_admin": "AAL3",
     "agency_director": "AAL2",
-    "platform_admin": "AAL3",
+    "platform_admin": "AAL2",
     "vita_volunteer": "AAL2",
     "vita_preparer": "AAL2",
     "vita_quality_reviewer": "AAL2",
@@ -266,9 +266,13 @@ class HybridRBACEnforcer:
     ) -> bool:
         self.enforce_role_and_aal(principal)
 
-        # Cross-agency check: only AAL3 platform_admin break-glass may read across agencies, and it logs!
+        # Cross-agency check: MFA-verified (AAL2+) platform_admin break-glass may read across agencies, and it logs!
         if principal.agency_id != target_agency_id:
-            if principal.role_code == "platform_admin" and principal.aal_level == "AAL3" and min_access == "view":
+            if (
+                principal.role_code == "platform_admin"
+                and principal.aal_level in {"AAL2", "AAL3"}
+                and min_access == "view"
+            ):
                 if self._repo is not None:
                     self._repo.record_audit_event(
                         workflow_role="policy_editor",
@@ -430,7 +434,7 @@ class HybridRBACEnforcer:
             allowed_roles={"qc_reviewer", "supervisor", "program_admin", "platform_admin"},
         )
         if reviewer.agency_id != agency_id and not (
-            reviewer.role_code == "platform_admin" and reviewer.aal_level == "AAL3"
+            reviewer.role_code == "platform_admin" and reviewer.aal_level in {"AAL2", "AAL3"}
         ):
             raise PermissionError("Cross-agency SNAP QC review access denied.")
         if reviewer.sub == original_caseworker_sub:
@@ -567,7 +571,7 @@ class RLSRowFilter:
             t_id = getattr(r, "agency_id", None) or (r.get("agency_id") if isinstance(r, dict) else "pa_dhs")
             owner = getattr(r, "owner_sub", None) or (r.get("owner_sub") if isinstance(r, dict) else None)
             agency_ok = t_id == principal.agency_id or (
-                principal.role_code == "platform_admin" and principal.aal_level == "AAL3"
+                principal.role_code == "platform_admin" and principal.aal_level in {"AAL2", "AAL3"}
             )
             if not agency_ok:
                 continue
@@ -611,7 +615,7 @@ class RLSRowFilter:
         for r in rows:
             t_id = getattr(r, "agency_id", None) or (r.get("agency_id") if isinstance(r, dict) else "pa_dhs")
             if t_id == principal.agency_id or (
-                principal.role_code == "platform_admin" and principal.aal_level == "AAL3"
+                principal.role_code == "platform_admin" and principal.aal_level in {"AAL2", "AAL3"}
             ):
                 out.append(r)
         return out

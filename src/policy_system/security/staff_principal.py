@@ -76,10 +76,10 @@ def staff_principal_from_oidc(
     )
     if principal.role_code == "owner":
         if principal.agency_id == owner_organization and owner_organization:
-            if principal.aal_level != "AAL3":
+            if AAL_RANK[principal.aal_level] < AAL_RANK["AAL2"]:
                 raise HTTPException(
                     status_code=403,
-                    detail="Owner access needs the strongest sign-in check (AAL3).",
+                    detail="Owner access requires multi-factor sign-in (AAL2 or higher).",
                 )
             role = "owner"
         else:
@@ -90,10 +90,10 @@ def staff_principal_from_oidc(
                 status_code=403,
                 detail="Platform administration requires the configured owner organization.",
             )
-        if principal.aal_level != "AAL3":
+        if AAL_RANK[principal.aal_level] < AAL_RANK["AAL2"]:
             raise HTTPException(
                 status_code=403,
-                detail="Owner access needs the strongest sign-in check (AAL3).",
+                detail="Owner access requires multi-factor sign-in (AAL2 or higher).",
             )
         role = "owner"
     else:
@@ -126,7 +126,7 @@ def require_policy_owner(principal: StaffPrincipal) -> StaffPrincipal:
     if not can_publish_policy(principal):
         raise HTTPException(
             status_code=403,
-            detail="This action needs AAL3 Owner access in the platform-owner organization.",
+            detail="This action needs MFA-verified (AAL2+) Owner access in the platform-owner organization.",
         )
     return principal
 

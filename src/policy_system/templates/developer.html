@@ -66,7 +66,7 @@
         <ul>
           <li><strong>Authentication:</strong> Provider-neutral OIDC Authorization Code + PKCE with encrypted, HttpOnly session cookies. The server verifies identity, role, organization, and assurance claims.</li>
           <li><strong>Staff sessions:</strong> Available to <code>owner</code>, <code>caseworker</code>, <code>reviewer</code>, and <code>supervisor</code>. An Owner satisfies requested staff-role guards, but organization and record-access checks still apply.</li>
-          <li><strong>Policy publication:</strong> Requires an AAL3 Owner in <code>PLATFORM_OWNER_ORGANIZATION_ID</code>.</li>
+          <li><strong>Policy publication:</strong> Requires an MFA-verified (AAL2+) Owner in <code>PLATFORM_OWNER_ORGANIZATION_ID</code>.</li>
           <li><strong>Shared data:</strong> Signing out clears browser access, not the organization's workspace. Authorized clearing, more than 30 minutes of inactivity, or a process stop removes the in-memory data.</li>
         </ul>
         <details>

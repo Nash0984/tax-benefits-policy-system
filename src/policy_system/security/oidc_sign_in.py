@@ -128,7 +128,7 @@ def create_oidc_runtime() -> OIDCRuntime | None:
     app_base_url = _https_url(app_base_url, "APP_BASE_URL", allow_path=False)
     if len(session_secret) < 32:
         raise ValueError("SESSION_SECRET must contain at least 32 characters.")
-    if owner_organization_id and not re.fullmatch(r"[A-Za-z0-9:_-]{1,128}", owner_organization_id):
+    if owner_organization_id and not re.fullmatch(r"[A-Za-z0-9.:_-]{1,128}", owner_organization_id):
         raise ValueError("PLATFORM_OWNER_ORGANIZATION_ID has an invalid format.")
 
     oauth = OAuth()
@@ -137,7 +137,7 @@ def create_oidc_runtime() -> OIDCRuntime | None:
         client_id=client_id,
         client_secret=client_secret,
         server_metadata_url=_discovery_url(issuer),
-        client_kwargs={"scope": "openid", "code_challenge_method": "S256"},
+        client_kwargs={"scope": "openid email", "code_challenge_method": "S256"},
     )
     provider = oauth.create_client("provider")
     if provider is None:
@@ -258,13 +258,17 @@ def create_oidc_router(runtime: OIDCRuntime | None) -> APIRouter:
         try:
             await runtime.load_metadata()
             request.session["return_to"] = return_to
+            redirect_params: dict[str, str] = {}
+            if runtime.audience and runtime.audience != runtime.client_id:
+                redirect_params["resource"] = runtime.audience
+            if prompt:
+                redirect_params["prompt"] = prompt
             return cast(
                 Response,
                 await runtime.provider.authorize_redirect(  # type: ignore[attr-defined]
                     request,
                     f"{runtime.app_base_url}/auth/callback",
-                    resource=runtime.audience,
-                    **({"prompt": prompt} if prompt else {}),
+                    **redirect_params,
                 ),
             )
         except Exception as exc:

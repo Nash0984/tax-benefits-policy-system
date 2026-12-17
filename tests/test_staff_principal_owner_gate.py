@@ -49,14 +49,17 @@ def signed_token(
     )
 
 
-def test_owner_needs_aal3_and_the_owner_organization(monkeypatch):
+def test_owner_needs_mfa_and_the_owner_organization(monkeypatch):
     monkeypatch.delenv("PLATFORM_OWNER_ORGANIZATION_ID", raising=False)
     aal3_owner = StaffPrincipal("owner", "owner", OWNER_AGENCY, aal_level="AAL3")
+    aal2_owner = StaffPrincipal("owner", "owner", OWNER_AGENCY, aal_level="AAL2")
     assert not can_publish_policy(aal3_owner)
+    assert not can_publish_policy(aal2_owner)
     monkeypatch.setenv("PLATFORM_OWNER_ORGANIZATION_ID", OWNER_AGENCY)
     assert can_publish_policy(aal3_owner)
+    assert can_publish_policy(aal2_owner)
     assert not can_publish_policy(
-        StaffPrincipal("owner", "owner", OWNER_AGENCY, aal_level="AAL2")
+        StaffPrincipal("owner", "owner", OWNER_AGENCY, aal_level="AAL1")
     )
     assert not can_publish_policy(StaffPrincipal("owner", "owner", "other-agency", aal_level="AAL3"))
     assert not can_publish_policy(StaffPrincipal("reviewer", "reviewer", OWNER_AGENCY))

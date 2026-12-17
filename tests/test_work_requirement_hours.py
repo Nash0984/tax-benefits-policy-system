@@ -283,6 +283,13 @@ class PartnerApiAccessTests(unittest.TestCase):
         )
         self.assertEqual(
             staff_principal_from_oidc(
+                principal("platform_admin", "AAL2"),
+                owner_organization_id="phl-community-works",
+            ).role,
+            "owner",
+        )
+        self.assertEqual(
+            staff_principal_from_oidc(
                 principal("platform_admin", "AAL3"),
                 owner_organization_id="phl-community-works",
             ).role,
@@ -291,7 +298,7 @@ class PartnerApiAccessTests(unittest.TestCase):
         for role_code, aal in (
             ("supervisor", "AAL1"),          # below the role's AAL2 floor
             ("program_admin", "AAL2"),       # below the role's AAL3 floor
-            ("platform_admin", "AAL2"),      # the Owner needs AAL3
+            ("platform_admin", "AAL1"),      # the Owner needs at least AAL2
             ("vita_quality_reviewer", "AAL2"),  # no staff role
         ):
             with self.subTest(role_code=role_code, aal=aal):

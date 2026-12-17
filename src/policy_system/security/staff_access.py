@@ -37,13 +37,13 @@ class StaffPrincipal:
 
 
 def can_publish_policy(principal: StaffPrincipal) -> bool:
-    """Only an AAL3 Owner in the configured platform-owner organization may publish."""
+    """Only an MFA-verified (AAL2+) Owner in the configured platform-owner organization may publish."""
     owner_organization = os.environ.get("PLATFORM_OWNER_ORGANIZATION_ID", "").strip()
     return bool(
         owner_organization
         and principal.role == "owner"
         and principal.organization_id == owner_organization
-        and principal.aal_level == "AAL3"
+        and principal.aal_level in {"AAL2", "AAL3"}
     )
 
 

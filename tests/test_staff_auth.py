@@ -100,7 +100,7 @@ def test_oidc_login_uses_discovery_pkce_and_encrypted_state_cookie() -> None:
         params = parse_qs(destination.query)
         assert params["redirect_uri"] == ["https://app.example.test/auth/callback"]
         assert params["response_type"] == ["code"]
-        assert params["scope"] == ["openid"]
+        assert params["scope"] == ["openid email"]
         assert params["resource"] == ["https://app.example.test/api"]
         assert params["code_challenge_method"] == ["S256"]
         assert params["code_challenge"]
@@ -201,12 +201,14 @@ def test_oidc_callback_stores_only_minimized_verified_staff_claims(monkeypatch) 
         assert "email" not in staff
 
 
-def test_oidc_owner_gate_requires_configured_org_and_aal3() -> None:
-    owner = StaffPrincipal("owner", "owner", "owner-org", aal_level="AAL3")
+def test_oidc_owner_gate_requires_configured_org_and_aal2_or_higher() -> None:
+    owner_aal3 = StaffPrincipal("owner", "owner", "owner-org", aal_level="AAL3")
+    owner_aal2 = StaffPrincipal("owner", "owner", "owner-org", aal_level="AAL2")
     with patch.dict(os.environ, {"PLATFORM_OWNER_ORGANIZATION_ID": "owner-org"}, clear=False):
-        assert can_publish_policy(owner)
+        assert can_publish_policy(owner_aal3)
+        assert can_publish_policy(owner_aal2)
         assert not can_publish_policy(
-            StaffPrincipal("owner", "owner", "owner-org", aal_level="AAL2")
+            StaffPrincipal("owner", "owner", "owner-org", aal_level="AAL1")
         )
         assert not can_publish_policy(StaffPrincipal("owner", "owner", "agency-org", aal_level="AAL3"))
 
@@ -258,3 +260,118 @@ def test_protected_routes_keep_role_and_owner_gates() -> None:
         with TestClient(app) as client:
             assert client.post("/api/v1/documents/worker/drain").status_code == 200
             assert client.get("/api/v1/fti/extractions?raw_export=true").status_code == 200
+
+
+def test_workspace_owner_and_staff_bindings_resolve_google_style_id_tokens() -> None:
+    import pytest
+    from cryptography.hazmat.primitives.asymmetric import ec
+    from fastapi import HTTPException
+
+    from policy_system.security.authentication import (
+        OIDCTokenVerifier,
+        export_ec_p256_public_jwk,
+        sign_oidc_jwt,
+    )
+    from policy_system.security.staff_principal import staff_principal_from_oidc
+
+    private_key = ec.generate_private_key(ec.SECP256R1())
+    issuer = "https://accounts.google.com"
+    client_id = "google-web-client-id.apps.googleusercontent.com"
+    verifier = OIDCTokenVerifier(
+        expected_issuer=issuer,
+        expected_audience=client_id,
+        jwks_keys=[export_ec_p256_public_jwk(private_key.public_key(), "g-key")],
+    )
+    now = int(time.time())
+
+    def mint(**extra: object) -> str:
+        claims: dict[str, object] = {
+            "iss": issuer,
+            "sub": "110169484474386276334",
+            "aud": client_id,
+            "iat": now - 10,
+            "exp": now + 600,
+            "nonce": f"n-{time.time_ns()}",
+        }
+        claims.update(extra)
+        return sign_oidc_jwt(claims, private_key, kid="g-key", alg="ES256")
+
+    env = {
+        "PLATFORM_OWNER_ORGANIZATION_ID": "example.org",
+        "PLATFORM_OWNER_EMAIL": "owner@example.org",
+        "OIDC_STAFF_ROLE_BINDINGS": json.dumps({
+            "reviewer@example.org": {"agency_id": "example.org", "role_code": "qc_reviewer"},
+        }),
+        "OIDC_ENFORCED_WORKSPACE_MFA_AAL": "AAL2",
+    }
+    with patch.dict(os.environ, env, clear=False):
+        owner_jwt = mint(email="owner@example.org", email_verified=True, hd="example.org")
+        owner_oidc = verifier.verify_token(owner_jwt)
+        owner_staff = staff_principal_from_oidc(owner_oidc)
+        assert owner_staff.role == "owner"
+        assert owner_staff.organization_id == "example.org"
+        assert owner_staff.aal_level == "AAL2"
+        assert can_publish_policy(owner_staff)
+
+        reviewer_jwt = mint(
+            sub="110169484474386276335",
+            email="reviewer@example.org",
+            email_verified=True,
+            hd="example.org",
+        )
+        reviewer_staff = staff_principal_from_oidc(verifier.verify_token(reviewer_jwt))
+        assert reviewer_staff.role == "reviewer"
+        assert reviewer_staff.organization_id == "example.org"
+        assert reviewer_staff.aal_level == "AAL2"
+
+        # Personal Gmail (no hd), wrong domain, and unverified email must all fail closed.
+        for bad_claims in (
+            {"email": "owner@example.org", "email_verified": True},
+            {"email": "owner@example.org", "email_verified": True, "hd": "other.org"},
+            {"email": "owner@example.org", "email_verified": False, "hd": "example.org"},
+            {"email": "stranger@example.org", "email_verified": True, "hd": "example.org"},
+        ):
+            with pytest.raises(PermissionError):
+                verifier.verify_token(mint(**bad_claims))
+
+    # Without OIDC_ENFORCED_WORKSPACE_MFA_AAL and without amr, Owner fails closed at AAL1.
+    no_mfa_env = {
+        "PLATFORM_OWNER_ORGANIZATION_ID": "example.org",
+        "PLATFORM_OWNER_EMAIL": "owner@example.org",
+    }
+    with patch.dict(os.environ, no_mfa_env, clear=False):
+        no_mfa_oidc = verifier.verify_token(
+            mint(email="owner@example.org", email_verified=True, hd="example.org")
+        )
+        assert no_mfa_oidc.aal_level == "AAL1"
+        with pytest.raises(HTTPException) as exc:
+            staff_principal_from_oidc(no_mfa_oidc)
+        assert exc.value.status_code == 403
+
+        # With RFC 8176 amr=["mfa"], AAL2 is derived directly from the token.
+        mfa_oidc = verifier.verify_token(
+            mint(email="owner@example.org", email_verified=True, hd="example.org", amr=["mfa"])
+        )
+        assert mfa_oidc.aal_level == "AAL2"
+        assert staff_principal_from_oidc(mfa_oidc).role == "owner"
+
+
+def test_oidc_login_omits_resource_param_when_audience_matches_client_id() -> None:
+    env = dict(_ENV)
+    env["OIDC_AUDIENCE"] = env["OIDC_CLIENT_ID"]
+    env["PLATFORM_OWNER_ORGANIZATION_ID"] = "example.org"
+    with patch.dict(os.environ, env, clear=True):
+        app = FastAPI()
+        runtime = install_oidc_sign_in(app)
+    assert runtime is not None
+    metadata = _metadata()
+    runtime.provider.server_metadata.update(metadata)
+    with (
+        patch.object(runtime.provider, "load_server_metadata", AsyncMock(return_value=metadata)),
+        TestClient(app, base_url="https://app.example.test") as client,
+    ):
+        response = client.get("/auth/login?returnTo=/staff", follow_redirects=False)
+        assert response.status_code == 302
+        params = parse_qs(urlsplit(response.headers["location"]).query)
+        assert "resource" not in params
+        assert params["scope"] == ["openid email"]

@@ -15,7 +15,20 @@ from cryptography.hazmat.primitives import hashes
 from cryptography.hazmat.primitives.asymmetric import ec, padding, rsa, utils
 from pydantic import BaseModel, Field
 
-AALLevel = Literal["AAL1", "AAL2", "AAL3"]
+from policy_system.security.claim_bindings import (
+    HARDWARE_AMR_VALUES as HARDWARE_AMR_VALUES,
+)
+from policy_system.security.claim_bindings import (
+    PROHIBITED_AAL3_SYNC_AMR as PROHIBITED_AAL3_SYNC_AMR,
+)
+from policy_system.security.claim_bindings import (
+    AALLevel as AALLevel,
+)
+from policy_system.security.claim_bindings import (
+    resolve_assurance_claims,
+    resolve_identity_claims,
+)
+
 PKCEMethod = Literal["S256"]
 
 # NIST SP 800-63B-4 & RBAC_MATRIX.md session lifetimes (seconds)
@@ -25,9 +38,6 @@ AAL2_ADMIN_MAX_SESSION_SECONDS = 4 * 3600
 AAL2_INACTIVITY_TIMEOUT_SECONDS = 3600  # 60 minutes max inactivity
 AAL3_MAX_SESSION_SECONDS = 8 * 3600
 AAL3_INACTIVITY_TIMEOUT_SECONDS = 15 * 60  # 15 minutes max inactivity
-
-HARDWARE_AMR_VALUES: frozenset[str] = frozenset({"hwk", "fido2_hw", "piv", "webauthn_hw"})
-PROHIBITED_AAL3_SYNC_AMR: frozenset[str] = frozenset({"passkey_synced", "sms", "otp_email"})
 
 
 class PKCEChallengePair(BaseModel):
@@ -326,22 +336,21 @@ class OIDCTokenVerifier:
             while len(self._consumed_nonces) > self.MAX_TRACKED_NONCES:
                 self._consumed_nonces.popitem(last=False)
 
-        acr_raw = str(claims.get("acr", "AAL1")).upper()
-        if acr_raw not in {"AAL1", "AAL2", "AAL3"}:
-            raise PermissionError(f"Unsupported NIST assurance level acr={acr_raw!r}.")
-        aal: AALLevel = acr_raw  # type: ignore[assignment]
-        amr_list = [str(x) for x in claims.get("amr", [])]
-        role_code = str(claims.get("role_code", "applicant"))
-        agency_id = str(claims.get("agency_id", "")).strip()
+        agency_id, role_code = resolve_identity_claims(claims)
         if not agency_id:
             raise PermissionError("OIDC token missing required multi-agency 'agency_id' claim.")
+        aal, amr_list = resolve_assurance_claims(claims, resolved_agency_id=agency_id)
 
         # Enforce NIST SP 800-63B-4 AAL factor & session duration gates
         session_age = max(0, now - auth_time)
         idle_age = 0 if last_activity_epoch is None else max(0, now - last_activity_epoch)
 
         if aal == "AAL2":
-            if len(amr_list) < 2 and not (set(amr_list) & HARDWARE_AMR_VALUES):
+            if (
+                len(amr_list) < 2
+                and "mfa" not in amr_list
+                and not (set(amr_list) & HARDWARE_AMR_VALUES)
+            ):
                 raise PermissionError(
                     "NIST AAL2 requires two distinct authentication factors or a phishing-resistant hardware key."
                 )
