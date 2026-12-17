@@ -404,3 +404,27 @@ def test_oidc_login_omits_resource_param_when_audience_matches_client_id() -> No
         params = parse_qs(urlsplit(response.headers["location"]).query)
         assert "resource" not in params
         assert params["scope"] == ["openid email"]
+
+
+def test_oidc_callback_accepts_google_redirect_params_and_rejects_unknown_params() -> None:
+    with patch.dict(os.environ, _ENV, clear=True):
+        app = FastAPI()
+        runtime = install_oidc_sign_in(app)
+    assert runtime is not None
+    with TestClient(app, base_url="https://app.example.test") as client:
+        # Google sends scope, authuser, hd, prompt, and iss alongside code & state.
+        # Without a matching session state cookie, Authlib rejects the exchange and redirects
+        # cleanly rather than failing early with HTTP 400 on parameter validation.
+        google_redirect = client.get(
+            "/auth/callback?state=s1&code=c1&scope=email+openid&authuser=0&hd=example.org&prompt=none&iss=https%3A%2F%2Faccounts.google.com",
+            follow_redirects=False,
+        )
+        assert google_redirect.status_code == 303
+        assert google_redirect.headers["location"] == "/sign-in?error=identity_provider"
+
+        # Unknown parameters must still be rejected with HTTP 400.
+        injected = client.get(
+            "/auth/callback?state=s1&code=c1&unexpected=1",
+            follow_redirects=False,
+        )
+        assert injected.status_code == 400

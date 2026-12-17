@@ -243,6 +243,51 @@ def _validate_query(request: Request, allowed: set[str]) -> None:
         raise HTTPException(status_code=400, detail="Duplicate sign-in parameter.")
 
 
+_ALLOWED_CALLBACK_PARAMS: frozenset[str] = frozenset({
+    "code",
+    "state",
+    "error",
+    "error_description",
+    "error_uri",
+    "iss",
+    "scope",
+    "authuser",
+    "hd",
+    "prompt",
+    "session_state",
+})
+
+
+def _classify_callback_failure(exc: Exception) -> str:
+    """Return a safe, secret-free diagnostic code for server logs."""
+    if isinstance(exc, OAuthError):
+        return f"oauth_error:{exc.error or 'unknown'}"
+    if isinstance(exc, HTTPException):
+        return f"staff_gate_http_{exc.status_code}"
+    if isinstance(exc, PermissionError):
+        msg = str(exc).lower()
+        if "auth_time" in msg:
+            return "missing_auth_time"
+        if "session age" in msg:
+            return "session_age_exceeded"
+        if "inactivity" in msg:
+            return "session_idle_exceeded"
+        if "agency_id" in msg:
+            return "missing_agency_binding"
+        if "issuer" in msg:
+            return "issuer_mismatch"
+        if "audience" in msg:
+            return "audience_mismatch"
+        if "nonce" in msg:
+            return "nonce_invalid"
+        if "expired" in msg:
+            return "token_expired"
+        if "aal2" in msg or "aal3" in msg or "acr" in msg:
+            return "assurance_level_rejected"
+        return "token_permission_error"
+    return type(exc).__name__
+
+
 def create_oidc_router(runtime: OIDCRuntime | None) -> APIRouter:
     router = APIRouter()
 
@@ -291,7 +336,7 @@ def create_oidc_router(runtime: OIDCRuntime | None) -> APIRouter:
     async def callback(request: Request) -> Response:
         if runtime is None:
             raise HTTPException(status_code=503, detail="Sign-in is not configured.")
-        _validate_query(request, {"code", "state", "error", "error_description", "iss"})
+        _validate_query(request, set(_ALLOWED_CALLBACK_PARAMS))
         return_to = request.session.get("return_to", "/")
         try:
             if request.query_params.get("error"):
@@ -339,7 +384,11 @@ def create_oidc_router(runtime: OIDCRuntime | None) -> APIRouter:
             return RedirectResponse(url=_safe_return_to(str(return_to)), status_code=303)
         except Exception as exc:
             request.session.clear()
-            _LOGGER.warning("OIDC callback rejected (%s).", type(exc).__name__)
+            _LOGGER.warning(
+                "OIDC callback rejected (%s, reason=%s).",
+                type(exc).__name__,
+                _classify_callback_failure(exc),
+            )
             return RedirectResponse("/sign-in?error=identity_provider", status_code=303)
 
     @router.get("/auth/logout")
