@@ -1440,22 +1440,30 @@ class TestPrimarySourcePolicySystem(unittest.TestCase):
         self.assertEqual(phl_res.json()["loop_10yr_savings_cents"], 2099700)
 
         before_ts = datetime(2026, 6, 1, tzinfo=UTC)
+        import os
+        from unittest.mock import patch
+
         from cryptography.hazmat.primitives.asymmetric import ec
 
         from policy_system.security.authentication import (
+            OIDCTokenVerifier,
             export_ec_p256_public_jwk,
             sign_oidc_jwt,
         )
 
+        issuer = "https://identity.example.test/realms/staff"
+        audience = "https://testserver/api"
         admin_priv = ec.generate_private_key(ec.SECP256R1())
-        service.oidc_verifier.register_jwk(
-            export_ec_p256_public_jwk(admin_priv.public_key(), kid="test-studio-k1")
+        studio_verifier = OIDCTokenVerifier(
+            expected_issuer=issuer,
+            expected_audience=audience,
+            jwks_keys=[export_ec_p256_public_jwk(admin_priv.public_key(), kid="test-studio-k1")],
         )
         now_ts = int(datetime.now(UTC).timestamp())
         admin_tok = sign_oidc_jwt(
             {
-                "iss": service.oidc_verifier.expected_issuer,
-                "aud": service.oidc_verifier.expected_audience,
+                "iss": issuer,
+                "aud": audience,
                 "sub": "policy-admin-1",
                 "agency_id": "pa_dhs",
                 "role_code": "platform_admin",
@@ -1470,29 +1478,47 @@ class TestPrimarySourcePolicySystem(unittest.TestCase):
             kid="test-studio-k1",
             alg="ES256",
         )
-        rev_res = client.post(
-            "/api/v1/studio/chapters",
-            headers={"Authorization": f"Bearer {admin_tok}"},
-            json=jsonable_encoder(
-                ChapterRevisionDraft(
-                    slug="pa-snap-bbce-200",
-                    program="SNAP",
-                    jurisdiction_code="pa",
-                    citation="55 Pa. Code sec. 501.7 (Updated Ops Bulletin)",
-                    title="Pennsylvania SNAP 200% FPIG Categorical Eligibility (Updated)",
-                    effective_from=date(2026, 10, 1),
-                    effective_to=date(2027, 10, 1),
-                    public_summary="Pennsylvania applies a 200% FPIG gross income limit.",
-                    practitioner_guide="Apply 200% FPIG gross limit and $887 Heating SUA.",
-                    verbatim_authority=(
-                        "Most households must pass a gross income limit less than or equal "
-                        "to 200% of the Federal Poverty Income Guidelines (FPIG). "
-                        "Heating Standard Utility Allowance (HSUA): $887."
-                    ),
-                    source_url="https://www.pa.gov/agencies/dhs/resources/snap",
-                )
-            ),
-        )
+        with (
+            patch.dict(os.environ, {
+                "OIDC_ISSUER_URL": issuer,
+                "OIDC_CLIENT_ID": "unit-client",
+                "OIDC_CLIENT_SECRET": "unit-client-secret",
+                "SESSION_SECRET": "test-session-secret-not-for-deployment",
+                "APP_BASE_URL": "https://testserver",
+                "OIDC_AUDIENCE": audience,
+                "PLATFORM_OWNER_ORGANIZATION_ID": "pa_dhs",
+            }),
+            patch("policy_system.security.staff_access._verifier", return_value=studio_verifier),
+        ):
+            studio_app, _ = create_app_and_mcp(lambda: service)
+            studio_app.state.oidc_runtime._metadata = {
+                "issuer": issuer,
+                "jwks_uri": f"{issuer}/jwks.json",
+            }
+            studio_client = TestClient(studio_app, base_url="https://testserver")
+            rev_res = studio_client.post(
+                "/api/v1/studio/chapters",
+                headers={"Authorization": f"Bearer {admin_tok}"},
+                json=jsonable_encoder(
+                    ChapterRevisionDraft(
+                        slug="pa-snap-bbce-200",
+                        program="SNAP",
+                        jurisdiction_code="pa",
+                        citation="55 Pa. Code sec. 501.7 (Updated Ops Bulletin)",
+                        title="Pennsylvania SNAP 200% FPIG Categorical Eligibility (Updated)",
+                        effective_from=date(2026, 10, 1),
+                        effective_to=date(2027, 10, 1),
+                        public_summary="Pennsylvania applies a 200% FPIG gross income limit.",
+                        practitioner_guide="Apply 200% FPIG gross limit and $887 Heating SUA.",
+                        verbatim_authority=(
+                            "Most households must pass a gross income limit less than or equal "
+                            "to 200% of the Federal Poverty Income Guidelines (FPIG). "
+                            "Heating Standard Utility Allowance (HSUA): $887."
+                        ),
+                        source_url="https://www.pa.gov/agencies/dhs/resources/snap",
+                    )
+                ),
+            )
         self.assertEqual(rev_res.status_code, 200)
         hist = self.repo.get_chapter_by_slug(
             "pa-snap-bbce-200", date(2026, 11, 29), "phl", as_of_recorded=before_ts

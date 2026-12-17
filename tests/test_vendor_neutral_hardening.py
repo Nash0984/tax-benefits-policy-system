@@ -22,7 +22,6 @@ from typing import Any
 from unittest.mock import patch
 
 import httpx
-from cryptography.hazmat.primitives import serialization
 from cryptography.hazmat.primitives.asymmetric import rsa
 from fastapi.testclient import TestClient
 from mcp_test_client import call_mcp_tool, list_mcp_tool_names
@@ -44,7 +43,6 @@ from policy_system.rules.evaluator import DwellingAndCaseFacts
 from policy_system.rules.household_units import PersonFact
 from policy_system.security.authentication import (
     OIDCTokenVerifier,
-    WalkthroughSessionSigner,
     export_rsa_public_jwk,
     sign_oidc_jwt,
 )
@@ -301,43 +299,8 @@ class VendorNeutralHardeningTests(unittest.TestCase):
         with self.assertRaises(PermissionError):
             s3.delete_object(is_fti=True, object_key=up_ticket.object_key, now_utc=now)
 
-    def test_conditional_walkthrough_jwk_isolation_and_http_jwks_discovery(self) -> None:
-        # 1. When POLICY_SYSTEM_ENABLE_WALKTHROUGH_AUTH is unset, walkthrough JWK is NOT in OIDCTokenVerifier
-        clean_env = {k: v for k, v in os.environ.items() if k != "POLICY_SYSTEM_ENABLE_WALKTHROUGH_AUTH"}
-        with patch.dict(os.environ, clean_env, clear=True):
-            svc = PolicyService(SeedSqlMemoryRepository())
-            self.assertFalse(svc.oidc_verifier.has_jwk(WalkthroughSessionSigner.KID))
-            with self.assertRaises(PermissionError):
-                svc.walkthrough_signer.issue_session_jwt("pa_caseworker")
-
-        # 2. Multi-replica PEM seed produces cross-instance verifiable tokens only while enabled
-        shared_rsa = rsa.generate_private_key(public_exponent=65537, key_size=2048)
-        pem_str = shared_rsa.private_bytes(
-            encoding=serialization.Encoding.PEM,
-            format=serialization.PrivateFormat.PKCS8,
-            encryption_algorithm=serialization.NoEncryption(),
-        ).decode("ascii")
-        with patch.dict(
-            os.environ,
-            {
-                "POLICY_SYSTEM_ENABLE_WALKTHROUGH_AUTH": "1",
-                "POLICY_WALKTHROUGH_RSA_PRIVATE_KEY_PEM": pem_str,
-            },
-            clear=False,
-        ):
-            svc_1 = PolicyService(SeedSqlMemoryRepository())
-            svc_2 = PolicyService(SeedSqlMemoryRepository())
-            tok, _ = svc_1.walkthrough_signer.issue_session_jwt("tx_renewal_specialist")
-            verified = svc_2.oidc_verifier.verify_token(tok)
-            self.assertEqual(verified.agency_id, "tx-hhsc-renewals")
-            self.assertEqual(verified.aal_level, "AAL2")
-
-        # Turning walkthrough off immediately rejects that previously signed walkthrough JWT
-        with patch.dict(os.environ, clean_env, clear=True):
-            with self.assertRaises(PermissionError):
-                svc_2.oidc_verifier.verify_token(tok)
-
-        # 3. Live HTTP OIDC JWKS discovery & kid-miss refresh
+    def test_http_oidc_jwks_discovery_and_kid_miss_refresh(self) -> None:
+        # Live HTTP OIDC JWKS discovery & kid-miss refresh
         idp_key = rsa.generate_private_key(public_exponent=65537, key_size=2048)
         jwk_doc = {"keys": [export_rsa_public_jwk(idp_key.public_key(), "idp-live-k1")]}
         fetch_count = 0

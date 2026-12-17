@@ -4,29 +4,18 @@ from __future__ import annotations
 
 import os
 import time
-from collections.abc import Callable
-from typing import TYPE_CHECKING
 
-from fastapi import HTTPException, Request, Response
-from fastapi.concurrency import run_in_threadpool
+from fastapi import HTTPException
 
 from policy_system.security.authentication import OIDCPrincipal
 from policy_system.security.authorization import AAL_RANK, ROLE_MINIMUM_AAL
 from policy_system.security.staff_access import (
     StaffPrincipal,
     can_publish_policy,
-    presents_oidc_credential,
+    require_staff_principal,
 )
-from policy_system.security.staff_access import (
-    require_staff_principal as require_oidc_staff_principal,
-)
-
-if TYPE_CHECKING:
-    from policy_system.security.authentication import OIDCTokenVerifier
 
 OWNER_ORGANIZATION_ENV = "PLATFORM_OWNER_ORGANIZATION_ID"
-LEGACY_SESSION_COOKIE = "policy_oidc_session"
-WALKTHROUGH_SUBJECT_PREFIX = "walkthrough:"
 
 # Only these provider role codes can become staff accounts.
 STAFF_ROLE_BY_ROLE_CODE: dict[str, str] = {
@@ -80,11 +69,6 @@ def staff_principal_from_oidc(
     owner_organization_id: str | None = None,
 ) -> StaffPrincipal:
     """Map only verified OIDC role, agency, and assurance claims to staff access."""
-    if principal.sub.startswith(WALKTHROUGH_SUBJECT_PREFIX):
-        raise HTTPException(
-            status_code=403, detail="Walkthrough accounts cannot use staff records.",
-        )
-
     owner_organization = (
         owner_organization_id
         if owner_organization_id is not None
@@ -121,8 +105,8 @@ def staff_principal_from_oidc(
         role = mapped
 
     required = ROLE_MINIMUM_AAL.get(principal.role_code)
-    if role == "supervisor":
-        required = ROLE_MINIMUM_AAL.get("supervisor", required)
+    if required is None and role == "supervisor":
+        required = ROLE_MINIMUM_AAL.get("supervisor")
     if required is not None and AAL_RANK[principal.aal_level] < AAL_RANK[required]:
         raise HTTPException(
             status_code=403,
@@ -138,47 +122,6 @@ def staff_principal_from_oidc(
     )
 
 
-def _oidc_verifier(request: Request) -> OIDCTokenVerifier | None:
-    provider: Callable[[], OIDCTokenVerifier] | None = getattr(
-        request.app.state, "oidc_verifier_provider", None,
-    )
-    if provider is not None:
-        return provider()
-    service_provider = getattr(request.app.state, "service_provider", None)
-    if service_provider is None:
-        return None
-    verifier: OIDCTokenVerifier | None = getattr(service_provider(), "oidc_verifier", None)
-    return verifier
-
-
-def _legacy_oidc_token_from_request(request: Request) -> str:
-    authorization = request.headers.get("authorization", "").strip()
-    if authorization:
-        scheme, _, token = authorization.partition(" ")
-        token = token.strip()
-        if scheme.lower() != "bearer" or not token:
-            raise HTTPException(status_code=401, detail="A valid staff sign-in token is required.")
-        return token
-    return request.cookies.get(LEGACY_SESSION_COOKIE, "").strip()
-
-
-async def require_staff_principal(request: Request, response: Response) -> StaffPrincipal:
-    if presents_oidc_credential(request):
-        return await require_oidc_staff_principal(request, response)
-
-    verifier = _oidc_verifier(request)
-    if verifier is None:
-        raise HTTPException(status_code=503, detail="Staff sign-in is not configured.")
-    token = _legacy_oidc_token_from_request(request)
-    if not token:
-        raise HTTPException(status_code=401, detail="Sign in as staff to continue.")
-    try:
-        verified = await run_in_threadpool(verifier.verify_token, token)
-    except (PermissionError, ValueError) as exc:
-        raise HTTPException(status_code=401, detail="Sign in as staff again to continue.") from exc
-    return staff_principal_from_oidc(verified)
-
-
 def require_policy_owner(principal: StaffPrincipal) -> StaffPrincipal:
     if not can_publish_policy(principal):
         raise HTTPException(
@@ -191,11 +134,11 @@ def require_policy_owner(principal: StaffPrincipal) -> StaffPrincipal:
 __all__ = [
     "OWNER_ORGANIZATION_ENV",
     "POLICY_ROLE_BY_STAFF_ROLE",
-    "LEGACY_SESSION_COOKIE",
     "STAFF_ROLE_BY_ROLE_CODE",
     "StaffPrincipal",
     "can_publish_policy",
     "oidc_principal_from_staff",
     "require_policy_owner",
+    "require_staff_principal",
     "staff_principal_from_oidc",
 ]

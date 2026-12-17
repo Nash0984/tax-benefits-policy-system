@@ -220,8 +220,6 @@ def register_web_intake_and_staff_routes(
         oidc_staff: StaffPrincipal | None = Depends(optional_oidc_staff_principal),
         svc: PolicyService = Depends(service_provider),
     ) -> HTMLResponse:
-        if oidc_staff is None:
-            svc.authorize_optional_request(request, required_aal="AAL2", forbid_applicant=True)
         aud = _normalize_audience(audience)
         base = _base_template_context(svc, "review_queue", jurisdiction, as_of, aud)
         flt = verdict.upper() if verdict.upper() in {"ALL", "NEEDS_REVIEW", "UNSAT", "SAT"} else "ALL"
@@ -282,9 +280,6 @@ def register_web_intake_and_staff_routes(
         svc: PolicyService = Depends(service_provider),
     ) -> HTMLResponse:
         principal_sub = oidc_staff.subject if oidc_staff is not None else None
-        if oidc_staff is None:
-            principal = svc.authorize_optional_request(request, required_aal="AAL2", forbid_applicant=True)
-            principal_sub = principal.sub if principal else None
         aud = _normalize_audience(audience)
         role_val: Any = aud if aud in {"caseworker", "vita_preparer", "policy_editor"} else "caseworker"
         rat_val: Any = override_rationale_code.strip() or None
@@ -438,7 +433,6 @@ def register_web_intake_and_staff_routes(
         redirect = RedirectResponse(url="/auth/logout?returnTo=/", status_code=303)
         redirect.delete_cookie(key="policy_oidc_auth_session", path="/")
         redirect.delete_cookie(key="policy_staff_session", path="/")
-        redirect.delete_cookie(key="policy_oidc_session", path="/")
         return redirect
 
     def _is_oidc_configured(request: Request) -> bool:

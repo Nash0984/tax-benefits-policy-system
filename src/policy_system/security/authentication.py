@@ -11,7 +11,7 @@ from collections import OrderedDict
 from typing import Any, Literal
 
 import httpx
-from cryptography.hazmat.primitives import hashes, serialization
+from cryptography.hazmat.primitives import hashes
 from cryptography.hazmat.primitives.asymmetric import ec, padding, rsa, utils
 from pydantic import BaseModel, Field
 
@@ -173,12 +173,10 @@ class OIDCTokenVerifier:
         self.expected_issuer = (
             expected_issuer
             or os.environ.get("OIDC_ISSUER_URL", "").strip()
-            or "https://idp.policy-system.gov"
         )
         self.expected_audience = (
             expected_audience
             or os.environ.get("OIDC_AUDIENCE", "").strip()
-            or "tax-benefits-policy-system"
         )
         resolved_jwks_url = (
             jwks_url
@@ -244,9 +242,6 @@ class OIDCTokenVerifier:
         kid = str(header.get("kid", ""))
         if alg not in {"RS256", "ES256"}:
             raise PermissionError(f"Disallowed JWT alg {alg!r}; only RS256 and ES256 are accepted.")
-        if kid == WalkthroughSessionSigner.KID and os.environ.get("POLICY_SYSTEM_ENABLE_WALKTHROUGH_AUTH", "").strip() != "1":
-            self.unregister_jwk(WalkthroughSessionSigner.KID)
-            raise PermissionError("Walkthrough session tokens are disabled in this environment.")
         now_m = time.monotonic()
         last_fetch = self._last_jwks_fetch_monotonic
         ttl_expired = (
@@ -301,6 +296,8 @@ class OIDCTokenVerifier:
         self._verify_signature(header, f"{parts[0]}.{parts[1]}".encode("ascii"), sig)
 
         now = int(time.time()) if now_epoch is None else now_epoch
+        if not self.expected_issuer or not self.expected_audience:
+            raise PermissionError("OIDC issuer and audience must be configured.")
         if claims.get("iss") != self.expected_issuer:
             raise PermissionError(f"OIDC issuer mismatch: got {claims.get('iss')!r}.")
         aud_claim = claims.get("aud")
@@ -390,152 +387,3 @@ class OIDCTokenVerifier:
             exp=exp,
             nonce=nonce,
         )
-
-    @staticmethod
-    def build_cookie_header(session_token: str, max_age_seconds: int = 3600) -> dict[str, str]:
-        return {
-            "Set-Cookie": (
-                f"policy_oidc_session={session_token}; Max-Age={max_age_seconds}; "
-                "Path=/; HttpOnly; Secure; SameSite=Lax"
-            ),
-            "Cache-Control": "no-store",
-            "Pragma": "no-cache",
-        }
-
-
-class WalkthroughAccountProfile(BaseModel):
-    """Agency-isolated synthetic-data walkthrough persona for live evaluation without real PII."""
-
-    profile_id: str
-    display_name: str
-    agency_id: str
-    agency_label: str
-    default_jurisdiction: str
-    role_code: str
-    aal_level: AALLevel = "AAL2"
-    irc_authorities: list[str] = Field(default_factory=list)
-    default_destination: str = "/staff"
-    summary: str
-
-
-WALKTHROUGH_ACCOUNT_PROFILES: tuple[WalkthroughAccountProfile, ...] = (
-    WalkthroughAccountProfile(
-        profile_id="pa_caseworker",
-        display_name="Philadelphia County Caseworker (Synthetic Data)",
-        agency_id="pa-dhs-cao-phl",
-        agency_label="PA DHS - Philadelphia County Assistance Office",
-        default_jurisdiction="phl",
-        role_code="eligibility_worker",
-        aal_level="AAL2",
-        default_destination="/staff",
-        summary="Review held documents, run pre-issuance SNAP QC checks, and inspect PA/PHL household determinations.",
-    ),
-    WalkthroughAccountProfile(
-        profile_id="tx_renewal_specialist",
-        display_name="Texas Medicaid & SNAP Renewal Specialist (Synthetic Data)",
-        agency_id="tx-hhsc-renewals",
-        agency_label="Texas HHSC - Eligibility & Renewal Operations",
-        default_jurisdiction="tx",
-        role_code="case_specialist",
-        aal_level="AAL2",
-        default_destination="/staff",
-        summary="Run individual-level MAGI and Non-MAGI ABD ex parte renewals, AVS checks, and Grade-6 bilingual notices.",
-    ),
-    WalkthroughAccountProfile(
-        profile_id="vita_quality_reviewer",
-        display_name="VITA Site Quality Reviewer (Sec. 7216 Bridge)",
-        agency_id="phl-vita-coalition",
-        agency_label="Philadelphia VITA & Tax-to-Benefits Coalition",
-        default_jurisdiction="phl",
-        role_code="vita_quality_reviewer",
-        aal_level="AAL2",
-        irc_authorities=["7216_vita"],
-        default_destination="/tax-consent",
-        summary="Issue Rev. Proc. 2013-14 sec. 7216 tokens and bridge W-2 / Form 1040 intake into 40-program benefits screening.",
-    ),
-    WalkthroughAccountProfile(
-        profile_id="partner_navigator",
-        display_name="Community Partner Navigator (80-Hr Certifications)",
-        agency_id="phl-community-works",
-        agency_label="Community Workforce & Health Navigation Partner",
-        default_jurisdiction="pa",
-        role_code="community_navigator",
-        aal_level="AAL2",
-        default_destination="/partners",
-        summary="Submit verified 80-hour work/training certifications and export non-submitting 61-portal application packets.",
-    ),
-)
-
-
-class WalkthroughSessionSigner:
-    """
-    Issues standards-compliant RS256 OIDC JWT cookies for agency-isolated walkthrough accounts.
-    Never registers its JWK in OIDCTokenVerifier unless POLICY_SYSTEM_ENABLE_WALKTHROUGH_AUTH=1,
-    and supports POLICY_WALKTHROUGH_RSA_PRIVATE_KEY_PEM for multi-replica demo consistency.
-    """
-
-    KID = "walkthrough-rs256-v1"
-
-    def __init__(self, verifier: OIDCTokenVerifier) -> None:
-        self._verifier = verifier
-        pem_env = os.environ.get("POLICY_WALKTHROUGH_RSA_PRIVATE_KEY_PEM", "").strip()
-        if pem_env:
-            loaded_key = serialization.load_pem_private_key(
-                pem_env.replace("\\n", "\n").encode("utf-8"),
-                password=None,
-            )
-            if not isinstance(loaded_key, rsa.RSAPrivateKey):
-                raise TypeError("POLICY_WALKTHROUGH_RSA_PRIVATE_KEY_PEM must be an RSA private key.")
-            self._private_key = loaded_key
-        else:
-            self._private_key = rsa.generate_private_key(public_exponent=65537, key_size=2048)
-        self._jwk = export_rsa_public_jwk(self._private_key.public_key(), self.KID)
-        if os.environ.get("POLICY_SYSTEM_ENABLE_WALKTHROUGH_AUTH", "").strip() == "1":
-            self._verifier.register_jwk(self._jwk)
-        self._profiles = {p.profile_id: p for p in WALKTHROUGH_ACCOUNT_PROFILES}
-
-    def sync_registration_with_env(self) -> bool:
-        enabled = os.environ.get("POLICY_SYSTEM_ENABLE_WALKTHROUGH_AUTH", "").strip() == "1"
-        if enabled:
-            self._verifier.register_jwk(self._jwk)
-        else:
-            self._verifier.unregister_jwk(self.KID)
-        return enabled
-
-    def list_profiles(self) -> list[WalkthroughAccountProfile]:
-        return list(WALKTHROUGH_ACCOUNT_PROFILES)
-
-    def get_profile(self, profile_id: str) -> WalkthroughAccountProfile | None:
-        return self._profiles.get(profile_id)
-
-    def issue_session_jwt(
-        self,
-        profile_id: str,
-        *,
-        ttl_seconds: int = 3600,
-    ) -> tuple[str, WalkthroughAccountProfile]:
-        if not self.sync_registration_with_env():
-            raise PermissionError(
-                "Walkthrough session signing is disabled unless POLICY_SYSTEM_ENABLE_WALKTHROUGH_AUTH=1."
-            )
-        profile = self._profiles.get(profile_id)
-        if profile is None:
-            raise KeyError(f"Unknown walkthrough profile_id: {profile_id!r}")
-        now = int(time.time())
-        claims: dict[str, Any] = {
-            "iss": self._verifier.expected_issuer,
-            "sub": f"walkthrough:{profile.profile_id}",
-            "aud": self._verifier.expected_audience,
-            "agency_id": profile.agency_id,
-            "role_code": profile.role_code,
-            "acr": profile.aal_level,
-            "aal_level": profile.aal_level,
-            "amr": ["pwd", "totp"],
-            "irc_authorities": list(profile.irc_authorities),
-            "auth_time": now,
-            "iat": now,
-            "exp": now + ttl_seconds,
-            "nonce": f"wt_{secrets.token_hex(12)}",
-        }
-        token = sign_oidc_jwt(claims, self._private_key, kid=self.KID, alg="RS256")
-        return token, profile

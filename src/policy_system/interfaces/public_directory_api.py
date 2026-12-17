@@ -3,7 +3,6 @@ service guidance and the build revision. None of them reads or stores household 
 
 from __future__ import annotations
 
-import inspect
 import re
 from collections.abc import Callable
 from typing import Annotated, Any
@@ -38,14 +37,6 @@ def _dependency_names(dependant: Any) -> set[str]:
     return names
 
 
-def _endpoint_checks_agency_sign_in(endpoint: Any) -> bool:
-    try:
-        source = inspect.getsource(endpoint)
-    except (OSError, TypeError):
-        return False
-    return "authorize_optional_request" in source or "authorize_request(" in source
-
-
 def _api_routes(routes: list[Any]) -> list[APIRoute]:
     """Every APIRoute, including those inside routers that FastAPI keeps as included routers."""
     found: list[APIRoute] = []
@@ -65,19 +56,17 @@ def _access_for_route(route: APIRoute, method: str) -> str:
     if path == "/api/v1/staff/config":
         return "Public setup information"
     if path == "/api/v1/studio/chapters" and method == "POST":
-        return "AAL3 Owner in the platform-owner organization, or agency administrator sign-in (AAL3)"
+        return "AAL3 Owner in the platform-owner organization"
     if path == "/api/v1/staleness/sources" and method == "POST":
-        return "Agency administrator sign-in (AAL2) or Owner in the platform-owner organization"
+        return "Owner sign-in in the platform-owner organization"
     names = _dependency_names(route.dependant)
     short = {name.rsplit(".", 1)[-1] for name in names}
     if short & _OWNER_CHECKS or (path, method) in _OWNER_CHECKED_IN_HANDLER:
         return "Owner sign-in in the platform-owner organization"
-    if "policy_system.security.staff_principal.require_staff_principal" in names:
-        return "Organization sign-in at the role's required level with an approved staff role"
+    if "optional_oidc_staff_principal" in short:
+        return "Organization sign-in (OIDC) optional; signed-out requests get public scope"
     if any(name.startswith("policy_system.security.staff_access.") for name in names):
-        return "Organization sign-in and an assigned staff role"
-    if _endpoint_checks_agency_sign_in(route.endpoint):
-        return "Agency sign-in (OIDC); signed-out requests get public results or are refused"
+        return "Organization sign-in (OIDC) and an assigned staff role"
     return _PUBLIC
 
 

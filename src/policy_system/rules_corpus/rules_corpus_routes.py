@@ -220,8 +220,6 @@ def include_rules_corpus_routes(
     def render_page(template_name: str, context: dict[str, Any]) -> HTMLResponse:
         return HTMLResponse(env.get_template(template_name).render(**context))
 
-    # The staff sign-in dependency reads the token verifier from here.
-    app.state.oidc_verifier_provider = lambda: service_provider().oidc_verifier
     app.include_router(create_rules_corpus_router(service_provider))
     app.include_router(create_imported_source_router(service_provider, render_page))
     app.include_router(create_policy_studio_router(service_provider))

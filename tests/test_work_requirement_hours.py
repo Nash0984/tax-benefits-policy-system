@@ -244,12 +244,23 @@ class PartnerApiAccessTests(unittest.TestCase):
         self.addCleanup(self.client.close)
 
     def test_unsigned_request_is_401(self) -> None:
-        response = self.client.get("/api/v1/partners/certifications")
-        self.assertEqual(response.status_code, 401)
-        broken = self.client.get(
-            "/api/v1/partners/certifications", headers={"authorization": "Basic abc"}
-        )
-        self.assertEqual(broken.status_code, 401)
+        env = patch.dict(os.environ, {
+            "OIDC_ISSUER_URL": "https://identity.example.test/realms/staff",
+            "OIDC_CLIENT_ID": "unit-client",
+            "OIDC_CLIENT_SECRET": "unit-client-secret",
+            "SESSION_SECRET": "test-session-secret-not-for-deployment",
+            "APP_BASE_URL": "https://testserver",
+            "OIDC_AUDIENCE": "https://testserver/api",
+        })
+        with env:
+            app, _ = create_app_and_mcp(lambda: PolicyService(REPO))
+            with TestClient(app, base_url="https://testserver") as client:
+                response = client.get("/api/v1/partners/certifications")
+                self.assertEqual(response.status_code, 401)
+                broken = client.get(
+                    "/api/v1/partners/certifications", headers={"authorization": "Basic abc"}
+                )
+                self.assertEqual(broken.status_code, 401)
 
     def test_seed_repository_has_no_partner_storage(self) -> None:
         self.app.dependency_overrides[require_staff_principal] = lambda: StaffPrincipal(
@@ -258,23 +269,6 @@ class PartnerApiAccessTests(unittest.TestCase):
         response = self.client.get("/api/v1/partners/organizations")
         self.assertEqual(response.status_code, 503)
         self.assertIn("PostgreSQL", response.json()["detail"])
-
-    def test_walkthrough_accounts_never_reach_partner_records(self) -> None:
-        # Anyone can open a walkthrough account when the walkthrough is switched on, so its
-        # sample personas are refused on routes that hold real partner records.
-        service = PolicyService(REPO)
-        app, _ = create_app_and_mcp(lambda: service)
-        client = TestClient(app)
-        self.addCleanup(client.close)
-        with patch.dict(os.environ, {"POLICY_SYSTEM_ENABLE_WALKTHROUGH_AUTH": "1"}):
-            for profile in ("partner_navigator", "vita_quality_reviewer"):
-                token, _ = service.walkthrough_signer.issue_session_jwt(profile)
-                response = client.get(
-                    "/api/v1/partners/certifications",
-                    headers={"authorization": f"Bearer {token}"},
-                )
-                with self.subTest(profile=profile):
-                    self.assertEqual(response.status_code, 403)
 
     def test_signed_in_roles_map_to_staff_roles_at_their_sign_in_level(self) -> None:
         def principal(role_code: str, aal: str) -> OIDCPrincipal:
@@ -288,7 +282,11 @@ class PartnerApiAccessTests(unittest.TestCase):
             staff_principal_from_oidc(principal("community_navigator", "AAL2")).role, "partner",
         )
         self.assertEqual(
-            staff_principal_from_oidc(principal("platform_admin", "AAL3")).role, "owner",
+            staff_principal_from_oidc(
+                principal("platform_admin", "AAL3"),
+                owner_organization_id="phl-community-works",
+            ).role,
+            "owner",
         )
         for role_code, aal in (
             ("supervisor", "AAL1"),          # below the role's AAL2 floor

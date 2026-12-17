@@ -25,7 +25,6 @@ from policy_system.security.staff_access import (
     StaffPrincipal,
     can_publish_policy,
     issuer_for_routing_only,
-    optional_oidc_staff_principal,
 )
 from policy_system.settings import PolicySystemSettings
 
@@ -241,9 +240,11 @@ def test_issuer_routing_only_never_trusts_malformed_tokens() -> None:
 
 
 def test_protected_routes_keep_role_and_owner_gates() -> None:
+    from policy_system.security.staff_access import require_staff_principal
+
     with patch.dict(os.environ, {"PLATFORM_OWNER_ORGANIZATION_ID": "owner-org"}, clear=False):
         app, _ = create_app_and_mcp(lambda: _SERVICE)
-        app.dependency_overrides[optional_oidc_staff_principal] = lambda: StaffPrincipal(
+        app.dependency_overrides[require_staff_principal] = lambda: StaffPrincipal(
             "reviewer-1", "reviewer", "agency-a", aal_level="AAL2",
         )
         with TestClient(app) as client:
@@ -251,7 +252,7 @@ def test_protected_routes_keep_role_and_owner_gates() -> None:
             assert client.post("/api/v1/documents/worker/drain").status_code == 403
             assert client.get("/api/v1/fti/extractions?raw_export=true").status_code == 403
 
-        app.dependency_overrides[optional_oidc_staff_principal] = lambda: StaffPrincipal(
+        app.dependency_overrides[require_staff_principal] = lambda: StaffPrincipal(
             "owner-1", "owner", "owner-org", aal_level="AAL3",
         )
         with TestClient(app) as client:

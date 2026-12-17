@@ -190,22 +190,5 @@ class TestSec7216ConsentFlow(unittest.TestCase):
         self.assertFalse(tamp_ver["valid"])
 
 
-    def test_05_policy_system_strict_auth_env_toggle(self) -> None:
-        import os
-
-        prev = os.environ.get("POLICY_SYSTEM_STRICT_AUTH")
-        try:
-            os.environ["POLICY_SYSTEM_STRICT_AUTH"] = "1"
-            svc_strict = PolicyService(self.repo)
-            self.assertTrue(svc_strict.strict_auth)
-            os.environ["POLICY_SYSTEM_STRICT_AUTH"] = "0"
-            svc_open = PolicyService(self.repo)
-            self.assertFalse(svc_open.strict_auth)
-        finally:
-            if prev is None:
-                os.environ.pop("POLICY_SYSTEM_STRICT_AUTH", None)
-            else:
-                os.environ["POLICY_SYSTEM_STRICT_AUTH"] = prev
-
 if __name__ == "__main__":
     unittest.main()

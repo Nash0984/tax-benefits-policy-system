@@ -66,18 +66,40 @@ def _make_pdf_bytes() -> bytes:
 
 class TestNeurosymbolicRecourseAndSecurity(unittest.TestCase):
     def setUp(self) -> None:
+        import os
+        from unittest.mock import patch
+
+        issuer = "https://idp.policy-system.gov"
+        audience = "tax-benefits-policy-system"
+        env = patch.dict(os.environ, {
+            "OIDC_ISSUER_URL": issuer,
+            "OIDC_CLIENT_ID": "unit-client",
+            "OIDC_CLIENT_SECRET": "unit-client-secret",
+            "SESSION_SECRET": "test-session-secret-not-for-deployment",
+            "APP_BASE_URL": "https://testserver",
+            "OIDC_AUDIENCE": audience,
+            "PLATFORM_OWNER_ORGANIZATION_ID": "pa_dhs",
+        })
+        env.start()
+        self.addCleanup(env.stop)
         self.repo = SeedSqlMemoryRepository()
         self.rsa_priv = rsa.generate_private_key(public_exponent=65537, key_size=2048)
         self.ec_priv = ec.generate_private_key(ec.SECP256R1())
         self.oidc = OIDCTokenVerifier(
-            expected_issuer="https://idp.policy-system.gov",
-            expected_audience="tax-benefits-policy-system",
+            expected_issuer=issuer,
+            expected_audience=audience,
             jwks_keys=[
                 export_rsa_public_jwk(self.rsa_priv.public_key(), kid="rsa-k1"),
                 export_ec_p256_public_jwk(self.ec_priv.public_key(), kid="ec-k1"),
             ],
         )
-        self.svc = PolicyService(self.repo, oidc_verifier=self.oidc)
+        verifier_patch = patch(
+            "policy_system.security.staff_access._verifier",
+            return_value=self.oidc,
+        )
+        verifier_patch.start()
+        self.addCleanup(verifier_patch.stop)
+        self.svc = PolicyService(self.repo)
 
     # Suite 25: PercepLog Demand-Driven Field Selection (42 CFR 435.952 & Phila. Wage Tax Refund)
     def test_25_perceplog_demand_driven_field_selection(self) -> None:
@@ -584,7 +606,11 @@ class TestNeurosymbolicRecourseAndSecurity(unittest.TestCase):
             alg="RS256",
         )
         app, _ = create_app_and_mcp(lambda: self.svc)
-        client = TestClient(app)
+        app.state.oidc_runtime._metadata = {
+            "issuer": "https://idp.policy-system.gov",
+            "jwks_uri": "https://idp.policy-system.gov/jwks.json",
+        }
+        client = TestClient(app, base_url="https://testserver")
 
         rq_403 = client.get(
             "/review-queue", headers={"Authorization": f"Bearer {aal1_app_tok}"}

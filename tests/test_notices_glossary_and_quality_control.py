@@ -79,20 +79,46 @@ class _MockRegulatoryHttpPort:
 
 class TestNoticesGlossaryAndQualityControl(unittest.TestCase):
     def setUp(self) -> None:
+        import os
+        from unittest.mock import patch
+
+        issuer = "https://idp.policy-system.gov"
+        audience = "tax-benefits-policy-system"
+        env = patch.dict(os.environ, {
+            "OIDC_ISSUER_URL": issuer,
+            "OIDC_CLIENT_ID": "unit-client",
+            "OIDC_CLIENT_SECRET": "unit-client-secret",
+            "SESSION_SECRET": "test-session-secret-not-for-deployment",
+            "APP_BASE_URL": "https://testserver",
+            "OIDC_AUDIENCE": audience,
+            "PLATFORM_OWNER_ORGANIZATION_ID": "pa_dhs",
+        })
+        env.start()
+        self.addCleanup(env.stop)
         self.repo = SeedSqlMemoryRepository()
         self.rsa_priv = rsa.generate_private_key(public_exponent=65537, key_size=2048)
         self.ec_priv = ec.generate_private_key(ec.SECP256R1())
         self.oidc = OIDCTokenVerifier(
-            expected_issuer="https://idp.policy-system.gov",
-            expected_audience="tax-benefits-policy-system",
+            expected_issuer=issuer,
+            expected_audience=audience,
             jwks_keys=[
                 export_rsa_public_jwk(self.rsa_priv.public_key(), kid="rsa-k1"),
                 export_ec_p256_public_jwk(self.ec_priv.public_key(), kid="ec-k1"),
             ],
         )
-        self.svc = PolicyService(self.repo, oidc_verifier=self.oidc)
+        verifier_patch = patch(
+            "policy_system.security.staff_access._verifier",
+            return_value=self.oidc,
+        )
+        verifier_patch.start()
+        self.addCleanup(verifier_patch.stop)
+        self.svc = PolicyService(self.repo)
         self.app, self.mcp = create_app_and_mcp(lambda: self.svc)
-        self.client = TestClient(self.app)
+        self.app.state.oidc_runtime._metadata = {
+            "issuer": issuer,
+            "jwks_uri": f"{issuer}/jwks.json",
+        }
+        self.client = TestClient(self.app, base_url="https://testserver")
 
     # Suite 33: Glossary v3.0.0 Schema Hygiene, Zero Override Tables & Strict 11-Jurisdiction Gate
     def test_33_glossary_v3_schema_hygiene_and_11_jurisdiction_scope(self) -> None:

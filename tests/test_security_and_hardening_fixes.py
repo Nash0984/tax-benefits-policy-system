@@ -41,8 +41,8 @@ def _mint_token(
     now_ts = int(datetime.now(UTC).timestamp())
     return sign_oidc_jwt(
         {
-            "iss": svc.oidc_verifier.expected_issuer,
-            "aud": svc.oidc_verifier.expected_audience,
+            "iss": "https://identity.example.test/realms/staff",
+            "aud": "https://testserver/api",
             "sub": sub,
             "agency_id": agency_id,
             "role_code": role_code,
@@ -61,14 +61,41 @@ def _mint_token(
 
 class TestSecurityAtomicityAuditAndCacheFixes(unittest.TestCase):
     def setUp(self) -> None:
+        from policy_system.security.authentication import OIDCTokenVerifier
+
+        issuer = "https://identity.example.test/realms/staff"
+        audience = "https://testserver/api"
+        env = patch.dict(os.environ, {
+            "OIDC_ISSUER_URL": issuer,
+            "OIDC_CLIENT_ID": "unit-client",
+            "OIDC_CLIENT_SECRET": "unit-client-secret",
+            "SESSION_SECRET": "test-session-secret-not-for-deployment",
+            "APP_BASE_URL": "https://testserver",
+            "OIDC_AUDIENCE": audience,
+            "PLATFORM_OWNER_ORGANIZATION_ID": "pa_dhs",
+        })
+        env.start()
+        self.addCleanup(env.stop)
         self.repo = SeedSqlMemoryRepository()
-        self.svc = PolicyService(self.repo, strict_auth=False)
+        self.svc = PolicyService(self.repo)
         self.priv = ec.generate_private_key(ec.SECP256R1())
-        self.svc.oidc_verifier.register_jwk(
-            export_ec_p256_public_jwk(self.priv.public_key(), kid="fix-test-kid")
+        self.verifier = OIDCTokenVerifier(
+            expected_issuer=issuer,
+            expected_audience=audience,
+            jwks_keys=[export_ec_p256_public_jwk(self.priv.public_key(), kid="fix-test-kid")],
         )
+        verifier_patch = patch(
+            "policy_system.security.staff_access._verifier",
+            return_value=self.verifier,
+        )
+        verifier_patch.start()
+        self.addCleanup(verifier_patch.stop)
         self.app, _ = create_app_and_mcp(lambda: self.svc)
-        self.client = TestClient(self.app)
+        self.app.state.oidc_runtime._metadata = {
+            "issuer": issuer,
+            "jwks_uri": f"{issuer}/jwks.json",
+        }
+        self.client = TestClient(self.app, base_url="https://testserver")
 
     def test_01_unauthenticated_studio_chapter_publish_rejected_with_401(self) -> None:
         draft = ChapterRevisionDraft(
@@ -135,10 +162,9 @@ class TestSecurityAtomicityAuditAndCacheFixes(unittest.TestCase):
         )
 
     def test_03_partners_and_staff_fail_closed_and_accept_oidc_staff(self) -> None:
-        with patch.dict(
-            os.environ,
-            {"OIDC_JWKS_URL": "https://example.invalid/.well-known/jwks.json"},
-        ):
+        saved_runtime = self.app.state.oidc_runtime
+        self.app.state.oidc_runtime = None
+        try:
             r_post = self.client.post(
                 "/partners",
                 data={
@@ -151,6 +177,8 @@ class TestSecurityAtomicityAuditAndCacheFixes(unittest.TestCase):
             self.assertEqual(r_post.status_code, 503)
             r_staff = self.client.get("/staff", follow_redirects=False)
             self.assertEqual(r_staff.status_code, 503)
+        finally:
+            self.app.state.oidc_runtime = saved_runtime
 
         # A verified organization member can access staff and partner pages.
         oidc_staff = StaffPrincipal(
@@ -403,12 +431,14 @@ class TestSecurityAtomicityAuditAndCacheFixes(unittest.TestCase):
             403,
         )
 
+        from policy_system.security.staff_access import require_staff_principal
+
         tok_admin_aal3 = _mint_token(
             self.priv,
             self.svc,
             sub="admin-aal3",
             role_code="platform_admin",
-            agency_id="aps-policy-core",
+            agency_id="pa_dhs",
             aal_level="AAL3",
         )
         drain_ok = self.client.post(
@@ -417,7 +447,7 @@ class TestSecurityAtomicityAuditAndCacheFixes(unittest.TestCase):
         )
         self.assertEqual(drain_ok.status_code, 200)
 
-        self.app.dependency_overrides[optional_oidc_staff_principal] = lambda: StaffPrincipal(
+        self.app.dependency_overrides[require_staff_principal] = lambda: StaffPrincipal(
             subject="provider|owner",
             role="owner",
             organization_id="owner-organization",
@@ -426,7 +456,7 @@ class TestSecurityAtomicityAuditAndCacheFixes(unittest.TestCase):
         try:
             self.assertEqual(self.client.post("/api/v1/documents/worker/drain").status_code, 403)
         finally:
-            self.app.dependency_overrides.pop(optional_oidc_staff_principal, None)
+            self.app.dependency_overrides.pop(require_staff_principal, None)
 
     def test_08_chunked_upload_over_limit_rejected_with_413(self) -> None:
         def _chunks() -> Any:

@@ -5,7 +5,6 @@ from contextlib import AbstractContextManager, nullcontext
 from datetime import UTC, date, datetime
 from typing import Any, cast
 
-from fastapi import HTTPException, Request
 from fastapi.encoders import jsonable_encoder
 
 from policy_system.intake.calibration import (
@@ -113,10 +112,7 @@ from policy_system.rules.staleness import (
     check_regulatory_sources,
 )
 from policy_system.security.authentication import (
-    AALLevel,
     OIDCPrincipal,
-    OIDCTokenVerifier,
-    WalkthroughSessionSigner,
 )
 from policy_system.security.authorization import (
     HybridRBACEnforcer,
@@ -163,8 +159,6 @@ class PolicyService:
         llm_client: LLMClientProtocol | None = None,
         settings: PolicySystemSettings | None = None,
         storage: ObjectStoragePort | None = None,
-        oidc_verifier: OIDCTokenVerifier | None = None,
-        strict_auth: bool | None = None,
         source_retriever: SourceTextRetriever | None = None,
     ) -> None:
         rls_ddl_check = verify_rls_catalog_coverage_from_sql()
@@ -184,16 +178,7 @@ class PolicyService:
             ledger=self.documents,
             solver_pool=self.solver_pool,
         )
-        self.oidc_verifier = oidc_verifier or OIDCTokenVerifier()
         self.rbac = HybridRBACEnforcer(repo=repo)
-        import os as _os
-
-        self.strict_auth = (
-            (_os.environ.get("POLICY_SYSTEM_STRICT_AUTH", "").strip() == "1")
-            if strict_auth is None
-            else strict_auth
-        )
-        self.walkthrough_signer = WalkthroughSessionSigner(self.oidc_verifier)
         self._chat = GroundedPolicyChatOrchestrator(
             self,
             llm_client=llm_client,
@@ -202,44 +187,6 @@ class PolicyService:
         self.policy_authoring = PolicyAuthoringService(
             repo, settings=settings, source_retriever=source_retriever,
         )
-
-    def authorize_optional_request(
-        self,
-        request: Request,
-        *,
-        required_aal: AALLevel = "AAL1",
-        forbid_applicant: bool = False,
-        allowed_roles: set[str] | None = None,
-    ) -> OIDCPrincipal | None:
-        auth_hdr = request.headers.get("authorization", "").strip()
-        cookie_tok = request.cookies.get("policy_oidc_session", "").strip()
-        raw_tok = ""
-        if auth_hdr.lower().startswith("bearer "):
-            raw_tok = auth_hdr[7:].strip()
-        elif cookie_tok:
-            raw_tok = cookie_tok
-
-        if not raw_tok:
-            if self.strict_auth:
-                raise HTTPException(status_code=401, detail="OIDC Bearer token or session required.")
-            return None
-
-        try:
-            principal = self.oidc_verifier.verify_token(raw_tok)
-        except PermissionError as exc:
-            raise HTTPException(status_code=401, detail=str(exc)) from exc
-
-        try:
-            self.rbac.enforce_role_and_aal(
-                principal,
-                required_aal=required_aal,
-                allowed_roles=allowed_roles,
-            )
-            if forbid_applicant and principal.role_code == "applicant":
-                raise PermissionError("Applicant role is prohibited from staff review queues.")
-        except PermissionError as exc:
-            raise HTTPException(status_code=403, detail=str(exc)) from exc
-        return principal
 
     def evaluate_document(
         self,

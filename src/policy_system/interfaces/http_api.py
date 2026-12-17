@@ -97,14 +97,8 @@ from policy_system.rules.evaluator import (
     DemandDrivenFieldPlan,
 )
 from policy_system.rules_corpus.rules_corpus_routes import include_rules_corpus_routes
-from policy_system.security.authentication import (
-    AALLevel,
-    OIDCPrincipal,
-    PKCEChallengePair,
-    generate_pkce_pair,
-    verify_pkce_s256,
-)
 from policy_system.security.authorization import (
+    AAL_RANK,
     RLSRowFilter,
 )
 from policy_system.security.mcp_sign_in import (
@@ -114,8 +108,9 @@ from policy_system.security.mcp_sign_in import (
 from policy_system.security.staff_access import (
     StaffPrincipal,
     can_publish_policy,
-    optional_oidc_staff_principal,
+    require_staff_principal,
 )
+from policy_system.security.staff_principal import oidc_principal_from_staff
 from policy_system.staff_workspace.routes import install_staff_workspace
 from policy_system.verification.prover import (
     AbductiveRecoursePlan,
@@ -464,21 +459,11 @@ def create_app_and_mcp(
     @app.post("/api/v1/studio/chapters", response_model=PolicyChapterRecord)
     def api_publish_chapter_revision(
         req: StudioPublishRequest | ChapterRevisionDraft,
-        request: Request,
-        oidc_staff: StaffPrincipal | None = Depends(optional_oidc_staff_principal),
+        oidc_staff: StaffPrincipal = Depends(require_staff_principal),
         svc: PolicyService = Depends(service_provider),
     ) -> PolicyChapterRecord:
-        if oidc_staff is not None:
-            if not can_publish_policy(oidc_staff):
-                raise HTTPException(status_code=403, detail=OWNER_PUBLISH_MESSAGE)
-        else:
-            principal = svc.authorize_optional_request(
-                request,
-                required_aal="AAL3",
-                allowed_roles={"program_admin", "platform_admin"},
-            )
-            if principal is None:
-                raise HTTPException(status_code=401, detail=OWNER_PUBLISH_MESSAGE)
+        if not can_publish_policy(oidc_staff):
+            raise HTTPException(status_code=403, detail=OWNER_PUBLISH_MESSAGE)
         try:
             if isinstance(req, StudioPublishRequest):
                 return svc.publish_revision(req.draft, req.candidate_params)
@@ -707,52 +692,23 @@ def create_app_and_mcp(
 
     include_document_upload_routes(app, service_provider)
 
-    @app.get("/api/v1/auth/pkce-challenge", response_model=PKCEChallengePair)
-    def api_generate_pkce_challenge() -> PKCEChallengePair:
-        return generate_pkce_pair()
-
-    @app.post("/api/v1/auth/token-verify", response_model=OIDCPrincipal)
-    def api_verify_oidc_token_and_pkce(
-        req: OIDCTokenExchangeVerifyRequest,
-        svc: PolicyService = Depends(service_provider),
-    ) -> OIDCPrincipal:
-        try:
-            verify_pkce_s256(
-                req.code_verifier,
-                req.expected_code_challenge,
-                req.code_challenge_method,
-            )
-            return svc.oidc_verifier.verify_token(req.id_token, enforce_nonce_single_use=True)
-        except PermissionError as exc:
-            raise HTTPException(status_code=401, detail=str(exc)) from exc
-
     @app.get("/api/v1/fti/extractions")
     def api_list_fti_extractions(
-        request: Request,
         raw_export: bool = Query(False),
-        oidc_staff: StaffPrincipal | None = Depends(optional_oidc_staff_principal),
+        oidc_staff: StaffPrincipal = Depends(require_staff_principal),
         svc: PolicyService = Depends(service_provider),
     ) -> list[dict[str, Any]]:
-        if oidc_staff is not None:
-            if raw_export and not can_publish_policy(oidc_staff):
-                raise HTTPException(
-                    status_code=403,
-                    detail="Owner access in the platform-owner organization is required for raw FTI export.",
-                )
-            from policy_system.security.staff_principal import oidc_principal_from_staff
-
-            principal = oidc_principal_from_staff(oidc_staff)
-        else:
-            req_aal: AALLevel = "AAL3" if raw_export else "AAL2"
-            oidc_principal = svc.authorize_optional_request(
-                request, required_aal=req_aal, forbid_applicant=True
+        if AAL_RANK[oidc_staff.aal_level] < AAL_RANK["AAL2"]:
+            raise HTTPException(
+                status_code=403,
+                detail="A verified AAL2+ organization sign-in is required for FTI table access.",
             )
-            if oidc_principal is None:
-                raise HTTPException(
-                    status_code=401,
-                    detail="A verified organization sign-in is required for FTI table access.",
-                )
-            principal = oidc_principal
+        if raw_export and not can_publish_policy(oidc_staff):
+            raise HTTPException(
+                status_code=403,
+                detail="Owner access in the platform-owner organization is required for raw FTI export.",
+            )
+        principal = oidc_principal_from_staff(oidc_staff)
         rows = RLSRowFilter.filter_fti_rows(svc.documents.fti_extractions, principal)
         return cast(list[dict[str, Any]], jsonable_encoder(rows))
 

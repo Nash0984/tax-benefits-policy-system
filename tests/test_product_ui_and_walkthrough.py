@@ -46,7 +46,8 @@ class ProductUiAndWalkthroughTests(unittest.TestCase):
             out_resp = client.post("/sign-out", follow_redirects=False)
             self.assertEqual(out_resp.status_code, 303)
             self.assertEqual(out_resp.headers["location"], "/auth/logout?returnTo=/")
-            self.assertIn("policy_oidc_session", out_resp.headers["set-cookie"])
+            self.assertIn("policy_oidc_auth_session", out_resp.headers["set-cookie"])
+            self.assertNotIn("policy_oidc_session", out_resp.headers["set-cookie"])
 
     def test_plain_product_copy_and_interactive_screener_wiring(self) -> None:
         client = TestClient(self.app)

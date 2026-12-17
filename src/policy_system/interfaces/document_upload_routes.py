@@ -2,7 +2,7 @@
 
 from collections.abc import Callable
 
-from fastapi import Depends, FastAPI, HTTPException, Query, Request
+from fastapi import Depends, FastAPI, HTTPException, Query
 
 from policy_system.intake.ingestion_worker import (
     DocumentIngestionJob,
@@ -14,6 +14,7 @@ from policy_system.security.staff_access import (
     StaffPrincipal,
     can_publish_policy,
     optional_oidc_staff_principal,
+    require_staff_principal,
 )
 
 
@@ -26,7 +27,6 @@ def include_document_upload_routes(
     @app.post("/api/v1/documents/upload-intent", response_model=UploadIntentResponse)
     def api_create_upload_intent(
         req: CreateUploadIntentRequest,
-        request: Request,
         oidc_staff: StaffPrincipal | None = Depends(optional_oidc_staff_principal),
         svc: PolicyService = Depends(service_provider),
     ) -> UploadIntentResponse:
@@ -34,9 +34,8 @@ def include_document_upload_routes(
             eff_agency = oidc_staff.organization_id or req.agency_id
             eff_owner = oidc_staff.subject
         else:
-            principal = svc.authorize_optional_request(request, required_aal="AAL1")
-            eff_agency = principal.agency_id if principal else req.agency_id
-            eff_owner = principal.sub if principal else req.owner_sub
+            eff_agency = req.agency_id
+            eff_owner = req.owner_sub
         try:
             return svc.ingestion_queue.create_upload_intent(
                 agency_id=eff_agency,
@@ -56,38 +55,17 @@ def include_document_upload_routes(
     )
     def api_commit_upload_complete(
         job_id: str,
-        request: Request,
-        oidc_staff: StaffPrincipal | None = Depends(optional_oidc_staff_principal),
+        oidc_staff: StaffPrincipal = Depends(require_staff_principal),
         svc: PolicyService = Depends(service_provider),
     ) -> DocumentIngestionJob:
-        oidc_principal = (
-            None
-            if oidc_staff is not None
-            else svc.authorize_optional_request(request, required_aal="AAL1")
-        )
-        if oidc_staff is None and oidc_principal is None:
-            raise HTTPException(
-                status_code=401,
-                detail="Authentication is required to commit a document upload.",
-            )
         try:
             job = svc.ingestion_queue.get_job(job_id)
         except KeyError as exc:
             raise HTTPException(status_code=404, detail=str(exc)) from exc
-        if oidc_staff is not None:
-            if (
-                oidc_staff.role != "owner"
-                and oidc_staff.organization_id
-                and job.agency_id != oidc_staff.organization_id
-            ):
-                raise HTTPException(
-                    status_code=403,
-                    detail="Cannot commit a document upload belonging to another agency.",
-                )
-        elif (
-            oidc_principal is not None
-            and oidc_principal.role_code != "platform_admin"
-            and job.agency_id != oidc_principal.agency_id
+        if (
+            oidc_staff.role != "owner"
+            and oidc_staff.organization_id
+            and job.agency_id != oidc_staff.organization_id
         ):
             raise HTTPException(
                 status_code=403,
@@ -105,30 +83,13 @@ def include_document_upload_routes(
         response_model=list[DocumentIngestionJob],
     )
     def api_drain_ingestion_queue(
-        request: Request,
         worker_id: str = Query("api-worker-1"),
-        oidc_staff: StaffPrincipal | None = Depends(optional_oidc_staff_principal),
+        oidc_staff: StaffPrincipal = Depends(require_staff_principal),
         svc: PolicyService = Depends(service_provider),
     ) -> list[DocumentIngestionJob]:
-        if oidc_staff is not None:
-            if not can_publish_policy(oidc_staff):
-                raise HTTPException(
-                    status_code=403,
-                    detail="Owner access in the platform-owner organization is required to drain the ingestion queue.",
-                )
-            return svc.ingestion_queue.drain_ready(worker_id=worker_id)
-        oidc_principal = svc.authorize_optional_request(
-            request,
-            required_aal="AAL3",
-            forbid_applicant=True,
-            allowed_roles={"platform_admin"},
-        )
-        if oidc_principal is None:
+        if not can_publish_policy(oidc_staff):
             raise HTTPException(
-                status_code=401,
-                detail=(
-                    "A verified AAL3 platform administrator sign-in is required "
-                    "to drain the ingestion queue."
-                ),
+                status_code=403,
+                detail="Owner access in the platform-owner organization is required to drain the ingestion queue.",
             )
         return svc.ingestion_queue.drain_ready(worker_id=worker_id)
