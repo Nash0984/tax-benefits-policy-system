@@ -22,17 +22,19 @@ from fastapi.encoders import jsonable_encoder
 from pydantic import BaseModel
 
 from policy_system.intake import local_document_reading
+from policy_system.intake.document_evidence_conflicts import (
+    EvidenceComparison,
+    EvidenceComparisonRequest,
+    compare_document_candidates,
+)
 from policy_system.intake.document_verification_rules import (
     DocumentEvidenceAssessment,
     DocumentEvidenceRecheckRequest,
     DocumentEvidenceRequest,
     DocumentVerificationContext,
     DocumentVerificationRuleQuery,
-    EvidenceComparison,
-    EvidenceComparisonRequest,
     assess_document_context,
     assess_document_evidence,
-    compare_document_candidates,
     is_integrity_checked_document_rule,
 )
 from policy_system.intake.local_document_reading import (

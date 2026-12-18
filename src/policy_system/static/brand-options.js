@@ -463,8 +463,8 @@
     window.location.assign(window.PolicyAuth.logoutUrl());
   });
 
-  (async function initialize() {
-    loadPublicBranding();
+  void (async function initialize() {
+    void loadPublicBranding();
     try {
       var response = await fetch("/api/v1/staff/config", { headers: { Accept: "application/json" } });
       if (!response.ok) throw new Error("Sign-in configuration could not be checked.");

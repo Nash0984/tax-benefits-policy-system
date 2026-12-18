@@ -25,7 +25,7 @@ COPY --from=uv /uv /usr/local/bin/uv
 # Third-party packages first, from the lock file only (--locked stops the build if uv.lock is
 # out of date with pyproject.toml), so this layer is reused until the lock changes.
 COPY pyproject.toml uv.lock README.md ./
-RUN uv sync --locked --no-dev --no-install-project
+RUN uv sync --locked --no-dev --no-install-project --no-build
 
 COPY src ./src
 COPY migrations ./migrations
@@ -33,7 +33,7 @@ COPY conformance ./conformance
 
 # The project installs in editable mode so the code runs from /app/src. The code finds the
 # SQL files in /app/migrations from its own location; a copy in site-packages could not.
-RUN uv sync --locked --no-dev \
+RUN uv sync --locked --no-dev --no-build \
     && chown -R appuser:appuser /app
 
 USER appuser

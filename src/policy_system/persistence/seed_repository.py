@@ -193,7 +193,7 @@ class SeedSqlMemoryRepository(
     def _load_seed_sql(self, sql_text: str, start_idx: int = 0) -> None:
         recorded_start = datetime(2026, 1, 1, tzinfo=UTC)
         header_re = re.compile(
-            r"^\s*INSERT\s+INTO\s+([a-z_]+)\s*(?:\([^)]*\))?\s*VALUES\s*(.*)$",
+            r"^\s*INSERT\s+INTO\s+([a-z_]+)(?:\s*\([^)]*\))?\s+VALUES\s+(.*)$",
             re.IGNORECASE | re.DOTALL,
         )
         param_idx = start_idx

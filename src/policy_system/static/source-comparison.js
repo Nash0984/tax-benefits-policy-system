@@ -656,7 +656,7 @@
       corpusStatus.replaceChildren(element("p", "The source inventory could not be loaded. " + error.message));
       var retry = element("button", "Retry inventory", "button-secondary");
       retry.type = "button";
-      retry.addEventListener("click", function () { loadAxiomCorpus(offset); });
+      retry.addEventListener("click", function () { void loadAxiomCorpus(offset); });
       corpusStatus.appendChild(retry);
     } finally {
       if (generation === accessGeneration && sequence === corpusSequence) corpusBusy = false;
@@ -710,13 +710,13 @@
   runButton.addEventListener("click", runLiveComparison);
   corpusForm.addEventListener("submit", function (event) {
     event.preventDefault();
-    loadAxiomCorpus(0);
+    void loadAxiomCorpus(0);
   });
   corpusPrevious.addEventListener("click", function () {
-    if (corpusPage) loadAxiomCorpus(Math.max(0, corpusPage.offset - corpusPage.limit));
+    if (corpusPage) void loadAxiomCorpus(Math.max(0, corpusPage.offset - corpusPage.limit));
   });
   corpusNext.addEventListener("click", function () {
-    if (corpusPage) loadAxiomCorpus(corpusPage.offset + corpusPage.limit);
+    if (corpusPage) void loadAxiomCorpus(corpusPage.offset + corpusPage.limit);
   });
 
   axiomActivation = window.AxiomActivation.create({
@@ -727,7 +727,7 @@
     element: element,
     display: corpusDisplay,
     getInventoryOffset: function () { return corpusPage ? corpusPage.offset : 0; },
-    onInventoryRefresh: function (offset) { loadAxiomCorpus(offset); },
+    onInventoryRefresh: function (offset) { void loadAxiomCorpus(offset); },
     renderItemAction: function (item, onPrepare, publication) {
       var button = element("button",
         publication ? "Prepare another revision" : "Prepare individual rule activation",
@@ -745,7 +745,7 @@
     window.location.assign(window.PolicyAuth.logoutUrl());
   });
 
-  (async function initialize() {
+  void (async function initialize() {
     try {
       var response = await fetch("/api/v1/staff/config", { headers: { Accept: "application/json" } });
       if (!response.ok) throw new Error("Sign-in configuration could not be checked.");

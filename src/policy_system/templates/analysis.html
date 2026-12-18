@@ -428,8 +428,8 @@
         return item;
       }
 
-      function dollarsToCents(value, required) {
-        if (value === "" || value == null) return required ? null : null;
+      function dollarsToCents(value) {
+        if (value === "" || value == null) return null;
         var number = Number(value);
         if (!Number.isFinite(number) || number < 0) return null;
         return Math.round(number * 100);

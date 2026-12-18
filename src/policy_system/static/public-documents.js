@@ -632,13 +632,14 @@
       programSelect.addEventListener("change", function () {
         var jurisdictions = Array.from(new Set(scopes.filter(function (scope) {
           return scope.program === programSelect.value;
-        }).map(function (scope) { return scope.jurisdiction; }))).sort();
+        }).map(function (scope) { return scope.jurisdiction; })))
+          .sort(function (a, b) { return a.localeCompare(b); });
         jurisdictionSelect.replaceChildren(new Option("Choose a jurisdiction", ""));
         jurisdictions.forEach(function (jurisdiction) {
           jurisdictionSelect.add(new Option(jurisdiction.toUpperCase(), jurisdiction));
         });
         jurisdictionSelect.disabled = jurisdictions.length === 0;
-        updateRuleCoverage();
+        void updateRuleCoverage();
       });
       [jurisdictionSelect, purposeSelect, stageSelect, asOfInput].forEach(function (input) {
         input.addEventListener("change", updateRuleCoverage);

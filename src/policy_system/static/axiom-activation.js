@@ -607,7 +607,7 @@
     }
 
     function initialize() {
-      storageRefresh.addEventListener("click", function () { refreshStorageStatus(true); });
+      storageRefresh.addEventListener("click", function () { void refreshStorageStatus(true); });
       corpusLoadButton.addEventListener("click", loadAllCorpusRepresentations);
       document.getElementById("activation-add-authority").addEventListener("click", addAuthorityRow);
       document.getElementById("activation-add-binding").addEventListener("click", addBindingRow);

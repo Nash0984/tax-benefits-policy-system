@@ -39,7 +39,7 @@
       // Keep the page's existing service-error handling during a network outage.
     }
   }
-  checkIdentity();
+  void checkIdentity();
   window.addEventListener("focus", checkIdentity);
   window.addEventListener("pageshow", function (event) {
     if (event.persisted) window.location.reload();

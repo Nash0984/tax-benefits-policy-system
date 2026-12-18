@@ -13,7 +13,7 @@ from uuid import uuid4
 import pytest
 from fastapi.testclient import TestClient
 
-from policy_system.intake.document_verification_rules import (
+from policy_system.intake.document_evidence_conflicts import (
     DocumentTypeValue,
     EvidenceCandidate,
     compare_document_candidates,

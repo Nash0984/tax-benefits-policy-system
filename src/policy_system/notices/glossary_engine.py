@@ -267,7 +267,8 @@ def lint_files_batch(
 
     Each path must stay inside ``base_dir`` (the current working directory when not given).
     """
-    targets = _collect_lint_targets(paths, base_dir)
+    base_root = Path(os.path.realpath(base_dir if base_dir is not None else os.getcwd())).resolve()
+    targets = _collect_lint_targets(paths, base_root)
     file_entries: list[dict[str, Any]] = []
     total_errors = 0
     total_warnings = 0
@@ -275,7 +276,10 @@ def lint_files_batch(
     failed_files = 0
 
     for target in targets:
-        raw = normalize_text(target.read_text(encoding="utf-8"))
+        resolved_target = target.resolve()
+        if not resolved_target.is_relative_to(base_root):
+            raise PermissionError(f"Path is outside the allowed folder {base_root}: {target}")
+        raw = normalize_text(resolved_target.read_text(encoding="utf-8"))
         rep = lint_text_v4(raw, repo, mode, language, None, jurisdiction_code, as_of_date, check_caper=check_caper)
         total_errors += rep["error_count"]
         total_warnings += rep["warning_count"]
@@ -543,11 +547,14 @@ def main(argv: list[str] | None = None) -> int:
     if args.check_windows:
         print(json.dumps(repo.evaluate_parameter_windows(args.as_of), indent=2))
     if args.decode is not None:
-        raw_in = (
-            resolve_inside_base(args.decode[1:], args.base_dir).read_text(encoding='utf-8')
-            if args.decode.startswith('@')
-            else args.decode
-        )
+        if args.decode.startswith('@'):
+            base_root = Path(os.path.realpath(args.base_dir if args.base_dir is not None else os.getcwd())).resolve()
+            decode_path = resolve_inside_base(args.decode[1:], base_root).resolve()
+            if not decode_path.is_relative_to(base_root):
+                raise PermissionError(f"Path is outside the allowed folder {base_root}: {decode_path}")
+            raw_in = decode_path.read_text(encoding='utf-8')
+        else:
+            raw_in = args.decode
         print(json.dumps(decode_received_text_v4(raw_in, repo, args.lang, args.jur, args.as_of), indent=2, ensure_ascii=True))
     if args.lint_files:
         batch = lint_files_batch(
@@ -565,7 +572,10 @@ def main(argv: list[str] | None = None) -> int:
             clean_batch = dict(batch, files=[{k: v for k, v in fe.items() if k not in ('regions', 'doc_region', 'is_repo_relative')} for fe in batch['files']])
             rendered_out = json.dumps(clean_batch, indent=2, ensure_ascii=True)
         if args.output:
-            out_file = resolve_inside_base(args.output, args.base_dir)
+            base_root = Path(os.path.realpath(args.base_dir if args.base_dir is not None else os.getcwd())).resolve()
+            out_file = resolve_inside_base(args.output, base_root).resolve()
+            if not out_file.is_relative_to(base_root):
+                raise PermissionError(f"Path is outside the allowed folder {base_root}: {out_file}")
             out_file.parent.mkdir(parents=True, exist_ok=True)
             out_file.write_text((rendered_out + "\n") if rendered_out and not rendered_out.endswith("\n") else rendered_out, encoding="utf-8")
         elif rendered_out:

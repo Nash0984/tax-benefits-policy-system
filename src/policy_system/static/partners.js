@@ -220,7 +220,7 @@
             return;
           }
           basisInput.setCustomValidity("");
-          changeOrganizationStatus(org, org.status === "active" ? "suspended" : "active", basisInput.value.trim(), toggle);
+          void changeOrganizationStatus(org, org.status === "active" ? "suspended" : "active", basisInput.value.trim(), toggle);
         });
         actions.appendChild(toggle);
         card.append(basisField, actions);
@@ -519,7 +519,7 @@
         }
         var holdButton = el("button", record.legal_hold ? "Release retention hold" : "Place retention hold", "button-secondary");
         holdButton.type = "button";
-        holdButton.addEventListener("click", function () { changeHold(record, !record.legal_hold, holdButton); });
+        holdButton.addEventListener("click", function () { void changeHold(record, !record.legal_hold, holdButton); });
         var actions = el("div", null, "partner-actions");
         actions.appendChild(holdButton);
         card.appendChild(actions);
@@ -770,5 +770,5 @@
     }
   }
 
-  initialize();
+  void initialize();
 }());
