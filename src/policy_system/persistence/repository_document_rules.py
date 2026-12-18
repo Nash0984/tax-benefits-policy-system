@@ -291,8 +291,10 @@ _INSERT_HEADER_RE = re.compile(
     r"^\s*INSERT\s+INTO\s+([a-z_]+)\s*(?:\([^)]*\)\s*)?VALUES(.*)$",
     re.IGNORECASE | re.DOTALL,
 )
-# A trailing ON CONFLICT clause. Possessive quantifiers prevent backtracking on any input.
-_ON_CONFLICT_TAIL_RE = re.compile(r"\s++ON\s++CONFLICT\b[^']*+$", re.IGNORECASE)
+# A trailing ON CONFLICT clause. Possessive quantifiers prevent backtracking inside one attempt.
+# The lookbehind lets only the first space of a whitespace run start an attempt; without it each
+# space in a long run rescans the rest of the run, which takes quadratic time.
+_ON_CONFLICT_TAIL_RE = re.compile(r"(?<!\s)\s++ON\s++CONFLICT\b[^']*+$", re.IGNORECASE)
 
 
 def parse_document_rule_seed(sql_texts: list[str]) -> DocumentRuleSeed:
