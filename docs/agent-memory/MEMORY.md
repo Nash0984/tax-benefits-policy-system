@@ -2,7 +2,7 @@
 - [USWDS guidance](uswds-ui-guidance.md): The app ships the official USWDS 3 package; pages move onto it a few at a time; no government status claimed.
 - [Policy-data persistence](policy-data-persistence.md)  -  Persist policy, partner, and staff case-workspace records in PostgreSQL so all workflows survive restarts with zero in-process state.
 - [Neuro-symbolic policy-service rationale](neuro-symbolic-policy-service.md)  -  Keep language AI separate from authoritative, versioned benefit rules; compare market claims by evidence maturity.
-- [Portable runtime](portable-runtime.md)  -  Do not introduce Replit-specific runtime dependencies; keep this app runnable outside Replit.
+- [Portable runtime](portable-runtime.md)  -  Do not introduce host-specific runtime dependencies; keep this app runnable on any host.
 - [Document intelligence scope](document-intelligence-scope.md)  -  Preserve distinct document-intelligence paths; do not silently collapse or remove them.
 - [Flexible product branding](jawn-public-brand.md)  -  Keep JAWN optional and mix branding by product area; do not assume one identity fits everyone.
 - [Production-only service resources](production-only-service-resources.md)  -  Create production resources only; temporary preview addresses and leftover setup are confusing.
