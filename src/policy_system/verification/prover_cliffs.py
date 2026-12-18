@@ -1,6 +1,6 @@
 from __future__ import annotations
 
-from typing import Any, cast
+from typing import TYPE_CHECKING, Any, cast
 
 from policy_system.persistence.repository import PolicyRepositoryProtocol
 from policy_system.rules.evaluator import (
@@ -21,6 +21,9 @@ from policy_system.verification.prover_denial import (
     clone_person_with_updates,
     prove_snap_denial_unsat_core,
 )
+
+if TYPE_CHECKING:
+    from policy_system.rules.ir_household_bundle import HouseholdIRWageEvaluation
 
 
 def solve_snap_gross_income_cliff(
@@ -82,24 +85,9 @@ def solve_snap_gross_income_cliff(
     )
 
 
-def _evaluate_net_resources_at_wage(
-    evaluator: MultiProgramEvaluator,
-    members: list[PersonFact],
-    case: DwellingAndCaseFacts,
-    monthly_wages_cents: int,
-) -> tuple[JointNetResourceSample, dict[str, tuple[Any, int, list[str]]]]:
-    """
-    Evaluates net household resources at `monthly_wages_cents` directly via compiled QF_LIA
-    `rule_ir.py` specs across all 61 jurisdictions.
-    """
-    from policy_system.rules.ir_household_bundle import (
-        compile_household_ir_bundle,
-        evaluate_compiled_ir_bundle_at_wage,
-    )
-
-    bundle = compile_household_ir_bundle(evaluator._repo, members, case)
-    ev = evaluate_compiled_ir_bundle_at_wage(bundle, monthly_wages_cents)
-    sample = JointNetResourceSample(
+def _sample_from_evaluation(ev: HouseholdIRWageEvaluation) -> JointNetResourceSample:
+    """One chart sample from a compiled-IR wage evaluation."""
+    return JointNetResourceSample(
         monthly_wages_cents=ev.monthly_wages_cents,
         annual_wages_cents=ev.annual_wages_cents,
         annual_snap_cents=ev.annual_snap_cents,
@@ -118,7 +106,26 @@ def _evaluate_net_resources_at_wage(
         liheap_eligible=ev.liheap_eligible,
         ccdf_eligible=ev.ccdf_eligible,
     )
-    return sample, dict(ev.program_states)
+
+
+def _evaluate_net_resources_at_wage(
+    evaluator: MultiProgramEvaluator,
+    members: list[PersonFact],
+    case: DwellingAndCaseFacts,
+    monthly_wages_cents: int,
+) -> tuple[JointNetResourceSample, dict[str, tuple[Any, int, list[str]]]]:
+    """
+    Evaluates net household resources at `monthly_wages_cents` directly via compiled QF_LIA
+    `rule_ir.py` specs across all 61 jurisdictions.
+    """
+    from policy_system.rules.ir_household_bundle import (
+        compile_household_ir_bundle,
+        evaluate_compiled_ir_bundle_at_wage,
+    )
+
+    bundle = compile_household_ir_bundle(evaluator._repo, members, case)
+    ev = evaluate_compiled_ir_bundle_at_wage(bundle, monthly_wages_cents)
+    return _sample_from_evaluation(ev), dict(ev.program_states)
 
 
 def render_joint_cliff_svg(schedule: JointCliffSchedule) -> str:
@@ -215,7 +222,6 @@ def compute_joint_cliff_schedule(
     Federal/State/Municipal Tax Credits, PA Schedule SP, PA-1000 PTRR, and Phila. Wage Tax Refund.
     """
     from policy_system.rules.ir_household_bundle import (
-        HouseholdIRWageEvaluation,
         compile_household_ir_bundle,
         evaluate_compiled_ir_bundle_at_wage,
     )
@@ -243,27 +249,7 @@ def compute_joint_cliff_schedule(
     while w <= max_monthly_wages_cents:
         ev = _eval_w(w)
         evals.append(ev)
-        samples.append(
-            JointNetResourceSample(
-                monthly_wages_cents=ev.monthly_wages_cents,
-                annual_wages_cents=ev.annual_wages_cents,
-                annual_snap_cents=ev.annual_snap_cents,
-                annual_tanf_cents=ev.annual_tanf_cents,
-                annual_liheap_cents=ev.annual_liheap_cents,
-                annual_ccdf_net_subsidy_cents=ev.annual_ccdf_net_subsidy_cents,
-                annual_ccdf_copay_cents=ev.annual_ccdf_copay_cents,
-                annual_state_tax_credits_cents=ev.annual_state_tax_credits_cents,
-                annual_tax_credits_cents=ev.annual_tax_credits_cents,
-                annual_pa_phl_relief_cents=ev.annual_pa_phl_relief_cents,
-                federal_regular_tax_cents=ev.federal_regular_tax_cents,
-                annual_net_resources_cents=ev.annual_net_resources_cents,
-                medicaid_eligible=ev.medicaid_eligible,
-                chip_eligible=ev.chip_eligible,
-                tanf_eligible=ev.tanf_eligible,
-                liheap_eligible=ev.liheap_eligible,
-                ccdf_eligible=ev.ccdf_eligible,
-            )
-        )
+        samples.append(_sample_from_evaluation(ev))
         w += coarse_step_cents
 
     tracked_programs = (

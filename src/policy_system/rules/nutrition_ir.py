@@ -14,9 +14,9 @@ from __future__ import annotations
 from datetime import date, datetime
 
 from policy_system.persistence.repository import PolicyRepositoryProtocol
+from policy_system.rules.asset_resources import _resolve_params_with_us
 from policy_system.rules.healthcare_ir import (
     _resolve_fpl_any_jurisdiction,
-    _resolve_with_us_fallback,
 )
 from policy_system.rules.ir_ast import (
     AndExpr,
@@ -179,7 +179,7 @@ def build_wic_rule_ir(
     """
     eff_size = max(1, hh_size)
     fpl_100, fpl_cite = _resolve_fpl_any_jurisdiction(repo, jurisdiction, as_of_date, eff_size, as_of_recorded)
-    res = _resolve_with_us_fallback(
+    res = _resolve_params_with_us(
         repo,
         jurisdiction,
         as_of_date,
@@ -270,7 +270,7 @@ def build_school_meals_rule_ir(
     """
     eff_size = max(1, hh_size)
     fpl_100, fpl_cite = _resolve_fpl_any_jurisdiction(repo, jurisdiction, as_of_date, eff_size, as_of_recorded)
-    res = _resolve_with_us_fallback(
+    res = _resolve_params_with_us(
         repo,
         jurisdiction,
         as_of_date,
@@ -381,7 +381,7 @@ def build_summer_ebt_rule_ir(
     """
     eff_size = max(1, hh_size)
     fpl_100, fpl_cite = _resolve_fpl_any_jurisdiction(repo, jurisdiction, as_of_date, eff_size, as_of_recorded)
-    res = _resolve_with_us_fallback(
+    res = _resolve_params_with_us(
         repo,
         jurisdiction,
         as_of_date,

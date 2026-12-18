@@ -107,7 +107,11 @@ def normalize_text(text: str) -> str:
 
 def split_sentence_spans(text: str, spec: dict[str, Any]) -> list[tuple[int, int]]:
     """Splits text into sentence spans without breaking on listed abbreviations or decimals."""
-    abbreviations = spec["sentence_abbreviations"]
+    return split_sentence_spans_with(text, spec["sentence_abbreviations"])
+
+
+def split_sentence_spans_with(text: str, abbreviations: list[str]) -> list[tuple[int, int]]:
+    """Sentence spans for a given abbreviation list; shared by the notice and glossary checks."""
     cuts: list[int] = []
     for m in _SENTENCE_END_RX.finditer(text):
         if m.group(0) == ".":

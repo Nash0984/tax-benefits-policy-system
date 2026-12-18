@@ -2,15 +2,13 @@
 
 from __future__ import annotations
 
-import shutil
-import subprocess
-import tempfile
 from datetime import UTC, date, datetime
 from pathlib import Path
 from unittest.mock import patch
 
 import psycopg
 import pytest
+from isolated_postgres import isolated_postgres
 from psycopg.types.json import Jsonb
 from pydantic import ValidationError
 
@@ -259,72 +257,50 @@ def test_operational_solver_failure_is_not_missing_facts_or_unsat():
 
 
 def test_published_rule_storage_integrity_and_replay_in_isolated_postgresql():
-    initdb, pg_ctl = shutil.which("initdb"), shutil.which("pg_ctl")
-    if not initdb or not pg_ctl:
-        pytest.skip("PostgreSQL server tools are required for isolated published-rule storage checks.")
     migrations = Path(__file__).resolve().parents[1] / "migrations"
-    with tempfile.TemporaryDirectory(prefix="published-rules-pg-") as temporary:
-        root = Path(temporary)
-        data = root / "data"
-        subprocess.run(
-            [initdb, "-D", str(data), "-U", "rules_test", "--auth-local=trust",
-             "--auth-host=reject", "--no-locale", "--encoding=UTF8"],
-            check=True, capture_output=True,
-        )
-        subprocess.run(
-            [pg_ctl, "-D", str(data), "-l", str(root / "server.log"),
-             "-o", f"-F -k {root} -p 55449 -c listen_addresses=''", "-w", "start"],
-            check=True, capture_output=True,
-        )
-        try:
-            with psycopg.connect(
-                host=str(root), port=55449, dbname="postgres",
-                user="rules_test", autocommit=True,
-            ) as connection:
-                for name in (
-                    "001_schema.sql", "002_seed_programs.sql", "007_published_rules.sql",
-                ):
-                    connection.execute((migrations / name).read_text(), prepare=False)
-                repo = PolicyRepository(connection)
-                assert repo.list_published_rules("pa", POLICY_DATE, RECORDED) == []
-                rule = rule_fixture()
-                insert = """
-                    INSERT INTO published_rules (
-                        local_revision_id, rule_id, program_code, jurisdiction_code,
-                        version, effective_period, recorded_period, rule_record
-                    ) VALUES (%s, %s, %s, %s, %s,
-                              daterange(%s, %s, '[)'), tstzrange(%s, %s, '[)'), %s)
-                """
+    with isolated_postgres(
+        "published-rules-pg-",
+        "PostgreSQL server tools are required for isolated published-rule storage checks.",
+    ) as connection:
+        for name in (
+            "001_schema.sql", "002_seed_programs.sql", "007_published_rules.sql",
+        ):
+            connection.execute((migrations / name).read_text(), prepare=False)
+        repo = PolicyRepository(connection)
+        assert repo.list_published_rules("pa", POLICY_DATE, RECORDED) == []
+        rule = rule_fixture()
+        insert = """
+            INSERT INTO published_rules (
+                local_revision_id, rule_id, program_code, jurisdiction_code,
+                version, effective_period, recorded_period, rule_record
+            ) VALUES (%s, %s, %s, %s, %s,
+                      daterange(%s, %s, '[)'), tstzrange(%s, %s, '[)'), %s)
+        """
 
-                def insert_record(record: PublishedRuleRecord) -> None:
-                    connection.execute(insert, (
-                        record.local_revision_id, record.rule_id, record.program_code,
-                        record.jurisdiction_code, record.version,
-                        record.effective_from, record.effective_to,
-                        record.recorded_from, record.recorded_to,
-                        Jsonb(record.model_dump(mode="json")),
-                    ))
+        def insert_record(record: PublishedRuleRecord) -> None:
+            connection.execute(insert, (
+                record.local_revision_id, record.rule_id, record.program_code,
+                record.jurisdiction_code, record.version,
+                record.effective_from, record.effective_to,
+                record.recorded_from, record.recorded_to,
+                Jsonb(record.model_dump(mode="json")),
+            ))
 
-                insert_record(rule)
-                current = repo.list_published_rules("phl", POLICY_DATE, RECORDED)
-                assert [record.local_revision_id for record in current] == [
-                    rule.local_revision_id,
-                ]
-                assert repo.list_published_rules(
-                    "pa", date(2025, 12, 31), RECORDED,
-                ) == []
-                with pytest.raises(psycopg.errors.ExclusionViolation):
-                    insert_record(rule_fixture(local_revision_id="overlapping-revision"))
-                with pytest.raises(psycopg.errors.CheckViolation):
-                    invalid = rule.model_dump(mode="json")
-                    invalid["approved_by"] = None
-                    connection.execute(
-                        "UPDATE published_rules SET rule_record = %s",
-                        (Jsonb(invalid),),
-                    )
-                assert repo.list_published_rules("pa", POLICY_DATE, RECORDED) == [rule]
-        finally:
-            subprocess.run(
-                [pg_ctl, "-D", str(data), "-m", "fast", "-w", "stop"],
-                check=True, capture_output=True,
+        insert_record(rule)
+        current = repo.list_published_rules("phl", POLICY_DATE, RECORDED)
+        assert [record.local_revision_id for record in current] == [
+            rule.local_revision_id,
+        ]
+        assert repo.list_published_rules(
+            "pa", date(2025, 12, 31), RECORDED,
+        ) == []
+        with pytest.raises(psycopg.errors.ExclusionViolation):
+            insert_record(rule_fixture(local_revision_id="overlapping-revision"))
+        with pytest.raises(psycopg.errors.CheckViolation):
+            invalid = rule.model_dump(mode="json")
+            invalid["approved_by"] = None
+            connection.execute(
+                "UPDATE published_rules SET rule_record = %s",
+                (Jsonb(invalid),),
             )
+        assert repo.list_published_rules("pa", POLICY_DATE, RECORDED) == [rule]

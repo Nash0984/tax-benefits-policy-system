@@ -2,17 +2,14 @@
 
 from __future__ import annotations
 
-import shutil
-import subprocess
-import tempfile
 from collections import Counter
 from datetime import UTC, date, datetime
 from pathlib import Path
 from unittest.mock import patch
 
-import psycopg
 import pytest
 from fastapi.testclient import TestClient
+from isolated_postgres import isolated_postgres
 from psycopg.types.json import Jsonb
 
 from policy_system.interfaces.http_api import PolicyService, create_app_and_mcp
@@ -252,103 +249,81 @@ def test_load_and_activation_routes_are_owner_only_and_not_mcp_tools():
 
 
 def test_atomic_load_activation_and_replay_in_isolated_postgresql():
-    initdb, pg_ctl = shutil.which("initdb"), shutil.which("pg_ctl")
-    if not initdb or not pg_ctl:
-        pytest.skip("PostgreSQL server tools are required for isolated publication checks.")
     migrations = Path(__file__).resolve().parents[1] / "migrations"
-    with tempfile.TemporaryDirectory(prefix="rule-publication-pg-") as temporary:
-        root = Path(temporary)
-        data = root / "data"
-        subprocess.run(
-            [initdb, "-D", str(data), "-U", "rules_test", "--auth-local=trust",
-             "--auth-host=reject", "--no-locale", "--encoding=UTF8"],
-            check=True, capture_output=True,
-        )
-        subprocess.run(
-            [pg_ctl, "-D", str(data), "-l", str(root / "server.log"),
-             "-o", f"-F -k {root} -p 55449 -c listen_addresses=''", "-w", "start"],
-            check=True, capture_output=True,
-        )
-        try:
-            with psycopg.connect(
-                host=str(root), port=55449, dbname="postgres",
-                user="rules_test", autocommit=True,
-            ) as conn:
-                for name in (
-                    "001_schema.sql", "002_seed_programs.sql",
-                    "007_published_rules.sql",
-                    "008_imported_rule_records.sql",
-                    "009_rule_source_collection.sql",
-                    # db-sync runs the numbered migrations on every sync.
-                    "007_published_rules.sql",
-                    "008_imported_rule_records.sql",
-                    "009_rule_source_collection.sql",
-                ):
-                    conn.execute((migrations / name).read_text(), prepare=False)
-                repo = PolicyRepository(conn)
-                store = repo.published_rule_store()
-                assert store.import_corpus()["inserted_records"] == 3047
-                assert store.import_corpus()["inserted_records"] == 0
-                counts = conn.execute("""
-                    SELECT collection, count(*) FROM imported_rule_records GROUP BY collection
-                """).fetchall()
-                assert dict(counts) == Counter(row["collection"] for row in rules_corpus_records())
-                service = RulePublicationService(repo, TestAuthorityRetriever())
-                first = service.activate(activation_request(), OWNER).published_revision
-                assert first is not None
-                assert not service.activate(activation_request(), OWNER).valid
-                assert store.status()["current_published_rules"] == 1
-                source_snapshot = rules_corpus_records()
-                app, _ = create_app_and_mcp(lambda: PolicyService(repo))
-                app.dependency_overrides[require_staff_principal] = lambda: OWNER
-                with TestClient(app) as client:
-                    page = client.get(
-                        "/api/v1/studio/axiom-corpus", params={"query": SOURCE_ID},
-                    )
-                    assert page.status_code == 200
-                    item = next(
-                        row for row in page.json()["items"] if row["item_id"] == SOURCE_ID
-                    )
-                    assert item["local_status"] == "locally_activated"
-                    reloaded = client.post("/api/v1/studio/axiom-corpus/load")
-                    assert reloaded.status_code == 200
-                    assert reloaded.json()["inserted_records"] == 0
-                assert rules_corpus_records() == source_snapshot
-                historical_at = datetime.now(UTC)
-                second = service.activate(activation_request(
-                    expected_previous_revision_id=first.local_revision_id,
-                ), OWNER).published_revision
-                assert second is not None and second.version == 2
-                assert repo.list_published_rules(
-                    "phl", date(2026, 11, 29), historical_at,
-                )[0].local_revision_id == first.local_revision_id
-                invalid = service.activate(activation_request(
-                    expected_previous_revision_id=second.local_revision_id,
-                    executable_expression=(
-                        "(assert (< tanfCountableMonths tanfCountableMonths))"
-                    ),
-                ), OWNER)
-                assert not invalid.valid
-                assert store.status()["current_published_rules"] == 1
-                current = repo.list_published_rules(
-                    "pa", date(2026, 11, 29), datetime.now(UTC),
-                )
-                assert current[0].local_revision_id == second.local_revision_id
-                # Tampering is detected before insertion, and the entire load is unchanged.
-                key = conn.execute("""
-                    SELECT source_revision, collection, item_id, source_record
-                    FROM imported_rule_records ORDER BY collection, item_id LIMIT 1
-                """).fetchone()
-                changed = {**key[3], "citation": "different existing record"}
-                conn.execute("""
-                    UPDATE imported_rule_records SET source_record=%s,item_digest=%s
-                    WHERE source_revision=%s AND collection=%s AND item_id=%s
-                """, (Jsonb(changed), "sha256:" + "0" * 64, key[0], key[1], key[2]))
-                with pytest.raises(RulePublicationConflict):
-                    store.import_corpus()
-                assert store.status()["stored_records"] == 3047
-        finally:
-            subprocess.run(
-                [pg_ctl, "-D", str(data), "-m", "fast", "-w", "stop"],
-                check=True, capture_output=True,
+    with isolated_postgres(
+        "rule-publication-pg-",
+        "PostgreSQL server tools are required for isolated publication checks.",
+    ) as conn:
+        for name in (
+            "001_schema.sql", "002_seed_programs.sql",
+            "007_published_rules.sql",
+            "008_imported_rule_records.sql",
+            "009_rule_source_collection.sql",
+            # db-sync runs the numbered migrations on every sync.
+            "007_published_rules.sql",
+            "008_imported_rule_records.sql",
+            "009_rule_source_collection.sql",
+        ):
+            conn.execute((migrations / name).read_text(), prepare=False)
+        repo = PolicyRepository(conn)
+        store = repo.published_rule_store()
+        assert store.import_corpus()["inserted_records"] == 3047
+        assert store.import_corpus()["inserted_records"] == 0
+        counts = conn.execute("""
+            SELECT collection, count(*) FROM imported_rule_records GROUP BY collection
+        """).fetchall()
+        assert dict(counts) == Counter(row["collection"] for row in rules_corpus_records())
+        service = RulePublicationService(repo, TestAuthorityRetriever())
+        first = service.activate(activation_request(), OWNER).published_revision
+        assert first is not None
+        assert not service.activate(activation_request(), OWNER).valid
+        assert store.status()["current_published_rules"] == 1
+        source_snapshot = rules_corpus_records()
+        app, _ = create_app_and_mcp(lambda: PolicyService(repo))
+        app.dependency_overrides[require_staff_principal] = lambda: OWNER
+        with TestClient(app) as client:
+            page = client.get(
+                "/api/v1/studio/axiom-corpus", params={"query": SOURCE_ID},
             )
+            assert page.status_code == 200
+            item = next(
+                row for row in page.json()["items"] if row["item_id"] == SOURCE_ID
+            )
+            assert item["local_status"] == "locally_activated"
+            reloaded = client.post("/api/v1/studio/axiom-corpus/load")
+            assert reloaded.status_code == 200
+            assert reloaded.json()["inserted_records"] == 0
+        assert rules_corpus_records() == source_snapshot
+        historical_at = datetime.now(UTC)
+        second = service.activate(activation_request(
+            expected_previous_revision_id=first.local_revision_id,
+        ), OWNER).published_revision
+        assert second is not None and second.version == 2
+        assert repo.list_published_rules(
+            "phl", date(2026, 11, 29), historical_at,
+        )[0].local_revision_id == first.local_revision_id
+        invalid = service.activate(activation_request(
+            expected_previous_revision_id=second.local_revision_id,
+            executable_expression=(
+                "(assert (< tanfCountableMonths tanfCountableMonths))"
+            ),
+        ), OWNER)
+        assert not invalid.valid
+        assert store.status()["current_published_rules"] == 1
+        current = repo.list_published_rules(
+            "pa", date(2026, 11, 29), datetime.now(UTC),
+        )
+        assert current[0].local_revision_id == second.local_revision_id
+        # Tampering is detected before insertion, and the entire load is unchanged.
+        key = conn.execute("""
+            SELECT source_revision, collection, item_id, source_record
+            FROM imported_rule_records ORDER BY collection, item_id LIMIT 1
+        """).fetchone()
+        changed = {**key[3], "citation": "different existing record"}
+        conn.execute("""
+            UPDATE imported_rule_records SET source_record=%s,item_digest=%s
+            WHERE source_revision=%s AND collection=%s AND item_id=%s
+        """, (Jsonb(changed), "sha256:" + "0" * 64, key[0], key[1], key[2]))
+        with pytest.raises(RulePublicationConflict):
+            store.import_corpus()
+        assert store.status()["stored_records"] == 3047

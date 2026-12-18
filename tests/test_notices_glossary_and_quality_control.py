@@ -10,12 +10,11 @@ from datetime import date
 from pathlib import Path
 from typing import Any
 
-from cryptography.hazmat.primitives.asymmetric import ec, rsa
 from fastapi.testclient import TestClient
+from oidc_test_support import ISSUER, install_oidc_test_runtime
 
 from policy_system.interfaces.cli import main as cli_main
 from policy_system.interfaces.http_api import (
-    PolicyService,
     QCFNS380ReviewCreateRequest,
     create_app_and_mcp,
 )
@@ -29,7 +28,6 @@ from policy_system.notices.generator import (
 )
 from policy_system.notices.glossary_engine import main as glossary_engine_main
 from policy_system.notices.glossary_engine import resolve_inside_base
-from policy_system.persistence.seed_repository import SeedSqlMemoryRepository
 from policy_system.quality_control.fns380_models import (
     FNS380JurisdictionInapplicableError,
     build_qc_case_review_from_evaluations,
@@ -50,9 +48,6 @@ from policy_system.rules.staleness import (
     check_regulatory_sources,
 )
 from policy_system.security.authentication import (
-    OIDCTokenVerifier,
-    export_ec_p256_public_jwk,
-    export_rsa_public_jwk,
     sign_oidc_jwt,
 )
 from policy_system.security.authorization import (
@@ -81,44 +76,16 @@ class _MockRegulatoryHttpPort:
 
 class TestNoticesGlossaryAndQualityControl(unittest.TestCase):
     def setUp(self) -> None:
-        import os
-        from unittest.mock import patch
-
-        issuer = "https://idp.policy-system.gov"
-        audience = "tax-benefits-policy-system"
-        env = patch.dict(os.environ, {
-            "OIDC_ISSUER_URL": issuer,
-            "OIDC_CLIENT_ID": "unit-client",
-            "OIDC_CLIENT_SECRET": "unit-client-secret",
-            "SESSION_SECRET": "test-session-secret-not-for-deployment",
-            "APP_BASE_URL": "https://testserver",
-            "OIDC_AUDIENCE": audience,
-            "PLATFORM_OWNER_ORGANIZATION_ID": "pa_dhs",
-        })
-        env.start()
-        self.addCleanup(env.stop)
-        self.repo = SeedSqlMemoryRepository()
-        self.rsa_priv = rsa.generate_private_key(public_exponent=65537, key_size=2048)
-        self.ec_priv = ec.generate_private_key(ec.SECP256R1())
-        self.oidc = OIDCTokenVerifier(
-            expected_issuer=issuer,
-            expected_audience=audience,
-            jwks_keys=[
-                export_rsa_public_jwk(self.rsa_priv.public_key(), kid="rsa-k1"),
-                export_ec_p256_public_jwk(self.ec_priv.public_key(), kid="ec-k1"),
-            ],
-        )
-        verifier_patch = patch(
-            "policy_system.security.staff_access._verifier",
-            return_value=self.oidc,
-        )
-        verifier_patch.start()
-        self.addCleanup(verifier_patch.stop)
-        self.svc = PolicyService(self.repo)
+        runtime = install_oidc_test_runtime(self)
+        self.repo = runtime.repo
+        self.rsa_priv = runtime.rsa_priv
+        self.ec_priv = runtime.ec_priv
+        self.oidc = runtime.oidc
+        self.svc = runtime.svc
         self.app, self.mcp = create_app_and_mcp(lambda: self.svc)
         self.app.state.oidc_runtime._metadata = {
-            "issuer": issuer,
-            "jwks_uri": f"{issuer}/jwks.json",
+            "issuer": ISSUER,
+            "jwks_uri": f"{ISSUER}/jwks.json",
         }
         self.client = TestClient(self.app, base_url="https://testserver")
 

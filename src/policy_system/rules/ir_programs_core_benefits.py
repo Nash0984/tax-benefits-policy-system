@@ -31,6 +31,7 @@ from policy_system.rules.ir_ast import (
     scale_expr,
     sub_expr,
 )
+from policy_system.rules.ir_ssi_income import ssi_countable_income_exprs
 
 
 def _resolve_snap_allotment_and_min_for_ir(
@@ -608,11 +609,9 @@ def build_ssi_rule_ir(
     p_gen = ParamRef("ssi_general_income_exclusion_cents", "default")
     p_earn = ParamRef("ssi_earned_income_exclusion_cents", "default")
 
-    countable_unearned = MaxZero(sub_expr(v_unearned, p_gen))
-    unused_gen = MaxZero(sub_expr(p_gen, v_unearned))
-    earned_after_excl = MaxZero(LinearComb(((1, v_wages), (-1, p_earn), (-1, StepRef("unused_general_exclusion")))))
-    countable_earned = FloorDivConst(StepRef("earned_after_65_exclusion"), 2)
-    total_countable = add_expr(StepRef("countable_unearned"), StepRef("countable_earned"))
+    countable_unearned, unused_gen, earned_after_excl, countable_earned, total_countable = (
+        ssi_countable_income_exprs(v_wages, v_unearned, p_gen, p_earn)
+    )
     ssi_benefit = MaxZero(sub_expr(p_fbr, StepRef("ssi_countable_income")))
 
     steps = (

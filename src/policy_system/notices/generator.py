@@ -11,6 +11,7 @@ from typing import Any, Literal
 
 from pydantic import BaseModel, Field
 
+from policy_system.notices.glossary_readability import split_sentence_spans_with
 from policy_system.persistence.repository import PolicyRepositoryProtocol
 from policy_system.rules.evaluator import (
     DwellingAndCaseFacts,
@@ -33,8 +34,6 @@ NoticeLanguageMode = Literal["en", "es", "bilingual"]
 
 _PLACEHOLDER_RX = re.compile(r"\{[a-z0-9_]+\}")
 _WORD_RX = re.compile(r"(?:[^\W_]|')+")
-_SENTENCE_END_RX = re.compile(r"[.!?]+[\"')\]]*(?=[ \t\r\n\f\v]|\Z)|\n")
-_ABBR_PREV_RX = re.compile(r"[A-Za-z0-9.]")
 _ES_LETTERS_RX = re.compile("[^a-z\u00f1\u00e1\u00e9\u00ed\u00f3\u00fa\u00fc]")
 _ES_SILENT_U_RX = re.compile("(?<=[gq])u(?=[ei\u00e9\u00ed])")
 _ES_GROUPS_RX = re.compile(
@@ -241,33 +240,6 @@ def resolve_peer_entry_v3(entry_id: str, jurisdiction: str) -> dict[str, Any]:
     }
 
 
-def _split_sentence_spans(text: str, abbreviations: list[str]) -> list[tuple[int, int]]:
-    cuts: list[int] = []
-    for m in _SENTENCE_END_RX.finditer(text):
-        if m.group(0) == ".":
-            prefix = text[: m.end()]
-            is_abbr = False
-            for abbr in abbreviations:
-                if prefix.endswith(abbr):
-                    start = m.end() - len(abbr)
-                    if start == 0 or not _ABBR_PREV_RX.match(text[start - 1]):
-                        is_abbr = True
-                        break
-            if is_abbr:
-                continue
-        cuts.append(m.end())
-    spans: list[tuple[int, int]] = []
-    start = 0
-    for cut in cuts + [len(text)]:
-        seg = text[start:cut]
-        lead = len(seg) - len(seg.lstrip())
-        trail = len(seg.rstrip())
-        if trail > lead and _WORD_RX.search(seg):
-            spans.append((start + lead, start + trail))
-        start = cut
-    return spans
-
-
 def count_syllables_en(word: str, overrides: dict[str, int]) -> int:
     cleaned = re.sub(r"[^a-z]", "", word.lower())
     if not cleaned:
@@ -293,7 +265,7 @@ def compute_readability_v3(text: str, language: str, spec: dict[str, Any]) -> di
     norm = unicodedata.normalize("NFC", text or "")
     is_es = language.lower().startswith("es")
     words = _WORD_RX.findall(norm)
-    spans = _split_sentence_spans(norm, list(spec.get("sentence_abbreviations", [])))
+    spans = split_sentence_spans_with(norm, list(spec.get("sentence_abbreviations", [])))
     if not words:
         return {
             "language": "es" if is_es else "en",
@@ -603,6 +575,25 @@ def _fmt_usd(cents: int) -> str:
     return f"{sign}${dollars:,}.{rem:02d}"
 
 
+def _explain_term(
+    ent: dict[str, Any], binds: list[dict[str, Any]], **overrides: Any
+) -> GlossaryTermExplanation:
+    """Builds the resident-facing explanation of one glossary entry and its first authority."""
+    fields: dict[str, Any] = {
+        "entry_id": str(ent["entry_id"]),
+        "concept_id": str(ent["entry_id"]),
+        "jurisdiction_code": str(ent["jurisdiction_code"]),
+        "replaces_entry_id": ent.get("replaces_entry_id"),
+        "term": str(ent["term"]),
+        "plain_term": str(ent["resident_plain_term"]),
+        "plain_definition": str(ent["resident_definition"]),
+        "authority_citation": str(binds[0]["citation_label"]) if binds else "",
+        "authority_url": str(binds[0]["authority_url"]) if binds else "",
+    }
+    fields.update(overrides)
+    return GlossaryTermExplanation(**fields)
+
+
 def _select_glossary_terms_v3(program: str, jurisdiction: str) -> list[GlossaryTermExplanation]:
     subset = load_verified_glossary_subset()
     bindings_by_entry: dict[str, list[dict[str, Any]]] = {}
@@ -643,19 +634,7 @@ def _select_glossary_terms_v3(program: str, jurisdiction: str) -> list[GlossaryT
             continue
         seen.add(ent["entry_id"])
         binds = res["bindings"]
-        matched.append(
-            GlossaryTermExplanation(
-                entry_id=str(ent["entry_id"]),
-                concept_id=str(ent["entry_id"]),
-                jurisdiction_code=str(ent["jurisdiction_code"]),
-                replaces_entry_id=ent.get("replaces_entry_id"),
-                term=str(ent["term"]),
-                plain_term=str(ent["resident_plain_term"]),
-                plain_definition=str(ent["resident_definition"]),
-                authority_citation=str(binds[0]["citation_label"]) if binds else "",
-                authority_url=str(binds[0]["authority_url"]) if binds else "",
-            )
-        )
+        matched.append(_explain_term(ent, binds))
 
     # Also include additive local peer entries for the active jurisdiction
     chain_jurs = [jurisdiction]
@@ -671,19 +650,7 @@ def _select_glossary_terms_v3(program: str, jurisdiction: str) -> list[GlossaryT
             if program.lower() in str(ent.get("canonical_domain", "")).lower() or program in {"SNAP", "PA Schedule SP Tax Forgiveness"}:
                 binds = bindings_by_entry.get(ent["entry_id"], [])
                 seen.add(ent["entry_id"])
-                matched.append(
-                    GlossaryTermExplanation(
-                        entry_id=str(ent["entry_id"]),
-                        concept_id=str(ent["entry_id"]),
-                        jurisdiction_code=str(ent["jurisdiction_code"]),
-                        replaces_entry_id=ent.get("replaces_entry_id"),
-                        term=str(ent["term"]),
-                        plain_term=str(ent["resident_plain_term"]),
-                        plain_definition=str(ent["resident_definition"]),
-                        authority_citation=str(binds[0]["citation_label"]) if binds else "",
-                        authority_url=str(binds[0]["authority_url"]) if binds else "",
-                    )
-                )
+                matched.append(_explain_term(ent, binds))
 
     if len(matched) < 3:
         for ent in subset["entries"]:
@@ -694,19 +661,7 @@ def _select_glossary_terms_v3(program: str, jurisdiction: str) -> list[GlossaryT
                     continue
                 binds = bindings_by_entry.get(ent["entry_id"], [])
                 seen.add(ent["entry_id"])
-                matched.append(
-                    GlossaryTermExplanation(
-                        entry_id=str(ent["entry_id"]),
-                        concept_id=str(ent["entry_id"]),
-                        jurisdiction_code="us",
-                        replaces_entry_id=None,
-                        term=str(ent["term"]),
-                        plain_term=str(ent["resident_plain_term"]),
-                        plain_definition=str(ent["resident_definition"]),
-                        authority_citation=str(binds[0]["citation_label"]) if binds else "",
-                        authority_url=str(binds[0]["authority_url"]) if binds else "",
-                    )
-                )
+                matched.append(_explain_term(ent, binds, jurisdiction_code="us", replaces_entry_id=None))
     return matched
 
 

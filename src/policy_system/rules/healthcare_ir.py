@@ -17,7 +17,8 @@ from __future__ import annotations
 
 from datetime import date, datetime
 
-from policy_system.persistence.repository import ParameterRecord, PolicyRepositoryProtocol
+from policy_system.persistence.repository import PolicyRepositoryProtocol
+from policy_system.rules.asset_resources import _resolve_params_with_us
 from policy_system.rules.evaluator import resolve_scaled_fpl_monthly_cents
 from policy_system.rules.ir_ast import (
     AndExpr,
@@ -39,23 +40,6 @@ from policy_system.rules.ir_ast import (
     scale_expr,
     sub_expr,
 )
-
-
-def _resolve_with_us_fallback(
-    repo: PolicyRepositoryProtocol,
-    jurisdiction: str,
-    as_of_date: date,
-    specs: list[tuple[str, str]],
-    as_of_recorded: datetime | None = None,
-) -> dict[tuple[str, str], ParameterRecord]:
-    res = dict(repo.resolve_parameters(jurisdiction, as_of_date, specs, as_of_recorded))
-    missing = [sp for sp in specs if sp not in res]
-    if missing and jurisdiction != "us":
-        us_res = repo.resolve_parameters("us", as_of_date, missing, as_of_recorded)
-        for sp, rec in us_res.items():
-            if sp not in res:
-                res[sp] = rec
-    return res
 
 
 def _resolve_fpl_any_jurisdiction(
@@ -98,7 +82,7 @@ def resolve_aca_age_curve_factor_millis(
     MN, MS, AL, OR, UT).
     """
     dim = _age_curve_dimension(max(0, age))
-    res = _resolve_with_us_fallback(
+    res = _resolve_params_with_us(
         repo,
         jurisdiction,
         as_of_date,
@@ -126,7 +110,7 @@ def compute_age_rated_slcsp_annual_cents(
     sec. 147.102 federal or state age curves, rating at most the 3 oldest covered individuals
     under age 21 per 45 CFR sec. 147.102(c)(1).
     """
-    res_cap = _resolve_with_us_fallback(
+    res_cap = _resolve_params_with_us(
         repo,
         jurisdiction,
         as_of_date,
@@ -194,7 +178,7 @@ def resolve_effective_adult_medicaid_ceiling_cents(
     """
     eff_size = max(1, hh_size)
     fpl_100, fpl_cite = _resolve_fpl_any_jurisdiction(repo, jurisdiction, as_of_date, eff_size, as_of_recorded)
-    res = _resolve_with_us_fallback(
+    res = _resolve_params_with_us(
         repo,
         jurisdiction,
         as_of_date,
@@ -274,7 +258,7 @@ def build_basic_health_program_rule_ir(
         has_dependent_child=has_dependent_child,
         as_of_recorded=as_of_recorded,
     )
-    res = _resolve_with_us_fallback(
+    res = _resolve_params_with_us(
         repo,
         jurisdiction,
         as_of_date,
@@ -395,7 +379,7 @@ def build_aca_aptc_rule_ir(
         has_pregnant_member=has_pregnant_member,
         as_of_recorded=as_of_recorded,
     )
-    res = _resolve_with_us_fallback(
+    res = _resolve_params_with_us(
         repo,
         jurisdiction,
         as_of_date,
@@ -621,7 +605,7 @@ def build_medicare_savings_program_rule_ir(
     unit_size = 2 if is_couple else 1
     unit_dim = "couple" if is_couple else "individual"
     fpl_100, fpl_cite = _resolve_fpl_any_jurisdiction(repo, jurisdiction, as_of_date, unit_size, as_of_recorded)
-    res = _resolve_with_us_fallback(
+    res = _resolve_params_with_us(
         repo,
         jurisdiction,
         as_of_date,
@@ -738,7 +722,7 @@ def build_part_d_lis_rule_ir(
     unit_size = 2 if is_couple else 1
     unit_dim = "couple" if is_couple else "individual"
     fpl_100, fpl_cite = _resolve_fpl_any_jurisdiction(repo, jurisdiction, as_of_date, unit_size, as_of_recorded)
-    res = _resolve_with_us_fallback(
+    res = _resolve_params_with_us(
         repo,
         jurisdiction,
         as_of_date,

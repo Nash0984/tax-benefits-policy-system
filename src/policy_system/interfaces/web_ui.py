@@ -36,7 +36,9 @@ from policy_system.interfaces.web_ui_helpers import (
     _load_vectors_safe,
     _normalize_audience,
     _preview_document_without_mutating_ledger,
+    _roster_and_case_for_preset,
     _sanitize_next_path,
+    _select_vector,
     _sha256_hex,
     _to_json_script,
     _vector_to_roster_and_case,
@@ -386,33 +388,10 @@ def create_web_router(service_provider: Callable[[], PolicyService]) -> APIRoute
     ) -> HTMLResponse:
         aud = _normalize_audience(audience)
         vectors = _load_vectors_safe()
-        chosen_vec = next((v for v in vectors if v.id == preset), vectors[0] if vectors else None)
-
-        if chosen_vec is not None:
-            members, case = _vector_to_roster_and_case(chosen_vec)
-            eff_jur = jurisdiction.strip() or chosen_vec.jurisdiction
-            eff_date = as_of or chosen_vec.as_of_date
-            case = clone_case_with_updates(case, jurisdiction=eff_jur, as_of_date=eff_date)
-        else:
-            eff_jur = jurisdiction.strip() or "pa"
-            eff_date = as_of or date(2026, 11, 29)
-            members = [
-                PersonFact(
-                    person_id="p1",
-                    age=34,
-                    is_primary_applicant=True,
-                    purchases_and_prepares_together=True,
-                    monthly_wages_cents=260000,
-                    monthly_unearned_income_cents=0,
-                )
-            ]
-            case = DwellingAndCaseFacts(
-                jurisdiction=eff_jur,
-                as_of_date=eff_date,
-                monthly_rent_or_mortgage_cents=110000,
-                has_heating_cooling_or_liheap_gt_20=True,
-                irc_7216_consent_signed=True,
-            )
+        chosen_vec = _select_vector(vectors, preset)
+        eff_jur = jurisdiction.strip() or (chosen_vec.jurisdiction if chosen_vec else "pa")
+        eff_date = as_of or (chosen_vec.as_of_date if chosen_vec else date(2026, 11, 29))
+        members, case = _roster_and_case_for_preset(chosen_vec, eff_jur, eff_date)
 
         with svc.parameter_snapshot_scope():
             base = _base_template_context(svc, "screener", eff_jur, eff_date, aud)
@@ -474,29 +453,8 @@ def create_web_router(service_provider: Callable[[], PolicyService]) -> APIRoute
         base = _base_template_context(svc, "cliffs", jurisdiction, as_of, aud)
         jur = str(base["ctx_jurisdiction"])
         vectors = _load_vectors_safe()
-        chosen_vec = next((v for v in vectors if v.id == preset), vectors[0] if vectors else None)
-
-        if chosen_vec is not None:
-            members, case = _vector_to_roster_and_case(chosen_vec)
-            case = clone_case_with_updates(case, jurisdiction=jur, as_of_date=as_of)
-        else:
-            members = [
-                PersonFact(
-                    person_id="p1",
-                    age=34,
-                    is_primary_applicant=True,
-                    purchases_and_prepares_together=True,
-                    monthly_wages_cents=260000,
-                    monthly_unearned_income_cents=0,
-                )
-            ]
-            case = DwellingAndCaseFacts(
-                jurisdiction=jur,
-                as_of_date=as_of,
-                monthly_rent_or_mortgage_cents=110000,
-                has_heating_cooling_or_liheap_gt_20=True,
-                irc_7216_consent_signed=True,
-            )
+        chosen_vec = _select_vector(vectors, preset)
+        members, case = _roster_and_case_for_preset(chosen_vec, jur, as_of)
 
         schedule = svc.analyze_joint_cliffs(
             JointCliffRequest(
@@ -531,29 +489,8 @@ def create_web_router(service_provider: Callable[[], PolicyService]) -> APIRoute
         base = _base_template_context(svc, "notices", jurisdiction, as_of, aud)
         jur = str(base["ctx_jurisdiction"])
         vectors = _load_vectors_safe()
-        chosen_vec = next((v for v in vectors if v.id == preset), vectors[0] if vectors else None)
-
-        if chosen_vec is not None:
-            members, case = _vector_to_roster_and_case(chosen_vec)
-            case = clone_case_with_updates(case, jurisdiction=jur, as_of_date=as_of)
-        else:
-            members = [
-                PersonFact(
-                    person_id="p1",
-                    age=34,
-                    is_primary_applicant=True,
-                    purchases_and_prepares_together=True,
-                    monthly_wages_cents=260000,
-                    monthly_unearned_income_cents=0,
-                )
-            ]
-            case = DwellingAndCaseFacts(
-                jurisdiction=jur,
-                as_of_date=as_of,
-                monthly_rent_or_mortgage_cents=110000,
-                has_heating_cooling_or_liheap_gt_20=True,
-                irc_7216_consent_signed=True,
-            )
+        chosen_vec = _select_vector(vectors, preset)
+        members, case = _roster_and_case_for_preset(chosen_vec, jur, as_of)
 
         ev = svc._evaluator.evaluate_all(members, case)
         available_programs = [r.program for r in ev.results]

@@ -18,9 +18,9 @@ from __future__ import annotations
 from datetime import date, datetime
 
 from policy_system.persistence.repository import PolicyRepositoryProtocol
+from policy_system.rules.asset_resources import _resolve_params_with_us
 from policy_system.rules.healthcare_ir import (
     _resolve_fpl_any_jurisdiction,
-    _resolve_with_us_fallback,
 )
 from policy_system.rules.household_units import JobSeparationReason, LeaveEventReason
 from policy_system.rules.ir_ast import (
@@ -46,6 +46,7 @@ from policy_system.rules.ir_ast import (
     sub_expr,
 )
 from policy_system.rules.ir_programs_cash_and_care import resolve_scaled_smi_annual_cents
+from policy_system.rules.ir_ssi_income import ssi_countable_income_exprs
 
 
 def build_ssi_with_state_ssp_rule_ir(
@@ -62,7 +63,7 @@ def build_ssi_with_state_ssp_rule_ir(
     Covenant sec. 502(a)(1) inclusion in MP.
     """
     unit_dim = "couple" if is_couple else "individual"
-    res = _resolve_with_us_fallback(
+    res = _resolve_params_with_us(
         repo,
         jurisdiction,
         as_of_date,
@@ -114,11 +115,9 @@ def build_ssi_with_state_ssp_rule_ir(
     p_gen = ParamRef("ssi_general_income_exclusion_cents", "default")
     p_earn = ParamRef("ssi_earned_income_exclusion_cents", "default")
 
-    countable_unearned = MaxZero(sub_expr(v_unearned, p_gen))
-    unused_gen = MaxZero(sub_expr(p_gen, v_unearned))
-    earned_after_excl = MaxZero(LinearComb(((1, v_wages), (-1, p_earn), (-1, StepRef("unused_general_exclusion")))))
-    countable_earned = FloorDivConst(StepRef("earned_after_65_exclusion"), 2)
-    total_countable = add_expr(StepRef("countable_unearned"), StepRef("countable_earned"))
+    countable_unearned, unused_gen, earned_after_excl, countable_earned, total_countable = (
+        ssi_countable_income_exprs(v_wages, v_unearned, p_gen, p_earn)
+    )
     fed_ssi = IteInt(CompareOp(">=", p_jgate, ConstInt(1)), MaxZero(sub_expr(p_fbr, StepRef("ssi_countable_income"))), ConstInt(0))
     total_ssi_ssp = IteInt(CompareOp(">=", p_jgate, ConstInt(1)), MaxZero(sub_expr(p_comb, StepRef("ssi_countable_income"))), ConstInt(0))
 
@@ -185,7 +184,7 @@ def build_section8_hcv_rule_ir(
     median_yr = smi_yr or 12_342_200
     cite_smi = smi_cite or "24 CFR sec. 982.201"
 
-    res = _resolve_with_us_fallback(
+    res = _resolve_params_with_us(
         repo,
         jurisdiction,
         as_of_date,
@@ -314,7 +313,7 @@ def build_lifeline_rule_ir(
     eff_size = max(1, hh_size)
     fpl_100, fpl_cite = _resolve_fpl_any_jurisdiction(repo, jurisdiction, as_of_date, eff_size, as_of_recorded)
     dim = "tribal" if is_tribal_lands else "standard"
-    res = _resolve_with_us_fallback(
+    res = _resolve_params_with_us(
         repo,
         jurisdiction,
         as_of_date,
@@ -400,7 +399,7 @@ def build_unemployment_insurance_rule_ir(
         state high-quarter divisor WBA, state minimum base-period earnings, multi-quarter distribution
         ratio (effective_bp >= hq * ui_bp_to_hq_multiplier_bps / 10,000), and partial-earnings disregard.
     """
-    res = _resolve_with_us_fallback(
+    res = _resolve_params_with_us(
         repo,
         jurisdiction,
         as_of_date,
@@ -589,7 +588,7 @@ def build_pfml_rule_ir(
     (active in CA, CO, CT, DC, DE, HI, MA, MD, ME, MN, NJ, NY, OR, PR, RI, WA; 0 in FMLA-only states),
     honoring 4-quarter regular + alternate base-period earnings floors and qualifying leave-event reasons.
     """
-    res = _resolve_with_us_fallback(
+    res = _resolve_params_with_us(
         repo,
         jurisdiction,
         as_of_date,
