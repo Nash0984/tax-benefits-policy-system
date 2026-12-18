@@ -27,9 +27,7 @@ jobs:
           # their own throwaway cluster with them.
           echo "/usr/lib/postgresql/$(ls /usr/lib/postgresql | sort -V | tail -n 1)/bin" >> "$GITHUB_PATH"
           # Exact versions and hashes from uv.lock; --locked fails if the lock is out of date.
-          # Dependencies install from wheels only; the project itself is built in editable mode.
-          uv sync --locked --extra dev --no-install-project --no-build
-          uv sync --locked --extra dev
+          uv sync --locked --extra dev --no-build
           echo "$PWD/.venv/bin" >> "$GITHUB_PATH"
       - name: Run Ruff linter and strict Mypy typecheck
         run: |
@@ -73,9 +71,7 @@ jobs:
           sudo apt-get update && sudo apt-get install -y --no-install-recommends postgresql-client tesseract-ocr postgresql
           echo "/usr/lib/postgresql/$(ls /usr/lib/postgresql | sort -V | tail -n 1)/bin" >> "$GITHUB_PATH"
           # Exact versions and hashes from uv.lock; --locked fails if the lock is out of date.
-          # Dependencies install from wheels only; the project itself is built in editable mode.
-          uv sync --locked --extra dev --no-install-project --no-build
-          uv sync --locked --extra dev
+          uv sync --locked --extra dev --no-build
           echo "$PWD/.venv/bin" >> "$GITHUB_PATH"
       - name: Make a one-time password for the runtime database role
         run: |
