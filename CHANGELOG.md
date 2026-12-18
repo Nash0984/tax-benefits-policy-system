@@ -7,6 +7,9 @@ This file follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and
 
 ### Changed
 
+- Replit is retired as the development host. `.replit`, `.replitignore`, `replit.md` and the
+  Replit asset metadata are removed; run and test steps are in the README, and the agent
+  rules moved from `.agents/memory` to `docs/agent-memory` with `CLAUDE.md` as the entry point.
 - The Navigator is hosted on Vercel at `https://tax-benefits-policy-system.vercel.app`
   and no longer on Render. It runs on Python 3.12, starts with its built-in rule data when
   no database is set, and imports its own code from `src/` on Vercel.

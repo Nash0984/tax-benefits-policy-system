@@ -45,3 +45,23 @@ python3 -m pytest
 python3 -m policy_system check-windows --seed-sql-dev --as-of 2026-12-09 --fail-on-expired
 python3 -m policy_system check-windows --seed-sql-dev --as-of 2027-01-15 --fail-on-expired
 ```
+
+## Run locally
+
+```bash
+uv sync --locked --extra dev
+source .venv/bin/activate
+env -u DATABASE_URL policy-system serve --seed-sql-dev --host 0.0.0.0 --port 8000
+```
+
+For PostgreSQL, set `POLICY_SYSTEM_DATABASE_URL` or `DATABASE_URL` and run
+`python -m policy_system db-sync` to apply the schema, seeds and migrations. The server also
+honors `PORT`. LLM provider credentials are optional. Tests must not touch the application
+database; the partner-storage tests need an isolated UTF-8 PostgreSQL started with
+`initdb --no-locale --encoding=UTF8` and passed as `POLICY_PARTNER_TEST_SOCKET`.
+
+Staff sign-in uses standard OIDC variables: `OIDC_ISSUER_URL`, `OIDC_CLIENT_ID`,
+`OIDC_CLIENT_SECRET`, `OIDC_AUDIENCE`, `APP_BASE_URL`, `SESSION_SECRET` and
+`PLATFORM_OWNER_ORGANIZATION_ID`. Signed-in browser checks need real OIDC identities and
+server-created sessions, never forged claims, real household records or committed fixtures.
+Chromium for the browser checks: `PLAYWRIGHT_NODEJS_PATH="$(command -v node)" python tests/browser_public_access.py APP_ORIGIN`.
