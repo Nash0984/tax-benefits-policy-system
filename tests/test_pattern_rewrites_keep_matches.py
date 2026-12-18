@@ -131,7 +131,7 @@ def test_insert_header_and_on_conflict_tail_parse_the_same_rows() -> None:
         (_CFR_CITATION_RX, "7 CFR sec." + " " * 20_000 + "x", "search"),
         (re.compile(r"[a-z][A-Z]|[A-Z]{2}[a-z]"), "A" * 20_000 + "1", "search"),
         (_INSERT_HEADER_RE, "INSERT INTO t" + " " * 20_000 + "x", "match"),
-        (_ON_CONFLICT_TAIL_RE, "x" + " " * 20_000 + "y", "search"),
+        (_ON_CONFLICT_TAIL_RE, "x" + " " * 200_000 + "y", "search"),
     ],
 )
 def test_long_inputs_finish_in_linear_time(pattern: re.Pattern[str], text: str, mode: str) -> None:
