@@ -565,11 +565,11 @@
             is_elderly_or_disabled: document.getElementById(id + "-elderly").value === "true",
             has_schedule_c_inventory_or_employees: document.getElementById(id + "-business").value === "true",
             has_rental_or_k1_income: document.getElementById(id + "-rental").value === "true",
-            monthly_wages_cents: dollarsToCents(document.getElementById(id + "-wages").value, true),
-            monthly_unearned_income_cents: dollarsToCents(document.getElementById(id + "-unearned").value, true),
-            annual_investment_income_cents: dollarsToCents(document.getElementById(id + "-investment").value, true),
-            schedule_c_net_profit_cents: dollarsToCents(document.getElementById(id + "-profit").value, true),
-            schedule_c_expenses_cents: dollarsToCents(document.getElementById(id + "-expenses").value, true)
+            monthly_wages_cents: dollarsToCents(document.getElementById(id + "-wages").value),
+            monthly_unearned_income_cents: dollarsToCents(document.getElementById(id + "-unearned").value),
+            annual_investment_income_cents: dollarsToCents(document.getElementById(id + "-investment").value),
+            schedule_c_net_profit_cents: dollarsToCents(document.getElementById(id + "-profit").value),
+            schedule_c_expenses_cents: dollarsToCents(document.getElementById(id + "-expenses").value)
           };
           if (relation === "spouse") personFact.spouse_id = "member-1";
           if (relation === "child") {
@@ -587,13 +587,13 @@
         var caseFacts = {
           jurisdiction: document.getElementById("jurisdiction").value,
           as_of_date: document.getElementById("as-of-date").value,
-          monthly_rent_or_mortgage_cents: dollarsToCents(document.getElementById("rent").value, true),
+          monthly_rent_or_mortgage_cents: dollarsToCents(document.getElementById("rent").value),
           has_heating_cooling_or_liheap_gt_20: document.getElementById("utilities").value === "true",
-          federal_income_tax_liability_cents: dollarsToCents(document.getElementById("tax-liability").value, true),
-          countable_resources_cents: dollarsToCents(document.getElementById("countable-resources").value, false),
+          federal_income_tax_liability_cents: dollarsToCents(document.getElementById("tax-liability").value),
+          countable_resources_cents: dollarsToCents(document.getElementById("countable-resources").value),
           is_homeowner_primary_residence: triState("homeowner"),
           years_owned_and_occupied: numberOrNull("years-owned"),
-          property_assessed_value_cents: dollarsToCents(document.getElementById("property-value").value, false),
+          property_assessed_value_cents: dollarsToCents(document.getElementById("property-value").value),
           real_estate_taxes_current_or_in_payment_agreement: triState("tax-current")
         };
         return { members: memberFacts, case: caseFacts };
@@ -688,9 +688,9 @@
 
       document.getElementById("run-quality").addEventListener("click", function () {
         runButton("run-quality", async function (payload) {
-          var fees = dollarsToCents(document.getElementById("internet-fee").value, true);
+          var fees = dollarsToCents(document.getElementById("internet-fee").value);
           var matchInput = document.getElementById("external-wages");
-          var match = dollarsToCents(matchInput.value, false);
+          var match = dollarsToCents(matchInput.value);
           if ((document.getElementById("internet-fee").value !== "" && fees == null) ||
               (matchInput.value !== "" && match == null)) {
             throw new Error("Enter nonnegative dollar amounts for the verified shelter fee and wage match.");
@@ -737,7 +737,7 @@
 
       document.getElementById("run-property-relief").addEventListener("click", function () {
         runButton("run-property-relief", async function (payload) {
-          var prior = dollarsToCents(document.getElementById("prior-assessed-value").value, true);
+          var prior = dollarsToCents(document.getElementById("prior-assessed-value").value);
           if (payload.case.jurisdiction !== "phl") throw new Error("Select Philadelphia for this comparison.");
           if (prior == null || payload.case.property_assessed_value_cents == null ||
               payload.case.is_homeowner_primary_residence == null ||
