@@ -29,7 +29,7 @@ jobs:
           # Exact versions and hashes from uv.lock; --locked fails if the lock is out of date.
           # Dependencies install from wheels only; the project itself is built in editable mode.
           uv sync --locked --extra dev --no-install-project --no-build
-          uv sync --locked --extra dev
+          uv sync --locked --extra dev  # NOSONAR S8541: builds only this repository's own project
           echo "$PWD/.venv/bin" >> "$GITHUB_PATH"
       - name: Run Ruff linter and strict Mypy typecheck
         run: |
@@ -75,7 +75,7 @@ jobs:
           # Exact versions and hashes from uv.lock; --locked fails if the lock is out of date.
           # Dependencies install from wheels only; the project itself is built in editable mode.
           uv sync --locked --extra dev --no-install-project --no-build
-          uv sync --locked --extra dev
+          uv sync --locked --extra dev  # NOSONAR S8541: builds only this repository's own project
           echo "$PWD/.venv/bin" >> "$GITHUB_PATH"
       - name: Make a one-time password for the runtime database role
         run: |

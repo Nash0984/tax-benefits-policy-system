@@ -3,7 +3,7 @@ name: Portable runtime
 description: The user's portability requirement for this public-service application.
 ---
 
-Do not introduce host-specific runtime dependencies; this application runs on any host (Railway today). Replit is retired.
+Do not introduce host-specific runtime dependencies; this application must run on any host. Replit is retired.
 
 **Why:** The user explicitly said, "we want no Replit dependencies."
 
