@@ -34,8 +34,7 @@ COPY conformance ./conformance
 # The project installs in editable mode so the code runs from /app/src. The code finds the
 # SQL files in /app/migrations from its own location; a copy in site-packages could not.
 # Dependencies are already installed from wheels above; this builds only this repository's project.
-RUN uv sync --locked --no-dev  # NOSONAR S8541: builds only this repository's own project
-RUN chown -R appuser:appuser /app
+RUN uv sync --locked --no-dev && chown -R appuser:appuser /app  # NOSONAR S8541: builds only this repository's own project
 
 USER appuser
 
