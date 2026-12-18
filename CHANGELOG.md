@@ -10,11 +10,12 @@ This file follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and
 - Replit is retired as the development host. `.replit`, `.replitignore`, `replit.md` and the
   Replit asset metadata are removed; run and test steps are in the README, and the agent
   rules moved from `.agents/memory` to `docs/agent-memory` with `CLAUDE.md` as the entry point.
-- The Navigator is hosted on Vercel at `https://tax-benefits-policy-system.vercel.app`
-  and no longer on Render. It runs on Python 3.12, starts with its built-in rule data when
-  no database is set, and imports its own code from `src/` on Vercel.
-- `GET /api/build` reads Vercel's `VERCEL_GIT_COMMIT_SHA` (then Railway's
-  `RAILWAY_GIT_COMMIT_SHA`). It no longer reads Render's `RENDER_GIT_COMMIT`.
+- The Navigator is hosted on Railway (Dockerfile build, Neon PostgreSQL) and no longer on
+  Render or Vercel; the Vercel address returns `DEPLOYMENT_NOT_FOUND`. It runs on Python 3.12
+  and starts with its built-in rule data when no database is set.
+- `GET /api/build` reads `VERCEL_GIT_COMMIT_SHA`, then Railway's `RAILWAY_GIT_COMMIT_SHA`. It
+  no longer reads Render's `RENDER_GIT_COMMIT`.
+- CI installs dependencies from wheels only (`--no-build`), then builds only this project.
 
 ## [5.0.1] - 2026-12-12
 
