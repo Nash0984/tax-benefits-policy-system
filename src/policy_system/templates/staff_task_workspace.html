@@ -30,10 +30,10 @@
       </nav>
       <p class="field-hint">Staff task pages share your organization session. Unsubmitted entries do not carry over.</p>
       <div class="alert alert-warning">
-        <p class="alert-heading"><strong>Session-only handling</strong></p>
+        <p class="alert-heading"><strong>Workspace data handling</strong></p>
         <ul aria-label="Session data handling">
-          <li><strong>Files:</strong> Processed on this service's server, not on your device or an external AI provider. They are not saved to disk.</li>
-          <li><strong>Shared workspace:</strong> Extracted text and review work stay in memory shared within your organization. An authorized supervisor or Owner can clear it; otherwise it expires after more than 30 minutes without activity or when the process stops.</li>
+          <li><strong>Files:</strong> Processed on this service's server, not on your device or an external AI provider. Raw uploads are not saved to disk.</li>
+          <li><strong>Shared workspace:</strong> Extracted text and review work are persisted in PostgreSQL for your organization so work survives server restarts. An authorized supervisor or Owner can clear it; otherwise it expires after more than 30 minutes without activity.</li>
           <li><strong>Sign out:</strong> Signing out clears this page, not the shared organization workspace.</li>
           <li><strong>Identifiers:</strong> Enter a name or identifier only when required for your authorized document-review task.</li>
         </ul>
@@ -1052,7 +1052,7 @@
         }
         if (["owner", "reviewer", "supervisor"].includes(principal.role)) await loadQueue();
         if (!session.document_count) showMessage("Secure session started. No files or review records have been added.", "alert-info");
-        else showMessage("Secure session is active. " + session.document_count + " document(s) are held in memory.", "alert-success");
+        else showMessage("Secure session is active. " + session.document_count + " document(s) are in your organization workspace.", "alert-success");
       }
 
       async function authenticate() {
@@ -1248,7 +1248,7 @@
             }
             correctionForm.appendChild(el(
               "p",
-              "This updates only the in-memory candidate facts and assessment. It clears any prior confirmation, so facts must be confirmed again before calculation."
+              "This updates the stored candidate facts and assessment in your organization workspace. It clears any prior confirmation, so facts must be confirmed again before calculation."
             ));
             var correctionIntakeField = el("div", null, "field");
             var correctionIntakeLabel = el("label", "Intake for this document");

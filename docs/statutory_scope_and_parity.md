@@ -14,7 +14,7 @@
 ## 2. Explicit Fail-Closed Statutory Boundaries (`OUT_OF_SCOPE`)
 
 - **Complex Federal Tax Schedules**: Returns flagging Alternative Minimum Tax, Section 199A QBI deductions, Schedule D capital-gain worksheets, or Schedule A itemized deductions halt cleanly with `OUT_OF_SCOPE` (`ARCH-02`).
-- **Institutional Long-Term Care & Non-MAGI Spend-Down Medicaid**: `rules/evaluator.py` and `rules/rule_ir.py` adjudicate MAGI Adult, Parent/Caretaker, Pregnant, Infant/Child, CHIP, BHP, MSP, Part D LIS, and Title XVI SSI + State SSP pathways; institutional nursing-facility resource spend-down pathways halt cleanly outside scope.
+- **Institutional Long-Term Care & Non-MAGI Spend-Down Medicaid**: `rules/evaluator.py` and `rules/ir_programs.py` adjudicate MAGI Adult, Parent/Caretaker, Pregnant, Infant/Child, CHIP, BHP, MSP, Part D LIS, and Title XVI SSI + State SSP pathways; institutional nursing-facility resource spend-down pathways halt cleanly outside scope.
 
 ## 3. Interface and Operational Parity (`v5.0.1`)
 

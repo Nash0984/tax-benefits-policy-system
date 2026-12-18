@@ -19,4 +19,36 @@ CREATE INDEX IF NOT EXISTS staff_workspace_sessions_org_idx
 CREATE INDEX IF NOT EXISTS staff_workspace_sessions_last_activity_idx
     ON staff_workspace_sessions (last_activity);
 
+DO $$
+BEGIN
+    IF EXISTS (SELECT 1 FROM pg_roles WHERE rolname = 'policy_app_runtime') THEN
+        GRANT SELECT, INSERT, UPDATE, DELETE ON staff_workspace_sessions TO policy_app_runtime;
+    END IF;
+END $$;
+
+-- Align document_ingestion_jobs RLS with approved AAL2+ Owner cross-agency access.
+DO $$
+BEGIN
+    IF EXISTS (SELECT 1 FROM pg_roles WHERE rolname = 'policy_app_runtime')
+       AND to_regclass('public.document_ingestion_jobs') IS NOT NULL THEN
+        DROP POLICY IF EXISTS rls_restrict_agency_jobs ON document_ingestion_jobs;
+        CREATE POLICY rls_restrict_agency_jobs ON document_ingestion_jobs
+            AS RESTRICTIVE FOR ALL TO policy_app_runtime
+            USING (
+                agency_id = current_setting('app.agency_id', true)
+                OR (
+                    current_setting('app.role_code', true) = 'platform_admin'
+                    AND current_setting('app.aal_level', true) IN ('AAL2', 'AAL3')
+                )
+            )
+            WITH CHECK (
+                agency_id = current_setting('app.agency_id', true)
+                OR (
+                    current_setting('app.role_code', true) = 'platform_admin'
+                    AND current_setting('app.aal_level', true) IN ('AAL2', 'AAL3')
+                )
+            );
+    END IF;
+END $$;
+
 COMMIT;
