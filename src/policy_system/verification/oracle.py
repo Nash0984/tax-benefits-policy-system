@@ -37,11 +37,9 @@ from policy_system.rules.evaluator import (
     WorksheetLine,
 )
 from policy_system.rules.household_units import PersonFact
-from policy_system.verification.prover import (
-    AbductiveRecourseAction,
-    compute_minimal_abox_recourse,
-    prove_program_denial,
-)
+from policy_system.verification.prover_denial import prove_program_denial
+from policy_system.verification.prover_models import AbductiveRecourseAction
+from policy_system.verification.prover_recourse import compute_minimal_abox_recourse
 
 
 def _b64u_encode(raw: bytes) -> str:

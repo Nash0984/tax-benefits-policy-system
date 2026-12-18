@@ -23,7 +23,7 @@ from policy_system.rules.healthcare_ir import (
     _resolve_with_us_fallback,
 )
 from policy_system.rules.household_units import JobSeparationReason, LeaveEventReason
-from policy_system.rules.rule_ir import (
+from policy_system.rules.ir_ast import (
     AndExpr,
     CompareOp,
     ConstInt,
@@ -42,10 +42,10 @@ from policy_system.rules.rule_ir import (
     VarRef,
     WorksheetStepSpec,
     add_expr,
-    resolve_scaled_smi_annual_cents,
     scale_expr,
     sub_expr,
 )
+from policy_system.rules.ir_programs_cash_and_care import resolve_scaled_smi_annual_cents
 
 
 def build_ssi_with_state_ssp_rule_ir(

@@ -52,12 +52,14 @@ from policy_system.notices.glossary import (
     UnknownGlossaryJurisdiction,
     list_glossary_terms,
 )
-from policy_system.quality_control.fns380_review import (
+from policy_system.quality_control.fns380_models import (
     FNS380CaseReviewRecord,
     FNS380JurisdictionInapplicableError,
     FNS380ScopeBoundaryError,
     FNS380ValidationError,
     FNS380XmlSubmissionResult,
+)
+from policy_system.quality_control.fns380_serializers import (
     build_fns380_xml_from_reviews,
     serialize_snapqcs_v10_18,
     validate_snapqcs_v10_18_upload,
@@ -73,28 +75,33 @@ from policy_system.rules.change_reporting import (
 from policy_system.rules.ex_parte_renewals import (
     ExParteRenewalReport,
 )
-from policy_system.rules.rule_ir import (
-    ConcreteIRResult,
-    EquivalenceProofReport,
-    IRDenialAndRecourseReport,
-    OpenWorldPruningReport,
+from policy_system.rules.ir_ast import ConcreteIRResult, evaluate_concrete
+from policy_system.rules.ir_household_bundle import prune_household_program_unknowns
+from policy_system.rules.ir_programs_cash_and_care import (
     build_ccdf_copay_rule_ir,
     build_chip_rule_ir,
     build_cross_program_ssi_tanf_snap_dag_ir,
+    build_liheap_rule_ir,
+    build_tanf_rule_ir,
+)
+from policy_system.rules.ir_programs_core_benefits import (
+    build_medicaid_magi_rule_ir,
+    build_snap_rule_ir,
+    build_ssi_rule_ir,
+)
+from policy_system.rules.ir_programs_tax import (
     build_ctc_actc_rule_ir,
     build_federal_eitc_rule_ir,
-    build_liheap_rule_ir,
-    build_medicaid_magi_rule_ir,
     build_pa_ptrr_rule_ir,
     build_pa_schedule_sp_rule_ir,
     build_phl_wage_tax_refund_rule_ir,
-    build_snap_rule_ir,
-    build_ssi_rule_ir,
     build_state_tax_credit_rule_ir,
-    build_tanf_rule_ir,
-    evaluate_concrete,
+)
+from policy_system.rules.ir_z3 import (
+    EquivalenceProofReport,
+    IRDenialAndRecourseReport,
+    OpenWorldPruningReport,
     prove_python_z3_equivalence,
-    prune_household_program_unknowns,
     solve_ir_unsat_core_and_recourse,
 )
 from policy_system.rules.staleness import (

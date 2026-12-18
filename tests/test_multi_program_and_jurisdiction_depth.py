@@ -54,12 +54,10 @@ from policy_system.rules import (
 )
 from policy_system.rules.evaluator import DwellingAndCaseFacts, MultiProgramEvaluator
 from policy_system.rules.household_units import PersonFact
-from policy_system.rules.rule_ir import (
-    build_chip_rule_ir,
-    build_medicaid_magi_rule_ir,
-    evaluate_concrete,
-)
-from policy_system.verification.prover import compute_joint_cliff_schedule
+from policy_system.rules.ir_ast import evaluate_concrete
+from policy_system.rules.ir_programs_cash_and_care import build_chip_rule_ir
+from policy_system.rules.ir_programs_core_benefits import build_medicaid_magi_rule_ir
+from policy_system.verification.prover_cliffs import compute_joint_cliff_schedule
 
 
 class MultiProgramAndJurisdictionDepthTests(unittest.TestCase):

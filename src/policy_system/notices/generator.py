@@ -20,7 +20,7 @@ from policy_system.rules.evaluator import (
 )
 from policy_system.rules.household_units import PersonFact
 from policy_system.settings import PACKAGE_DIR
-from policy_system.verification.prover import Z3DenialProof, prove_program_denial
+from policy_system.verification.prover_denial import Z3DenialProof, prove_program_denial
 
 _DATA_PATH = PACKAGE_DIR / "data" / "glossary_subset.json"
 
@@ -239,31 +239,6 @@ def resolve_peer_entry_v3(entry_id: str, jurisdiction: str) -> dict[str, Any]:
         "replaced_federal_entry_id": entry_id if replacements else None,
         "bindings": binds,
     }
-
-
-def resolve_sql_parameter_for_notice(
-    repo: PolicyRepositoryProtocol,
-    param_key: str,
-    jurisdiction: str,
-    as_of_date: date,
-    dimension: str = "default",
-) -> tuple[int, str, str]:
-    """
-    Resolves a parameter directly from the unified SQL parameters table as of as_of_date,
-    failing closed when no verified effective window covers the requested date.
-    """
-    resolved = repo.resolve_parameters(
-        jurisdiction=jurisdiction,
-        as_of=as_of_date,
-        keys_and_dimensions=[(param_key, dimension)],
-    )
-    rec = resolved.get((param_key, dimension))
-    if rec is None:
-        raise ValueError(
-            f"BLOCKED_UNVERIFIED_PARAMETER: No verified '{param_key}' ({dimension}) record "
-            f"covers '{jurisdiction}' on {as_of_date.isoformat()}."
-        )
-    return rec.value_int, rec.citation, rec.source_url
 
 
 def _split_sentence_spans(text: str, abbreviations: list[str]) -> list[tuple[int, int]]:

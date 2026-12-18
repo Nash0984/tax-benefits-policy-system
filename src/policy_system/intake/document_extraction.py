@@ -21,9 +21,7 @@ from policy_system.intake.document_models import (
 )
 from policy_system.notices.generator import lint_notice_text
 from policy_system.settings import PolicySystemSettings, load_settings
-from policy_system.verification.prover import (
-    DocumentSufficiencyProof,
-)
+from policy_system.verification.prover_models import DocumentSufficiencyProof
 
 
 def build_vlm_grounded_response_schema(target_fields: list[str] | None = None) -> dict[str, Any]:

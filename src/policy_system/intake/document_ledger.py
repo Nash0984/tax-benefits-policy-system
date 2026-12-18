@@ -34,11 +34,11 @@ from policy_system.intake.document_models import (
 from policy_system.persistence.repository import PolicyRepositoryProtocol, WorkflowRole
 from policy_system.quality_control.pre_issuance import convert_pay_to_monthly_cents
 from policy_system.settings import PolicySystemSettings
-from policy_system.verification.prover import (
+from policy_system.verification.prover_models import (
     DocumentSufficiencyProof,
     ProofRequirementCategory,
-    prove_document_sufficiency,
 )
+from policy_system.verification.prover_sufficiency import prove_document_sufficiency
 
 
 class DocumentSufficiencyLedger:

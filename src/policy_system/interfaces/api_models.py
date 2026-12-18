@@ -33,14 +33,9 @@ from policy_system.rules.ex_parte_renewals import (
     DEFAULT_REASONABLE_COMPATIBILITY_BPS,
 )
 from policy_system.rules.household_units import PersonRoster
-from policy_system.rules.rule_ir import (
-    IRProgramName,
-)
+from policy_system.rules.ir_ast import IRProgramName
 from policy_system.rules_corpus.published_rule_contracts import PublishedRuleEvaluation
-from policy_system.verification.prover import (
-    BenefitCliffProof,
-    Z3DenialProof,
-)
+from policy_system.verification.prover_denial import BenefitCliffProof, Z3DenialProof
 from policy_system.verification.z3_session import (
     AmbiguityBranchSpec,
     ElectionOptionSpec,

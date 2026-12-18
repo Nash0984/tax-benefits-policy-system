@@ -26,11 +26,11 @@ from policy_system.notices.glossary import (
     load_glossary_v4_repository,
 )
 from policy_system.persistence.seed_repository import SeedSqlMemoryRepository
-from policy_system.quality_control.fns380_review import (
+from policy_system.quality_control.fns380_models import (
     FNS380ScopeBoundaryError,
     build_qc_case_review_from_evaluations,
-    serialize_snapqcs_v10_18,
 )
+from policy_system.quality_control.fns380_serializers import serialize_snapqcs_v10_18
 from policy_system.quality_control.statutory_diff import (
     StagedParameterCandidate,
     build_staged_parameter_record,

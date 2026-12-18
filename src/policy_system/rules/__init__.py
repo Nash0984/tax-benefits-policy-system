@@ -23,6 +23,13 @@ from policy_system.rules.housing_and_work_ir import (
     build_ssi_with_state_ssp_rule_ir,
     build_unemployment_insurance_rule_ir,
 )
+from policy_system.rules.ir_ast import ALL_IR_PROGRAM_NAMES, IRProgramName, ProgramRuleSpec
+from policy_system.rules.ir_household_bundle import (
+    compile_household_ir_bundle,
+    evaluate_compiled_ir_bundle_at_wage,
+    prune_household_program_unknowns,
+)
+from policy_system.rules.ir_z3 import prove_python_z3_equivalence
 from policy_system.rules.non_financial_and_assets import (
     CompiledResourceLedger,
     FinancialAccountAsset,
@@ -40,15 +47,6 @@ from policy_system.rules.nutrition_ir import (
     build_summer_ebt_rule_ir,
     build_territory_nap_rule_ir,
     build_wic_rule_ir,
-)
-from policy_system.rules.rule_ir import (
-    ALL_IR_PROGRAM_NAMES,
-    IRProgramName,
-    ProgramRuleSpec,
-    compile_household_ir_bundle,
-    evaluate_compiled_ir_bundle_at_wage,
-    prove_python_z3_equivalence,
-    prune_household_program_unknowns,
 )
 from policy_system.rules.state_income_tax_ir import (
     build_state_income_tax_rule_ir,

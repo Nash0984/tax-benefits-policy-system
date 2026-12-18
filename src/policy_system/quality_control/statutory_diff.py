@@ -31,7 +31,7 @@ from policy_system.rules.evaluator import DwellingAndCaseFacts, MultiProgramEval
 from policy_system.rules.household_units import PersonFact
 from policy_system.security.authentication import OIDCPrincipal
 from policy_system.security.authorization import AAL_RANK
-from policy_system.verification.prover import (
+from policy_system.verification.prover_cliffs import (
     compute_joint_cliff_schedule,
     verify_chapter_parameter_consistency,
 )

@@ -49,10 +49,8 @@ from policy_system.security.authorization import (
     verify_postgres_live_rls_catalog,
     verify_rls_catalog_coverage_from_sql,
 )
-from policy_system.verification.prover import (
-    compute_minimal_abox_recourse,
-    prove_document_sufficiency,
-)
+from policy_system.verification.prover_recourse import compute_minimal_abox_recourse
+from policy_system.verification.prover_sufficiency import prove_document_sufficiency
 from policy_system.verification.solver_pool import PreWarmedCpSatPool, compute_recovery_backoff_ms
 
 

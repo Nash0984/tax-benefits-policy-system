@@ -14,14 +14,16 @@ from policy_system.rules.household_units import PersonFact, partition_household_
 from policy_system.rules.ir_ast import (
     ProgramRuleSpec,
 )
-from policy_system.rules.ir_programs_benefits import (
+from policy_system.rules.ir_programs_cash_and_care import (
     build_ccdf_copay_rule_ir,
     build_chip_rule_ir,
     build_liheap_rule_ir,
+    build_tanf_rule_ir,
+)
+from policy_system.rules.ir_programs_core_benefits import (
     build_medicaid_magi_rule_ir,
     build_snap_rule_ir,
     build_ssi_rule_ir,
-    build_tanf_rule_ir,
 )
 from policy_system.rules.ir_programs_tax import (
     build_ctc_actc_rule_ir,

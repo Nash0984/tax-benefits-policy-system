@@ -15,7 +15,7 @@ from datetime import date, datetime
 
 from policy_system.persistence.repository import PolicyRepositoryProtocol
 from policy_system.rules.household_units import FilingStatus
-from policy_system.rules.rule_ir import (
+from policy_system.rules.ir_ast import (
     AndExpr,
     CompareOp,
     ConstInt,

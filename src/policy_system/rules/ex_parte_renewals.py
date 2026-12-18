@@ -54,8 +54,8 @@ from policy_system.rules.ex_parte_models import (
 )
 from policy_system.rules.healthcare_ir import resolve_effective_adult_medicaid_ceiling_cents
 from policy_system.rules.household_units import PersonFact, partition_household_units
+from policy_system.rules.ir_household_bundle import prune_household_program_unknowns
 from policy_system.rules.non_financial_and_assets import compile_program_countable_resources
-from policy_system.rules.rule_ir import prune_household_program_unknowns
 
 
 def evaluate_ex_parte_renewal(

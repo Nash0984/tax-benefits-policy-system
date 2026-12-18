@@ -30,11 +30,13 @@ from policy_system.notices.generator import (
 from policy_system.notices.glossary_engine import main as glossary_engine_main
 from policy_system.notices.glossary_engine import resolve_inside_base
 from policy_system.persistence.seed_repository import SeedSqlMemoryRepository
-from policy_system.quality_control.fns380_review import (
+from policy_system.quality_control.fns380_models import (
     FNS380JurisdictionInapplicableError,
-    build_fns380_xml_from_reviews,
     build_qc_case_review_from_evaluations,
     compute_disposition_deadline,
+)
+from policy_system.quality_control.fns380_serializers import (
+    build_fns380_xml_from_reviews,
     generate_fns380_fy_batch_zip,
     serialize_snapqcs_v10_18,
     validate_fns380_xml,

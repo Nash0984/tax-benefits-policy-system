@@ -103,10 +103,7 @@ class StaffWorkspaceAccessTests(unittest.TestCase):
     def start(self, client: TestClient) -> None:
         response = client.post("/api/v1/staff/session")
         self.assertEqual(response.status_code, 200, response.text)
-        cookie = response.headers["set-cookie"]
-        self.assertIn("HttpOnly", cookie)
-        self.assertIn("Secure", cookie)
-        self.assertIn("SameSite=strict", cookie)
+        self.assertNotIn("policy_staff_session", response.headers.get("set-cookie", ""))
 
     def test_shared_workspace_visibility_review_actions_and_clearing(self) -> None:
         worker = self.browser("caseworker", "worker")

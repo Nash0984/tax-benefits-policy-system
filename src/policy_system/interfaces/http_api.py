@@ -112,13 +112,13 @@ from policy_system.security.staff_access import (
 )
 from policy_system.security.staff_principal import oidc_principal_from_staff
 from policy_system.staff_workspace.routes import install_staff_workspace
-from policy_system.verification.prover import (
-    AbductiveRecoursePlan,
+from policy_system.verification.prover_denial import (
     JointCliffSchedule,
     PropertyReliefComparison,
     Z3DenialProof,
-    compute_minimal_abox_recourse,
 )
+from policy_system.verification.prover_models import AbductiveRecoursePlan
+from policy_system.verification.prover_recourse import compute_minimal_abox_recourse
 
 OWNER_PUBLISH_MESSAGE = "Only the signed-in Owner may publish policy revisions."
 

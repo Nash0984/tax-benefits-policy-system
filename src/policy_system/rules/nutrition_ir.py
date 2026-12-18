@@ -18,7 +18,7 @@ from policy_system.rules.healthcare_ir import (
     _resolve_fpl_any_jurisdiction,
     _resolve_with_us_fallback,
 )
-from policy_system.rules.rule_ir import (
+from policy_system.rules.ir_ast import (
     AndExpr,
     CeilDivConst,
     CompareOp,

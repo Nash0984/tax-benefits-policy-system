@@ -47,7 +47,7 @@ from policy_system.persistence.repository import (
 )
 from policy_system.rules.evaluator import DwellingAndCaseFacts
 from policy_system.rules.household_units import PersonFact
-from policy_system.verification.prover import clone_case_with_updates
+from policy_system.verification.prover_denial import clone_case_with_updates
 
 # The rule map builds one parent and up to seven children from the household size.
 RULE_MAP_MAX_HOUSEHOLD_SIZE = 8

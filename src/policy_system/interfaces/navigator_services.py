@@ -74,7 +74,3 @@ NAVIGATOR_SERVICES: dict[NavigatorServiceArea, NavigatorGuidance] = {
         source_url="https://www.irs.gov/individuals/free-tax-return-preparation-for-qualifying-taxpayers",
     ),
 }
-
-
-def navigator_guidance(area: NavigatorServiceArea | None) -> NavigatorGuidance | None:
-    return NAVIGATOR_SERVICES[area].model_copy(deep=True) if area else None

@@ -13,7 +13,7 @@ from policy_system.rules.evaluator import (
     MultiProgramEvaluation,
 )
 from policy_system.rules.household_units import PersonFact
-from policy_system.verification.prover import (
+from policy_system.verification.prover_models import (
     DocumentSufficiencyProof,
     ProofRequirementCategory,
 )

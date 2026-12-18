@@ -50,7 +50,7 @@
         <h2 id="workspace-heading">Your session</h2>
         <p id="staff-identity"></p>
         <ul aria-label="Workspace retention and access">
-          <li>One in-memory review workspace is shared by each organization&rsquo;s approved staff.</li>
+          <li>One database-backed review workspace is shared by each organization&rsquo;s approved staff and survives server restarts.</li>
           <li>It expires after more than 30 minutes without activity.</li>
           <li>A supervisor or Owner can clear its documents, extracted text, review decisions, and corrective actions for everyone.</li>
         </ul>
@@ -1785,7 +1785,7 @@
           clearDisplayedCaseData();
           showMessage(
             clearWorkspace
-              ? "The organization workspace and its in-memory records have been cleared."
+              ? "The organization workspace and its stored records have been cleared."
               : signOut
                 ? "You signed out. The shared workspace remains available to your organization until cleared or expired."
                 : "Your access to the shared workspace has ended.",
@@ -1799,7 +1799,7 @@
 
       document.getElementById("end-session").addEventListener("click", async function () {
         var confirmed = window.confirm(
-          "Clear this organization\u2019s shared workspace? This removes its in-memory documents, confirmations, review cases and corrective actions for everyone in the organization. The action cannot be undone. Your sign-in stays active and a new empty workspace starts."
+          "Clear this organization\u2019s shared workspace? This removes its documents, confirmations, review cases and corrective actions for everyone in the organization. The action cannot be undone. Your sign-in stays active and a new empty workspace starts."
         );
         if (!confirmed) return;
         var button = this;

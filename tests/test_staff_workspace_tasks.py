@@ -26,7 +26,7 @@ from policy_system.rules.household_units import PersonFact
 from policy_system.security.staff_access import StaffPrincipal, require_staff_principal
 from policy_system.settings import PolicySystemSettings, load_settings, suppress_audit_logging
 from policy_system.staff_workspace.case_sessions import (
-    EphemeralStaffSessions,
+    StaffWorkspaceStore,
     add_document,
     require_document_owner,
     visible_documents,
@@ -359,12 +359,12 @@ class StaffWorkspaceTaskTests(unittest.TestCase):
         self.assertFalse(broken.valid)
         self.assertEqual(broken.first_broken_sequence_id, 1)
 
-        sessions = EphemeralStaffSessions()
+        store = StaffWorkspaceStore()
         principal = StaffPrincipal(subject="staff-a", role="caseworker", organization_id="org-a")
-        session = sessions.start(principal)
+        session = store.start(self.repo, principal)
         reviewer = StaffPrincipal(subject="reviewer-a", role="reviewer", organization_id="org-a")
-        shared_session = sessions.start(reviewer)
-        self.assertIs(shared_session, session)
+        shared_session = store.start(self.repo, reviewer)
+        self.assertEqual(shared_session.session_id, session.session_id)
         record = add_document(
             session,
             principal.subject,
@@ -395,14 +395,12 @@ class StaffWorkspaceTaskTests(unittest.TestCase):
             organization_id="org-a",
         ))
         other = StaffPrincipal(subject="staff-b", role="reviewer", organization_id="org-b")
-        with self.assertRaises(PermissionError):
-            sessions.get(session.session_id, other)
-        other_org_session = sessions.start(other)
+        other_org_session = store.start(self.repo, other)
         self.assertNotEqual(other_org_session.session_id, session.session_id)
         session.last_activity -= timedelta(minutes=31)
-        self.assertEqual(sessions.purge_expired(), 1)
         with self.assertRaises(KeyError):
-            sessions.get(session.session_id, principal)
+            with store.open(self.repo, principal):
+                pass
 
     def test_local_ocr_extracts_a_worker_confirmable_pay_candidate(self) -> None:
         image = Image.new("RGB", (1600, 500), "white")

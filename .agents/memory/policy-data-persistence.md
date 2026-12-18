@@ -3,11 +3,11 @@ name: Policy-data persistence
 description: Owner decisions about Neon storage scope and audit logging.
 ---
 
-Use the Neon project `tax-benefits-policy-system` in `aws-us-east-1` for policy and program data. Household and case processing remains transient except for the owner's approved, limited partner-portal exception below. Audit logging is disabled by default, but keep its existing code and schema because it may be useful for another purpose.
+Use the Neon project `tax-benefits-policy-system` in `aws-us-east-1` for policy, program, and staff case-workspace data. Do not store case or workflow state in process memory; persist workflows in PostgreSQL without adding a separate cache/session service so all workflows survive server restarts and scaling. Audit logging remains disabled by default, while keeping its existing code and schema.
 
-**Why:** The owner chose Neon for rules/program data, said not to store personally identifying information, and asked to turn off logging rather than remove a capability that may be useful later.
+**Why:** The owner explicitly stated there is no rule against storing household/case records in the database, rejected in-process case storage, and requires all staff workflows and services to survive restarts without adding a new service.
 
-**How to apply:** Keep audit logging off unless the owner explicitly reauthorizes it; current audit payloads can include case and chat content. Use a least-privileged, password-manager-generated app credential stored as `POLICY_SYSTEM_DATABASE_URL` on Replit; standard `DATABASE_URL` remains supported elsewhere. Never put the connection string in source or chat.
+**How to apply:** Back staff case workspaces and similar multi-step workflows with PostgreSQL tables (`staff_workspace_sessions` and related tables) rather than process memory or extra session cookies. Keep audit logging off unless the owner explicitly reauthorizes it. Use a least-privileged, password-manager-generated app credential stored as `POLICY_SYSTEM_DATABASE_URL` on Replit; standard `DATABASE_URL` remains supported elsewhere. Never put the connection string in source or chat.
 
 The owner approved limited persistent partner-portal records: organization approval, account membership, certification facts, submission status, and reviewer decisions. Treat case references and certification facts as sensitive. Keep them separate from the policy corpus within the existing database and enforce organization and role access on the server; policy editing does not confer case access. Do not retain raw documents by default. Evidence acceptance does not determine benefit eligibility. QC exports remain deferred.
 

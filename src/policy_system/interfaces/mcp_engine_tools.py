@@ -15,7 +15,7 @@ from fastapi.encoders import jsonable_encoder
 
 from policy_system.interfaces.api_models import DenialProofRequest, ProrateInitialRequest
 from policy_system.interfaces.mcp_protocol import CataloguedMCPServer
-from policy_system.verification.prover import Z3DenialProof, prove_snap_denial_unsat_core
+from policy_system.verification.prover_denial import Z3DenialProof, prove_snap_denial_unsat_core
 
 if TYPE_CHECKING:
     from policy_system.interfaces.policy_service import PolicyService

@@ -40,12 +40,13 @@ from policy_system.rules.housing_and_work_ir import (
     build_section8_hcv_rule_ir,
     build_unemployment_insurance_rule_ir,
 )
+from policy_system.rules.ir_ast import evaluate_concrete
+from policy_system.rules.ir_z3 import prove_python_z3_equivalence
 from policy_system.rules.non_financial_and_assets import (
     FinancialAccountAsset,
     VehicleAsset,
     compile_program_countable_resources,
 )
-from policy_system.rules.rule_ir import evaluate_concrete, prove_python_z3_equivalence
 from policy_system.rules.state_income_tax_ir import build_state_income_tax_rule_ir
 from policy_system.rules.tax_and_local_ir import build_state_ctc_rule_ir
 

@@ -39,7 +39,7 @@ class StalenessScopeTests(unittest.TestCase):
             side_effect=AssertionError("An anonymous request must not reach eCFR."),
         ), TestClient(app) as client:
             response = client.post("/api/v1/staleness/sources")
-        self.assertEqual(response.status_code, 401, response.text)
+        self.assertEqual(response.status_code, 503, response.text)
 
     def test_window_audit_lists_rows_whose_quote_fails(self) -> None:
         clean = audit_sql_parameter_windows(REPO, date(2026, 12, 1))

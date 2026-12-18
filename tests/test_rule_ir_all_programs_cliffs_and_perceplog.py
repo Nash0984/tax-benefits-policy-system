@@ -17,25 +17,29 @@ from policy_system.persistence.repository import verify_parameter_against_quote
 from policy_system.persistence.seed_repository import SeedSqlMemoryRepository
 from policy_system.rules.evaluator import DwellingAndCaseFacts, MultiProgramEvaluator
 from policy_system.rules.household_units import PersonFact
-from policy_system.rules.rule_ir import (
+from policy_system.rules.ir_ast import evaluate_concrete
+from policy_system.rules.ir_household_bundle import (
+    compile_household_ir_bundle,
+    evaluate_compiled_ir_bundle_at_wage,
+    prune_household_program_unknowns,
+)
+from policy_system.rules.ir_programs_cash_and_care import (
     build_ccdf_copay_rule_ir,
     build_chip_rule_ir,
     build_cross_program_ssi_tanf_snap_dag_ir,
-    build_ctc_actc_rule_ir,
     build_liheap_rule_ir,
+    build_tanf_rule_ir,
+)
+from policy_system.rules.ir_programs_tax import (
+    build_ctc_actc_rule_ir,
     build_pa_ptrr_rule_ir,
     build_pa_schedule_sp_rule_ir,
     build_phl_wage_tax_refund_rule_ir,
     build_state_tax_credit_rule_ir,
-    build_tanf_rule_ir,
-    compile_household_ir_bundle,
-    evaluate_compiled_ir_bundle_at_wage,
-    evaluate_concrete,
-    prove_python_z3_equivalence,
-    prune_household_program_unknowns,
 )
+from policy_system.rules.ir_z3 import prove_python_z3_equivalence
 from policy_system.rules.staleness import audit_sql_parameter_windows
-from policy_system.verification.prover import compute_joint_cliff_schedule
+from policy_system.verification.prover_cliffs import compute_joint_cliff_schedule
 
 
 def _make_family_3p(monthly_wages_cents: int | None, child_age: int = 3) -> list[PersonFact]:

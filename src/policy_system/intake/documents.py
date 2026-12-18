@@ -43,12 +43,12 @@ from policy_system.rules.evaluator import (
     MultiProgramEvaluator,
 )
 from policy_system.rules.household_units import PersonFact
-from policy_system.verification.prover import (
-    ProofRequirementCategory,
+from policy_system.verification.prover_denial import (
     clone_case_with_updates,
     clone_person_with_updates,
-    prove_document_sufficiency,
 )
+from policy_system.verification.prover_models import ProofRequirementCategory
+from policy_system.verification.prover_sufficiency import prove_document_sufficiency
 
 
 def build_required_documents_checklist(

@@ -83,7 +83,7 @@ from policy_system.persistence.repository import (
 from policy_system.policy_sources.policy_authoring import PolicyAuthoringService
 from policy_system.policy_sources.source_evidence import SourceTextRetriever
 from policy_system.quality_control.application_result_checks import run_application_qc_checks
-from policy_system.quality_control.fns380_review import (
+from policy_system.quality_control.fns380_models import (
     FNS380CaseReviewRecord,
     build_qc_case_review_from_evaluations,
 )
@@ -129,16 +129,18 @@ from policy_system.settings import PolicySystemSettings, audit_logging_enabled_f
 from policy_system.verification.oracle import (
     OracleSigningKeyManager,
 )
-from policy_system.verification.prover import (
+from policy_system.verification.prover_cliffs import (
+    compare_phl_homestead_vs_loop_10yr,
+    compute_joint_cliff_schedule,
+    solve_snap_gross_income_cliff,
+    verify_chapter_parameter_consistency,
+)
+from policy_system.verification.prover_denial import (
     JointCliffSchedule,
     PropertyReliefComparison,
     Z3DenialProof,
-    compare_phl_homestead_vs_loop_10yr,
-    compute_joint_cliff_schedule,
     prove_program_denial,
     prove_snap_denial_unsat_core,
-    solve_snap_gross_income_cliff,
-    verify_chapter_parameter_consistency,
 )
 from policy_system.verification.solver_pool import PreWarmedCpSatPool
 from policy_system.verification.z3_session import (

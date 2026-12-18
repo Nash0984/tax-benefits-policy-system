@@ -7,10 +7,10 @@ from policy_system.persistence.repository import (
     PolicyRepositoryProtocol,
 )
 from policy_system.rules.evaluator import MultiProgramEvaluator
-from policy_system.verification.prover import (
+from policy_system.verification.prover_cliffs import solve_snap_gross_income_cliff
+from policy_system.verification.prover_denial import (
     clone_case_with_updates,
     prove_snap_denial_unsat_core,
-    solve_snap_gross_income_cliff,
 )
 
 if TYPE_CHECKING:

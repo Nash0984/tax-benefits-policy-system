@@ -133,10 +133,10 @@ class MultiProgramEvaluator(EvaluatorBenefitsMixin, EvaluatorTaxMixin):
         already_evaluated: set[str],
     ) -> list[ProgramDetermination]:
         """Evaluates all additional compiled QF_LIA programs (Nutrition, Healthcare, Housing, State CTC, Local) directly off rule_ir."""
-        from policy_system.rules.rule_ir import (
+        from policy_system.rules.ir_ast import evaluate_concrete
+        from policy_system.rules.ir_household_bundle import (
             compile_household_ir_bundle,
             evaluate_compiled_ir_bundle_at_wage,
-            evaluate_concrete,
         )
 
         if not members or any(
@@ -237,7 +237,8 @@ class MultiProgramEvaluator(EvaluatorBenefitsMixin, EvaluatorTaxMixin):
         """
         from typing import cast
 
-        from policy_system.rules.rule_ir import IRProgramName, prune_household_program_unknowns
+        from policy_system.rules.ir_ast import IRProgramName
+        from policy_system.rules.ir_household_bundle import prune_household_program_unknowns
 
         chain = self._repo.jurisdiction_chain(case.jurisdiction)
         if not chain:
@@ -289,7 +290,7 @@ class MultiProgramEvaluator(EvaluatorBenefitsMixin, EvaluatorTaxMixin):
         _add_target("applicant_full_name")
 
         # 2. Execute Z3 QF_LIA Open-World Unknown pruning across all requested IR programs!
-        from policy_system.rules.rule_ir import ALL_IR_PROGRAM_NAMES
+        from policy_system.rules.ir_ast import ALL_IR_PROGRAM_NAMES
 
         ir_supported: set[str] = set(ALL_IR_PROGRAM_NAMES)
         relevant_vars: set[str] = set()

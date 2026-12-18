@@ -1,19 +1,20 @@
-"""The staff case workspace: one shared, memory-only session per verified organization.
+"""The staff case workspace: one shared, PostgreSQL-backed workspace per verified organization.
 
-Documents, intake groups and corrective actions live only in process memory. A session
-ends after 30 idle minutes, when a supervisor clears it, or when the server restarts.
-Nothing here is written to the database or the audit ledger.
+Documents, intake groups, and corrective actions are persisted in PostgreSQL
+(staff_workspace_sessions) so workflows survive restarts and horizontal scaling with no
+in-process case storage and no separate workspace cookie.
 """
 
 from __future__ import annotations
 
+import contextlib
 import hashlib
 import json
-import re
+from collections.abc import Iterator
 from dataclasses import dataclass, field
 from datetime import UTC, datetime, timedelta
 from threading import RLock
-from typing import Literal
+from typing import Any, Literal
 from uuid import uuid4
 
 from pydantic import BaseModel, Field
@@ -108,83 +109,92 @@ class ActiveStaffSession:
     lock: RLock = field(default_factory=RLock, repr=False)
 
 
-class EphemeralStaffSessions:
-    """Process-memory case workspace with idle expiry and explicit session clearing."""
+def workspace_key_for_principal(principal: StaffPrincipal) -> str:
+    if principal.organization_id:
+        return f"org:{principal.organization_id}"
+    return f"user:{principal.subject}"
 
-    def __init__(self) -> None:
-        self._sessions: dict[str, ActiveStaffSession] = {}
-        self._sessions_by_org: dict[str, str] = {}
-        self._lock = RLock()
 
-    def _purge_expired(self, now: datetime) -> None:
-        expired = [
-            session_id
-            for session_id, session in self._sessions.items()
-            if now - session.last_activity > SESSION_IDLE_TIMEOUT
-        ]
-        for session_id in expired:
-            session = self._sessions.pop(session_id, None)
-            if session and session.organization_id:
-                self._sessions_by_org.pop(session.organization_id, None)
+def serialize_workspace_state(session: ActiveStaffSession) -> dict[str, Any]:
+    return {
+        "intakes": {
+            intake_id: {
+                "intake_id": item.intake_id,
+                "label": item.label,
+                "created_by_subject": item.created_by_subject,
+                "created_at": item.created_at.isoformat(),
+            }
+            for intake_id, item in session.intakes.items()
+        },
+        "documents": {
+            doc_id: record.model_dump(mode="json")
+            for doc_id, record in session.documents.items()
+        },
+        "corrective_actions": [
+            action.model_dump(mode="json")
+            for action in session.corrective_actions
+        ],
+    }
 
-    def start(self, principal: StaffPrincipal, session_id: str | None = None) -> ActiveStaffSession:
-        now = datetime.now(UTC)
-        with self._lock:
-            self._purge_expired(now)
-            if session_id:
-                session = self._sessions.get(session_id)
-                if session is not None and (
-                    session.organization_id == principal.organization_id
-                    if session.organization_id
-                    else session.owner_subject == principal.subject
-                ):
-                    session.last_activity = now
-                    return session
-            if principal.organization_id:
-                organization_session_id = self._sessions_by_org.get(principal.organization_id)
-                organization_session = self._sessions.get(organization_session_id or "")
-                if organization_session is not None:
-                    organization_session.last_activity = now
-                    return organization_session
-            if len(self._sessions) >= MAX_ACTIVE_STAFF_SESSIONS:
-                raise RuntimeError("The active staff session limit has been reached.")
-            session = ActiveStaffSession(
-                session_id=uuid4().hex,
-                owner_subject=principal.subject,
-                organization_id=principal.organization_id,
-                created_at=now,
-                last_activity=now,
-            )
-            self._sessions[session.session_id] = session
-            if session.organization_id:
-                self._sessions_by_org[session.organization_id] = session.session_id
-            return session
 
-    def purge_expired(self) -> int:
-        with self._lock:
-            before = len(self._sessions)
-            self._purge_expired(datetime.now(UTC))
-            return before - len(self._sessions)
+def deserialize_workspace_state(
+    *,
+    session_id: str,
+    owner_subject: str,
+    organization_id: str | None,
+    created_at: datetime,
+    last_activity: datetime,
+    raw_state: dict[str, Any],
+) -> ActiveStaffSession:
+    intakes: dict[str, ActiveStaffIntake] = {}
+    for intake_id, item in (raw_state.get("intakes") or {}).items():
+        if not isinstance(item, dict):
+            continue
+        intakes[str(intake_id)] = ActiveStaffIntake(
+            intake_id=str(item["intake_id"]),
+            label=str(item["label"]),
+            created_by_subject=str(item["created_by_subject"]),
+            created_at=datetime.fromisoformat(str(item["created_at"])),
+        )
+    documents = {
+        str(doc_id): DocumentReviewRecord.model_validate(item)
+        for doc_id, item in (raw_state.get("documents") or {}).items()
+        if isinstance(item, dict)
+    }
+    actions = [
+        CorrectiveActionRecord.model_validate(item)
+        for item in (raw_state.get("corrective_actions") or [])
+        if isinstance(item, dict)
+    ]
+    return ActiveStaffSession(
+        session_id=session_id,
+        owner_subject=owner_subject,
+        organization_id=organization_id,
+        created_at=created_at,
+        last_activity=last_activity,
+        documents=documents,
+        intakes=intakes,
+        corrective_actions=actions,
+    )
 
-    def get(self, session_id: str | None, principal: StaffPrincipal) -> ActiveStaffSession:
-        if not session_id or not re.fullmatch(r"[0-9a-f]{32}", session_id):
-            raise KeyError("An active staff session is required.")
-        now = datetime.now(UTC)
-        with self._lock:
-            self._purge_expired(now)
-            session = self._sessions.get(session_id)
-            if session is None:
-                raise KeyError("The staff session has ended or expired.")
-            self._authorize(session, principal)
-            session.last_activity = now
-            return session
 
-    def clear(self, session_id: str | None, principal: StaffPrincipal) -> None:
-        session = self.get(session_id, principal)
-        with self._lock:
-            self._sessions.pop(session.session_id, None)
-            if session.organization_id:
-                self._sessions_by_org.pop(session.organization_id, None)
+class StaffWorkspaceStore:
+    """PostgreSQL-backed staff case workspace store (with seed-repo adapter for unit tests)."""
+
+    @staticmethod
+    def _is_postgres(repo: Any) -> bool:
+        return callable(getattr(repo, "_checkout", None))
+
+    @staticmethod
+    def _seed_bucket(repo: Any) -> tuple[dict[str, ActiveStaffSession], RLock]:
+        store = getattr(repo, "_staff_workspace_sessions", None)
+        lock = getattr(repo, "_staff_workspace_lock", None)
+        if store is None or lock is None:
+            store = {}
+            lock = RLock()
+            repo._staff_workspace_sessions = store
+            repo._staff_workspace_lock = lock
+        return store, lock
 
     @staticmethod
     def _authorize(session: ActiveStaffSession, principal: StaffPrincipal) -> None:
@@ -194,6 +204,224 @@ class EphemeralStaffSessions:
             allowed = principal.subject == session.owner_subject
         if not allowed:
             raise PermissionError("This staff session belongs to a different user or organization.")
+
+    def start(self, repo: Any, principal: StaffPrincipal) -> ActiveStaffSession:
+        now = datetime.now(UTC)
+        key = workspace_key_for_principal(principal)
+        cutoff = now - SESSION_IDLE_TIMEOUT
+
+        if self._is_postgres(repo):
+            with repo._checkout() as conn:
+                with conn.transaction():
+                    with conn.cursor() as cur:
+                        cur.execute(
+                            "DELETE FROM staff_workspace_sessions WHERE last_activity < %s;",
+                            (cutoff,),
+                        )
+                        cur.execute(
+                            """
+                            SELECT session_id, owner_subject, organization_id,
+                                   created_at, last_activity, workspace_state
+                            FROM staff_workspace_sessions
+                            WHERE workspace_key = %s
+                            FOR UPDATE;
+                            """,
+                            (key,),
+                        )
+                        row = cur.fetchone()
+                        if row is not None:
+                            raw_state = row[5] if isinstance(row[5], dict) else json.loads(row[5])
+                            session = deserialize_workspace_state(
+                                session_id=str(row[0]),
+                                owner_subject=str(row[1]),
+                                organization_id=str(row[2]) if row[2] is not None else None,
+                                created_at=row[3],
+                                last_activity=now,
+                                raw_state=raw_state,
+                            )
+                            self._authorize(session, principal)
+                            cur.execute(
+                                """
+                                UPDATE staff_workspace_sessions
+                                SET last_activity = %s
+                                WHERE workspace_key = %s;
+                                """,
+                                (now, key),
+                            )
+                            return session
+
+                        cur.execute("SELECT COUNT(*) FROM staff_workspace_sessions;")
+                        active_count = int(cur.fetchone()[0])
+                        if active_count >= MAX_ACTIVE_STAFF_SESSIONS:
+                            raise RuntimeError("The active staff session limit has been reached.")
+
+                        session = ActiveStaffSession(
+                            session_id=uuid4().hex,
+                            owner_subject=principal.subject,
+                            organization_id=principal.organization_id,
+                            created_at=now,
+                            last_activity=now,
+                        )
+                        cur.execute(
+                            """
+                            INSERT INTO staff_workspace_sessions (
+                                workspace_key, session_id, organization_id, owner_subject,
+                                created_at, last_activity, workspace_state
+                            ) VALUES (%s, %s, %s, %s, %s, %s, %s::jsonb);
+                            """,
+                            (
+                                key,
+                                session.session_id,
+                                session.organization_id,
+                                session.owner_subject,
+                                session.created_at,
+                                session.last_activity,
+                                json.dumps(serialize_workspace_state(session)),
+                            ),
+                        )
+                        return session
+
+        store, lock = self._seed_bucket(repo)
+        with lock:
+            expired = [k for k, s in store.items() if now - s.last_activity > SESSION_IDLE_TIMEOUT]
+            for k in expired:
+                store.pop(k, None)
+            existing = store.get(key)
+            if existing is not None:
+                self._authorize(existing, principal)
+                existing.last_activity = now
+                return existing
+            if len(store) >= MAX_ACTIVE_STAFF_SESSIONS:
+                raise RuntimeError("The active staff session limit has been reached.")
+            session = ActiveStaffSession(
+                session_id=uuid4().hex,
+                owner_subject=principal.subject,
+                organization_id=principal.organization_id,
+                created_at=now,
+                last_activity=now,
+            )
+            store[key] = session
+            return session
+
+    @contextlib.contextmanager
+    def open(
+        self,
+        repo: Any,
+        principal: StaffPrincipal,
+        *,
+        write: bool = False,
+    ) -> Iterator[ActiveStaffSession]:
+        now = datetime.now(UTC)
+        key = workspace_key_for_principal(principal)
+        cutoff = now - SESSION_IDLE_TIMEOUT
+
+        if self._is_postgres(repo):
+            with repo._checkout() as conn:
+                with conn.transaction():
+                    with conn.cursor() as cur:
+                        cur.execute(
+                            """
+                            DELETE FROM staff_workspace_sessions
+                            WHERE workspace_key = %s AND last_activity < %s;
+                            """,
+                            (key, cutoff),
+                        )
+                        lock_clause = "FOR UPDATE" if write else ""
+                        cur.execute(
+                            f"""
+                            SELECT session_id, owner_subject, organization_id,
+                                   created_at, last_activity, workspace_state
+                            FROM staff_workspace_sessions
+                            WHERE workspace_key = %s
+                            {lock_clause};
+                            """,
+                            (key,),
+                        )
+                        row = cur.fetchone()
+                        if row is None:
+                            raise KeyError("An active staff session is required.")
+                        raw_state = row[5] if isinstance(row[5], dict) else json.loads(row[5])
+                        session = deserialize_workspace_state(
+                            session_id=str(row[0]),
+                            owner_subject=str(row[1]),
+                            organization_id=str(row[2]) if row[2] is not None else None,
+                            created_at=row[3],
+                            last_activity=now,
+                            raw_state=raw_state,
+                        )
+                        self._authorize(session, principal)
+                        yield session
+                        if write:
+                            cur.execute(
+                                """
+                                UPDATE staff_workspace_sessions
+                                SET last_activity = %s,
+                                    workspace_state = %s::jsonb
+                                WHERE workspace_key = %s;
+                                """,
+                                (now, json.dumps(serialize_workspace_state(session)), key),
+                            )
+                        else:
+                            cur.execute(
+                                """
+                                UPDATE staff_workspace_sessions
+                                SET last_activity = %s
+                                WHERE workspace_key = %s;
+                                """,
+                                (now, key),
+                            )
+            return
+
+        store, lock = self._seed_bucket(repo)
+        with lock:
+            expired = [k for k, s in store.items() if now - s.last_activity > SESSION_IDLE_TIMEOUT]
+            for k in expired:
+                store.pop(k, None)
+            seed_session = store.get(key)
+            if seed_session is None:
+                raise KeyError("An active staff session is required.")
+            self._authorize(seed_session, principal)
+            seed_session.last_activity = now
+            yield seed_session
+
+    def clear(self, repo: Any, principal: StaffPrincipal) -> None:
+        now = datetime.now(UTC)
+        key = workspace_key_for_principal(principal)
+        cutoff = now - SESSION_IDLE_TIMEOUT
+
+        if self._is_postgres(repo):
+            with repo._checkout() as conn:
+                with conn.transaction():
+                    with conn.cursor() as cur:
+                        cur.execute(
+                            """
+                            DELETE FROM staff_workspace_sessions
+                            WHERE workspace_key = %s AND last_activity < %s;
+                            """,
+                            (key, cutoff),
+                        )
+                        cur.execute(
+                            """
+                            DELETE FROM staff_workspace_sessions
+                            WHERE workspace_key = %s
+                            RETURNING session_id;
+                            """,
+                            (key,),
+                        )
+                        if cur.fetchone() is None:
+                            raise KeyError("An active staff session is required.")
+            return
+
+        store, lock = self._seed_bucket(repo)
+        with lock:
+            expired = [k for k, s in store.items() if now - s.last_activity > SESSION_IDLE_TIMEOUT]
+            for k in expired:
+                store.pop(k, None)
+            session = store.get(key)
+            if session is None:
+                raise KeyError("An active staff session is required.")
+            self._authorize(session, principal)
+            store.pop(key, None)
 
 
 
@@ -424,14 +652,17 @@ __all__ = [
     "ActiveStaffSession",
     "CorrectiveActionRecord",
     "DocumentReviewRecord",
-    "EphemeralStaffSessions",
     "StaffIntakeSummary",
+    "StaffWorkspaceStore",
     "add_document",
     "create_intake",
+    "deserialize_workspace_state",
     "get_document",
     "refresh_document_conflicts",
     "require_document_owner",
     "require_intake_owner",
+    "serialize_workspace_state",
     "visible_documents",
     "visible_intakes",
+    "workspace_key_for_principal",
 ]

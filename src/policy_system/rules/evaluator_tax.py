@@ -432,7 +432,8 @@ class EvaluatorTaxMixin(EvaluatorLocalTaxMixin):
         federal_eitc: ProgramDetermination,
         case: DwellingAndCaseFacts,
     ) -> ProgramDetermination | None:
-        from policy_system.rules.rule_ir import build_state_tax_credit_rule_ir, evaluate_concrete
+        from policy_system.rules.ir_ast import evaluate_concrete
+        from policy_system.rules.ir_programs_tax import build_state_tax_credit_rule_ir
 
         probe = self._repo.resolve_parameters(
             jurisdiction=case.jurisdiction,

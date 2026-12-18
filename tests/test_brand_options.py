@@ -188,9 +188,9 @@ def test_only_platform_organization_owner_can_edit(connection):
     app = client_for(repo)
     client = TestClient(app)
     payload = BrandConfiguration().model_dump(mode="json")
-    # Without a staff sign-in on the request, protected brand settings stay closed.
-    assert client.get("/api/v1/admin/branding").status_code == 401
-    assert client.put("/api/v1/admin/branding", json=payload).status_code == 401
+    # Without OIDC configured, protected brand settings fail closed with 503.
+    assert client.get("/api/v1/admin/branding").status_code == 503
+    assert client.put("/api/v1/admin/branding", json=payload).status_code == 503
     with patch.dict(os.environ, {"PLATFORM_OWNER_ORGANIZATION_ID": "org_Platform"}):
         for role, org in [
             ("owner", "org_Other"), ("supervisor", "org_Platform"),

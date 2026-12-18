@@ -27,15 +27,17 @@ from policy_system.rules.evaluator import (
     resolve_snap_utility_allowance,
 )
 from policy_system.rules.household_units import PersonFact
-from policy_system.rules.rule_ir import (
-    build_cross_program_ssi_tanf_snap_dag_ir,
-    build_federal_eitc_rule_ir,
+from policy_system.rules.ir_ast import evaluate_concrete
+from policy_system.rules.ir_household_bundle import prune_household_program_unknowns
+from policy_system.rules.ir_programs_cash_and_care import build_cross_program_ssi_tanf_snap_dag_ir
+from policy_system.rules.ir_programs_core_benefits import (
     build_medicaid_magi_rule_ir,
     build_snap_rule_ir,
     build_ssi_rule_ir,
-    evaluate_concrete,
+)
+from policy_system.rules.ir_programs_tax import build_federal_eitc_rule_ir
+from policy_system.rules.ir_z3 import (
     prove_python_z3_equivalence,
-    prune_household_program_unknowns,
     prune_open_world_unknowns,
     solve_ir_unsat_core_and_recourse,
 )

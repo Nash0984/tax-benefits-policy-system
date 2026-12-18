@@ -13,11 +13,11 @@ The owner approved this mapping: Owner in the configured platform-owner organiza
 
 SNAP outreach providers, ACA navigators, benefits-access workers, and VITA navigators are models for the single Navigator role, not a request to build a provider directory or four separate account roles. Public service options should tailor guidance. Every service should retain a public option; public access does not include protected household documents, review work, or administrative publishing.
 
-Session-only in-memory processing is approved. Do not persist real household documents, OCR text, extracted facts, or review results to databases, files, browser storage, or logs, except for the explicitly approved limited partner-portal records described in [Policy-data persistence](policy-data-persistence.md). That exception does not authorize raw-document retention or persistent general household workspaces.
+Do not keep staff case-review sessions or workflow state in process memory. Persist staff case workspaces in PostgreSQL so all workflows survive restarts and scaling without adding a separate Redis/cache service or an extra `policy_staff_session` cookie.
 
-**Why:** The owner approved Auth0 subject to verifying organization roles, then explicitly instructed completing the migration rather than continuing to defer implementation. That does not establish that the Auth0 account supports or has configured those assignments.
+**Why:** The owner explicitly rejected in-process case storage, clarified there is no prohibition against storing case/household records in PostgreSQL, and requires all staff workflows to survive restarts without adding a new service.
 
-**How to apply:** Keep protected access closed until a real provider, its organization membership and role claims, assurance level, and genuine sign-in are verified. Do not invent identity or organization mappings. Keep case data transient in memory and retain explicit session clearing. Do not add a persistent household-record store without a separate decision.
+**How to apply:** Key staff workspaces by verified OIDC organization/subject in PostgreSQL (`staff_workspace_sessions`) with transactional updates (`SELECT ... FOR UPDATE`), idle expiry, and explicit supervisor/Owner clearing. Do not reintroduce in-process RAM stores or background purge loops for case data.
 
 Do not infer MFA from Workspace membership or a deployment setting. Require verified token `amr` evidence and `auth_time` for AAL2/AAL3, and fail closed if the provider omits them. The approved Owner mapping uses the configured exact verified email and hosted domain; other staff roles require explicit server-side bindings.
 

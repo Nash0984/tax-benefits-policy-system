@@ -20,18 +20,7 @@ from policy_system.rules.healthcare_ir import (
     _resolve_with_us_fallback,
 )
 from policy_system.rules.household_units import FilingStatus
-from policy_system.rules.municipal_relief_ir import (
-    build_chicago_emergency_rental_rule_ir,
-    build_chicago_ubr_rule_ir,
-    build_cook_county_ptax_rule_ir,
-    build_nyc_fair_fares_rule_ir,
-    build_nyc_rent_freeze_rule_ir,
-    build_nyc_school_tax_credit_rule_ir,
-    build_phl_bsrp_rule_ir,
-    build_phl_tap_water_rule_ir,
-    build_phl_uesf_rule_ir,
-)
-from policy_system.rules.rule_ir import (
+from policy_system.rules.ir_ast import (
     CompareOp,
     ConstInt,
     FloorDivConst,
@@ -47,10 +36,23 @@ from policy_system.rules.rule_ir import (
     VarRef,
     WorksheetStepSpec,
     add_expr,
-    build_ctc_actc_rule_ir,
-    build_state_tax_credit_rule_ir,
     scale_expr,
     sub_expr,
+)
+from policy_system.rules.ir_programs_tax import (
+    build_ctc_actc_rule_ir,
+    build_state_tax_credit_rule_ir,
+)
+from policy_system.rules.municipal_relief_ir import (
+    build_chicago_emergency_rental_rule_ir,
+    build_chicago_ubr_rule_ir,
+    build_cook_county_ptax_rule_ir,
+    build_nyc_fair_fares_rule_ir,
+    build_nyc_rent_freeze_rule_ir,
+    build_nyc_school_tax_credit_rule_ir,
+    build_phl_bsrp_rule_ir,
+    build_phl_tap_water_rule_ir,
+    build_phl_uesf_rule_ir,
 )
 
 

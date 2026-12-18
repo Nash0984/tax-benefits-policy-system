@@ -37,10 +37,8 @@ from policy_system.policy_sources.source_evidence import (
     source_contains_exact_excerpt,
 )
 from policy_system.settings import PolicySystemSettings, load_settings
-from policy_system.verification.prover import (
-    ParameterConsistencyReport,
-    verify_chapter_parameter_consistency,
-)
+from policy_system.verification.prover_cliffs import verify_chapter_parameter_consistency
+from policy_system.verification.prover_denial import ParameterConsistencyReport
 
 ExternalModelProvider = Literal["anthropic", "gemini", "openai"]
 _PROVIDER_KEYS: dict[str, str] = {

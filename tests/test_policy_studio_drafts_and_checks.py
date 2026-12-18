@@ -297,7 +297,7 @@ class PolicyStudioDraftAndCheckTests(unittest.TestCase):
         request = StudioDraftRequest(draft=draft, provider="anthropic")
         self.assertEqual(
             client.post("/api/v1/studio/draft", json=jsonable_encoder(request)).status_code,
-            401,
+            503,
         )
         app.dependency_overrides[require_staff_principal] = lambda: StaffPrincipal(
             "reviewer", "reviewer", "org-test",
@@ -307,8 +307,8 @@ class PolicyStudioDraftAndCheckTests(unittest.TestCase):
             403,
         )
         # The live source check reads the sign-in on the request itself (a 4.4.0 administrator
-        # or the platform Owner), so a request with neither is refused as not signed in.
-        self.assertEqual(client.post("/api/v1/staleness/sources").status_code, 401)
+        # or the platform Owner), so when OIDC is unconfigured it fails closed with 503.
+        self.assertEqual(client.post("/api/v1/staleness/sources").status_code, 503)
 
     def test_external_rule_draft_requires_consent_before_provider_selection(self) -> None:
         repo, draft, _, _ = rule_fixture()

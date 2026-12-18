@@ -15,11 +15,9 @@ from policy_system.rules.evaluator import (
     MultiProgramEvaluator,
 )
 from policy_system.rules.household_units import PersonFact
-from policy_system.rules.rule_ir import (
-    IRProgramName,
-    prune_household_program_unknowns,
-)
-from policy_system.verification.prover import (
+from policy_system.rules.ir_ast import IRProgramName
+from policy_system.rules.ir_household_bundle import prune_household_program_unknowns
+from policy_system.verification.prover_denial import (
     clone_case_with_updates,
     clone_person_with_updates,
     prove_snap_denial_unsat_core,

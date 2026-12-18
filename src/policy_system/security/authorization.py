@@ -461,13 +461,6 @@ def build_postgres_rls_session_statements(principal: OIDCPrincipal) -> list[tupl
     ]
 
 
-def apply_rls_session_context(conn: Any, principal: OIDCPrincipal) -> None:
-    """Applies transaction-restricted SET LOCAL RLS GUCs onto a psycopg connection."""
-    with conn.cursor() as cur:
-        for sql, params in build_postgres_rls_session_statements(principal):
-            cur.execute(sql, params)
-
-
 def verify_rls_catalog_coverage_from_sql(sql_path: Path | None = None) -> RLSCatalogVerificationReport:
     """
     Fail-closed DDL verifier confirming every protected table has ENABLE ROW LEVEL SECURITY,

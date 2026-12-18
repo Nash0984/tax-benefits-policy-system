@@ -1,1 +1,1 @@
-"""Staff case workspace: shared memory-only sessions, document review and SNAP QC files."""
+"""Staff case workspace: PostgreSQL-backed workspaces, document review and SNAP QC files."""

@@ -346,10 +346,6 @@ class DocumentEvidenceRecheckRequest(DocumentVerificationContext, CandidateFacts
     case_facts: SnapRecertificationCaseFacts | None = None
 
 
-class StaffDocumentRecheckRequest(DocumentEvidenceRecheckRequest):
-    evidence_scope: EvidenceScope | None = None
-
-
 def assess_document_context(
     repo: DocumentRuleRepositoryProtocol,
     context: DocumentVerificationContext,

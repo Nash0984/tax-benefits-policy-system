@@ -94,9 +94,6 @@ ignore = ["E501"]
 [tool.ruff.lint.flake8-bugbear]
 extend-immutable-calls = ["fastapi.Depends", "fastapi.Query", "fastapi.Form", "fastapi.File"]
 
-[tool.ruff.lint.per-file-ignores]
-"src/policy_system/notices/glossary_engine.py" = ["E501"]
-
 [tool.mypy]
 python_version = "3.12"
 strict = true

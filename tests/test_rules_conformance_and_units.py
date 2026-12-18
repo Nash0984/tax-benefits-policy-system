@@ -49,13 +49,15 @@ from policy_system.rules.evaluator import (
 )
 from policy_system.rules.household_units import PersonFact, partition_household_units
 from policy_system.settings import DEFAULT_CLAUDE_MODEL, PolicySystemSettings, load_settings
-from policy_system.verification.prover import (
-    clone_case_with_updates,
+from policy_system.verification.prover_cliffs import (
     compute_joint_cliff_schedule,
-    prove_program_denial,
-    prove_snap_denial_unsat_core,
     solve_snap_gross_income_cliff,
     verify_chapter_parameter_consistency,
+)
+from policy_system.verification.prover_denial import (
+    clone_case_with_updates,
+    prove_program_denial,
+    prove_snap_denial_unsat_core,
 )
 
 ROOT_DIR = Path(__file__).resolve().parents[1]

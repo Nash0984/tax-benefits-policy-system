@@ -13,7 +13,6 @@ import hashlib
 import json
 from functools import lru_cache
 from typing import Any
-from urllib.parse import urlsplit
 
 from pydantic import BaseModel, ConfigDict, Field
 
@@ -33,7 +32,6 @@ _SCHEMA_DIR = PACKAGE_DIR / "data" / "glossary"
 GLOSSARY_V4_BUNDLE_SHA256 = (
     "ef8bf9e382db511e9e94bef06d1b59512dea709d0b902732f163f0cadb57143f"
 )
-_OFFICIAL_HOST_EXCEPTIONS = frozenset({"palegis.us"})
 
 # Maps local municipal codes to their parent state glossary code
 _MUNICIPAL_TO_STATE_GLOSSARY: dict[str, str] = {
@@ -55,33 +53,6 @@ class GlossarySearchRequest(BaseModel):
 
 class UnknownGlossaryJurisdiction(ValueError):
     """Raised when a request names a jurisdiction code outside the 53-jurisdiction v4 bundle."""
-
-
-def is_official_https_source(url: str) -> bool:
-    if not isinstance(url, str) or not url:
-        return False
-    try:
-        parsed = urlsplit(url)
-        host = (parsed.hostname or "").lower().rstrip(".")
-        port = parsed.port
-    except ValueError:
-        return False
-    return (
-        parsed.scheme == "https"
-        and bool(host)
-        and parsed.username is None
-        and parsed.password is None
-        and port in {None, 443}
-        and (
-            host.endswith(".gov")
-            or host.endswith(".mil")
-            or host in _OFFICIAL_HOST_EXCEPTIONS
-            or host.endswith(".palegis.us")
-            or host.endswith(".state.pa.us")
-            or host.endswith(".ny.gov")
-            or host.endswith(".ca.gov")
-        )
-    )
 
 
 @lru_cache(maxsize=1)

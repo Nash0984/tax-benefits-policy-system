@@ -29,7 +29,8 @@ from policy_system.rules.conformance import ConformanceVector, load_conformance_
 from policy_system.rules.evaluator import DwellingAndCaseFacts
 from policy_system.rules.household_units import PersonFact
 from policy_system.settings import PACKAGE_DIR, REPO_ROOT_DIR
-from policy_system.verification.prover import clone_case_with_updates, prove_document_sufficiency
+from policy_system.verification.prover_denial import clone_case_with_updates
+from policy_system.verification.prover_sufficiency import prove_document_sufficiency
 
 _TEMPLATES_DIR = PACKAGE_DIR / "templates"
 _REPO_ROOT = REPO_ROOT_DIR

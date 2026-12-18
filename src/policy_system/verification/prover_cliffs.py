@@ -92,7 +92,7 @@ def _evaluate_net_resources_at_wage(
     Evaluates net household resources at `monthly_wages_cents` directly via compiled QF_LIA
     `rule_ir.py` specs across all 61 jurisdictions.
     """
-    from policy_system.rules.rule_ir import (
+    from policy_system.rules.ir_household_bundle import (
         compile_household_ir_bundle,
         evaluate_compiled_ir_bundle_at_wage,
     )
@@ -214,7 +214,7 @@ def compute_joint_cliff_schedule(
     SNAP, Medicaid, CHIP, TANF, LIHEAP, CCDF Child Care Co-Pay Waiver & Exit Ceilings,
     Federal/State/Municipal Tax Credits, PA Schedule SP, PA-1000 PTRR, and Phila. Wage Tax Refund.
     """
-    from policy_system.rules.rule_ir import (
+    from policy_system.rules.ir_household_bundle import (
         HouseholdIRWageEvaluation,
         compile_household_ir_bundle,
         evaluate_compiled_ir_bundle_at_wage,

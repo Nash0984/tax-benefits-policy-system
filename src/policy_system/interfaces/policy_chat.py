@@ -16,7 +16,7 @@ from policy_system.persistence.repository import (
 from policy_system.quality_control.pre_issuance import PayFrequency, convert_pay_to_monthly_cents
 from policy_system.rules.household_units import PersonFact
 from policy_system.settings import PolicySystemSettings, load_settings
-from policy_system.verification.prover import (
+from policy_system.verification.prover_denial import (
     clone_case_with_updates,
     clone_person_with_updates,
 )

@@ -432,7 +432,8 @@ class EvaluatorBenefitsMixin(EvaluatorSnapMixin):
         snap_ids: list[str],
         case: DwellingAndCaseFacts,
     ) -> ProgramDetermination:
-        from policy_system.rules.rule_ir import build_liheap_rule_ir, evaluate_concrete
+        from policy_system.rules.ir_ast import evaluate_concrete
+        from policy_system.rules.ir_programs_cash_and_care import build_liheap_rule_ir
 
         missing: list[str] = []
         wages = 0
@@ -501,7 +502,8 @@ class EvaluatorBenefitsMixin(EvaluatorSnapMixin):
         units: LegalUnitPartition,
         case: DwellingAndCaseFacts,
     ) -> ProgramDetermination:
-        from policy_system.rules.rule_ir import build_tanf_rule_ir, evaluate_concrete
+        from policy_system.rules.ir_ast import evaluate_concrete
+        from policy_system.rules.ir_programs_cash_and_care import build_tanf_rule_ir
 
         tanf_ids = list(units.snap_member_ids) or list(by_id.keys())
         missing: list[str] = []
@@ -608,7 +610,8 @@ class EvaluatorBenefitsMixin(EvaluatorSnapMixin):
         units: LegalUnitPartition,
         case: DwellingAndCaseFacts,
     ) -> ProgramDetermination:
-        from policy_system.rules.rule_ir import build_ccdf_copay_rule_ir, evaluate_concrete
+        from policy_system.rules.ir_ast import evaluate_concrete
+        from policy_system.rules.ir_programs_cash_and_care import build_ccdf_copay_rule_ir
 
         fam_ids = list(units.snap_member_ids) or list(by_id.keys())
         missing: list[str] = []

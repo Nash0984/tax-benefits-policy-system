@@ -74,13 +74,3 @@ def verify_translation_preservation(english_text: str, spanish_text: str) -> lis
         if es_cites[ctok] < cnt:
             issues.append(f"Dropped legal citation in Spanish translation: {ctok}")
     return issues
-
-
-def translate_reason_or_verify(english_reason: str, spanish_candidate: str | None = None) -> str:
-    target = spanish_candidate if spanish_candidate is not None else REASONS.get(english_reason)
-    if target is None:
-        return english_reason
-    problems = verify_translation_preservation(english_reason, target)
-    if problems:
-        raise ValueError("; ".join(problems))
-    return target

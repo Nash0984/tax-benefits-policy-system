@@ -14,7 +14,7 @@ import hmac
 import json
 import math
 from datetime import date
-from typing import Any, Protocol
+from typing import Any
 
 from pydantic import BaseModel, ConfigDict, Field, field_validator
 
@@ -107,20 +107,6 @@ class CalibrationDecisionAudit(BaseModel):
     expanded_fields: tuple[str, ...]
     effective_thresholds_bps: dict[str, int]
     source_qc_digest_sha256: str | None = None
-
-
-class CalibrationPolicyProtocol(Protocol):
-    def expand_target_fields(
-        self,
-        base_fields: set[str],
-        active_rule_ids: set[str],
-    ) -> tuple[set[str], tuple[str, ...]]: ...
-
-    def effective_doc011_bps(
-        self,
-        field_name: str,
-        near_cliff_or_tolerance: bool = False,
-    ) -> int: ...
 
 
 class CalibrationPolicy(BaseModel):

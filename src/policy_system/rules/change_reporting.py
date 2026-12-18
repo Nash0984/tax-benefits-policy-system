@@ -29,13 +29,13 @@ from policy_system.rules.evaluator import (
     resolve_scaled_fpl_monthly_cents,
 )
 from policy_system.rules.household_units import PersonFact, partition_household_units
+from policy_system.rules.ir_programs_cash_and_care import resolve_scaled_smi_annual_cents
 from policy_system.rules.non_financial_and_assets import (
     compute_snap_mixed_status_and_sanction_budget,
     evaluate_maternal_and_healthcare_gates,
     evaluate_tanf_unit_and_time_limits,
     is_person_abawd_eligible_for_snap,
 )
-from policy_system.rules.rule_ir import resolve_scaled_smi_annual_cents
 
 TriggerSeverity = Literal[
     "MANDATORY_MID_PERIOD_REPORT_REQUIRED",

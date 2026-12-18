@@ -19,7 +19,7 @@ from datetime import date, datetime
 
 from policy_system.persistence.repository import ParameterRecord, PolicyRepositoryProtocol
 from policy_system.rules.evaluator import resolve_scaled_fpl_monthly_cents
-from policy_system.rules.rule_ir import (
+from policy_system.rules.ir_ast import (
     AndExpr,
     CompareOp,
     ConstInt,

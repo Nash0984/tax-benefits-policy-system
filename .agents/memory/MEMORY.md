@@ -1,12 +1,12 @@
 - [Real-app UI work](real-app-ui-work.md)  -  Make UI changes in the application itself; do not build mockups unless the user asks.
 - [USWDS guidance](uswds-ui-guidance.md): The app ships the official USWDS 3 package; pages move onto it a few at a time; no government status claimed.
-- [Policy-data persistence](policy-data-persistence.md)  -  Keep household data transient except for approved partner records and active upload jobs; delete upload metadata at job completion.
+- [Policy-data persistence](policy-data-persistence.md)  -  Persist policy, partner, and staff case-workspace records in PostgreSQL so all workflows survive restarts with zero in-process state.
 - [Neuro-symbolic policy-service rationale](neuro-symbolic-policy-service.md)  -  Keep language AI separate from authoritative, versioned benefit rules; compare market claims by evidence maturity.
 - [Portable runtime](portable-runtime.md)  -  Do not introduce Replit-specific runtime dependencies; keep this app runnable outside Replit.
 - [Document intelligence scope](document-intelligence-scope.md)  -  Preserve distinct document-intelligence paths; do not silently collapse or remove them.
 - [Flexible product branding](jawn-public-brand.md)  -  Keep JAWN optional and mix branding by product area; do not assume one identity fits everyone.
 - [Production-only service resources](production-only-service-resources.md)  -  Create production resources only; temporary preview addresses and leftover setup are confusing.
-- [Staff access and case data](staff-access-and-case-data.md)  -  Use approved external roles; case records stay transient except partner records; pre-issuance QC remains public.
+- [Staff access and case data](staff-access-and-case-data.md)  -  Use approved external roles; persist staff case workspaces in PostgreSQL across restarts with no in-process RAM state; pre-issuance QC remains public.
 - [Neuro-symbolic document review](neuro-symbolic-document-review.md)  -  OCR/extraction informs the existing deterministic rule engine; it does not replace it.
 - [Project reference materials](project-reference-materials.md)  -  Keep the user's provided project materials in view across planning and implementation.
 - [GitHub reference access](github-reference-access.md)  -  If the connector withholds credentials, check the authenticated GitHub CLI before declaring repository access blocked.

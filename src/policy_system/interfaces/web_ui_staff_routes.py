@@ -45,7 +45,7 @@ from policy_system.security.tax_consent import (
     REV_PROC_2013_14_MANDATORY_NOTICES,
     IRC7216ConsentRequest,
 )
-from policy_system.verification.prover import clone_case_with_updates
+from policy_system.verification.prover_denial import clone_case_with_updates
 
 
 def _document_reader_provider(svc: PolicyService) -> str | None:
@@ -432,7 +432,6 @@ def register_web_intake_and_staff_routes(
     def submit_sign_out() -> RedirectResponse:
         redirect = RedirectResponse(url="/auth/logout?returnTo=/", status_code=303)
         redirect.delete_cookie(key="policy_oidc_auth_session", path="/")
-        redirect.delete_cookie(key="policy_staff_session", path="/")
         return redirect
 
     def _is_oidc_configured(request: Request) -> bool:
