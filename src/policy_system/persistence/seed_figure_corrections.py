@@ -80,35 +80,44 @@ class SeedFigureCorrectionsMixin:
             if match is None:
                 continue
             for token_row in _split_sql_tuples(match.group(1)):
-                jurisdiction, key, dimension, period, citation, quote, url, checked, sha = (
-                    unquote_sql_literal(token) for token in token_row
-                )
+                fields = [unquote_sql_literal(token) for token in token_row]
+                jurisdiction, key, dimension, period, citation, quote, url, checked, sha = fields
                 if compute_sha256_hex(quote) != sha:
                     raise ValueError(f"Migration quote_sha256 mismatch on ({jurisdiction}, {key}, {dimension})")
-                period_from, period_to = _parse_daterange(period)
-                for index, (param, eff_from, eff_to, start, end) in enumerate(list(self.parameters)):
-                    if (
-                        end is not None
-                        or (param.jurisdiction_code, param.param_key, param.dimension)
-                        != (jurisdiction, key, dimension)
-                        or (eff_from, eff_to) != (period_from, period_to)
-                        or (param.quote_sha256, param.citation, param.source_url) == (sha, citation, url)
-                    ):
-                        continue
-                    self.parameters[index] = (param, eff_from, eff_to, start, QUOTE_REPLACEMENT_RECORDED_AT)
-                    replacement = param.model_copy(
-                        update={
-                            "param_id": f"param-{len(self.parameters)}",
-                            "citation": citation,
-                            "source_quote": quote,
-                            "source_url": url,
-                            "checked_date": date.fromisoformat(checked),
-                            "quote_sha256": sha,
-                        }
-                    )
-                    self.parameters.append(
-                        (replacement, eff_from, eff_to, QUOTE_REPLACEMENT_RECORDED_AT, None)
-                    )
+                series = (jurisdiction, key, dimension)
+                dates = _parse_daterange(period)
+                changes = {
+                    "citation": citation,
+                    "source_quote": quote,
+                    "source_url": url,
+                    "checked_date": date.fromisoformat(checked),
+                    "quote_sha256": sha,
+                }
+                for index in self._current_rows_to_replace(series, dates, (sha, citation, url)):
+                    self._replace_parameter_row(index, changes)
+
+    def _current_rows_to_replace(
+        self,
+        series: tuple[str, str, str],
+        dates: tuple[date, date | None],
+        wanted: tuple[str, str, str],
+    ) -> list[int]:
+        """Positions of the current rows of one series and period that do not yet hold `wanted`
+        (quote hash, citation, address)."""
+        return [
+            index
+            for index, (param, eff_from, eff_to, _start, end) in enumerate(self.parameters)
+            if end is None
+            and (param.jurisdiction_code, param.param_key, param.dimension) == series
+            and (eff_from, eff_to) == dates
+            and (param.quote_sha256, param.citation, param.source_url) != wanted
+        ]
+
+    def _replace_parameter_row(self, index: int, changes: dict[str, object]) -> None:
+        param, eff_from, eff_to, start, _end = self.parameters[index]
+        self.parameters[index] = (param, eff_from, eff_to, start, QUOTE_REPLACEMENT_RECORDED_AT)
+        replacement = param.model_copy(update={"param_id": f"param-{len(self.parameters)}", **changes})
+        self.parameters.append((replacement, eff_from, eff_to, QUOTE_REPLACEMENT_RECORDED_AT, None))
 
     def _apply_source_url_updates(self, sql_text: str) -> None:
         from policy_system.persistence.seed_repository import _split_sql_statements
