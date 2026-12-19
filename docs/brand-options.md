@@ -28,8 +28,8 @@ are not interchangeable.
 
 | Source repository/material | Application here |
 | --- | --- |
-| `agency-benefits-and-tax-platform-jawn/docs/brand/identity.json` | USWDS Reference, JAWN Common, Civic Infrastructure colors; identity stays separate from component/status meaning. |
-| `agency-benefits-and-tax-platform-jawn/docs/brand/expanded-directions.json` | All 17 source specimens remain selectable as color references, including Green & Gold, Neighbor, Operator, Canvas Editorial and the QC variants. |
+| `jawn_the_younger/docs/brand/identity.json` | USWDS Reference, JAWN Common, Civic Infrastructure colors; identity stays separate from component/status meaning. |
+| `jawn_the_younger/docs/brand/expanded-directions.json` | All 17 source specimens remain selectable as color references, including Green & Gold, Neighbor, Operator, Canvas Editorial and the QC variants. |
 | `qc_platform/shared/design_systems.ts` and `portal/design-systems/qc-standard.css` | Explicit theme contracts, public-service action colors, and status-color separation. |
 | `qc_platform/portal/design-systems/harbor.css` | Harbor's warm paper, green actions and reading-focused presentation. |
 | `apsllccode/docs/website-review/brand-directions.md` | Civic Delivery and Verifiable Systems are proposals, with evidence and scope boundaries beside claims. |
