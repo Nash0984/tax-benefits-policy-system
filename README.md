@@ -64,4 +64,7 @@ Staff sign-in uses standard OIDC variables: `OIDC_ISSUER_URL`, `OIDC_CLIENT_ID`,
 `OIDC_CLIENT_SECRET`, `OIDC_AUDIENCE`, `APP_BASE_URL`, `SESSION_SECRET` and
 `PLATFORM_OWNER_ORGANIZATION_ID`. Signed-in browser checks need real OIDC identities and
 server-created sessions, never forged claims, real household records or committed fixtures.
-Chromium for the browser checks: `PLAYWRIGHT_NODEJS_PATH="$(command -v node)" python tests/browser_public_access.py APP_ORIGIN`.
+Browser checks of page layout, keyboard access, forced colors and brand tokens run against a
+running app: `python tests/browser_brand_layouts.py APP_ORIGIN` and
+`python tests/browser_brand_explanation.py APP_ORIGIN`. Chromium comes from
+`PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH`, or from `chromium` on the PATH.
