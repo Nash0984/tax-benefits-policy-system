@@ -30,6 +30,11 @@ This file follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and
   three hours and put the Free plan's 5 GB monthly limit out of reach. The snapshot is now
   reused until a 153-byte fingerprint of the parameter and chapter rows changes, and
   `/robots.txt` closes the API, staff pages and query-string addresses to crawlers.
+- Faster quote checks: every page showed how many of the 6,910 active figures match their
+  quotes, and checking them all took about 300 ms per page. The check's answer is now remembered
+  for each figure and quote, so a repeat check takes about 2.5 ms, and an edited quote is still
+  checked fresh. The chat's quote check, the chat's search index and staff rule drafts now read
+  every chapter's figures in one snapshot instead of one database query per chapter.
 - Search engines can reach chapter pages again. robots.txt closes addresses with a query string,
   and every chapter link carried `?as_of=...&audience=...`, so no chapter page could be found. Chapter
   links now use the plain path for the default date and audience, `/sitemap.xml` lists every

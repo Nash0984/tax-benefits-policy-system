@@ -13,6 +13,7 @@ from policy_system.persistence.repository import (
     compute_sha256_hex,
     verify_parameter_against_quote,
 )
+from policy_system.persistence.repository_models import active_parameters_by_chapter
 from policy_system.quality_control.pre_issuance import PayFrequency, convert_pay_to_monthly_cents
 from policy_system.rules.household_units import PersonFact
 from policy_system.settings import PolicySystemSettings, load_settings
@@ -253,11 +254,12 @@ class GroundedPolicyChatOrchestrator(
                             collected_params.append(p)
 
         def _all_active_params_quote_valid() -> bool:
-            for ch in self._repo.list_chapters(as_of=req.as_of_date, jurisdiction=req.jurisdiction):
-                for p in self._repo.list_chapter_parameters(ch.chapter_id, req.as_of_date):
-                    if not verify_parameter_against_quote(p)[0]:
-                        return False
-            return True
+            by_chapter = active_parameters_by_chapter(self._repo, req.as_of_date)
+            return all(
+                verify_parameter_against_quote(p)[0]
+                for ch in self._repo.list_chapters(as_of=req.as_of_date, jurisdiction=req.jurisdiction)
+                for p in by_chapter.get(ch.chapter_id, [])
+            )
 
         def _run_attached_evaluation(extra_wages_cents: int = 0) -> dict[str, Any]:
             nonlocal eval_resp
