@@ -228,10 +228,12 @@ class TestVerificationOracleAndSimulator(unittest.TestCase):
         self.assertEqual(body["bundle_sha256"], GLOSSARY_V4_BUNDLE_SHA256)
         self.assertEqual(body["supported_jurisdictions_count"], 53)
         self.assertEqual(body["total_catalog_entries"], 217)
-        # Ensure "FNA memo" typo is normalized to "USDA FNS memo"
+        # The agency is now the Food and Nutrition Administration (FNA). Its memos keep the
+        # name and address their source gives; nothing rewrites them to the old FNS name.
         all_terms = list_glossary_terms(jurisdiction="ALL", limit=250)
         dumped = json.dumps(all_terms)
-        self.assertNotIn("FNA memo", dumped)
+        self.assertIn("FNA memo", dumped)
+        self.assertNotIn("USDA FNS memo", dumped)
 
         bad_jur = self.client.get("/api/v1/glossary", params={"jurisdiction": "zz_unknown"})
         self.assertEqual(bad_jur.status_code, 422)

@@ -46,8 +46,9 @@ class StalenessScopeTests(unittest.TestCase):
         clean = audit_sql_parameter_windows(REPO, date(2026, 12, 1))
         self.assertEqual(clean.unverified_count, 0)
         tampered = SeedSqlMemoryRepository()
-        record, *rest = tampered.parameters[0]
-        tampered.parameters[0] = (record.model_copy(update={"value_int": 1}), *rest)
+        index = next(i for i, row in enumerate(tampered.parameters) if row[4] is None)
+        record, *rest = tampered.parameters[index]
+        tampered.parameters[index] = (record.model_copy(update={"value_int": 1}), *rest)
         report = audit_sql_parameter_windows(tampered, date(2026, 12, 1))
         self.assertEqual(report.unverified_count, 1)
         self.assertEqual(report.unverified[0].status, "UNVERIFIED")
