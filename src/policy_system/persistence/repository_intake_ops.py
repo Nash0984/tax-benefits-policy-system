@@ -11,6 +11,7 @@ if TYPE_CHECKING:
 
 
 from policy_system.persistence.repository_models import (
+    AgencySubmissionRecord,
     compute_sha256_hex,
     segregate_fti_payload,
 )
@@ -610,30 +611,7 @@ class RepositoryIntakeMixin:
                 out.append(json.loads(raw) if isinstance(raw, str) else dict(raw))
             return out
 
-    def upsert_agency_submission(
-        self,
-        *,
-        submission_id: str,
-        agency_id: str,
-        owner_sub: str,
-        case_id: str,
-        jurisdiction_code: str,
-        portal_id: str,
-        adapter_protocol: str,
-        idempotency_key: str,
-        payload_sha256: str,
-        signature_kid: str,
-        hmac_signature_sha256: str | None,
-        ed25519_sig_b64u: str,
-        target_endpoint_url: str,
-        status: str,
-        http_status: int | None,
-        agency_receipt_id: str | None,
-        contains_fti: bool,
-        attempt_count: int,
-        last_error: str | None,
-        record_payload: dict[str, Any],
-    ) -> None:
+    def upsert_agency_submission(self, record: AgencySubmissionRecord) -> None:
         sql = """
         INSERT INTO agency_submissions (
             submission_id, agency_id, owner_sub, case_id, jurisdiction_code,
@@ -662,34 +640,34 @@ class RepositoryIntakeMixin:
         with self._checkout(use_fti=False) as conn, conn.transaction(), conn.cursor() as cur:
             self._apply_session_rls_gucs(
                 cur,
-                agency_id=agency_id,
-                owner_sub=owner_sub,
+                agency_id=record.agency_id,
+                owner_sub=record.owner_sub,
                 role_code="case_specialist",
                 aal_level="AAL2",
             )
             cur.execute(
                 sql,
                 (
-                    submission_id,
-                    agency_id,
-                    owner_sub,
-                    case_id,
-                    jurisdiction_code,
-                    portal_id,
-                    adapter_protocol,
-                    idempotency_key,
-                    payload_sha256,
-                    signature_kid,
-                    hmac_signature_sha256,
-                    ed25519_sig_b64u,
-                    target_endpoint_url,
-                    status,
-                    http_status,
-                    agency_receipt_id,
-                    contains_fti,
-                    attempt_count,
-                    last_error,
-                    json.dumps(record_payload, sort_keys=True, default=str),
+                    record.submission_id,
+                    record.agency_id,
+                    record.owner_sub,
+                    record.case_id,
+                    record.jurisdiction_code,
+                    record.portal_id,
+                    record.adapter_protocol,
+                    record.idempotency_key,
+                    record.payload_sha256,
+                    record.signature_kid,
+                    record.hmac_signature_sha256,
+                    record.ed25519_sig_b64u,
+                    record.target_endpoint_url,
+                    record.status,
+                    record.http_status,
+                    record.agency_receipt_id,
+                    record.contains_fti,
+                    record.attempt_count,
+                    record.last_error,
+                    json.dumps(record.record_payload, sort_keys=True, default=str),
                 ),
             )
             if cur.fetchone() is None:

@@ -6,7 +6,7 @@ import re
 from datetime import date, datetime
 from typing import TYPE_CHECKING, Any, Literal, Protocol
 
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, ConfigDict, Field
 
 if TYPE_CHECKING:
     pass
@@ -134,6 +134,33 @@ class AuditEventRecord(BaseModel):
     citations_used: list[str] = Field(default_factory=list)
     prev_event_sha256: str
     event_sha256: str
+
+
+class AgencySubmissionRecord(BaseModel):
+    """One agency portal submission as stored; ``record_payload`` is the stored receipt."""
+
+    model_config = ConfigDict(frozen=True)
+
+    submission_id: str
+    agency_id: str
+    owner_sub: str
+    case_id: str
+    jurisdiction_code: str
+    portal_id: str
+    adapter_protocol: str
+    idempotency_key: str
+    payload_sha256: str
+    signature_kid: str
+    hmac_signature_sha256: str | None
+    ed25519_sig_b64u: str
+    target_endpoint_url: str
+    status: str
+    http_status: int | None
+    agency_receipt_id: str | None
+    contains_fti: bool
+    attempt_count: int
+    last_error: str | None
+    record_payload: dict[str, Any]
 
 
 class AuditChainVerificationReport(BaseModel):
@@ -506,30 +533,7 @@ class PolicyRepositoryProtocol(Protocol):
         agency_id: str | None = None,
     ) -> list[dict[str, Any]]: ...
 
-    def upsert_agency_submission(
-        self,
-        *,
-        submission_id: str,
-        agency_id: str,
-        owner_sub: str,
-        case_id: str,
-        jurisdiction_code: str,
-        portal_id: str,
-        adapter_protocol: str,
-        idempotency_key: str,
-        payload_sha256: str,
-        signature_kid: str,
-        hmac_signature_sha256: str | None,
-        ed25519_sig_b64u: str,
-        target_endpoint_url: str,
-        status: str,
-        http_status: int | None,
-        agency_receipt_id: str | None,
-        contains_fti: bool,
-        attempt_count: int,
-        last_error: str | None,
-        record_payload: dict[str, Any],
-    ) -> None: ...
+    def upsert_agency_submission(self, record: AgencySubmissionRecord) -> None: ...
 
     def get_agency_submission(
         self,

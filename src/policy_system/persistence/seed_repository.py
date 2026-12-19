@@ -10,6 +10,7 @@ from typing import Any, cast
 from policy_system.persistence.partner_records import PartnerRecordsSeedMixin
 from policy_system.persistence.published_rules_repository import SeedPublishedRulesMixin
 from policy_system.persistence.repository import (
+    AgencySubmissionRecord,
     ChapterRevisionDraft,
     JurisdictionRecord,
     ParameterRecord,
@@ -18,6 +19,7 @@ from policy_system.persistence.repository import (
     WorkflowRole,
     compute_sha256_hex,
 )
+from policy_system.persistence.repository_chapter_lookup import ChapterLookupMixin
 from policy_system.persistence.repository_document_rules import SeedDocumentRuleData
 from policy_system.persistence.seed_chapter_corrections import ChapterCorrectionsSeedMixin
 from policy_system.persistence.seed_figure_corrections import SeedFigureCorrectionsMixin
@@ -150,6 +152,7 @@ def _parse_daterange(token: str) -> tuple[date, date | None]:
 
 
 class SeedSqlMemoryRepository(
+    ChapterLookupMixin,
     PartnerRecordsSeedMixin,
     ChapterCorrectionsSeedMixin,
     SeedFigureCorrectionsMixin,
@@ -401,22 +404,6 @@ class SeedSqlMemoryRepository(
             and self._in_recorded(rec_ts, r_start, r_end)
         ]
         return len(active_chapter_ids), sorted(programs), params
-
-    def get_chapter_by_slug(
-        self,
-        slug: str,
-        as_of: date,
-        jurisdiction: str,
-        as_of_recorded: datetime | None = None,
-    ) -> PolicyChapterRecord | None:
-        for ch in self.list_chapters(
-            as_of=as_of,
-            jurisdiction=jurisdiction,
-            as_of_recorded=as_of_recorded,
-        ):
-            if ch.slug == slug:
-                return ch
-        return None
 
     def search_manual(
         self,
@@ -881,54 +868,13 @@ class SeedSqlMemoryRepository(
             if agency_id is None or item["agency_id"] == agency_id
         ]
 
-    def upsert_agency_submission(
-        self,
-        *,
-        submission_id: str,
-        agency_id: str,
-        owner_sub: str,
-        case_id: str,
-        jurisdiction_code: str,
-        portal_id: str,
-        adapter_protocol: str,
-        idempotency_key: str,
-        payload_sha256: str,
-        signature_kid: str,
-        hmac_signature_sha256: str | None,
-        ed25519_sig_b64u: str,
-        target_endpoint_url: str,
-        status: str,
-        http_status: int | None,
-        agency_receipt_id: str | None,
-        contains_fti: bool,
-        attempt_count: int,
-        last_error: str | None,
-        record_payload: dict[str, Any],
-    ) -> None:
-        existing = self.agency_submissions.get(submission_id)
-        if existing is not None and existing["agency_id"] != agency_id:
+    def upsert_agency_submission(self, record: AgencySubmissionRecord) -> None:
+        existing = self.agency_submissions.get(record.submission_id)
+        if existing is not None and existing["agency_id"] != record.agency_id:
             raise PermissionError("Cross-agency agency_submissions mutation denied by agency_id RLS.")
-        self.agency_submissions[submission_id] = {
-            "submission_id": submission_id,
-            "agency_id": agency_id,
-            "owner_sub": owner_sub,
-            "case_id": case_id,
-            "jurisdiction_code": jurisdiction_code,
-            "portal_id": portal_id,
-            "adapter_protocol": adapter_protocol,
-            "idempotency_key": idempotency_key,
-            "payload_sha256": payload_sha256,
-            "signature_kid": signature_kid,
-            "hmac_signature_sha256": hmac_signature_sha256,
-            "ed25519_sig_b64u": ed25519_sig_b64u,
-            "target_endpoint_url": target_endpoint_url,
-            "status": status,
-            "http_status": http_status,
-            "agency_receipt_id": agency_receipt_id,
-            "contains_fti": contains_fti,
-            "attempt_count": attempt_count,
-            "last_error": last_error,
-            "record_payload": json.loads(json.dumps(record_payload, default=str)),
+        self.agency_submissions[record.submission_id] = {
+            **record.model_dump(exclude={"record_payload"}),
+            "record_payload": json.loads(json.dumps(record.record_payload, default=str)),
         }
 
     def get_agency_submission(

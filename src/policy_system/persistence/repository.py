@@ -18,12 +18,14 @@ if TYPE_CHECKING:
 
 from policy_system.persistence.partner_records import PartnerRecordsRepositoryMixin
 from policy_system.persistence.published_rules_repository import PostgresPublishedRulesMixin
+from policy_system.persistence.repository_chapter_lookup import ChapterLookupMixin
 from policy_system.persistence.repository_document_rules import PostgresDocumentRuleQueries
 from policy_system.persistence.repository_ingestion_jobs import RepositoryIngestionJobsMixin
 from policy_system.persistence.repository_models import (
     _FTI_CASE_KEYS,
     _FTI_MEMBER_KEYS,
     GENESIS_AUDIT_HASH,
+    AgencySubmissionRecord,
     AuditChainVerificationReport,
     AuditEventRecord,
     ChapterRevisionDraft,
@@ -64,6 +66,7 @@ _PARAMETER_SNAPSHOT_CACHE: ContextVar[_RequestSnapshotCache | None] = ContextVar
 
 
 class PolicyRepository(
+    ChapterLookupMixin,
     PartnerRecordsRepositoryMixin,
     PostgresPublishedRulesMixin,
     RepositoryIngestionJobsMixin,
@@ -337,22 +340,6 @@ class PolicyRepository(
             cur.execute(param_sql, (as_of, recorded_ts, as_of, recorded_ts))
             params = [ParameterRecord(**row) for row in cur.fetchall()]
         return chapter_count, programs, params
-
-    def get_chapter_by_slug(
-        self,
-        slug: str,
-        as_of: date,
-        jurisdiction: str,
-        as_of_recorded: datetime | None = None,
-    ) -> PolicyChapterRecord | None:
-        for ch in self.list_chapters(
-            as_of=as_of,
-            jurisdiction=jurisdiction,
-            as_of_recorded=as_of_recorded,
-        ):
-            if ch.slug == slug:
-                return ch
-        return None
 
     def search_manual(
         self,
@@ -818,6 +805,7 @@ class PolicyRepository(
 
 
 __all__ = [
+    "AgencySubmissionRecord",
     "AuditChainVerificationReport",
     "AuditEventRecord",
     "ChapterRevisionDraft",

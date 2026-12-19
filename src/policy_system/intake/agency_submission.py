@@ -38,6 +38,7 @@ from policy_system.intake.portal_packets import (
     list_supported_portals,
 )
 from policy_system.persistence.repository import (
+    AgencySubmissionRecord,
     PolicyRepositoryProtocol,
     compute_sha256_hex,
     segregate_fti_payload,
@@ -502,26 +503,28 @@ def submit_agency_portal_packet(
     )
 
     repo.upsert_agency_submission(
-        submission_id=submission_id,
-        agency_id=agency_id,
-        owner_sub=owner_sub,
-        case_id=eff_case_id,
-        jurisdiction_code=jur_code,
-        portal_id=portal_id,
-        adapter_protocol=adapter_protocol,
-        idempotency_key=eff_idempotency,
-        payload_sha256=packet_sha256,
-        signature_kid=ed_sig.kid,
-        hmac_signature_sha256=hmac_hex,
-        ed25519_sig_b64u=ed_sig.sig_b64u,
-        target_endpoint_url=target_url,
-        status=status,
-        http_status=http_status,
-        agency_receipt_id=agency_receipt_id,
-        contains_fti=contains_fti,
-        attempt_count=attempt_count,
-        last_error=last_error,
-        record_payload=receipt.model_dump(mode="json"),
+        AgencySubmissionRecord(
+            submission_id=submission_id,
+            agency_id=agency_id,
+            owner_sub=owner_sub,
+            case_id=eff_case_id,
+            jurisdiction_code=jur_code,
+            portal_id=portal_id,
+            adapter_protocol=adapter_protocol,
+            idempotency_key=eff_idempotency,
+            payload_sha256=packet_sha256,
+            signature_kid=ed_sig.kid,
+            hmac_signature_sha256=hmac_hex,
+            ed25519_sig_b64u=ed_sig.sig_b64u,
+            target_endpoint_url=target_url,
+            status=status,
+            http_status=http_status,
+            agency_receipt_id=agency_receipt_id,
+            contains_fti=contains_fti,
+            attempt_count=attempt_count,
+            last_error=last_error,
+            record_payload=receipt.model_dump(mode="json"),
+        )
     )
 
     repo.record_audit_event(

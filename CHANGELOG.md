@@ -20,6 +20,10 @@ This file follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and
   notice pages, the cliff chart sample, the parameter fallback to US values, the SSI income
   worksheet, and two test fixtures (OIDC sign-in and the throwaway PostgreSQL cluster).
   A copy-paste scan of `src` and `tests` went from 12 clones (273 lines) to 4 (98 lines).
+- Repository API: `upsert_agency_submission` takes one `AgencySubmissionRecord` in place of 20
+  keyword arguments, and `get_chapter_by_slug` is one shared implementation
+  (`ChapterLookupMixin`) for the PostgreSQL and seed repositories. The copy-paste scan of `src`
+  and `tests` now finds no clones. There is no compatibility shim: callers pass the record.
 - CI installs dependencies from wheels only (`--no-build`), then builds only this project.
 
 ## [5.0.1] - 2026-12-12
