@@ -10,8 +10,10 @@ version is 5.0.0.
 
 ## Shared rules
 
-The owner's shared rules repository, `Nash0984/benefit-and-tax-rules`, is meant to be the one
-source of rules for every app. This version does not read it yet; its figures still come
+The owner's shared rules repository, rules jawn (`Nash0984/rules-jawn`, formerly
+`Nash0984/benefit-and-tax-rules`), is meant to be the one source of rules for every app. The plan
+for the Navigator, with how the other tools read it, is in
+[docs/rules-jawn-switch-plan-2026-12-19.md](docs/rules-jawn-switch-plan-2026-12-19.md). This version does not read it yet; its figures still come
 from `migrations/002_seed_programs.sql` and the numbered corrections after it. The planned
 path, with no second rules engine in this app:
 
