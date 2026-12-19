@@ -1052,6 +1052,78 @@
       "dimension": "other"
     },
     {
+      "path": "rules/US/federal-poverty-guidelines/register-fpl-100-monthly-cents-each-additional-us.json",
+      "id": "register.fpl-100-monthly-cents.each-additional.us",
+      "sha256": "7c50578e2993ba0a33036e2da5ee52b46bbc71a3baccca17e3d73081af9aad4b",
+      "jurisdiction_code": "us",
+      "param_key": "fpl_100_monthly_cents",
+      "dimension": "each_additional"
+    },
+    {
+      "path": "rules/US/federal-poverty-guidelines/register-fpl-100-monthly-cents-hh-size-1-us.json",
+      "id": "register.fpl-100-monthly-cents.hh-size-1.us",
+      "sha256": "934b255e28f122a81b816a912e1fa0768a83f11ba02f18e2631acc7592c70cf3",
+      "jurisdiction_code": "us",
+      "param_key": "fpl_100_monthly_cents",
+      "dimension": "hh_size:1"
+    },
+    {
+      "path": "rules/US/federal-poverty-guidelines/register-fpl-100-monthly-cents-hh-size-2-us.json",
+      "id": "register.fpl-100-monthly-cents.hh-size-2.us",
+      "sha256": "f54c4f0b44c9bc4d624df2a96ede2ac5b9f1cf01ca64651c42247a0e884b3e37",
+      "jurisdiction_code": "us",
+      "param_key": "fpl_100_monthly_cents",
+      "dimension": "hh_size:2"
+    },
+    {
+      "path": "rules/US/federal-poverty-guidelines/register-fpl-100-monthly-cents-hh-size-3-us.json",
+      "id": "register.fpl-100-monthly-cents.hh-size-3.us",
+      "sha256": "9d58ebd91efd0a1f1a2f3289b40af25e2b0fb4225a3898174f823dd58435aa23",
+      "jurisdiction_code": "us",
+      "param_key": "fpl_100_monthly_cents",
+      "dimension": "hh_size:3"
+    },
+    {
+      "path": "rules/US/federal-poverty-guidelines/register-fpl-100-monthly-cents-hh-size-4-us.json",
+      "id": "register.fpl-100-monthly-cents.hh-size-4.us",
+      "sha256": "982e8781b1b4f86014307aedaec7e7a8acf8c13c4e6ceb8c1c4331ce89a03583",
+      "jurisdiction_code": "us",
+      "param_key": "fpl_100_monthly_cents",
+      "dimension": "hh_size:4"
+    },
+    {
+      "path": "rules/US/federal-poverty-guidelines/register-fpl-100-monthly-cents-hh-size-5-us.json",
+      "id": "register.fpl-100-monthly-cents.hh-size-5.us",
+      "sha256": "6111b90d8c618fb0ff03485bf0904f6b3c048a9a37cb701182cf53fddca61803",
+      "jurisdiction_code": "us",
+      "param_key": "fpl_100_monthly_cents",
+      "dimension": "hh_size:5"
+    },
+    {
+      "path": "rules/US/federal-poverty-guidelines/register-fpl-100-monthly-cents-hh-size-6-us.json",
+      "id": "register.fpl-100-monthly-cents.hh-size-6.us",
+      "sha256": "f73061896b5d93ff9feeef9ce48e8b1bb6d1dcf429fa30126bc2738143ffd1b8",
+      "jurisdiction_code": "us",
+      "param_key": "fpl_100_monthly_cents",
+      "dimension": "hh_size:6"
+    },
+    {
+      "path": "rules/US/federal-poverty-guidelines/register-fpl-100-monthly-cents-hh-size-7-us.json",
+      "id": "register.fpl-100-monthly-cents.hh-size-7.us",
+      "sha256": "7044d2f3e1d16fa41fc87b24348b6984b6e92d3db2eb875fabb9d28b24b072d6",
+      "jurisdiction_code": "us",
+      "param_key": "fpl_100_monthly_cents",
+      "dimension": "hh_size:7"
+    },
+    {
+      "path": "rules/US/federal-poverty-guidelines/register-fpl-100-monthly-cents-hh-size-8-us.json",
+      "id": "register.fpl-100-monthly-cents.hh-size-8.us",
+      "sha256": "a93e48ed7556532246852f9b879e25767e31fcaeac8a0da58f25a133bbe018bb",
+      "jurisdiction_code": "us",
+      "param_key": "fpl_100_monthly_cents",
+      "dimension": "hh_size:8"
+    },
+    {
       "path": "rules/US/medicaid/register-medicaid-adult-magi-limit-bps-default-us.json",
       "id": "register.medicaid-adult-magi-limit-bps.default.us",
       "sha256": "3e9964fa3e1e3416d2d868b460ce79d06f5971cea84fe157a342e05a4c66d5a7",
@@ -1185,6 +1257,14 @@
       "sha256": "089214a6cbef5dc4b7816e86c26dffc95a0bce5d277b802717e3881c378493dd",
       "jurisdiction_code": "us",
       "param_key": "earned_income_deduction_bps",
+      "dimension": "default"
+    },
+    {
+      "path": "rules/US/policy-parameters/register-excess-shelter-cap-cents-default-us.json",
+      "id": "register.excess-shelter-cap-cents.default.us",
+      "sha256": "ab2d7f605af636b34fafecf64f488197042153f4a669135b7498a6ea60b50f39",
+      "jurisdiction_code": "us",
+      "param_key": "excess_shelter_cap_cents",
       "dimension": "default"
     },
     {
@@ -1444,6 +1524,134 @@
       "dimension": "default"
     },
     {
+      "path": "rules/US/policy-parameters/register-max-allotment-cents-each-additional-us.json",
+      "id": "register.max-allotment-cents.each-additional.us",
+      "sha256": "522254d707f1d6389dda83d7da996b42b3373750f278e98dff48a44da1ad9359",
+      "jurisdiction_code": "us",
+      "param_key": "max_allotment_cents",
+      "dimension": "each_additional"
+    },
+    {
+      "path": "rules/US/policy-parameters/register-max-allotment-cents-hh-size-1-us.json",
+      "id": "register.max-allotment-cents.hh-size-1.us",
+      "sha256": "2eb883db8ca06a2869bbe6917571d0688335419455a99e7c3f5869146dfcc466",
+      "jurisdiction_code": "us",
+      "param_key": "max_allotment_cents",
+      "dimension": "hh_size:1"
+    },
+    {
+      "path": "rules/US/policy-parameters/register-max-allotment-cents-hh-size-2-us.json",
+      "id": "register.max-allotment-cents.hh-size-2.us",
+      "sha256": "04468a40c7c6c1a1c6faab820385389ad17f5555ab12228318e77571c5028e31",
+      "jurisdiction_code": "us",
+      "param_key": "max_allotment_cents",
+      "dimension": "hh_size:2"
+    },
+    {
+      "path": "rules/US/policy-parameters/register-max-allotment-cents-hh-size-3-us.json",
+      "id": "register.max-allotment-cents.hh-size-3.us",
+      "sha256": "8048a4ef66f723fe9eaaed33d70f40453052fd251026fbf4f08a7532e7cb8bd6",
+      "jurisdiction_code": "us",
+      "param_key": "max_allotment_cents",
+      "dimension": "hh_size:3"
+    },
+    {
+      "path": "rules/US/policy-parameters/register-max-allotment-cents-hh-size-4-us.json",
+      "id": "register.max-allotment-cents.hh-size-4.us",
+      "sha256": "0dced70b25db28a3f6d676ecdba4c2d2b167954a88eed0075061bde363f90f48",
+      "jurisdiction_code": "us",
+      "param_key": "max_allotment_cents",
+      "dimension": "hh_size:4"
+    },
+    {
+      "path": "rules/US/policy-parameters/register-max-allotment-cents-hh-size-5-us.json",
+      "id": "register.max-allotment-cents.hh-size-5.us",
+      "sha256": "dcf88b1635838d78877cf1451fbdbf0235c799fb7cd2986054a5212669af9c1c",
+      "jurisdiction_code": "us",
+      "param_key": "max_allotment_cents",
+      "dimension": "hh_size:5"
+    },
+    {
+      "path": "rules/US/policy-parameters/register-max-allotment-cents-hh-size-6-us.json",
+      "id": "register.max-allotment-cents.hh-size-6.us",
+      "sha256": "7402b240a95deaf38f9b90497df1429c3bceffcb6cf2fc013b75948592064528",
+      "jurisdiction_code": "us",
+      "param_key": "max_allotment_cents",
+      "dimension": "hh_size:6"
+    },
+    {
+      "path": "rules/US/policy-parameters/register-max-allotment-cents-hh-size-7-us.json",
+      "id": "register.max-allotment-cents.hh-size-7.us",
+      "sha256": "ea8a3d68bc4f3d148f439873847561314748b43fc2942768b2b301ac2da72e58",
+      "jurisdiction_code": "us",
+      "param_key": "max_allotment_cents",
+      "dimension": "hh_size:7"
+    },
+    {
+      "path": "rules/US/policy-parameters/register-max-allotment-cents-hh-size-8-us.json",
+      "id": "register.max-allotment-cents.hh-size-8.us",
+      "sha256": "8b86e7fe15271d828276ba7b117ba9cb98c5929edf6de883381d65fff9decf38",
+      "jurisdiction_code": "us",
+      "param_key": "max_allotment_cents",
+      "dimension": "hh_size:8"
+    },
+    {
+      "path": "rules/US/policy-parameters/register-min-allotment-1-2-cents-default-us.json",
+      "id": "register.min-allotment-1-2-cents.default.us",
+      "sha256": "6c4ed3350059e95ea148fc9257352d3d7ea7231090a75545da25cef2dd7abda7",
+      "jurisdiction_code": "us",
+      "param_key": "min_allotment_1_2_cents",
+      "dimension": "default"
+    },
+    {
+      "path": "rules/US/policy-parameters/register-standard-deduction-cents-hh-size-1-us.json",
+      "id": "register.standard-deduction-cents.hh-size-1.us",
+      "sha256": "a6c573e73d1b08375739d03b713db4e815262ae2d05c613ed6540a1890de39be",
+      "jurisdiction_code": "us",
+      "param_key": "standard_deduction_cents",
+      "dimension": "hh_size:1"
+    },
+    {
+      "path": "rules/US/policy-parameters/register-standard-deduction-cents-hh-size-2-us.json",
+      "id": "register.standard-deduction-cents.hh-size-2.us",
+      "sha256": "c474d0749aadd93d60856224757a709afd713ab9b966ee4ff554934177fe42b8",
+      "jurisdiction_code": "us",
+      "param_key": "standard_deduction_cents",
+      "dimension": "hh_size:2"
+    },
+    {
+      "path": "rules/US/policy-parameters/register-standard-deduction-cents-hh-size-3-us.json",
+      "id": "register.standard-deduction-cents.hh-size-3.us",
+      "sha256": "17042325bd831ba47aa60de8a8ca6a686dd0450418439ff5199ea7a0f8d1cb38",
+      "jurisdiction_code": "us",
+      "param_key": "standard_deduction_cents",
+      "dimension": "hh_size:3"
+    },
+    {
+      "path": "rules/US/policy-parameters/register-standard-deduction-cents-hh-size-4-us.json",
+      "id": "register.standard-deduction-cents.hh-size-4.us",
+      "sha256": "380ab5680e233aeccdac32c8aed0115b30c2d8fde496375cbb55df5832eea90f",
+      "jurisdiction_code": "us",
+      "param_key": "standard_deduction_cents",
+      "dimension": "hh_size:4"
+    },
+    {
+      "path": "rules/US/policy-parameters/register-standard-deduction-cents-hh-size-5-us.json",
+      "id": "register.standard-deduction-cents.hh-size-5.us",
+      "sha256": "e2e5b3819325d34c16b5101e68980d26ead3ad043eeb466fc70573dcabbda3e6",
+      "jurisdiction_code": "us",
+      "param_key": "standard_deduction_cents",
+      "dimension": "hh_size:5"
+    },
+    {
+      "path": "rules/US/policy-parameters/register-standard-deduction-cents-hh-size-6-us.json",
+      "id": "register.standard-deduction-cents.hh-size-6.us",
+      "sha256": "0f82d31a8a821b4af7ca87080c8c5c66cb355040ffef0982e6df24774d699dce",
+      "jurisdiction_code": "us",
+      "param_key": "standard_deduction_cents",
+      "dimension": "hh_size:6"
+    },
+    {
       "path": "rules/US/policy-parameters/register-tax-refund-resource-shield-mos-default-us.json",
       "id": "register.tax-refund-resource-shield-mos.default.us",
       "sha256": "11e2dda0534495094b63b56f1ecea851ca17457b850c9b393e91c9eb5f0b9bad",
@@ -1498,6 +1706,14 @@
       "jurisdiction_code": "us",
       "param_key": "snap_pay_conversion_ppm",
       "dimension": "weekly"
+    },
+    {
+      "path": "rules/US/snap/register-snap-qc-error-tolerance-cents-default-us.json",
+      "id": "register.snap-qc-error-tolerance-cents.default.us",
+      "sha256": "fac842ab3ae2eccede2ec884e3c2c8302a08e899dc7bc9c62bc70cb3e9b9f109",
+      "jurisdiction_code": "us",
+      "param_key": "snap_qc_error_tolerance_cents",
+      "dimension": "default"
     },
     {
       "path": "rules/US/volunteer-income-tax-assistance/register-vita-schedule-c-expense-cap-default-us.json",

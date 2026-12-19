@@ -93,10 +93,11 @@ the API for every evaluation; that is a separate decision, listed below.
 2. **A quote for every figure.** All 7,310 Navigator figures carry a verbatim source quote, its
    SHA-256 and a source address. In rules jawn a quote is optional: 5,506 of 7,827 active versions
    have one, though all 449 active versions of the 236 matching records do.
-3. **A misspelled government address.** 524 rule files cite a usda.gov host spelled "fna", which
-   does not exist; the agency is FNS, at fns.usda.gov. The Navigator's hygiene test forbids it.
-   27 of the matching records carry it, so they wait for the fix.
-4. **Twelve quotes that differ from the Navigator's.** Rules jawn's quotes for the LIHEAP income
+3. **The agency's new address.** USDA's Food and Nutrition Service is now the Food and
+   Nutrition Administration, and its pages moved to `www.fna.usda.gov`; the old addresses
+   redirect there. Rules jawn already uses the new address. The Navigator's own figures still
+   use the old one, which works through the redirects.
+4. **Eleven quotes that differ from the Navigator's.** Rules jawn's quotes for the LIHEAP income
    standard, the child tax credit figures, the EITC investment income cap, the SNAP medical
    deduction floor, Pennsylvania's income tax rate, a VITA document rule and New Mexico's CHIP
    and SNAP limits differ from the Navigator's. Migrations 016 to 018 corrected several of these

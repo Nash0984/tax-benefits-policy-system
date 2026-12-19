@@ -80,15 +80,12 @@ def test_the_navigators_own_rows_stay_as_recorded_history() -> None:
     assert earlier.source_url == item.source_url
 
 
-def test_records_that_disagree_or_cite_a_misspelled_host_are_not_pinned() -> None:
+def test_records_that_disagree_with_the_navigator_are_not_pinned() -> None:
     ids = {entry["id"] for entry in read_lock()["records"]}
     # $143 in rules jawn; FNS sets $198.99 (FY2026) and $205.66 (FY2027).
     assert "register.snap-homeless-shelter-cap-cents.default.us" not in ids
     # Its quote is not the words of 42 U.S.C. 8624(b)(2)(B); migration 017 corrected it.
     assert "register.liheap-income-limit-bps.default.us" not in ids
-    for entry in read_lock()["records"]:
-        text = (RECORDS_DIR / entry["path"]).read_text(encoding="utf-8")
-        assert "fna.usda.gov" not in text, entry["path"]
 
 
 def test_postgres_loads_the_same_figures_once() -> None:

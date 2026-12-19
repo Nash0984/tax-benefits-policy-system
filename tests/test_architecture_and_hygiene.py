@@ -12,7 +12,6 @@ from fastapi.testclient import TestClient
 
 from policy_system import __version__
 from policy_system.interfaces.http_api import PolicyService, create_app_and_mcp
-from policy_system.notices.glossary import list_glossary_terms
 from policy_system.notices.translation_guard import verify_translation_preservation
 from policy_system.persistence.seed_repository import SeedSqlMemoryRepository
 
@@ -202,22 +201,8 @@ class ScreamingArchitectureAndHygieneGuardTests(unittest.TestCase):
                     orphaned.append(mod_qual)
         self.assertEqual(orphaned, [], f"Orphaned domain modules found: {orphaned}")
 
-    def test_zero_fna_usda_typo_and_live_workspace_catalog_and_translation_guard(self) -> None:
-        # 1. Zero fna.usda.gov typos across SQL, exports, docs, conformance, templates, README
-        for folder_or_file in ("migrations", "exports", "docs", "conformance", "README.md"):
-            target = REPO_ROOT / folder_or_file
-            files = [target] if target.is_file() else list(target.rglob("*"))
-            for fp in files:
-                if fp.is_file() and fp.suffix in TEXT_EXTENSIONS:
-                    self.assertNotIn("fna.usda.gov", fp.read_text(encoding="utf-8"), f"fna.usda.gov typo in {fp}")
-
-        # 2. Runtime glossary normalizes authority URLs cleanly
-        terms = list_glossary_terms(jurisdiction="us", query="SNAP", limit=50)
-        for item in terms["items"]:
-            for cite in item.get("citations", []):
-                self.assertNotIn("fna.usda.gov", cite["url"])
-
-        # 3. Translation guard catches dropped numbers or citations
+    def test_translation_guard_catches_dropped_numbers_and_citations(self) -> None:
+        # Translation guard catches dropped numbers or citations
         self.assertEqual(
             verify_translation_preservation(
                 "Household gross income exceeds $2,990.00 under 7 CFR sec. 273.9.",

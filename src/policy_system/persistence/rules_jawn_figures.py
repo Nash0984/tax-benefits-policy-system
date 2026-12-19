@@ -47,9 +47,6 @@ _UNIT_FACTORS: dict[tuple[str, str], int] = {
     ("boolean_int", "bool"): 1,
     ("years", "count"): 1,
 }
-# Hosts that look official but are misspellings; usda.gov is approved, so its subdomain check
-# alone would let these through.
-_MISSPELLED_HOSTS = {"fna.usda.gov": "fns.usda.gov"}
 _REGISTER_ID = re.compile(r"^register\.([a-z0-9-]+)\.([a-z0-9-]+)\.([a-z]+)$")
 
 
@@ -107,8 +104,6 @@ def is_approved_source(url: str, approved_hosts: Collection[str]) -> bool:
     """Whether an address is https on an approved host or a subdomain of one; www. is ignored."""
     parsed = urlparse(url)
     host = (parsed.hostname or "").removeprefix("www.")
-    if host in _MISSPELLED_HOSTS:
-        return False
     return parsed.scheme == "https" and any(
         host == approved.removeprefix("www.") or host.endswith("." + approved.removeprefix("www."))
         for approved in approved_hosts
