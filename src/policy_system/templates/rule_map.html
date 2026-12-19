@@ -23,7 +23,7 @@
     <div class="form-row">
       <div class="form-group">
         <label class="usa-label" for="rm-program">Program</label>
-        <select class="usa-select" name="program" id="rm-program" onchange="this.form.submit()">
+        <select class="usa-select" name="program" id="rm-program">
           {% for prog in programs %}
           <option value="{{ prog }}" {{ 'selected' if prog == selected_program else '' }}>{{ prog }}</option>
           {% endfor %}

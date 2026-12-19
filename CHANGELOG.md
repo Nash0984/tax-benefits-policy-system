@@ -7,6 +7,12 @@ This file follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and
 
 ### Changed
 
+- Choosing a jurisdiction, date, explanation style, sample household, program or chapter no
+  longer reloads the page by itself. Keyboard and screen reader users step through a menu's
+  options one at a time, and the date field reported a change before the year was fully typed,
+  so each step reloaded the page (WCAG 2.2, 3.2.2 On Input). Each form keeps its own button:
+  Apply, Load Scenario, Load Chapter from Repository, Recompute Rule Graph & Diff or Stream
+  Grounded Check.
 - Replit is retired as the development host. `.replit`, `.replitignore`, `replit.md` and the
   Replit asset metadata are removed; run and test steps are in the README, and the agent
   rules moved from `.agents/memory` to `docs/agent-memory` with `CLAUDE.md` as the entry point.
