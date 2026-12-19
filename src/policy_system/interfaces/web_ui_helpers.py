@@ -31,6 +31,7 @@ from policy_system.persistence.repository import (
 from policy_system.rules.conformance import ConformanceVector, load_conformance_vectors
 from policy_system.rules.evaluator import DwellingAndCaseFacts
 from policy_system.rules.household_units import PersonFact
+from policy_system.rules.jurisdiction_calendar import today_in
 from policy_system.settings import PACKAGE_DIR, REPO_ROOT_DIR
 from policy_system.verification.prover_denial import clone_case_with_updates
 from policy_system.verification.prover_sufficiency import prove_document_sufficiency
@@ -41,11 +42,11 @@ _VECTORS_PATH = _REPO_ROOT / "conformance" / "real_world_vectors.yaml"
 
 _VALID_AUDIENCES: set[str] = {"caseworker", "vita_preparer", "public", "policy_editor"}
 
+# Dates that find a chapter's earlier versions; the page's own date and today are added to them.
 _CANDIDATE_PROBE_DATES: tuple[date, ...] = (
     date(2025, 6, 15),
     date(2025, 11, 15),
     date(2026, 6, 15),
-    date(2026, 11, 29),
 )
 
 
@@ -426,6 +427,9 @@ def _base_template_context(
     prov = svc.provenance_summary(as_of=as_of)
     chat_st = svc.chat_status()
     chain = svc._repo.jurisdiction_chain(resolved_jur)
+    today = today_in(resolved_jur)
+    # Links within the site leave the date out when it is today, so they keep opening on today.
+    date_qs = "" if as_of == today else f"&as_of={as_of.isoformat()}"
     return {
         "site": build_site_shell(
             svc._repo,
@@ -436,8 +440,9 @@ def _base_template_context(
         "ctx_jurisdiction": resolved_jur,
         "ctx_chain": chain,
         "ctx_as_of": as_of.isoformat(),
+        "ctx_today": today.isoformat(),
         "ctx_audience": audience,
-        "ctx_qs": f"jurisdiction={resolved_jur}&as_of={as_of.isoformat()}&audience={audience}",
+        "ctx_qs": f"jurisdiction={resolved_jur}{date_qs}&audience={audience}",
         "provenance": prov,
         "chat_status": chat_st,
     }
@@ -464,7 +469,8 @@ def _enrich_chapter_detail(
 
     sibling_windows: list[dict[str, Any]] = []
     seen_ids: set[str] = set()
-    for probe in _CANDIDATE_PROBE_DATES:
+    probes = sorted({*_CANDIDATE_PROBE_DATES, as_of, today_in(jurisdiction)})
+    for probe in probes:
         cand = svc._repo.get_chapter_by_slug(
             slug=chapter.slug, as_of=probe, jurisdiction=jurisdiction
         )

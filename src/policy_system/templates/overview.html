@@ -165,7 +165,7 @@
         {% for row in jurisdiction_rows %}
         <tr>
           <td class="mono">
-            <a href="/navigator?jurisdiction={{ row.record.code }}&amp;as_of={{ ctx_as_of }}&amp;audience={{ ctx_audience }}">{{ row.record.code | upper }}</a>
+            <a href="/navigator?jurisdiction={{ row.record.code }}{% if ctx_as_of != ctx_today %}&amp;as_of={{ ctx_as_of }}{% endif %}&amp;audience={{ ctx_audience }}">{{ row.record.code | upper }}</a>
           </td>
           <td>{{ row.record.name }} <span class="muted">({{ row.record.level }})</span></td>
           <td class="mono">{{ row.chain_str }}</td>

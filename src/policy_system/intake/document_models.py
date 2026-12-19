@@ -13,6 +13,7 @@ from policy_system.rules.evaluator import (
     MultiProgramEvaluation,
 )
 from policy_system.rules.household_units import PersonFact
+from policy_system.rules.jurisdiction_calendar import today_in_requested_jurisdiction
 from policy_system.verification.prover_models import (
     DocumentSufficiencyProof,
     ProofRequirementCategory,
@@ -189,7 +190,7 @@ class PreClassifiedDocument(BaseModel):
     case_id: str = "case-demo-001"
     person_id: str = "p1"
     jurisdiction: str = "phl"
-    as_of_date: date = Field(default_factory=lambda: date(2026, 11, 29))
+    as_of_date: date = Field(default_factory=today_in_requested_jurisdiction)
     application_stage: Literal["initial", "renewal", "change", "expedited"] = "initial"
     document_type: str = "paystub"
     proof_type: ProofRequirementCategory | None = None

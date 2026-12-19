@@ -76,6 +76,7 @@ from policy_system.interfaces.policy_chat import (
     enforce_no_ssn,
 )
 from policy_system.interfaces.policy_service import PolicyService
+from policy_system.interfaces.request_dates import as_of_or_today
 from policy_system.interfaces.robots_routes import create_crawler_router
 from policy_system.notices.generator import (
     StatutoryNotice,
@@ -97,6 +98,7 @@ from policy_system.quality_control.pre_issuance import (
 from policy_system.rules.evaluator import (
     DemandDrivenFieldPlan,
 )
+from policy_system.rules.jurisdiction_calendar import today_in
 from policy_system.rules_corpus.rules_corpus_routes import include_rules_corpus_routes
 from policy_system.security.authorization import (
     AAL_RANK,
@@ -351,7 +353,7 @@ def create_app_and_mcp(
 
     @app.get("/api/v1/manual/provenance", response_model=ProvenanceSummaryResponse)
     def api_provenance_summary(
-        as_of: date = Query(default_factory=date.today),
+        as_of: date = Depends(as_of_or_today),
         svc: PolicyService = Depends(service_provider),
     ) -> ProvenanceSummaryResponse:
         return svc.provenance_summary(as_of=as_of)
@@ -359,7 +361,7 @@ def create_app_and_mcp(
     @app.get("/api/v1/manual/chapters", response_model=list[PolicyChapterRecord])
     def api_list_chapters(
         jurisdiction: str = Query("phl"),
-        as_of: date = Query(default_factory=date.today),
+        as_of: date = Depends(as_of_or_today),
         program: str | None = Query(None),
         svc: PolicyService = Depends(service_provider),
     ) -> list[PolicyChapterRecord]:
@@ -371,7 +373,7 @@ def create_app_and_mcp(
     )
     def api_list_chapter_parameters(
         chapter_id: str,
-        as_of: date = Query(default_factory=date.today),
+        as_of: date = Depends(as_of_or_today),
         svc: PolicyService = Depends(service_provider),
     ) -> list[ParameterRecord]:
         return svc._repo.list_chapter_parameters(chapter_id=chapter_id, as_of=as_of)
@@ -380,7 +382,7 @@ def create_app_and_mcp(
     def api_search_manual(
         q: str = Query(..., min_length=1),
         jurisdiction: str = Query("pa"),
-        as_of: date = Query(default_factory=date.today),
+        as_of: date = Depends(as_of_or_today),
         audience: AudienceLens = Query("caseworker"),
         program: str | None = Query(None),
         svc: PolicyService = Depends(service_provider),
@@ -397,7 +399,7 @@ def create_app_and_mcp(
     def api_suggest_rules(
         q: str = Query(""),
         jurisdiction: str = Query("pa"),
-        as_of: date = Query(default_factory=date.today),
+        as_of: date = Depends(as_of_or_today),
         svc: PolicyService = Depends(service_provider),
     ) -> list[RuleSuggestionItem]:
         return svc.suggest_rules(query=q, jurisdiction=jurisdiction, as_of=as_of)
@@ -405,7 +407,7 @@ def create_app_and_mcp(
     @app.get("/api/v1/manual/terms", response_model=list[TermHelpItem])
     def api_list_terms(
         jurisdiction: str = Query("pa"),
-        as_of: date = Query(default_factory=date.today),
+        as_of: date = Depends(as_of_or_today),
         svc: PolicyService = Depends(service_provider),
     ) -> list[TermHelpItem]:
         return svc.list_terms(jurisdiction=jurisdiction, as_of=as_of)
@@ -478,7 +480,7 @@ def create_app_and_mcp(
         raw_pay_cents: int = Query(..., ge=0),
         frequency: PayFrequency = Query("biweekly"),
         jurisdiction: str = Query("us"),
-        as_of: date = Query(default_factory=date.today),
+        as_of: date = Depends(as_of_or_today),
         conversion_mode: PayConversionMode = Query("strict_jurisdiction"),
         svc: PolicyService = Depends(service_provider),
     ) -> PayConversionTrace:
@@ -566,7 +568,7 @@ def create_app_and_mcp(
         svc = service_provider()
         ch = svc._repo.get_chapter_by_slug(
             slug=slug,
-            as_of=date.today(),
+            as_of=today_in(jurisdiction),
             jurisdiction=jurisdiction,
         )
         if ch is None:
@@ -592,7 +594,7 @@ def create_app_and_mcp(
     ) -> dict[str, Any]:
         """Searches verified bi-temporal policy manual chapters; fails closed when unverified."""
         svc = service_provider()
-        as_of_date = as_of_date or date.today().isoformat()
+        as_of_date = as_of_date or today_in(jurisdiction).isoformat()
         res = svc.search_living_manual(
             query=query,
             jurisdiction=jurisdiction,

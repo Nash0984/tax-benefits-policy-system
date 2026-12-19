@@ -34,6 +34,7 @@ from policy_system.rules.ex_parte_renewals import (
 )
 from policy_system.rules.household_units import PersonRoster
 from policy_system.rules.ir_ast import IRProgramName
+from policy_system.rules.jurisdiction_calendar import today_in_requested_jurisdiction
 from policy_system.rules_corpus.published_rule_contracts import PublishedRuleEvaluation
 from policy_system.verification.prover_denial import BenefitCliffProof, Z3DenialProof
 from policy_system.verification.z3_session import (
@@ -170,14 +171,14 @@ class OpenWorldPruneRequest(BaseModel):
 class RuleIREquivalenceRequest(BaseModel):
     program: IRProgramName = "SNAP"
     jurisdiction: str = "pa"
-    as_of_date: date = Field(default_factory=date.today)
+    as_of_date: date = Field(default_factory=today_in_requested_jurisdiction)
     hh_size: int = Field(3, ge=1, le=20)
     has_elderly_or_disabled: bool = False
     sample_environments: list[dict[str, int]] = Field(default_factory=list)
 
 class CrossProgramDAGEvalRequest(BaseModel):
     jurisdiction: str = "pa"
-    as_of_date: date = Field(default_factory=date.today)
+    as_of_date: date = Field(default_factory=today_in_requested_jurisdiction)
     hh_size: int = Field(3, ge=1, le=20)
     has_elderly_or_disabled: bool = True
     has_dependent_child: bool = True
@@ -191,7 +192,7 @@ class CrossProgramDAGEvalRequest(BaseModel):
 
 class RuleIRRecourseRequest(BaseModel):
     jurisdiction: str = "pa"
-    as_of_date: date = Field(default_factory=date.today)
+    as_of_date: date = Field(default_factory=today_in_requested_jurisdiction)
     hh_size: int = Field(3, ge=1, le=20)
     has_elderly_or_disabled: bool = False
     env: dict[str, int]
@@ -212,7 +213,7 @@ class QCPreIssuanceRequest(BaseModel):
 
 class ProrateInitialRequest(BaseModel):
     jurisdiction: str = "us"
-    as_of_date: date = Field(default_factory=date.today)
+    as_of_date: date = Field(default_factory=today_in_requested_jurisdiction)
     full_monthly_allotment_cents: int = Field(..., ge=0)
     application_day_of_month: int = Field(..., ge=1, le=31)
     method: ProrationMethod = "standard_30_day"
@@ -316,7 +317,7 @@ class DemandFieldsRequest(BaseModel):
 
 class AbductiveRecourseRequest(BaseModel):
     jurisdiction: str = "tx"
-    as_of_date: date = Field(default_factory=date.today)
+    as_of_date: date = Field(default_factory=today_in_requested_jurisdiction)
     unsat_rule_ids: list[str]
     document_age_days: int | None = None
     verified_monthly_hours: int | None = None
@@ -337,7 +338,7 @@ class CreateUploadIntentRequest(BaseModel):
 
 class IRC7216ConsentVerifyRequest(BaseModel):
     token: str
-    as_of_date: date = Field(default_factory=date.today)
+    as_of_date: date = Field(default_factory=today_in_requested_jurisdiction)
 
 
 class OIDCTokenExchangeVerifyRequest(BaseModel):

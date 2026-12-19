@@ -76,9 +76,10 @@ class PreIssuanceQCReport(BaseModel):
 def convert_pay_to_monthly_cents(
     raw_pay_cents: int,
     frequency: PayFrequency,
-    repo: PolicyRepositoryProtocol | None = None,
+    *,
+    repo: PolicyRepositoryProtocol,
+    as_of_date: date,
     jurisdiction: str = "us",
-    as_of_date: date = date(2026, 11, 27),
     conversion_mode: PayConversionMode = "strict_jurisdiction",
 ) -> PayConversionTrace:
     """
@@ -91,13 +92,7 @@ def convert_pay_to_monthly_cents(
     if raw_pay_cents < 0:
         raise ValueError("raw_pay_cents must be non-negative.")
 
-    active_repo = repo
-    if active_repo is None:
-        from policy_system.persistence.seed_repository import SeedSqlMemoryRepository
-
-        active_repo = SeedSqlMemoryRepository()
-
-    resolved = active_repo.resolve_parameters(
+    resolved = repo.resolve_parameters(
         jurisdiction=jurisdiction,
         as_of=as_of_date,
         keys_and_dimensions=[("snap_pay_conversion_ppm", frequency)],

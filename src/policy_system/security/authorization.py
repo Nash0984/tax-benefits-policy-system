@@ -3,13 +3,14 @@ from __future__ import annotations
 import hashlib
 import hmac
 import os
-from datetime import UTC, date, datetime
+from datetime import UTC, datetime
 from pathlib import Path
 from typing import Any, Literal
 
 from pydantic import BaseModel, Field
 
 from policy_system.persistence.repository import PolicyRepositoryProtocol
+from policy_system.rules.jurisdiction_calendar import today_in
 from policy_system.security.authentication import AALLevel, OIDCPrincipal
 
 AccessLevel = Literal["view", "process", "approve", "admin"]
@@ -277,7 +278,7 @@ class HybridRBACEnforcer:
                     self._repo.record_audit_event(
                         workflow_role="policy_editor",
                         jurisdiction=jurisdiction,
-                        as_of_date=date.today(),
+                        as_of_date=today_in(jurisdiction),
                         as_of_recorded=datetime.now(UTC),
                         input_payload={
                             "event_type": "PROGRAM_ACCESS_BYPASS",

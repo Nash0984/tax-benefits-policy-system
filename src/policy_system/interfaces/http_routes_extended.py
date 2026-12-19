@@ -104,6 +104,7 @@ from policy_system.rules.ir_z3 import (
     prove_python_z3_equivalence,
     solve_ir_unsat_core_and_recourse,
 )
+from policy_system.rules.jurisdiction_calendar import today_in
 from policy_system.rules.staleness import (
     ParameterWindowAuditReport,
     RegulatoryStalenessReport,
@@ -147,7 +148,7 @@ def register_extended_api_and_mcp_routes(
         warn_days: int = Query(60, ge=1, le=365),
         svc: PolicyService = Depends(service_provider),
     ) -> ParameterWindowAuditReport:
-        return svc.audit_windows(as_of_date=as_of or date.today(), warn_within_days=warn_days)
+        return svc.audit_windows(as_of_date=as_of or today_in(), warn_within_days=warn_days)
 
     @app.get("/api/v1/staleness/sources", response_model=RegulatoryStalenessReport)
     def api_regulatory_source_scope(
@@ -157,7 +158,7 @@ def register_extended_api_and_mcp_routes(
     ) -> RegulatoryStalenessReport:
         """Read-only: reports stored windows and sends nothing to eCFR or the Federal Register."""
         return svc.check_sources(
-            as_of_date=as_of or date.today(),
+            as_of_date=as_of or today_in(),
             warn_within_days=warn_days,
             live=False,
         )
@@ -178,7 +179,7 @@ def register_extended_api_and_mcp_routes(
         require_policy_owner(await require_staff_principal(request, response))
         return await run_in_threadpool(
             svc.check_sources,
-            as_of_date=as_of or as_of_date or date.today(),
+            as_of_date=as_of or as_of_date or today_in(),
             warn_within_days=warn_days,
             allow_offline_fallback=True,
         )
@@ -265,7 +266,7 @@ def register_extended_api_and_mcp_routes(
     def audit_parameter_windows_mcp(as_of_date: str | None = None, warn_days: int = 60) -> dict[str, Any]:
         """Audits all seeded SQL parameters offline for active, expiring-soon, expired, and future windows."""
         svc = service_provider()
-        as_of = date.fromisoformat(as_of_date) if as_of_date else date.today()
+        as_of = date.fromisoformat(as_of_date) if as_of_date else today_in()
         rep = svc.audit_windows(as_of_date=as_of, warn_within_days=warn_days)
         return cast(dict[str, Any], jsonable_encoder(rep))
 

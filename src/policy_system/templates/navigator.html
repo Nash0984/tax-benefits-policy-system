@@ -12,7 +12,6 @@
 </div>
 {% endblock %}
 {% block content %}
-{% set ctx_qs = "jurisdiction=" ~ ctx_jurisdiction ~ "&as_of=" ~ ctx_as_of ~ "&audience=" ~ ctx_audience %}
 
 <div class="card stack" style="margin-bottom:1rem;">
   <form method="get" action="/navigator" style="display:flex; gap:0.6rem; flex-wrap:wrap; align-items:center;">
@@ -39,7 +38,7 @@
 
   <div class="pill-row" style="align-items:center;">
     <span class="muted">Quick Date Jump:</span>
-    <a class="pill {{ 'active' if ctx_as_of == '2026-11-29' else '' }}" href="/navigator?jurisdiction={{ ctx_jurisdiction }}&amp;as_of=2026-11-29&amp;audience={{ ctx_audience }}&amp;program={{ filter_program | urlencode }}">FY2027 / TY2026 (2026-11-29)</a>
+    <a class="pill {{ 'active' if ctx_as_of == ctx_today else '' }}" href="/navigator?jurisdiction={{ ctx_jurisdiction }}&amp;audience={{ ctx_audience }}&amp;program={{ filter_program | urlencode }}">Today ({{ ctx_today }})</a>
     <a class="pill {{ 'active' if ctx_as_of == '2026-06-15' else '' }}" href="/navigator?jurisdiction={{ ctx_jurisdiction }}&amp;as_of=2026-06-15&amp;audience={{ ctx_audience }}&amp;program={{ filter_program | urlencode }}">FY2026 / TY2026 (2026-06-15)</a>
     <a class="pill {{ 'active' if ctx_as_of == '2025-11-15' else '' }}" href="/navigator?jurisdiction={{ ctx_jurisdiction }}&amp;as_of=2025-11-15&amp;audience={{ ctx_audience }}&amp;program={{ filter_program | urlencode }}">FY2026 / TY2025 (2025-11-15)</a>
   </div>
