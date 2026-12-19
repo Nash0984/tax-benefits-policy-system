@@ -13,7 +13,7 @@
       <div class="context-fields">
         <div class="usa-form-group context-field">
           <label class="usa-label" for="ctx-jurisdiction">Jurisdiction</label>
-          <select class="usa-select" name="jurisdiction" id="ctx-jurisdiction" onchange="this.form.submit()">
+          <select class="usa-select" name="jurisdiction" id="ctx-jurisdiction">
             {% for jur in jurisdictions %}
             <option value="{{ jur.code }}" {{ 'selected' if jur.code == ctx_jurisdiction else '' }}>{{ jur.name }} ({{ jur.level }})</option>
             {% endfor %}
@@ -21,11 +21,11 @@
         </div>
         <div class="usa-form-group context-field">
           <label class="usa-label" for="ctx-as-of">Rules in effect on</label>
-          <input class="usa-input" type="date" name="as_of" id="ctx-as-of" value="{{ ctx_as_of }}" onchange="this.form.submit()" />
+          <input class="usa-input" type="date" name="as_of" id="ctx-as-of" value="{{ ctx_as_of }}" />
         </div>
         <div class="usa-form-group context-field">
           <label class="usa-label" for="ctx-audience">Tailor explanations for</label>
-          <select class="usa-select" name="audience" id="ctx-audience" onchange="this.form.submit()">
+          <select class="usa-select" name="audience" id="ctx-audience">
             <option value="public" {{ 'selected' if ctx_audience == 'public' else '' }}>Public user, household or advocate</option>
             <option value="caseworker" {{ 'selected' if ctx_audience == 'caseworker' else '' }}>Caseworker</option>
             <option value="vita_preparer" {{ 'selected' if ctx_audience == 'vita_preparer' else '' }}>Tax preparer (VITA)</option>

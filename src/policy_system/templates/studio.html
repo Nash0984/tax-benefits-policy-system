@@ -69,7 +69,7 @@
     <input type="hidden" name="audience" value="{{ ctx_audience }}" />
     <div class="form-group" style="flex:3; min-width:260px;">
       <label class="usa-label" for="studio-chapter-select">Select Active Repository Chapter ({{ chapters | length }} loaded for {{ ctx_jurisdiction | upper }} as of {{ ctx_as_of }})</label>
-      <select class="usa-select" name="slug" id="studio-chapter-select" onchange="this.form.submit()">
+      <select class="usa-select" name="slug" id="studio-chapter-select">
         {% for ch in chapters %}
         <option value="{{ ch.slug }}" {{ 'selected' if selected_chapter and ch.slug == selected_chapter.slug else '' }}>
           [{{ ch.jurisdiction_code | upper }} | {{ ch.program }}] {{ ch.slug }} - {{ ch.title }}

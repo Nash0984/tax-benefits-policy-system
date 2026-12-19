@@ -30,7 +30,7 @@
       <div class="form-row">
         <div class="form-group">
           <label class="usa-label" for="chat-preset">Household Context Preset (from Conformance Vectors)</label>
-          <select class="usa-select" name="preset" id="chat-preset" onchange="this.form.submit()">
+          <select class="usa-select" name="preset" id="chat-preset">
             {% for vec in vectors %}
             <option value="{{ vec.id }}" {{ 'selected' if vec.id == selected_preset else '' }}>
               [{{ vec.jurisdiction | upper }}] {{ vec.id }} ({{ vec.program }})

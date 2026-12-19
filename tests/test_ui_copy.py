@@ -177,3 +177,13 @@ def test_scan_privacy_instructions_stay_visible_outside_optional_explanation():
 def test_page_templates_stay_plain_ascii_with_html_entities():
     for path in UI.glob("*.html"):
         assert path.read_bytes().isascii(), path.name
+
+
+def test_choosing_an_option_never_reloads_the_page_before_the_person_submits():
+    """WCAG 2.2 success criterion 3.2.2 (On Input): a change of setting starts no navigation.
+
+    Keyboard and screen reader users step through a menu's options one at a time, and a date
+    field reports a change before the year is fully typed. Each form has its own button.
+    """
+    for path in UI.rglob("*.html"):
+        assert "this.form.submit()" not in path.read_text(encoding="utf-8"), path.name

@@ -16,7 +16,7 @@
     <input type="hidden" name="audience" value="{{ ctx_audience }}" />
     <div class="form-group" style="flex:3; min-width:280px;">
       <label class="usa-label" for="preset-select">Load Sample Household Scenario</label>
-      <select class="usa-select" name="preset" id="preset-select" onchange="this.form.submit()">
+      <select class="usa-select" name="preset" id="preset-select">
         {% for vec in vectors %}
         <option value="{{ vec.id }}" {{ 'selected' if vec.id == selected_preset else '' }}>
           [{{ vec.jurisdiction | upper }} | {{ vec.as_of_date }}] {{ vec.program }} - {{ vec.description[:85] }}
