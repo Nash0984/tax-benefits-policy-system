@@ -100,11 +100,32 @@ def create_web_router(service_provider: Callable[[], PolicyService]) -> APIRoute
                     "own_chapter_count": own_count,
                 }
             )
+        # The home page shows where the chosen jurisdiction's rules come from, and any jurisdiction
+        # below it, instead of every jurisdiction. The Jurisdiction menu still lists all of them.
+        selected = base["ctx_jurisdiction"]
+        selected_chain = list(base["ctx_chain"])
+        chain_rows = sorted(
+            (row for row in jur_rows if row["record"].code in selected_chain),
+            key=lambda row: selected_chain.index(row["record"].code),
+        )
+        child_rows = sorted(
+            (
+                row
+                for row in jur_rows
+                if row["record"].code != selected
+                and selected in row["chain_str"].split(" -> ")
+            ),
+            key=lambda row: row["record"].code,
+        )
+        selected_record = next(
+            (jur for jur in base["jurisdictions"] if jur.code == selected), None
+        )
         vectors = _load_vectors_safe()
         audit_status = svc.verify_audit_chain()
         base.update(
             {
-                "jurisdiction_rows": jur_rows,
+                "jurisdiction_rows": chain_rows + child_rows,
+                "selected_jurisdiction": selected_record,
                 "vectors": vectors,
                 "audit_status": audit_status,
             }
