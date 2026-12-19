@@ -27,6 +27,7 @@ from policy_system.security.claim_bindings import (
 from policy_system.security.claim_bindings import (
     resolve_assurance_claims,
     resolve_identity_claims,
+    workspace_2sv_enforced,
 )
 
 PKCEMethod = Literal["S256"]
@@ -341,7 +342,8 @@ class OIDCTokenVerifier:
         if not agency_id:
             raise PermissionError("OIDC token missing required multi-agency 'agency_id' claim.")
         aal, amr_list = resolve_assurance_claims(claims)
-        if aal in {"AAL2", "AAL3"} and raw_auth_time is None:
+        policy_assurance = raw_auth_time is None and workspace_2sv_enforced(claims)
+        if aal in {"AAL2", "AAL3"} and raw_auth_time is None and not policy_assurance:
             raise PermissionError("OIDC token missing required 'auth_time' claim for MFA.")
 
         # Enforce NIST SP 800-63B-4 AAL factor & session duration gates
