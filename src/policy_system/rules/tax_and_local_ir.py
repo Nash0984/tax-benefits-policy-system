@@ -16,9 +16,7 @@ from __future__ import annotations
 from datetime import date, datetime
 
 from policy_system.persistence.repository import PolicyRepositoryProtocol
-from policy_system.rules.healthcare_ir import (
-    _resolve_with_us_fallback,
-)
+from policy_system.rules.asset_resources import _resolve_params_with_us
 from policy_system.rules.household_units import FilingStatus
 from policy_system.rules.ir_ast import (
     CompareOp,
@@ -257,7 +255,7 @@ def build_cdctc_rule_ir(
     """
     p_dim = "persons:1" if num_qualifying_individuals == 1 else "persons:2_plus"
     f_dim = "mfj" if filing_status == "married_filing_jointly" else "single"
-    res = _resolve_with_us_fallback(
+    res = _resolve_params_with_us(
         repo,
         jurisdiction,
         as_of_date,
@@ -364,7 +362,7 @@ def build_savers_match_rule_ir(
     elig_filer = 0 if (is_full_time_student_or_dependent or territorial_excl) else 1
 
     if is_match_era:
-        res = _resolve_with_us_fallback(
+        res = _resolve_params_with_us(
             repo,
             jurisdiction,
             as_of_date,
@@ -410,7 +408,7 @@ def build_savers_match_rule_ir(
             WorksheetStepSpec("savers_annual_benefit", "Annual Federal Saver's Match", cite, final_val),
         )
     else:
-        res = _resolve_with_us_fallback(
+        res = _resolve_params_with_us(
             repo,
             jurisdiction,
             as_of_date,

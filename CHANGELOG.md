@@ -15,6 +15,11 @@ This file follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and
   and starts with its built-in rule data when no database is set.
 - `GET /api/build` reads `VERCEL_GIT_COMMIT_SHA`, then Railway's `RAILWAY_GIT_COMMIT_SHA`. It
   no longer reads Render's `RENDER_GIT_COMMIT`.
+- Eight duplicated code blocks became shared helpers with no change in behavior: the sentence
+  splitter, the glossary term explanation, the preset household for the screener, cliff and
+  notice pages, the cliff chart sample, the parameter fallback to US values, the SSI income
+  worksheet, and two test fixtures (OIDC sign-in and the throwaway PostgreSQL cluster).
+  A copy-paste scan of `src` and `tests` went from 12 clones (273 lines) to 4 (98 lines).
 - CI installs dependencies from wheels only (`--no-build`), then builds only this project.
 
 ## [5.0.1] - 2026-12-12

@@ -9,9 +9,9 @@ import unittest
 from datetime import UTC, date, datetime, timedelta
 from pathlib import Path
 
-from cryptography.hazmat.primitives.asymmetric import ec, rsa
 from fastapi.testclient import TestClient
 from mcp_test_client import call_mcp_tool, list_mcp_tool_names
+from oidc_test_support import install_oidc_test_runtime
 from pypdf import PdfWriter
 
 from policy_system.intake.documents import (
@@ -22,20 +22,15 @@ from policy_system.intake.documents import (
 from policy_system.intake.ingestion_worker import NeurosymbolicIngestionQueue
 from policy_system.interfaces.http_api import (
     DocumentReviewDecisionRequest,
-    PolicyService,
     create_app_and_mcp,
 )
 from policy_system.persistence.blob_storage import (
     LocalSignedFilesystemStorageAdapter,
     S3KmsPresignedStorageAdapter,
 )
-from policy_system.persistence.seed_repository import SeedSqlMemoryRepository
 from policy_system.rules.evaluator import DwellingAndCaseFacts, MultiProgramEvaluator
 from policy_system.rules.household_units import PersonFact
 from policy_system.security.authentication import (
-    OIDCTokenVerifier,
-    export_ec_p256_public_jwk,
-    export_rsa_public_jwk,
     generate_pkce_pair,
     sign_oidc_jwt,
     verify_pkce_s256,
@@ -64,40 +59,12 @@ def _make_pdf_bytes() -> bytes:
 
 class TestNeurosymbolicRecourseAndSecurity(unittest.TestCase):
     def setUp(self) -> None:
-        import os
-        from unittest.mock import patch
-
-        issuer = "https://idp.policy-system.gov"
-        audience = "tax-benefits-policy-system"
-        env = patch.dict(os.environ, {
-            "OIDC_ISSUER_URL": issuer,
-            "OIDC_CLIENT_ID": "unit-client",
-            "OIDC_CLIENT_SECRET": "unit-client-secret",
-            "SESSION_SECRET": "test-session-secret-not-for-deployment",
-            "APP_BASE_URL": "https://testserver",
-            "OIDC_AUDIENCE": audience,
-            "PLATFORM_OWNER_ORGANIZATION_ID": "pa_dhs",
-        })
-        env.start()
-        self.addCleanup(env.stop)
-        self.repo = SeedSqlMemoryRepository()
-        self.rsa_priv = rsa.generate_private_key(public_exponent=65537, key_size=2048)
-        self.ec_priv = ec.generate_private_key(ec.SECP256R1())
-        self.oidc = OIDCTokenVerifier(
-            expected_issuer=issuer,
-            expected_audience=audience,
-            jwks_keys=[
-                export_rsa_public_jwk(self.rsa_priv.public_key(), kid="rsa-k1"),
-                export_ec_p256_public_jwk(self.ec_priv.public_key(), kid="ec-k1"),
-            ],
-        )
-        verifier_patch = patch(
-            "policy_system.security.staff_access._verifier",
-            return_value=self.oidc,
-        )
-        verifier_patch.start()
-        self.addCleanup(verifier_patch.stop)
-        self.svc = PolicyService(self.repo)
+        runtime = install_oidc_test_runtime(self)
+        self.repo = runtime.repo
+        self.rsa_priv = runtime.rsa_priv
+        self.ec_priv = runtime.ec_priv
+        self.oidc = runtime.oidc
+        self.svc = runtime.svc
 
     # Suite 25: PercepLog Demand-Driven Field Selection (42 CFR 435.952 & Phila. Wage Tax Refund)
     def test_25_perceplog_demand_driven_field_selection(self) -> None:

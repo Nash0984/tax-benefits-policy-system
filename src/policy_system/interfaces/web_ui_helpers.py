@@ -106,6 +106,45 @@ def _load_vectors_safe() -> list[ConformanceVector]:
     return []
 
 
+def _default_roster_and_case(
+    jurisdiction: str, as_of: date
+) -> tuple[list[PersonFact], DwellingAndCaseFacts]:
+    """The one-adult example household that pages use when no conformance vector is available."""
+    members = [
+        PersonFact(
+            person_id="p1",
+            age=34,
+            is_primary_applicant=True,
+            purchases_and_prepares_together=True,
+            monthly_wages_cents=260000,
+            monthly_unearned_income_cents=0,
+        )
+    ]
+    case = DwellingAndCaseFacts(
+        jurisdiction=jurisdiction,
+        as_of_date=as_of,
+        monthly_rent_or_mortgage_cents=110000,
+        has_heating_cooling_or_liheap_gt_20=True,
+        irc_7216_consent_signed=True,
+    )
+    return members, case
+
+
+def _select_vector(vectors: list[ConformanceVector], preset: str) -> ConformanceVector | None:
+    """The vector named by the preset, else the first vector, else none."""
+    return next((v for v in vectors if v.id == preset), vectors[0] if vectors else None)
+
+
+def _roster_and_case_for_preset(
+    chosen_vec: ConformanceVector | None, jurisdiction: str, as_of: date
+) -> tuple[list[PersonFact], DwellingAndCaseFacts]:
+    """The preset's household moved to this jurisdiction and date, or the example household."""
+    if chosen_vec is None:
+        return _default_roster_and_case(jurisdiction, as_of)
+    members, case = _vector_to_roster_and_case(chosen_vec)
+    return members, clone_case_with_updates(case, jurisdiction=jurisdiction, as_of_date=as_of)
+
+
 def _vector_to_roster_and_case(
     vec: ConformanceVector,
 ) -> tuple[list[PersonFact], DwellingAndCaseFacts]:
