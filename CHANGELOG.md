@@ -31,7 +31,7 @@ This file follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and
   reused until a 153-byte fingerprint of the parameter and chapter rows changes, and
   `/robots.txt` closes the API, staff pages and query-string addresses to crawlers.
 - Search engines can reach chapter pages again. robots.txt closes addresses with a query string,
-  and every chapter link carried `?as_of=…&audience=…`, so no chapter page could be found. Chapter
+  and every chapter link carried `?as_of=...&audience=...`, so no chapter page could be found. Chapter
   links now use the plain path for the default date and audience, `/sitemap.xml` lists every
   chapter in effect, robots.txt names the sitemap, and each chapter page carries its chapter title
   and one canonical address under the chapter's own jurisdiction. An address for a chapter that
