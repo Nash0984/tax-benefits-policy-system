@@ -1,0 +1,97 @@
+{
+  "format": "rule-record/1",
+  "id": "register.snap-gross-limit-bps.default.pa",
+  "former_ids": [
+    "register.snap_gross_limit_bps.default.pa"
+  ],
+  "title": "PA snap_gross_limit_bps (default)",
+  "statement": "PA snap_gross_limit_bps (default)",
+  "program": "snap",
+  "jurisdiction": "PA",
+  "kind": "parameter",
+  "entity": "snap_unit",
+  "unit": "percent",
+  "period": "none",
+  "versions": [
+    {
+      "effective": {
+        "from": "2025-10-01",
+        "to": "2026-09-30"
+      },
+      "status": "active",
+      "value": 200,
+      "legal_basis": [
+        {
+          "citation": "55 Pa. Code Sec. 501.7 & PA SNAP Handbook Sec. 512.2",
+          "role": "sets",
+          "url": "https://www.pa.gov/agencies/dhs/resources/snap",
+          "quote": "Most households must pass a gross income limit less than or equal to 200% of the Federal Poverty Income Guidelines (FPIG).",
+          "quote_sha256": "517c07420882cf9859bc34dabf9826162a6225fd5b58be6ebda1e0379afc3626"
+        }
+      ],
+      "evidence": {
+        "verified_by": "Quote-attested parameter register: each quote matched to its source page (2026-11-30)",
+        "verified_at": "2026-11-30"
+      },
+      "change": {
+        "by": "Quote-attested parameter register: each quote matched to its source page (2026-11-30)",
+        "at": "2026-11-30",
+        "reason": "Imported from Nash0984/graham-oneill-website artifacts/personal-portfolio/src/tools/rules-engine/loaded-rules at 896bff6."
+      },
+      "title": "PA snap_gross_limit_bps (default)",
+      "notes": "Unit in the source: bps. Also in webflow_cms_parameters_449.csv. The source gives the end as the first day the value no longer applies; the engine stores the last day it applies. Proof task, 2026-12-06: supports; also quoted at https://www.pa.gov/agencies/dhs/resources/snap."
+    },
+    {
+      "effective": {
+        "from": "2026-10-01",
+        "to": "2027-09-30"
+      },
+      "status": "active",
+      "value": 200,
+      "legal_basis": [
+        {
+          "citation": "55 Pa. Code Sec. 501.7 & PA SNAP Handbook Sec. 512.2",
+          "role": "sets",
+          "url": "https://www.pa.gov/agencies/dhs/resources/snap",
+          "quote": "Most households must pass a gross income limit less than or equal to 200% of the Federal Poverty Income Guidelines (FPIG).",
+          "quote_sha256": "517c07420882cf9859bc34dabf9826162a6225fd5b58be6ebda1e0379afc3626"
+        }
+      ],
+      "evidence": {
+        "verified_by": "Quote-attested parameter register: each quote matched to its source page (2026-11-30)",
+        "verified_at": "2026-11-30"
+      },
+      "change": {
+        "by": "Quote-attested parameter register: each quote matched to its source page (2026-11-30)",
+        "at": "2026-11-30",
+        "reason": "Imported from Nash0984/graham-oneill-website artifacts/personal-portfolio/src/tools/rules-engine/loaded-rules at 896bff6."
+      },
+      "title": "PA snap_gross_limit_bps (default)",
+      "notes": "Unit in the source: bps. Also in webflow_cms_parameters_449.csv. The source gives the end as the first day the value no longer applies; the engine stores the last day it applies. Proof task, 2026-12-06: supports; also quoted at https://www.pa.gov/agencies/dhs/resources/snap."
+    }
+  ],
+  "origin": [
+    {
+      "repository": "Nash0984/graham-oneill-website",
+      "commit": "896bff6",
+      "path": "artifacts/personal-portfolio/src/tools/rules-engine/loaded-rules/snap.json",
+      "locator": "record 1304, id register.snap_gross_limit_bps.default.pa"
+    },
+    {
+      "repository": "Nash0984/graham-oneill-website",
+      "commit": "896bff6",
+      "path": "artifacts/personal-portfolio/src/tools/rules-engine/loaded-rules/snap.json",
+      "locator": "record 1303, id register.snap_gross_limit_bps.default.pa"
+    },
+    {
+      "repository": "01_v2_Quote_Attested_Parameter_Register, tab Parameters_310",
+      "path": "01_v2_quote_attested_parameter_register_tab_parameters_310",
+      "locator": "row 73 (param-72-pa-snap-gross-limit-bps)"
+    },
+    {
+      "repository": "01_v2_Quote_Attested_Parameter_Register, tab Parameters_310",
+      "path": "01_v2_quote_attested_parameter_register_tab_parameters_310",
+      "locator": "row 70 (param-69-pa-snap-gross-limit-bps)"
+    }
+  ]
+}

@@ -1,0 +1,97 @@
+{
+  "format": "rule-record/1",
+  "id": "register.chip-child-magi-limit-bps.default.ny",
+  "former_ids": [
+    "register.chip_child_magi_limit_bps.default.ny"
+  ],
+  "title": "NY chip_child_magi_limit_bps (default)",
+  "statement": "NY chip_child_magi_limit_bps (default)",
+  "program": "chip",
+  "jurisdiction": "NY",
+  "kind": "parameter",
+  "entity": "medicaid_household",
+  "unit": "percent",
+  "period": "none",
+  "versions": [
+    {
+      "effective": {
+        "from": "2025-10-01",
+        "to": "2026-09-30"
+      },
+      "status": "active",
+      "value": 400,
+      "legal_basis": [
+        {
+          "citation": "N.Y. Pub. Health Law Sec. 2511",
+          "role": "sets",
+          "url": "https://www.dfs.ny.gov/consumers/health_insurance/faqs_Age29_make_option",
+          "quote": "Child Health Plus is available at a reduced premium to children in families who are up to 400% of the Federal Poverty Level.",
+          "quote_sha256": "9955838e699953d14cc25a3bf8d9390384a226d21134415dc6859d3c231d3d1e"
+        }
+      ],
+      "evidence": {
+        "verified_by": "Quote-attested parameter register: each quote matched to its source page (2026-11-30)",
+        "verified_at": "2026-11-30"
+      },
+      "change": {
+        "by": "Quote-attested parameter register: each quote matched to its source page (2026-11-30)",
+        "at": "2026-11-30",
+        "reason": "Imported from Nash0984/graham-oneill-website artifacts/personal-portfolio/src/tools/rules-engine/loaded-rules at 896bff6."
+      },
+      "title": "NY chip_child_magi_limit_bps (default)",
+      "notes": "Unit in the source: bps. Also in webflow_cms_parameters_449.csv. The source gives the end as the first day the value no longer applies; the engine stores the last day it applies. Proof task, 2026-12-06: supports; also quoted at https://www.dfs.ny.gov/consumers/health_insurance/faqs_Age29_make_option."
+    },
+    {
+      "effective": {
+        "from": "2026-10-01",
+        "to": "2027-09-30"
+      },
+      "status": "active",
+      "value": 400,
+      "legal_basis": [
+        {
+          "citation": "N.Y. Pub. Health Law Sec. 2511",
+          "role": "sets",
+          "url": "https://www.dfs.ny.gov/consumers/health_insurance/faqs_Age29_make_option",
+          "quote": "Child Health Plus is available at a reduced premium to children in families who are up to 400% of the Federal Poverty Level.",
+          "quote_sha256": "9955838e699953d14cc25a3bf8d9390384a226d21134415dc6859d3c231d3d1e"
+        }
+      ],
+      "evidence": {
+        "verified_by": "Quote-attested parameter register: each quote matched to its source page (2026-11-30)",
+        "verified_at": "2026-11-30"
+      },
+      "change": {
+        "by": "Quote-attested parameter register: each quote matched to its source page (2026-11-30)",
+        "at": "2026-11-30",
+        "reason": "Imported from Nash0984/graham-oneill-website artifacts/personal-portfolio/src/tools/rules-engine/loaded-rules at 896bff6."
+      },
+      "title": "NY chip_child_magi_limit_bps (default)",
+      "notes": "Unit in the source: bps. Also in webflow_cms_parameters_449.csv. The source gives the end as the first day the value no longer applies; the engine stores the last day it applies. Proof task, 2026-12-06: supports; also quoted at https://www.dfs.ny.gov/consumers/health_insurance/faqs_Age29_make_option."
+    }
+  ],
+  "origin": [
+    {
+      "repository": "Nash0984/graham-oneill-website",
+      "commit": "896bff6",
+      "path": "artifacts/personal-portfolio/src/tools/rules-engine/loaded-rules/chip.json",
+      "locator": "record 38, id register.chip_child_magi_limit_bps.default.ny"
+    },
+    {
+      "repository": "Nash0984/graham-oneill-website",
+      "commit": "896bff6",
+      "path": "artifacts/personal-portfolio/src/tools/rules-engine/loaded-rules/chip.json",
+      "locator": "record 37, id register.chip_child_magi_limit_bps.default.ny"
+    },
+    {
+      "repository": "01_v2_Quote_Attested_Parameter_Register, tab Parameters_310",
+      "path": "01_v2_quote_attested_parameter_register_tab_parameters_310",
+      "locator": "row 81 (param-80-ny-chip-child-magi-limit-bps)"
+    },
+    {
+      "repository": "01_v2_Quote_Attested_Parameter_Register, tab Parameters_310",
+      "path": "01_v2_quote_attested_parameter_register_tab_parameters_310",
+      "locator": "row 80 (param-79-ny-chip-child-magi-limit-bps)"
+    }
+  ]
+}

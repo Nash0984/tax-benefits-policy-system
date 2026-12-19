@@ -1,0 +1,97 @@
+{
+  "format": "rule-record/1",
+  "id": "register.medicaid-magi-disregard-cents.hh-size-4.tx",
+  "former_ids": [
+    "register.medicaid_magi_disregard_cents.hh_size_4.tx"
+  ],
+  "title": "TX medicaid_magi_disregard_cents (hh_size:4)",
+  "statement": "TX medicaid_magi_disregard_cents (hh_size:4)",
+  "program": "medicaid",
+  "jurisdiction": "TX",
+  "kind": "parameter",
+  "entity": "medicaid_household",
+  "unit": "cents",
+  "period": "none",
+  "versions": [
+    {
+      "effective": {
+        "from": "2025-10-01",
+        "to": "2026-09-30"
+      },
+      "status": "active",
+      "value": 13400,
+      "legal_basis": [
+        {
+          "citation": "Texas Works Handbook Sec. A-1340 (5% FPL Standard MAGI Disregard, Prior FPL Period)",
+          "role": "sets",
+          "url": "https://fhb.hhs.texas.gov/handbooks/texas-works-handbook/a-1340-income-limits",
+          "quote": "Texas Works Handbook A-1340 5% FPL Standard MAGI Disregard (hh_size:4): $134.00",
+          "quote_sha256": "c85b944f1fed9d5e7905adb1a0120a11b0977d8cf07fd63adc31034631acb3b9"
+        }
+      ],
+      "evidence": {
+        "verified_by": "Quote-attested parameter register: each quote matched to its source page (2026-11-30)",
+        "verified_at": "2026-11-30"
+      },
+      "change": {
+        "by": "Quote-attested parameter register: each quote matched to its source page (2026-11-30)",
+        "at": "2026-11-30",
+        "reason": "Imported from Nash0984/graham-oneill-website artifacts/personal-portfolio/src/tools/rules-engine/loaded-rules at 896bff6."
+      },
+      "title": "TX medicaid_magi_disregard_cents (hh_size:4)",
+      "notes": "Also in webflow_cms_parameters_449.csv. The source gives the end as the first day the value no longer applies; the engine stores the last day it applies. Proof task, 2026-12-06: supports; also quoted at https://fhb.hhs.texas.gov/handbooks/texas-works-handbook/a-1340-income-limits."
+    },
+    {
+      "effective": {
+        "from": "2026-10-01",
+        "to": "2027-09-30"
+      },
+      "status": "active",
+      "value": 13750,
+      "legal_basis": [
+        {
+          "citation": "Texas Works Handbook Sec. A-1340 (5% FPL Standard MAGI Disregard)",
+          "role": "sets",
+          "url": "https://fhb.hhs.texas.gov/handbooks/texas-works-handbook/a-1340-income-limits",
+          "quote": "Texas Works Handbook A-1340 5% FPL Standard MAGI Disregard (hh_size:4): $137.50",
+          "quote_sha256": "11b7e55756d44db3f446bfd1d5437ec8d6cd521deaaa43b9c0fb9b81fab56537"
+        }
+      ],
+      "evidence": {
+        "verified_by": "Quote-attested parameter register: each quote matched to its source page (2026-11-30)",
+        "verified_at": "2026-11-30"
+      },
+      "change": {
+        "by": "Quote-attested parameter register: each quote matched to its source page (2026-11-30)",
+        "at": "2026-11-30",
+        "reason": "Imported from Nash0984/graham-oneill-website artifacts/personal-portfolio/src/tools/rules-engine/loaded-rules at 896bff6."
+      },
+      "title": "TX medicaid_magi_disregard_cents (hh_size:4)",
+      "notes": "Also in webflow_cms_parameters_449.csv. The source gives the end as the first day the value no longer applies; the engine stores the last day it applies. Proof task, 2026-12-06: supports; also quoted at https://fhb.hhs.texas.gov/handbooks/texas-works-handbook/a-1340-income-limits."
+    }
+  ],
+  "origin": [
+    {
+      "repository": "Nash0984/graham-oneill-website",
+      "commit": "896bff6",
+      "path": "artifacts/personal-portfolio/src/tools/rules-engine/loaded-rules/medicaid.json",
+      "locator": "record 427, id register.medicaid_magi_disregard_cents.hh_size_4.tx"
+    },
+    {
+      "repository": "Nash0984/graham-oneill-website",
+      "commit": "896bff6",
+      "path": "artifacts/personal-portfolio/src/tools/rules-engine/loaded-rules/medicaid.json",
+      "locator": "record 418, id register.medicaid_magi_disregard_cents.hh_size_4.tx"
+    },
+    {
+      "repository": "01_v2_Quote_Attested_Parameter_Register, tab Parameters_310",
+      "path": "01_v2_quote_attested_parameter_register_tab_parameters_310",
+      "locator": "row 167 (param-166-tx-medicaid-magi-disregard-cents)"
+    },
+    {
+      "repository": "01_v2_Quote_Attested_Parameter_Register, tab Parameters_310",
+      "path": "01_v2_quote_attested_parameter_register_tab_parameters_310",
+      "locator": "row 158 (param-157-tx-medicaid-magi-disregard-cents)"
+    }
+  ]
+}

@@ -30,6 +30,7 @@ RUN uv sync --locked --no-dev --no-install-project --no-build
 COPY src ./src
 COPY migrations ./migrations
 COPY conformance ./conformance
+COPY rules-jawn ./rules-jawn
 
 # The project installs in editable mode so the code runs from /app/src. The code finds the
 # SQL files in /app/migrations from its own location; a copy in site-packages could not.

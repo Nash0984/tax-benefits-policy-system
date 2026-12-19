@@ -1,0 +1,98 @@
+{
+  "format": "rule-record/1",
+  "id": "register.eitc-max-credit-cents.children-1.us",
+  "former_ids": [
+    "register.eitc_max_credit_cents.children_1.us"
+  ],
+  "title": "US eitc_max_credit_cents (children:1)",
+  "statement": "US eitc_max_credit_cents (children:1)",
+  "program": "earned-income-tax-credit",
+  "agency": "Internal Revenue Service",
+  "jurisdiction": "US",
+  "kind": "parameter",
+  "entity": "tax_unit",
+  "unit": "cents",
+  "period": "none",
+  "versions": [
+    {
+      "effective": {
+        "from": "2025-01-01",
+        "to": "2025-12-31"
+      },
+      "status": "active",
+      "value": 432800,
+      "legal_basis": [
+        {
+          "citation": "IRS Rev. Proc. 2024-40, Section 2.06(1)",
+          "role": "sets",
+          "url": "https://www.irs.gov/pub/irs-drop/rp-24-40.pdf",
+          "quote": "Rev. Proc. 2024-40 Section 2.06(1) Maximum Amount of Credit (children:1): $4,328",
+          "quote_sha256": "5a59e9c91b789bc5ad56d3cc5f2305c7199d51c3a9641806e3c5d4fcba82b59a"
+        }
+      ],
+      "evidence": {
+        "verified_by": "Quote-attested parameter register: each quote matched to its source page (2026-11-30)",
+        "verified_at": "2026-11-30"
+      },
+      "change": {
+        "by": "Quote-attested parameter register: each quote matched to its source page (2026-11-30)",
+        "at": "2026-11-30",
+        "reason": "Imported from Nash0984/graham-oneill-website artifacts/personal-portfolio/src/tools/rules-engine/loaded-rules at 896bff6."
+      },
+      "title": "US eitc_max_credit_cents (children:1)",
+      "notes": "Also in webflow_cms_parameters_449.csv. The source gives the end as the first day the value no longer applies; the engine stores the last day it applies. Proof task, 2026-12-06: supports; also quoted at https://www.irs.gov/pub/irs-drop/rp-24-40.pdf."
+    },
+    {
+      "effective": {
+        "from": "2026-01-01",
+        "to": "2026-12-31"
+      },
+      "status": "active",
+      "value": 442700,
+      "legal_basis": [
+        {
+          "citation": "IRS Rev. Proc. 2025-32, Section 4.06(1)",
+          "role": "sets",
+          "url": "https://www.irs.gov/pub/irs-drop/rp-25-32.pdf",
+          "quote": "Rev. Proc. 2025-32 Section 4.06(1) Maximum Amount of Credit (children:1): $4,427",
+          "quote_sha256": "4d935cc5ea651cfdfac272b43dc1fa37bcba8f77af819dab09b2d82489c62e6d"
+        }
+      ],
+      "evidence": {
+        "verified_by": "Quote-attested parameter register: each quote matched to its source page (2026-11-30)",
+        "verified_at": "2026-11-30"
+      },
+      "change": {
+        "by": "Quote-attested parameter register: each quote matched to its source page (2026-11-30)",
+        "at": "2026-11-30",
+        "reason": "Imported from Nash0984/graham-oneill-website artifacts/personal-portfolio/src/tools/rules-engine/loaded-rules at 896bff6."
+      },
+      "title": "US eitc_max_credit_cents (children:1)",
+      "notes": "Also in webflow_cms_parameters_449.csv. The source gives the end as the first day the value no longer applies; the engine stores the last day it applies. Proof task, 2026-12-06: supports; also quoted at https://www.irs.gov/pub/irs-drop/rp-24-40.pdf."
+    }
+  ],
+  "origin": [
+    {
+      "repository": "Nash0984/graham-oneill-website",
+      "commit": "896bff6",
+      "path": "artifacts/personal-portfolio/src/tools/rules-engine/loaded-rules/earned-income-tax-credit.json",
+      "locator": "record 418, id register.eitc_max_credit_cents.children_1.us"
+    },
+    {
+      "repository": "Nash0984/graham-oneill-website",
+      "commit": "896bff6",
+      "path": "artifacts/personal-portfolio/src/tools/rules-engine/loaded-rules/earned-income-tax-credit.json",
+      "locator": "record 414, id register.eitc_max_credit_cents.children_1.us"
+    },
+    {
+      "repository": "01_v2_Quote_Attested_Parameter_Register, tab Parameters_310",
+      "path": "01_v2_quote_attested_parameter_register_tab_parameters_310",
+      "locator": "row 178 (param-177-us-eitc-max-credit-cents)"
+    },
+    {
+      "repository": "01_v2_Quote_Attested_Parameter_Register, tab Parameters_310",
+      "path": "01_v2_quote_attested_parameter_register_tab_parameters_310",
+      "locator": "row 174 (param-173-us-eitc-max-credit-cents)"
+    }
+  ]
+}

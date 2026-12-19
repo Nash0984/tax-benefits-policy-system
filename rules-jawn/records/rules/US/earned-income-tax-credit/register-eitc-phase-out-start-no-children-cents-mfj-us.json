@@ -1,0 +1,98 @@
+{
+  "format": "rule-record/1",
+  "id": "register.eitc-phase-out-start-no-children-cents.mfj.us",
+  "former_ids": [
+    "register.eitc_phase_out_start_no_children_cents.mfj.us"
+  ],
+  "title": "US eitc_phase_out_start_no_children_cents (mfj)",
+  "statement": "US eitc_phase_out_start_no_children_cents (mfj)",
+  "program": "earned-income-tax-credit",
+  "agency": "Internal Revenue Service",
+  "jurisdiction": "US",
+  "kind": "parameter",
+  "entity": "tax_unit",
+  "unit": "cents",
+  "period": "none",
+  "versions": [
+    {
+      "effective": {
+        "from": "2025-01-01",
+        "to": "2025-12-31"
+      },
+      "status": "active",
+      "value": 1773000,
+      "legal_basis": [
+        {
+          "citation": "IRS Rev. Proc. 2024-40, Section 2.06(1)",
+          "role": "sets",
+          "url": "https://www.irs.gov/pub/irs-drop/rp-24-40.pdf",
+          "quote": "Threshold Phaseout Amount (Married Filing Jointly), Qualifying Children None: $17,730",
+          "quote_sha256": "caa3504d4a407f3aae59ca3c34c85bcce4963297bf3e93f083554e39e9e02af8"
+        }
+      ],
+      "evidence": {
+        "verified_by": "Quote-attested parameter register: each quote matched to its source page (2026-11-30)",
+        "verified_at": "2026-11-30"
+      },
+      "change": {
+        "by": "Quote-attested parameter register: each quote matched to its source page (2026-11-30)",
+        "at": "2026-11-30",
+        "reason": "Imported from Nash0984/graham-oneill-website artifacts/personal-portfolio/src/tools/rules-engine/loaded-rules at 896bff6."
+      },
+      "title": "US eitc_phase_out_start_no_children_cents (mfj)",
+      "notes": "Also in webflow_cms_parameters_449.csv. The source gives the end as the first day the value no longer applies; the engine stores the last day it applies. Proof task, 2026-12-06: supports; also quoted at https://www.irs.gov/pub/irs-drop/rp-24-40.pdf."
+    },
+    {
+      "effective": {
+        "from": "2026-01-01",
+        "to": "2026-12-31"
+      },
+      "status": "active",
+      "value": 1814000,
+      "legal_basis": [
+        {
+          "citation": "IRS Rev. Proc. 2025-32, Section 4.06(1)",
+          "role": "sets",
+          "url": "https://www.irs.gov/pub/irs-drop/rp-25-32.pdf",
+          "quote": "Threshold Phaseout Amount (Married Filing Jointly), Qualifying Children None: $18,140",
+          "quote_sha256": "b8a8aacd3042390b98cc8e4b50bf139893c68980389e8e99ac8cba1e89d6ac61"
+        }
+      ],
+      "evidence": {
+        "verified_by": "Quote-attested parameter register: each quote matched to its source page (2026-11-30)",
+        "verified_at": "2026-11-30"
+      },
+      "change": {
+        "by": "Quote-attested parameter register: each quote matched to its source page (2026-11-30)",
+        "at": "2026-11-30",
+        "reason": "Imported from Nash0984/graham-oneill-website artifacts/personal-portfolio/src/tools/rules-engine/loaded-rules at 896bff6."
+      },
+      "title": "US eitc_phase_out_start_no_children_cents (mfj)",
+      "notes": "Also in webflow_cms_parameters_449.csv. The source gives the end as the first day the value no longer applies; the engine stores the last day it applies. Proof task, 2026-12-06: supports; also quoted at https://www.irs.gov/pub/irs-drop/rp-24-40.pdf."
+    }
+  ],
+  "origin": [
+    {
+      "repository": "Nash0984/graham-oneill-website",
+      "commit": "896bff6",
+      "path": "artifacts/personal-portfolio/src/tools/rules-engine/loaded-rules/earned-income-tax-credit.json",
+      "locator": "record 452, id register.eitc_phase_out_start_no_children_cents.mfj.us"
+    },
+    {
+      "repository": "Nash0984/graham-oneill-website",
+      "commit": "896bff6",
+      "path": "artifacts/personal-portfolio/src/tools/rules-engine/loaded-rules/earned-income-tax-credit.json",
+      "locator": "record 439, id register.eitc_phase_out_start_no_children_cents.mfj.us"
+    },
+    {
+      "repository": "01_v2_Quote_Attested_Parameter_Register, tab Parameters_310",
+      "path": "01_v2_quote_attested_parameter_register_tab_parameters_310",
+      "locator": "row 212 (param-211-us-eitc-phase-out-start-no-children-cents)"
+    },
+    {
+      "repository": "01_v2_Quote_Attested_Parameter_Register, tab Parameters_310",
+      "path": "01_v2_quote_attested_parameter_register_tab_parameters_310",
+      "locator": "row 199 (param-198-us-eitc-phase-out-start-no-children-cents)"
+    }
+  ]
+}

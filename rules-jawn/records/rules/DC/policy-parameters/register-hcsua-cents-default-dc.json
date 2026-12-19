@@ -1,0 +1,97 @@
+{
+  "format": "rule-record/1",
+  "id": "register.hcsua-cents.default.dc",
+  "former_ids": [
+    "register.hcsua_cents.default.dc"
+  ],
+  "title": "DC hcsua_cents (default)",
+  "statement": "DC hcsua_cents (default)",
+  "program": "policy-parameters",
+  "jurisdiction": "DC",
+  "kind": "parameter",
+  "entity": "household",
+  "unit": "cents",
+  "period": "none",
+  "versions": [
+    {
+      "effective": {
+        "from": "2025-10-01",
+        "to": "2026-09-30"
+      },
+      "status": "active",
+      "value": 39700,
+      "legal_basis": [
+        {
+          "citation": "DC DHS ESA SNAP Standard Utility Allowance",
+          "role": "sets",
+          "url": "https://dhs.dc.gov/service/snap-eligibility-elderly-and-disabled-residents",
+          "quote": "Each household receives a standard utility allowance deduction of $397, which is updated every October 1.",
+          "quote_sha256": "ef42338a7fffe6cc9ae376179544eaf00e7ea7b19c718ccad7e861c432193873"
+        }
+      ],
+      "evidence": {
+        "verified_by": "Quote-attested parameter register: each quote matched to its source page (2026-11-30)",
+        "verified_at": "2026-11-30"
+      },
+      "change": {
+        "by": "Quote-attested parameter register: each quote matched to its source page (2026-11-30)",
+        "at": "2026-11-30",
+        "reason": "Imported from Nash0984/graham-oneill-website artifacts/personal-portfolio/src/tools/rules-engine/loaded-rules at 896bff6."
+      },
+      "title": "DC hcsua_cents (default)",
+      "notes": "Also in webflow_cms_parameters_449.csv. The source gives the end as the first day the value no longer applies; the engine stores the last day it applies. Proof task, 2026-12-06: supports; also quoted at https://dhs.dc.gov/service/snap-eligibility-elderly-and-disabled-residents."
+    },
+    {
+      "effective": {
+        "from": "2026-10-01",
+        "to": "2027-09-30"
+      },
+      "status": "active",
+      "value": 39700,
+      "legal_basis": [
+        {
+          "citation": "DC DHS ESA SNAP Standard Utility Allowance",
+          "role": "sets",
+          "url": "https://dhs.dc.gov/service/snap-eligibility-elderly-and-disabled-residents",
+          "quote": "Each household receives a standard utility allowance deduction of $397, which is updated every October 1.",
+          "quote_sha256": "ef42338a7fffe6cc9ae376179544eaf00e7ea7b19c718ccad7e861c432193873"
+        }
+      ],
+      "evidence": {
+        "verified_by": "Quote-attested parameter register: each quote matched to its source page (2026-11-30)",
+        "verified_at": "2026-11-30"
+      },
+      "change": {
+        "by": "Quote-attested parameter register: each quote matched to its source page (2026-11-30)",
+        "at": "2026-11-30",
+        "reason": "Imported from Nash0984/graham-oneill-website artifacts/personal-portfolio/src/tools/rules-engine/loaded-rules at 896bff6."
+      },
+      "title": "DC hcsua_cents (default)",
+      "notes": "Also in webflow_cms_parameters_449.csv. The source gives the end as the first day the value no longer applies; the engine stores the last day it applies. Proof task, 2026-12-06: supports; also quoted at https://dhs.dc.gov/service/snap-eligibility-elderly-and-disabled-residents."
+    }
+  ],
+  "origin": [
+    {
+      "repository": "Nash0984/graham-oneill-website",
+      "commit": "896bff6",
+      "path": "artifacts/personal-portfolio/src/tools/rules-engine/loaded-rules/policy-parameters.json",
+      "locator": "record 63, id register.hcsua_cents.default.dc"
+    },
+    {
+      "repository": "Nash0984/graham-oneill-website",
+      "commit": "896bff6",
+      "path": "artifacts/personal-portfolio/src/tools/rules-engine/loaded-rules/policy-parameters.json",
+      "locator": "record 62, id register.hcsua_cents.default.dc"
+    },
+    {
+      "repository": "01_v2_Quote_Attested_Parameter_Register, tab Parameters_310",
+      "path": "01_v2_quote_attested_parameter_register_tab_parameters_310",
+      "locator": "row 110 (param-109-dc-hcsua-cents)"
+    },
+    {
+      "repository": "01_v2_Quote_Attested_Parameter_Register, tab Parameters_310",
+      "path": "01_v2_quote_attested_parameter_register_tab_parameters_310",
+      "locator": "row 107 (param-106-dc-hcsua-cents)"
+    }
+  ]
+}

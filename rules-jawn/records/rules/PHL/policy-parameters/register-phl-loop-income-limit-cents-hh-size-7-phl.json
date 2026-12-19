@@ -1,0 +1,97 @@
+{
+  "format": "rule-record/1",
+  "id": "register.phl-loop-income-limit-cents.hh-size-7.phl",
+  "former_ids": [
+    "register.phl_loop_income_limit_cents.hh_size_7.phl"
+  ],
+  "title": "PHL phl_loop_income_limit_cents (hh_size:7)",
+  "statement": "PHL phl_loop_income_limit_cents (hh_size:7)",
+  "program": "policy-parameters",
+  "jurisdiction": "PHL",
+  "kind": "parameter",
+  "entity": "household",
+  "unit": "cents",
+  "period": "none",
+  "versions": [
+    {
+      "effective": {
+        "from": "2025-01-01",
+        "to": "2025-12-31"
+      },
+      "status": "active",
+      "value": 18255000,
+      "legal_basis": [
+        {
+          "citation": "City of Philadelphia LOOP Household Income Limits (120% AMI)",
+          "role": "sets",
+          "url": "https://www.phila.gov/services/payments-assistance-taxes/payment-plans-and-assistance-programs/income-based-programs-for-residents/apply-for-the-longtime-owner-occupants-program-loop/",
+          "quote": "Philadelphia LOOP Household Income Limit (120% AMI, hh_size:7): $182,550",
+          "quote_sha256": "7213eb012edfc8ccfd39f3d118a3fe4fb4da4658fbc05b6f9b6f7d559b40482b"
+        }
+      ],
+      "evidence": {
+        "verified_by": "Quote-attested parameter register: each quote matched to its source page (2026-11-30)",
+        "verified_at": "2026-11-30"
+      },
+      "change": {
+        "by": "Quote-attested parameter register: each quote matched to its source page (2026-11-30)",
+        "at": "2026-11-30",
+        "reason": "Imported from Nash0984/graham-oneill-website artifacts/personal-portfolio/src/tools/rules-engine/loaded-rules at 896bff6."
+      },
+      "title": "PHL phl_loop_income_limit_cents (hh_size:7)",
+      "notes": "Also in webflow_cms_parameters_449.csv. The source gives the end as the first day the value no longer applies; the engine stores the last day it applies. Proof task, 2026-12-06: supports; also quoted at https://www.phila.gov/services/payments-assistance-taxes/payment-plans-and-assistance-programs/income-based-programs-for-residents/apply-for-the-longtime-owner-occupants-program-loop/."
+    },
+    {
+      "effective": {
+        "from": "2026-01-01",
+        "to": "2026-12-31"
+      },
+      "status": "active",
+      "value": 18255000,
+      "legal_basis": [
+        {
+          "citation": "City of Philadelphia LOOP Household Income Limits (120% AMI)",
+          "role": "sets",
+          "url": "https://www.phila.gov/services/payments-assistance-taxes/payment-plans-and-assistance-programs/income-based-programs-for-residents/apply-for-the-longtime-owner-occupants-program-loop/",
+          "quote": "Philadelphia LOOP Household Income Limit (120% AMI, hh_size:7): $182,550",
+          "quote_sha256": "7213eb012edfc8ccfd39f3d118a3fe4fb4da4658fbc05b6f9b6f7d559b40482b"
+        }
+      ],
+      "evidence": {
+        "verified_by": "Quote-attested parameter register: each quote matched to its source page (2026-11-30)",
+        "verified_at": "2026-11-30"
+      },
+      "change": {
+        "by": "Quote-attested parameter register: each quote matched to its source page (2026-11-30)",
+        "at": "2026-11-30",
+        "reason": "Imported from Nash0984/graham-oneill-website artifacts/personal-portfolio/src/tools/rules-engine/loaded-rules at 896bff6."
+      },
+      "title": "PHL phl_loop_income_limit_cents (hh_size:7)",
+      "notes": "Also in webflow_cms_parameters_449.csv. The source gives the end as the first day the value no longer applies; the engine stores the last day it applies. Proof task, 2026-12-06: supports; also quoted at https://www.phila.gov/services/payments-assistance-taxes/payment-plans-and-assistance-programs/income-based-programs-for-residents/apply-for-the-longtime-owner-occupants-program-loop/."
+    }
+  ],
+  "origin": [
+    {
+      "repository": "Nash0984/graham-oneill-website",
+      "commit": "896bff6",
+      "path": "artifacts/personal-portfolio/src/tools/rules-engine/loaded-rules/policy-parameters.json",
+      "locator": "record 102, id register.phl_loop_income_limit_cents.hh_size_7.phl"
+    },
+    {
+      "repository": "Nash0984/graham-oneill-website",
+      "commit": "896bff6",
+      "path": "artifacts/personal-portfolio/src/tools/rules-engine/loaded-rules/policy-parameters.json",
+      "locator": "record 86, id register.phl_loop_income_limit_cents.hh_size_7.phl"
+    },
+    {
+      "repository": "01_v2_Quote_Attested_Parameter_Register, tab Parameters_310",
+      "path": "01_v2_quote_attested_parameter_register_tab_parameters_310",
+      "locator": "row 269 (param-268-phl-phl-loop-income-limit-cents)"
+    },
+    {
+      "repository": "01_v2_Quote_Attested_Parameter_Register, tab Parameters_310",
+      "path": "01_v2_quote_attested_parameter_register_tab_parameters_310",
+      "locator": "row 253 (param-252-phl-phl-loop-income-limit-cents)"
+    }
+  ]
+}

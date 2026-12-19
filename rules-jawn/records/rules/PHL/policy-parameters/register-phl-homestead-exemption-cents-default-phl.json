@@ -1,0 +1,97 @@
+{
+  "format": "rule-record/1",
+  "id": "register.phl-homestead-exemption-cents.default.phl",
+  "former_ids": [
+    "register.phl_homestead_exemption_cents.default.phl"
+  ],
+  "title": "PHL phl_homestead_exemption_cents (default)",
+  "statement": "PHL phl_homestead_exemption_cents (default)",
+  "program": "policy-parameters",
+  "jurisdiction": "PHL",
+  "kind": "parameter",
+  "entity": "household",
+  "unit": "cents",
+  "period": "none",
+  "versions": [
+    {
+      "effective": {
+        "from": "2025-01-01",
+        "to": "2025-12-31"
+      },
+      "status": "active",
+      "value": 10000000,
+      "legal_basis": [
+        {
+          "citation": "Phila. Code Sec. 19-1301.1",
+          "role": "sets",
+          "url": "https://www.phila.gov/services/payments-assistance-taxes/taxes/property-and-real-estate-taxes/get-real-estate-tax-relief/get-the-homestead-exemption/",
+          "quote": "If you qualify, the Homestead Exemption reduces the taxable portion of your property's assessed value by $100,000.",
+          "quote_sha256": "f441d96014e1038711a071f4d39b07b1e0329d3a3125a37867fbef1e901a0d51"
+        }
+      ],
+      "evidence": {
+        "verified_by": "Quote-attested parameter register: each quote matched to its source page (2026-11-30)",
+        "verified_at": "2026-11-30"
+      },
+      "change": {
+        "by": "Quote-attested parameter register: each quote matched to its source page (2026-11-30)",
+        "at": "2026-11-30",
+        "reason": "Imported from Nash0984/graham-oneill-website artifacts/personal-portfolio/src/tools/rules-engine/loaded-rules at 896bff6."
+      },
+      "title": "PHL phl_homestead_exemption_cents (default)",
+      "notes": "Also in webflow_cms_parameters_449.csv. The source gives the end as the first day the value no longer applies; the engine stores the last day it applies. Proof task, 2026-12-06: supports; also quoted at https://www.phila.gov/services/payments-assistance-taxes/taxes/property-and-real-estate-taxes/get-real-estate-tax-relief/get-the-homestead-exemption/."
+    },
+    {
+      "effective": {
+        "from": "2026-01-01",
+        "to": "2026-12-31"
+      },
+      "status": "active",
+      "value": 10000000,
+      "legal_basis": [
+        {
+          "citation": "Phila. Code Sec. 19-1301.1",
+          "role": "sets",
+          "url": "https://www.phila.gov/services/payments-assistance-taxes/taxes/property-and-real-estate-taxes/get-real-estate-tax-relief/get-the-homestead-exemption/",
+          "quote": "If you qualify, the Homestead Exemption reduces the taxable portion of your property's assessed value by $100,000.",
+          "quote_sha256": "f441d96014e1038711a071f4d39b07b1e0329d3a3125a37867fbef1e901a0d51"
+        }
+      ],
+      "evidence": {
+        "verified_by": "Quote-attested parameter register: each quote matched to its source page (2026-11-30)",
+        "verified_at": "2026-11-30"
+      },
+      "change": {
+        "by": "Quote-attested parameter register: each quote matched to its source page (2026-11-30)",
+        "at": "2026-11-30",
+        "reason": "Imported from Nash0984/graham-oneill-website artifacts/personal-portfolio/src/tools/rules-engine/loaded-rules at 896bff6."
+      },
+      "title": "PHL phl_homestead_exemption_cents (default)",
+      "notes": "Also in webflow_cms_parameters_449.csv. The source gives the end as the first day the value no longer applies; the engine stores the last day it applies. Proof task, 2026-12-06: supports; also quoted at https://www.phila.gov/services/payments-assistance-taxes/taxes/property-and-real-estate-taxes/get-real-estate-tax-relief/get-the-homestead-exemption/."
+    }
+  ],
+  "origin": [
+    {
+      "repository": "Nash0984/graham-oneill-website",
+      "commit": "896bff6",
+      "path": "artifacts/personal-portfolio/src/tools/rules-engine/loaded-rules/policy-parameters.json",
+      "locator": "record 91, id register.phl_homestead_exemption_cents.default.phl"
+    },
+    {
+      "repository": "Nash0984/graham-oneill-website",
+      "commit": "896bff6",
+      "path": "artifacts/personal-portfolio/src/tools/rules-engine/loaded-rules/policy-parameters.json",
+      "locator": "record 75, id register.phl_homestead_exemption_cents.default.phl"
+    },
+    {
+      "repository": "01_v2_Quote_Attested_Parameter_Register, tab Parameters_310",
+      "path": "01_v2_quote_attested_parameter_register_tab_parameters_310",
+      "locator": "row 258 (param-257-phl-phl-homestead-exemption-cents)"
+    },
+    {
+      "repository": "01_v2_Quote_Attested_Parameter_Register, tab Parameters_310",
+      "path": "01_v2_quote_attested_parameter_register_tab_parameters_310",
+      "locator": "row 242 (param-241-phl-phl-homestead-exemption-cents)"
+    }
+  ]
+}

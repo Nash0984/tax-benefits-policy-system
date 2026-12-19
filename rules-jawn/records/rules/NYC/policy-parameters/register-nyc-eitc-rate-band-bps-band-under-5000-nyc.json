@@ -1,0 +1,97 @@
+{
+  "format": "rule-record/1",
+  "id": "register.nyc-eitc-rate-band-bps.band-under-5000.nyc",
+  "former_ids": [
+    "register.nyc_eitc_rate_band_bps.band_under_5000.nyc"
+  ],
+  "title": "NYC nyc_eitc_rate_band_bps (band:under_5000)",
+  "statement": "NYC nyc_eitc_rate_band_bps (band:under_5000)",
+  "program": "policy-parameters",
+  "jurisdiction": "NYC",
+  "kind": "parameter",
+  "entity": "household",
+  "unit": "percent",
+  "period": "none",
+  "versions": [
+    {
+      "effective": {
+        "from": "2025-01-01",
+        "to": "2025-12-31"
+      },
+      "status": "active",
+      "value": 30,
+      "legal_basis": [
+        {
+          "citation": "N.Y.C. Admin. Code Sec. 11-1706(d) & Form IT-215 Worksheet C",
+          "role": "sets",
+          "url": "https://www.tax.ny.gov/forms/current-forms/it/it215i.htm",
+          "quote": "Form IT-215 Worksheet C New York City earned income credit rate (band:under_5000): 30%",
+          "quote_sha256": "b382d54fdd6e3785227ecaf14c1c4fae6aa0f9c571a39138b7f7232a6e3ac711"
+        }
+      ],
+      "evidence": {
+        "verified_by": "Quote-attested parameter register: each quote matched to its source page (2026-11-30)",
+        "verified_at": "2026-11-30"
+      },
+      "change": {
+        "by": "Quote-attested parameter register: each quote matched to its source page (2026-11-30)",
+        "at": "2026-11-30",
+        "reason": "Imported from Nash0984/graham-oneill-website artifacts/personal-portfolio/src/tools/rules-engine/loaded-rules at 896bff6."
+      },
+      "title": "NYC nyc_eitc_rate_band_bps (band:under_5000)",
+      "notes": "Unit in the source: bps. Also in webflow_cms_parameters_449.csv. The source gives the end as the first day the value no longer applies; the engine stores the last day it applies. Proof task, 2026-12-06: supports; also quoted at https://www.tax.ny.gov/forms/current-forms/it/it215i.htm."
+    },
+    {
+      "effective": {
+        "from": "2026-01-01",
+        "to": "2026-12-31"
+      },
+      "status": "active",
+      "value": 30,
+      "legal_basis": [
+        {
+          "citation": "N.Y.C. Admin. Code Sec. 11-1706(d) & Form IT-215 Worksheet C",
+          "role": "sets",
+          "url": "https://www.tax.ny.gov/forms/current-forms/it/it215i.htm",
+          "quote": "Form IT-215 Worksheet C New York City earned income credit rate (band:under_5000): 30%",
+          "quote_sha256": "b382d54fdd6e3785227ecaf14c1c4fae6aa0f9c571a39138b7f7232a6e3ac711"
+        }
+      ],
+      "evidence": {
+        "verified_by": "Quote-attested parameter register: each quote matched to its source page (2026-11-30)",
+        "verified_at": "2026-11-30"
+      },
+      "change": {
+        "by": "Quote-attested parameter register: each quote matched to its source page (2026-11-30)",
+        "at": "2026-11-30",
+        "reason": "Imported from Nash0984/graham-oneill-website artifacts/personal-portfolio/src/tools/rules-engine/loaded-rules at 896bff6."
+      },
+      "title": "NYC nyc_eitc_rate_band_bps (band:under_5000)",
+      "notes": "Unit in the source: bps. Also in webflow_cms_parameters_449.csv. The source gives the end as the first day the value no longer applies; the engine stores the last day it applies. Proof task, 2026-12-06: supports; also quoted at https://www.tax.ny.gov/forms/current-forms/it/it215i.htm."
+    }
+  ],
+  "origin": [
+    {
+      "repository": "Nash0984/graham-oneill-website",
+      "commit": "896bff6",
+      "path": "artifacts/personal-portfolio/src/tools/rules-engine/loaded-rules/policy-parameters.json",
+      "locator": "record 123, id register.nyc_eitc_rate_band_bps.band_under_5000.nyc"
+    },
+    {
+      "repository": "Nash0984/graham-oneill-website",
+      "commit": "896bff6",
+      "path": "artifacts/personal-portfolio/src/tools/rules-engine/loaded-rules/policy-parameters.json",
+      "locator": "record 108, id register.nyc_eitc_rate_band_bps.band_under_5000.nyc"
+    },
+    {
+      "repository": "01_v2_Quote_Attested_Parameter_Register, tab Parameters_310",
+      "path": "01_v2_quote_attested_parameter_register_tab_parameters_310",
+      "locator": "row 290 (param-289-nyc-nyc-eitc-rate-band-bps)"
+    },
+    {
+      "repository": "01_v2_Quote_Attested_Parameter_Register, tab Parameters_310",
+      "path": "01_v2_quote_attested_parameter_register_tab_parameters_310",
+      "locator": "row 275 (param-274-nyc-nyc-eitc-rate-band-bps)"
+    }
+  ]
+}

@@ -1,0 +1,58 @@
+{
+  "format": "rule-record/1",
+  "id": "register.doc-cure-window-initial-days.default.pr",
+  "former_ids": [
+    "register.doc_cure_window_initial_days.default.pr"
+  ],
+  "title": "PR doc_cure_window_initial_days (default)",
+  "statement": "PR doc_cure_window_initial_days (default)",
+  "program": "policy-parameters",
+  "jurisdiction": "PR",
+  "kind": "parameter",
+  "entity": "household",
+  "unit": "count",
+  "period": "none",
+  "versions": [
+    {
+      "effective": {
+        "from": "2025-01-01",
+        "to": "2027-12-31"
+      },
+      "status": "active",
+      "value": 10,
+      "legal_basis": [
+        {
+          "citation": "PA DHS SNAP Handbook Sec. 578.3 & 7 CFR Sec. 273.2(h)(1)(i)(C)",
+          "role": "sets",
+          "url": "https://services.dpw.state.pa.us/oimpolicymanuals/snap/578_Verification_Requirements/578_3_County_Assistance_Office_Responsibility.htm",
+          "quote": "At the initial certification interview, the household will be given a minimum of 10 days from the request date to provide missing verification.",
+          "quote_sha256": "3c17f2d66aa471b646f446c510c718dc53afeb6c2a3f826e0f70bff057f1a6e3"
+        }
+      ],
+      "evidence": {
+        "verified_by": "Quote-attested parameter register: each quote matched to its source page (2026-11-30)",
+        "verified_at": "2026-11-30"
+      },
+      "change": {
+        "by": "Quote-attested parameter register: each quote matched to its source page (2026-11-30)",
+        "at": "2026-11-30",
+        "reason": "Imported from Nash0984/graham-oneill-website artifacts/personal-portfolio/src/tools/rules-engine/loaded-rules at 896bff6."
+      },
+      "title": "PR doc_cure_window_initial_days (default)",
+      "notes": "The source gives the end as the first day the value no longer applies; the engine stores the last day it applies. Proof task, 2026-12-06: supports; also quoted at https://services.dpw.state.pa.us/oimpolicymanuals/snap/578_Verification_Requirements/578_3_County_Assistance_Office_Responsibility.htm."
+    }
+  ],
+  "origin": [
+    {
+      "repository": "Nash0984/graham-oneill-website",
+      "commit": "896bff6",
+      "path": "artifacts/personal-portfolio/src/tools/rules-engine/loaded-rules/policy-parameters.json",
+      "locator": "record 248, id register.doc_cure_window_initial_days.default.pr"
+    },
+    {
+      "repository": "webflow_cms_parameters_449.csv (quote-attested parameter set, 449 rows)",
+      "path": "webflow_cms_parameters_449_csv_quote_attested_parameter_set_449_rows",
+      "locator": "row 447 (param-446-pr-doc-cure-window-initial-days)"
+    }
+  ]
+}

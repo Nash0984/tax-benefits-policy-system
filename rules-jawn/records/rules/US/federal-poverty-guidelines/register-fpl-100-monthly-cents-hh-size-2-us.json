@@ -1,0 +1,98 @@
+{
+  "format": "rule-record/1",
+  "id": "register.fpl-100-monthly-cents.hh-size-2.us",
+  "former_ids": [
+    "register.fpl_100_monthly_cents.hh_size_2.us"
+  ],
+  "title": "US fpl_100_monthly_cents (hh_size:2)",
+  "statement": "US fpl_100_monthly_cents (hh_size:2)",
+  "program": "federal-poverty-guidelines",
+  "agency": "HHS Office of the Assistant Secretary for Planning and Evaluation",
+  "jurisdiction": "US",
+  "kind": "parameter",
+  "entity": "household",
+  "unit": "cents",
+  "period": "month",
+  "versions": [
+    {
+      "effective": {
+        "from": "2025-10-01",
+        "to": "2026-09-30"
+      },
+      "status": "active",
+      "value": 176300,
+      "legal_basis": [
+        {
+          "citation": "USDA FNS FY 2026 SNAP COLA Memo (Net Monthly Income Eligibility Standards, 100% FPL, 48 States & DC)",
+          "role": "sets",
+          "url": "https://www.fna.usda.gov/snap/allotment/cola/fy26",
+          "quote": "Net Monthly Income Eligibility Standards (100 Percent of Poverty Level), 48 States and DC, hh_size:2: $1,763",
+          "quote_sha256": "2b2bf2c319f72554a4943c4ae943110f7bae3fa29b21489b24789b08fa169379"
+        }
+      ],
+      "evidence": {
+        "verified_by": "Quote-attested parameter register: each quote matched to its source page (2026-11-30)",
+        "verified_at": "2026-11-30"
+      },
+      "change": {
+        "by": "Quote-attested parameter register: each quote matched to its source page (2026-11-30)",
+        "at": "2026-11-30",
+        "reason": "Imported from Nash0984/graham-oneill-website artifacts/personal-portfolio/src/tools/rules-engine/loaded-rules at 896bff6."
+      },
+      "title": "US fpl_100_monthly_cents (hh_size:2)",
+      "notes": "Also in webflow_cms_parameters_449.csv. The source gives the end as the first day the value no longer applies; the engine stores the last day it applies. Proof task, 2026-12-06: supports; also quoted at https://www.fna.usda.gov/snap/allotment/cola/fy26."
+    },
+    {
+      "effective": {
+        "from": "2026-10-01",
+        "to": "2027-09-30"
+      },
+      "status": "active",
+      "value": 180400,
+      "legal_basis": [
+        {
+          "citation": "USDA FNS FY 2027 SNAP COLA Memo (Net Monthly Income Eligibility Standards, 100% FPL, 48 States & DC)",
+          "role": "sets",
+          "url": "https://www.fna.usda.gov/snap/allotment/cola",
+          "quote": "Net Monthly Income Eligibility Standards (100 Percent of Poverty Level), 48 States and DC, hh_size:2: $1,804",
+          "quote_sha256": "e7bb72cbc94c50f08d344ee3f17b22bfcf3408725ba80b3c76308c4f6d83099e"
+        }
+      ],
+      "evidence": {
+        "verified_by": "Quote-attested parameter register: each quote matched to its source page (2026-11-30)",
+        "verified_at": "2026-11-30"
+      },
+      "change": {
+        "by": "Quote-attested parameter register: each quote matched to its source page (2026-11-30)",
+        "at": "2026-11-30",
+        "reason": "Imported from Nash0984/graham-oneill-website artifacts/personal-portfolio/src/tools/rules-engine/loaded-rules at 896bff6."
+      },
+      "title": "US fpl_100_monthly_cents (hh_size:2)",
+      "notes": "Also in webflow_cms_parameters_449.csv. The source gives the end as the first day the value no longer applies; the engine stores the last day it applies. Proof task, 2026-12-06: supports; also quoted at https://www.fna.usda.gov/snap/allotment/cola/fy26."
+    }
+  ],
+  "origin": [
+    {
+      "repository": "Nash0984/graham-oneill-website",
+      "commit": "896bff6",
+      "path": "artifacts/personal-portfolio/src/tools/rules-engine/loaded-rules/federal-poverty-guidelines.json",
+      "locator": "record 26, id register.fpl_100_monthly_cents.hh_size_2.us"
+    },
+    {
+      "repository": "Nash0984/graham-oneill-website",
+      "commit": "896bff6",
+      "path": "artifacts/personal-portfolio/src/tools/rules-engine/loaded-rules/federal-poverty-guidelines.json",
+      "locator": "record 17, id register.fpl_100_monthly_cents.hh_size_2.us"
+    },
+    {
+      "repository": "01_v2_Quote_Attested_Parameter_Register, tab Parameters_310",
+      "path": "01_v2_quote_attested_parameter_register_tab_parameters_310",
+      "locator": "row 12 (param-11-us-fpl-100-monthly-cents)"
+    },
+    {
+      "repository": "01_v2_Quote_Attested_Parameter_Register, tab Parameters_310",
+      "path": "01_v2_quote_attested_parameter_register_tab_parameters_310",
+      "locator": "row 3 (param-2-us-fpl-100-monthly-cents)"
+    }
+  ]
+}

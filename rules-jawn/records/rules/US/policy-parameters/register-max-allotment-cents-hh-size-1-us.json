@@ -1,0 +1,97 @@
+{
+  "format": "rule-record/1",
+  "id": "register.max-allotment-cents.hh-size-1.us",
+  "former_ids": [
+    "register.max_allotment_cents.hh_size_1.us"
+  ],
+  "title": "US max_allotment_cents (hh_size:1)",
+  "statement": "US max_allotment_cents (hh_size:1)",
+  "program": "policy-parameters",
+  "jurisdiction": "US",
+  "kind": "parameter",
+  "entity": "household",
+  "unit": "cents",
+  "period": "none",
+  "versions": [
+    {
+      "effective": {
+        "from": "2025-10-01",
+        "to": "2026-09-30"
+      },
+      "status": "active",
+      "value": 29800,
+      "legal_basis": [
+        {
+          "citation": "USDA FNS FY 2026 SNAP COLA Memo (Maximum SNAP Allotments, 48 States & DC)",
+          "role": "sets",
+          "url": "https://www.fna.usda.gov/snap/allotment/cola/fy26",
+          "quote": "FY 2026 Maximum Monthly SNAP Allotments, 48 States and DC, hh_size:1: $298",
+          "quote_sha256": "3ef69c4247d189c45e682122f2b9adf0d158b446e7d393a1c29d6efbcf9acb3b"
+        }
+      ],
+      "evidence": {
+        "verified_by": "Quote-attested parameter register: each quote matched to its source page (2026-11-30)",
+        "verified_at": "2026-11-30"
+      },
+      "change": {
+        "by": "Quote-attested parameter register: each quote matched to its source page (2026-11-30)",
+        "at": "2026-11-30",
+        "reason": "Imported from Nash0984/graham-oneill-website artifacts/personal-portfolio/src/tools/rules-engine/loaded-rules at 896bff6."
+      },
+      "title": "US max_allotment_cents (hh_size:1)",
+      "notes": "Also in webflow_cms_parameters_449.csv. The source gives the end as the first day the value no longer applies; the engine stores the last day it applies. Proof task, 2026-12-06: supports; also quoted at https://www.fna.usda.gov/snap/allotment/cola/fy26."
+    },
+    {
+      "effective": {
+        "from": "2026-10-01",
+        "to": "2027-09-30"
+      },
+      "status": "active",
+      "value": 30600,
+      "legal_basis": [
+        {
+          "citation": "USDA FNS FY 2027 SNAP COLA Memo (Maximum SNAP Allotments, 48 States & DC)",
+          "role": "sets",
+          "url": "https://www.fna.usda.gov/snap/allotment/cola",
+          "quote": "FY 2027 Maximum Monthly SNAP Allotments, 48 States and DC, hh_size:1: $306",
+          "quote_sha256": "0b35d43849aa2d2f307c6148587a17adfb2aa37872b87aae934018f862f06e73"
+        }
+      ],
+      "evidence": {
+        "verified_by": "Quote-attested parameter register: each quote matched to its source page (2026-11-30)",
+        "verified_at": "2026-11-30"
+      },
+      "change": {
+        "by": "Quote-attested parameter register: each quote matched to its source page (2026-11-30)",
+        "at": "2026-11-30",
+        "reason": "Imported from Nash0984/graham-oneill-website artifacts/personal-portfolio/src/tools/rules-engine/loaded-rules at 896bff6."
+      },
+      "title": "US max_allotment_cents (hh_size:1)",
+      "notes": "Also in webflow_cms_parameters_449.csv. The source gives the end as the first day the value no longer applies; the engine stores the last day it applies. Proof task, 2026-12-06: supports; also quoted at https://www.fna.usda.gov/snap/allotment/cola/fy26."
+    }
+  ],
+  "origin": [
+    {
+      "repository": "Nash0984/graham-oneill-website",
+      "commit": "896bff6",
+      "path": "artifacts/personal-portfolio/src/tools/rules-engine/loaded-rules/policy-parameters.json",
+      "locator": "record 29, id register.max_allotment_cents.hh_size_1.us"
+    },
+    {
+      "repository": "Nash0984/graham-oneill-website",
+      "commit": "896bff6",
+      "path": "artifacts/personal-portfolio/src/tools/rules-engine/loaded-rules/policy-parameters.json",
+      "locator": "record 20, id register.max_allotment_cents.hh_size_1.us"
+    },
+    {
+      "repository": "01_v2_Quote_Attested_Parameter_Register, tab Parameters_310",
+      "path": "01_v2_quote_attested_parameter_register_tab_parameters_310",
+      "locator": "row 51 (param-50-us-max-allotment-cents)"
+    },
+    {
+      "repository": "01_v2_Quote_Attested_Parameter_Register, tab Parameters_310",
+      "path": "01_v2_quote_attested_parameter_register_tab_parameters_310",
+      "locator": "row 42 (param-41-us-max-allotment-cents)"
+    }
+  ]
+}

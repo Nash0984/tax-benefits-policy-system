@@ -1,0 +1,58 @@
+{
+  "format": "rule-record/1",
+  "id": "register.doc-twn-variance-tolerance-cents.default.tx",
+  "former_ids": [
+    "register.doc_twn_variance_tolerance_cents.default.tx"
+  ],
+  "title": "TX doc_twn_variance_tolerance_cents (default)",
+  "statement": "TX doc_twn_variance_tolerance_cents (default)",
+  "program": "policy-parameters",
+  "jurisdiction": "TX",
+  "kind": "parameter",
+  "entity": "household",
+  "unit": "cents",
+  "period": "none",
+  "versions": [
+    {
+      "effective": {
+        "from": "2025-01-01",
+        "to": "2027-12-31"
+      },
+      "status": "active",
+      "value": 15000,
+      "legal_basis": [
+        {
+          "citation": "Texas Works Handbook A-1370 (Rev. 26-4)",
+          "role": "sets",
+          "url": "https://fhb.hhs.texas.gov/handbooks/texas-works-handbook/a-1370-verification-requirements",
+          "quote": "Information from a third-party income database is considered reasonably consistent if the income difference is equal to or less than $150 of the monthly pay amount reported by the household.",
+          "quote_sha256": "3d4c7694749fcf0502280e5c2210d7cdae0cf42e3f747938ec24e341fb4de1a2"
+        }
+      ],
+      "evidence": {
+        "verified_by": "Quote-attested parameter register: each quote matched to its source page (2026-11-30)",
+        "verified_at": "2026-11-30"
+      },
+      "change": {
+        "by": "Quote-attested parameter register: each quote matched to its source page (2026-11-30)",
+        "at": "2026-11-30",
+        "reason": "Imported from Nash0984/graham-oneill-website artifacts/personal-portfolio/src/tools/rules-engine/loaded-rules at 896bff6."
+      },
+      "title": "TX doc_twn_variance_tolerance_cents (default)",
+      "notes": "The source gives the end as the first day the value no longer applies; the engine stores the last day it applies. Proof task, 2026-12-06: supports; also quoted at https://fhb.hhs.texas.gov/handbooks/texas-works-handbook/a-1370-verification-requirements."
+    }
+  ],
+  "origin": [
+    {
+      "repository": "Nash0984/graham-oneill-website",
+      "commit": "896bff6",
+      "path": "artifacts/personal-portfolio/src/tools/rules-engine/loaded-rules/policy-parameters.json",
+      "locator": "record 247, id register.doc_twn_variance_tolerance_cents.default.tx"
+    },
+    {
+      "repository": "webflow_cms_parameters_449.csv (quote-attested parameter set, 449 rows)",
+      "path": "webflow_cms_parameters_449_csv_quote_attested_parameter_set_449_rows",
+      "locator": "row 446 (param-445-tx-doc-twn-variance-tolerance-cents)"
+    }
+  ]
+}

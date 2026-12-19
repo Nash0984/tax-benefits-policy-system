@@ -129,8 +129,8 @@ def list_glossary_terms(
     bindings_by_entry: dict[str, list[dict[str, str]]] = {}
     for b in repo.bindings:
         eid = str(b.get("entry_id", ""))
-        url = str(b.get("authority_url", "")).replace("www.fna.usda.gov", "www.fns.usda.gov")
-        label = str(b.get("citation_label", "")).replace("FNA memo", "USDA FNS memo")
+        url = str(b.get("authority_url", ""))
+        label = str(b.get("citation_label", ""))
         if eid and label and url.startswith("https://"):
             bindings_by_entry.setdefault(eid, []).append({"citation": label, "url": url})
 

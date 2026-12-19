@@ -1,0 +1,97 @@
+{
+  "format": "rule-record/1",
+  "id": "register.fed-senior-deduction-cents.magi-phaseout-mfj.us",
+  "former_ids": [
+    "register.fed_senior_deduction_cents.magi_phaseout_mfj.us"
+  ],
+  "title": "US fed_senior_deduction_cents (magi_phaseout_mfj)",
+  "statement": "US fed_senior_deduction_cents (magi_phaseout_mfj)",
+  "program": "policy-parameters",
+  "jurisdiction": "US",
+  "kind": "parameter",
+  "entity": "household",
+  "unit": "cents",
+  "period": "none",
+  "versions": [
+    {
+      "effective": {
+        "from": "2025-01-01",
+        "to": "2025-12-31"
+      },
+      "status": "active",
+      "value": 15000000,
+      "legal_basis": [
+        {
+          "citation": "P.L. 119-21 Enhanced Deduction for Seniors (TY2025-TY2028)",
+          "role": "sets",
+          "url": "https://www.irs.gov/newsroom/working-families-tax-cuts-individuals-and-workers",
+          "quote": "Phases out for taxpayers with modified adjusted gross income over $75,000 ($150,000 for joint filers).",
+          "quote_sha256": "8f232ed66301983474b4013d323fd8631a9bb9161d1730294be2a459c2aee690"
+        }
+      ],
+      "evidence": {
+        "verified_by": "Quote-attested parameter register: each quote matched to its source page (2026-11-30)",
+        "verified_at": "2026-11-30"
+      },
+      "change": {
+        "by": "Quote-attested parameter register: each quote matched to its source page (2026-11-30)",
+        "at": "2026-11-30",
+        "reason": "Imported from Nash0984/graham-oneill-website artifacts/personal-portfolio/src/tools/rules-engine/loaded-rules at 896bff6."
+      },
+      "title": "US fed_senior_deduction_cents (magi_phaseout_mfj)",
+      "notes": "The source gives the end as the first day the value no longer applies; the engine stores the last day it applies. Proof task, 2026-12-06: supports; also quoted at https://www.irs.gov/publications/p505."
+    },
+    {
+      "effective": {
+        "from": "2026-01-01",
+        "to": "2026-12-31"
+      },
+      "status": "active",
+      "value": 15000000,
+      "legal_basis": [
+        {
+          "citation": "IRS Publication 505 (2026) Enhanced Deduction for Seniors",
+          "role": "sets",
+          "url": "https://www.irs.gov/publications/p505",
+          "quote": "Your deduction will be limited if your modified adjusted gross income is more than $75,000 ($150,000 if married filing jointly).",
+          "quote_sha256": "951a97cf719ae7b1d222cb43afdf595ff2b6359463f82b8379b6b356ca452220"
+        }
+      ],
+      "evidence": {
+        "verified_by": "Quote-attested parameter register: each quote matched to its source page (2026-11-30)",
+        "verified_at": "2026-11-30"
+      },
+      "change": {
+        "by": "Quote-attested parameter register: each quote matched to its source page (2026-11-30)",
+        "at": "2026-11-30",
+        "reason": "Imported from Nash0984/graham-oneill-website artifacts/personal-portfolio/src/tools/rules-engine/loaded-rules at 896bff6."
+      },
+      "title": "US fed_senior_deduction_cents (magi_phaseout_mfj)",
+      "notes": "The source gives the end as the first day the value no longer applies; the engine stores the last day it applies. Proof task, 2026-12-06: supports; also quoted at https://www.irs.gov/publications/p505."
+    }
+  ],
+  "origin": [
+    {
+      "repository": "Nash0984/graham-oneill-website",
+      "commit": "896bff6",
+      "path": "artifacts/personal-portfolio/src/tools/rules-engine/loaded-rules/policy-parameters.json",
+      "locator": "record 154, id register.fed_senior_deduction_cents.magi_phaseout_mfj.us"
+    },
+    {
+      "repository": "Nash0984/graham-oneill-website",
+      "commit": "896bff6",
+      "path": "artifacts/personal-portfolio/src/tools/rules-engine/loaded-rules/policy-parameters.json",
+      "locator": "record 185, id register.fed_senior_deduction_cents.magi_phaseout_mfj.us"
+    },
+    {
+      "repository": "webflow_cms_parameters_449.csv (quote-attested parameter set, 449 rows)",
+      "path": "webflow_cms_parameters_449_csv_quote_attested_parameter_set_449_rows",
+      "locator": "row 353 (param-352-us-fed-senior-deduction-cents)"
+    },
+    {
+      "repository": "webflow_cms_parameters_449.csv (quote-attested parameter set, 449 rows)",
+      "path": "webflow_cms_parameters_449_csv_quote_attested_parameter_set_449_rows",
+      "locator": "row 384 (param-383-us-fed-senior-deduction-cents)"
+    }
+  ]
+}

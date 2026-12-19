@@ -21,6 +21,11 @@ from policy_system.persistence.repository import (
 )
 from policy_system.persistence.repository_chapter_lookup import ChapterLookupMixin
 from policy_system.persistence.repository_document_rules import SeedDocumentRuleData
+from policy_system.persistence.rules_jawn_figures import (
+    apply_to_seed_rows,
+    load_pinned_figures,
+    pinned_commit_time,
+)
 from policy_system.persistence.seed_chapter_corrections import ChapterCorrectionsSeedMixin
 from policy_system.persistence.seed_figure_corrections import SeedFigureCorrectionsMixin
 from policy_system.persistence.seed_ingestion_jobs import SeedIngestionJobsMixin
@@ -166,7 +171,7 @@ class SeedSqlMemoryRepository(
     Validates SHA-256 quote integrity on load and never acts as an implicit DATABASE_URL fallback.
     """
 
-    def __init__(self, sql_path: Path | None = None) -> None:
+    def __init__(self, sql_path: Path | None = None, *, apply_rules_jawn: bool = True) -> None:
         from policy_system.settings import REPO_ROOT_DIR
 
         default_sql = REPO_ROOT_DIR / "migrations" / "002_seed_programs.sql"
@@ -192,6 +197,11 @@ class SeedSqlMemoryRepository(
         if sql_path is None:
             self._apply_engine_figure_corrections()
             self._apply_chapter_text_corrections(REPO_ROOT_DIR / "migrations")
+            if apply_rules_jawn:
+                # The same figures db-sync loads into PostgreSQL from the pinned rules jawn records.
+                self.parameters = apply_to_seed_rows(
+                    self.parameters, load_pinned_figures(), pinned_commit_time()
+                )
 
     def _load_seed_sql(self, sql_text: str, start_idx: int = 0) -> None:
         recorded_start = datetime(2026, 1, 1, tzinfo=UTC)
