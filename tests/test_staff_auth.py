@@ -5,7 +5,9 @@ from __future__ import annotations
 import json
 import os
 import time
+from collections.abc import Callable
 from types import SimpleNamespace
+from typing import Any
 from unittest.mock import AsyncMock, patch
 from urllib.parse import parse_qs, urlsplit
 
@@ -268,17 +270,15 @@ def test_protected_routes_keep_role_and_owner_gates() -> None:
             assert client.get("/api/v1/fti/extractions?raw_export=true").status_code == 200
 
 
-def test_workspace_owner_and_staff_bindings_resolve_google_style_id_tokens() -> None:
-    import pytest
+def _google_token_minter() -> tuple[Any, Callable[..., str]]:
+    """Return a verifier for Google-style ID tokens and a function that signs test tokens."""
     from cryptography.hazmat.primitives.asymmetric import ec
-    from fastapi import HTTPException
 
     from policy_system.security.authentication import (
         OIDCTokenVerifier,
         export_ec_p256_public_jwk,
         sign_oidc_jwt,
     )
-    from policy_system.security.staff_principal import staff_principal_from_oidc
 
     private_key = ec.generate_private_key(ec.SECP256R1())
     issuer = "https://accounts.google.com"
@@ -301,6 +301,18 @@ def test_workspace_owner_and_staff_bindings_resolve_google_style_id_tokens() -> 
         }
         claims.update(extra)
         return sign_oidc_jwt(claims, private_key, kid="g-key", alg="ES256")
+
+    return verifier, mint
+
+
+def test_workspace_owner_and_staff_bindings_resolve_google_style_id_tokens() -> None:
+    import pytest
+    from fastapi import HTTPException
+
+    from policy_system.security.staff_principal import staff_principal_from_oidc
+
+    verifier, mint = _google_token_minter()
+    now = int(time.time())
 
     env = {
         "PLATFORM_OWNER_ORGANIZATION_ID": "example.org",
@@ -432,40 +444,16 @@ def test_oidc_callback_accepts_google_redirect_params_and_rejects_unknown_params
 
 def test_workspace_policy_assurance_rates_google_sign_in_aal2_only_when_declared() -> None:
     import pytest
-    from cryptography.hazmat.primitives.asymmetric import ec
 
-    from policy_system.security.authentication import (
-        OIDCTokenVerifier,
-        export_ec_p256_public_jwk,
-        sign_oidc_jwt,
-    )
     from policy_system.security.claim_bindings import workspace_2sv_enforced
     from policy_system.security.staff_principal import staff_principal_from_oidc
 
-    private_key = ec.generate_private_key(ec.SECP256R1())
+    verifier, _mint = _google_token_minter()
     issuer = "https://accounts.google.com"
-    client_id = "google-web-client-id.apps.googleusercontent.com"
-    verifier = OIDCTokenVerifier(
-        expected_issuer=issuer,
-        expected_audience=client_id,
-        jwks_keys=[export_ec_p256_public_jwk(private_key.public_key(), "g-key")],
-    )
-    now = int(time.time())
+    google_identity = {"email": "owner@example.org", "email_verified": True, "hd": "example.org"}
 
     def mint(**extra: object) -> str:
-        claims: dict[str, object] = {
-            "iss": issuer,
-            "sub": "110169484474386276334",
-            "aud": client_id,
-            "iat": now - 10,
-            "exp": now + 600,
-            "nonce": f"n-{time.time_ns()}",
-            "email": "owner@example.org",
-            "email_verified": True,
-            "hd": "example.org",
-        }
-        claims.update(extra)
-        return sign_oidc_jwt(claims, private_key, kid="g-key", alg="ES256")
+        return _mint(**{**google_identity, **extra})
 
     base_env = {
         "PLATFORM_OWNER_ORGANIZATION_ID": "example.org",
