@@ -4,7 +4,7 @@ December 19, 2026. A plan for review. Nothing in the Navigator changes until it 
 
 Decided by Graham on December 19, 2026: "It's all the same system. It should take all the
 figures." Every figure the Navigator uses comes from rules jawn, and the Navigator keeps no
-figures of its own.
+figures of its own. Also on December 19: "One address" for every tool that reads rules jawn.
 
 ## Bottom line
 
@@ -57,21 +57,19 @@ standing rule in `CLAUDE.md`). It is a server app and must keep working when the
 down. That points to an exact, pinned release loaded into its own database. This is the
 `jawn_the_younger` pattern, with the website's hash checks:
 
-1. **Lock file.** `rules/rules-jawn-release-lock.json` names the repository, the release commit
-   and the manifest SHA-256. A rules update is a pull request that changes this file, so CI tests
-   the new release before it reaches visitors.
-2. **Fetch and check.** `policy-system db-sync` reads `/v1/releases/{commit}/manifest` and
-   `/v1/releases/{commit}/pack` from the rules jawn Worker. It stops if the manifest SHA-256 or
-   any record's hash differs from the lock. Exact-release routes never change, so a rebuild gets
-   the same bytes.
-3. **Store.** Two new tables, `rules_jawn_releases` and `rules_jawn_records`, hold the release
-   and its records, keyed by the manifest hash. Earlier releases stay, so a past date can still
-   be explained by the release that was in force.
-4. **Map.** A reviewed table, `rules/rules-jawn-figure-map.json`, links each Navigator figure
-   series (`param_key`, `dimension`, jurisdiction) to one rules jawn rule id. It names the unit
-   conversion: basis points to percent (divide by 100), parts per million to percent (divide by
-   10,000), `boolean_int` to `bool`, `years` to `count`. Matching by name alone is not enough:
-   the homeless shelter figure has two rules jawn ids.
+1. **Lock file.** `rules-jawn/release-lock.json` names the repository, the commit, the commit
+   time and the SHA-256 of every record the Navigator reads. A rules update is a pull request
+   that changes this file, so CI tests the new commit before it reaches visitors.
+2. **Pinned records.** `rules-jawn/records/` holds those records byte for byte, at their rules
+   jawn paths. Loading stops if any record's hash differs from the lock. The app reads no rules
+   address at run time, so it keeps working when the rules API is down.
+3. **Pin command.** `policy-system pin-rules-jawn CHECKOUT` writes the lock and records from a
+   rules jawn checkout. It takes a `register.*` record only when its values, quotes and source
+   hosts agree with the Navigator, and lists every record it leaves out with the reason.
+4. **Load.** `policy-system db-sync` loads the pinned figures into PostgreSQL after the
+   migrations: each row whose citation, quote, address or value differs is closed and replaced,
+   so the history keeps both. The seed repository does the same in memory. Running it again
+   changes nothing.
 5. **Agree, then switch.** A test compares every mapped series on every effective date in both
    sources. When every series agrees, the Navigator reads all of them from rules jawn and a
    numbered migration retires its seed figures. A disagreement is settled first, in rules jawn,
@@ -95,10 +93,19 @@ the API for every evaluation; that is a separate decision, listed below.
 2. **A quote for every figure.** All 7,310 Navigator figures carry a verbatim source quote, its
    SHA-256 and a source address. In rules jawn a quote is optional: 5,506 of 7,827 active versions
    have one, though all 449 active versions of the 236 matching records do.
-3. **The homeless shelter correction.** Set `register.snap-homeless-shelter-cap-cents.default.us`
+3. **A misspelled government address.** 524 rule files cite `www.fna.usda.gov`, a host that
+   does not exist; the agency is `www.fns.usda.gov`. The Navigator's own hygiene test forbids it.
+   27 of the matching records carry it, so they wait for the fix.
+4. **Twelve quotes that differ from the Navigator's.** Rules jawn's quotes for the LIHEAP income
+   standard, the child tax credit figures, the EITC investment income cap, the SNAP medical
+   deduction floor, Pennsylvania's income tax rate, a VITA document rule and New Mexico's CHIP
+   and SNAP limits differ from the Navigator's. Migrations 016 to 018 corrected several of these
+   after checking the statute: the LIHEAP sentence in rules jawn is the one migration 017
+   removed because it is not the text of 42 U.S.C. 8624(b)(2)(B).
+5. **The homeless shelter correction.** Set `register.snap-homeless-shelter-cap-cents.default.us`
    to $198.99 (FY2026) and $205.66 (FY2027), or retire it in favor of `snap.param.homeless-ded`,
    and check for other ids that hold the same figure.
-4. **The Navigator's chapters stay in the Navigator.** Its 1,404 manual chapters (summaries,
+6. **The Navigator's chapters stay in the Navigator.** Its 1,404 manual chapters (summaries,
    practitioner guides and quoted authority) are manual text, not rules, and are not part of this
    switch.
 
@@ -106,8 +113,9 @@ the API for every evaluation; that is a separate decision, listed below.
 
 1. Decided: all figures come from rules jawn. Rule logic stays in the Navigator's evaluator for
    now; moving the logic to `RuleBook` is a later decision.
-2. Open: one rules API address for every tool, and whether tools pin exact releases (recommended for
-   server apps) or take the newest.
+2. Decided: one rules jawn address for every tool. The rules jawn channel picks it and moves the
+   website and `partner-change-reporting` to it. The Navigator pins an exact commit, so it reads
+   no address at run time.
 
 ## Not checked
 
