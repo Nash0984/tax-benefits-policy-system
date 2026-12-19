@@ -15,7 +15,7 @@ The owner confirmed that selecting neutral branding across all product areas was
 
 **How to apply:** Do not treat an all-neutral default as an approved active brand composition. Preserve the owner's approved JAWN selection across all six areas unless they change it.
 
-The single brand entry point for the JAWN repositories is the brand kit README in the agency-benefits-and-tax-platform-jawn repository (`docs/brand/README.md`). It is a proposal that the owner has not approved. Approved so far: white-label presentation as the starting mode, and the JAWN identity for this product's six areas, which `branding.py` implements.
+The single brand entry point for the JAWN repositories is the brand kit README in the jawn_the_younger repository (`docs/brand/README.md`). It is a proposal that the owner has not approved. Approved so far: white-label presentation as the starting mode, and the JAWN identity for this product's six areas, which `branding.py` implements.
 
 **Why:** The owner wants one brand document that any agent can find, and deferred consolidating the existing brand material.
 
