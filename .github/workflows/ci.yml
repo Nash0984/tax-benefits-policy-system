@@ -108,6 +108,7 @@ jobs:
           from policy_system.intake.documents import PreClassifiedDocument
           from policy_system.interfaces.cli import build_repository
           from policy_system.interfaces.http_api import PolicyService
+          from policy_system.persistence.repository import AgencySubmissionRecord
 
           repo, mode = build_repository()
           assert "PostgreSQL 19 Pool" in mode, mode
@@ -128,26 +129,28 @@ jobs:
           assert repo.get_intake_session("pg19-rls-sess-1", agency_id="tx-hhsc-renewals") is None
 
           repo.upsert_agency_submission(
-              submission_id="sub-pg19-rls-1",
-              agency_id="pa-dhs-cao-phl",
-              owner_sub="worker:1",
-              case_id="case-pg19-1",
-              jurisdiction_code="phl",
-              portal_id="pa_compass",
-              adapter_protocol="compass_partner_v1",
-              idempotency_key="idem-pg19-rls-1",
-              payload_sha256="a" * 64,
-              signature_kid="kid-test",
-              hmac_signature_sha256="b" * 64,
-              ed25519_sig_b64u="sig-test",
-              target_endpoint_url="https://api.compass.state.pa.us/intake",
-              status="ACCEPTED",
-              http_status=202,
-              agency_receipt_id="rcpt-pg19-1",
-              contains_fti=False,
-              attempt_count=1,
-              last_error=None,
-              record_payload={"ok": True},
+              AgencySubmissionRecord(
+                  submission_id="sub-pg19-rls-1",
+                  agency_id="pa-dhs-cao-phl",
+                  owner_sub="worker:1",
+                  case_id="case-pg19-1",
+                  jurisdiction_code="phl",
+                  portal_id="pa_compass",
+                  adapter_protocol="compass_partner_v1",
+                  idempotency_key="idem-pg19-rls-1",
+                  payload_sha256="a" * 64,
+                  signature_kid="kid-test",
+                  hmac_signature_sha256="b" * 64,
+                  ed25519_sig_b64u="sig-test",
+                  target_endpoint_url="https://api.compass.state.pa.us/intake",
+                  status="ACCEPTED",
+                  http_status=202,
+                  agency_receipt_id="rcpt-pg19-1",
+                  contains_fti=False,
+                  attempt_count=1,
+                  last_error=None,
+                  record_payload={"ok": True},
+              )
           )
           assert repo.get_agency_submission("sub-pg19-rls-1", agency_id="pa-dhs-cao-phl") is not None
           assert repo.get_agency_submission("sub-pg19-rls-1", agency_id="tx-hhsc-renewals") is None
