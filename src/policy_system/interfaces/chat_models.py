@@ -15,6 +15,7 @@ from policy_system.persistence.repository import (
 from policy_system.persistence.repository_models import active_parameters_by_chapter
 from policy_system.rules.evaluator import DwellingAndCaseFacts
 from policy_system.rules.household_units import PersonRoster
+from policy_system.rules.jurisdiction_calendar import a_year_before, today_in_requested_jurisdiction
 from policy_system.verification.z3_session import (
     RemainingUnknownField,
     Z3ProofVerificationResult,
@@ -385,7 +386,7 @@ class ChatRequest(BaseModel):
     message: str = Field(..., min_length=1)
     history: list[ChatMessage] = Field(default_factory=list)
     jurisdiction: str = "pa"
-    as_of_date: date = Field(default_factory=date.today)
+    as_of_date: date = Field(default_factory=today_in_requested_jurisdiction)
     compare_as_of_date: date | None = None
     audience: AudienceLens = "caseworker"
     program: str | None = None
@@ -516,8 +517,13 @@ class TermHelpItem(BaseModel):
 class RuleMapRequest(BaseModel):
     program: str = "SNAP"
     jurisdiction: str = "pa"
-    as_of_date: date = Field(default_factory=date.today)
-    compare_as_of_date: date | None = date(2025, 11, 15)
+    as_of_date: date = Field(default_factory=today_in_requested_jurisdiction)
+    # With no date to compare against, the map compares the same day a year earlier.
+    compare_as_of_date: date | None = Field(
+        default_factory=lambda fields: a_year_before(
+            fields.get("as_of_date") or today_in_requested_jurisdiction(fields)
+        )
+    )
     members: PersonRoster
     case: DwellingAndCaseFacts
 

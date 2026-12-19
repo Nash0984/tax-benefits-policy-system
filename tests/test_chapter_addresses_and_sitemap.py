@@ -11,13 +11,15 @@ from typing import Any
 from fastapi.testclient import TestClient
 from isolated_postgres import isolated_postgres
 
-from policy_system.interfaces.chapter_addresses import DEFAULT_AS_OF, chapter_path
+from policy_system.interfaces.chapter_addresses import chapter_path
 from policy_system.interfaces.http_api import PolicyService, create_app_and_mcp
 from policy_system.persistence.repository import PolicyRepository
 from policy_system.persistence.seed_repository import SeedSqlMemoryRepository
 
 MIGRATIONS = Path(__file__).resolve().parents[1] / "migrations"
-DEFAULT = DEFAULT_AS_OF.isoformat()
+# The fixed test date in conftest.py: today in every jurisdiction while the tests run.
+TODAY = date(2026, 11, 29)
+DEFAULT = TODAY.isoformat()
 
 
 def _client(repo: Any) -> TestClient:
@@ -69,7 +71,7 @@ def test_robots_points_to_the_sitemap_and_the_sitemap_lists_plain_chapter_addres
     assert sitemap.headers["content-type"].startswith("application/xml")
     locs = re.findall(r"<loc>(.*?)</loc>", sitemap.text)
     chapters = [loc for loc in locs if loc.startswith("http://testserver/navigator/")]
-    assert len(chapters) == len(repo.list_chapter_addresses(DEFAULT_AS_OF)) > 100
+    assert len(chapters) == len(repo.list_chapter_addresses(TODAY)) > 100
     assert all("?" not in loc for loc in locs)
     assert "http://testserver/navigator/pa/pa-snap-bbce-200" in chapters
 

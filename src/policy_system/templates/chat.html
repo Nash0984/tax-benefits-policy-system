@@ -90,7 +90,7 @@
       <div class="pill-row">
         {% for sug in suggestions %}
         <a class="pill"
-           href="/chat?jurisdiction={{ ctx_jurisdiction }}&amp;as_of={{ ctx_as_of }}&amp;audience={{ ctx_audience }}&amp;preset={{ selected_preset }}&amp;q={{ ('What is the rule under ' ~ sug.citation ~ ' for ' ~ sug.title ~ '?') | urlencode }}"
+           href="/chat?{{ ctx_qs }}&amp;preset={{ selected_preset }}&amp;q={{ ('What is the rule under ' ~ sug.citation ~ ' for ' ~ sug.title ~ '?') | urlencode }}"
            data-q="What is the rule under {{ sug.citation }} for {{ sug.title }}?">
           {{ sug.program }}: {{ sug.title[:44] }}
         </a>

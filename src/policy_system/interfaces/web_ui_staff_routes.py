@@ -16,7 +16,6 @@ from policy_system.intake.documents import (
     build_required_documents_checklist,
     map_confirmed_documents_to_case,
 )
-from policy_system.interfaces.chapter_addresses import DEFAULT_AS_OF
 from policy_system.interfaces.http_api import (
     DocumentChecklistRequest,
     DocumentMapToCaseRequest,
@@ -26,6 +25,7 @@ from policy_system.interfaces.http_api import (
 from policy_system.interfaces.policy_chat import (
     enforce_no_ssn,
 )
+from policy_system.interfaces.request_dates import as_of_or_today
 from policy_system.interfaces.site_pages import render_site_page
 from policy_system.interfaces.tool_directory import load_tool_directory
 from policy_system.interfaces.web_ui_helpers import (
@@ -65,7 +65,7 @@ def register_web_intake_and_staff_routes(
     @router.get("/documents", response_class=HTMLResponse)
     def page_documents(
         jurisdiction: str = Query("phl"),
-        as_of: date = Query(DEFAULT_AS_OF),
+        as_of: date = Depends(as_of_or_today),
         audience: str = Query("caseworker"),
         scenario: str = Query("phl_w2_wage_tax_refund"),
         svc: PolicyService = Depends(service_provider),
@@ -97,7 +97,7 @@ def register_web_intake_and_staff_routes(
     @router.post("/documents", response_class=HTMLResponse)
     async def page_documents_submit(
         jurisdiction: str = Query("phl"),
-        as_of: date = Query(DEFAULT_AS_OF),
+        as_of: date = Depends(as_of_or_today),
         audience: str = Query("caseworker"),
         scenario: str = Form("phl_w2_wage_tax_refund"),
         document_type: str = Form("paystub"),
@@ -214,7 +214,7 @@ def register_web_intake_and_staff_routes(
     def page_review_queue(
         request: Request,
         jurisdiction: str = Query("phl"),
-        as_of: date = Query(DEFAULT_AS_OF),
+        as_of: date = Depends(as_of_or_today),
         audience: str = Query("caseworker"),
         verdict: str = Query("ALL"),
         inspect_id: str = Query(""),
@@ -271,7 +271,7 @@ def register_web_intake_and_staff_routes(
     def page_review_queue_action(
         request: Request,
         jurisdiction: str = Query("phl"),
-        as_of: date = Query(DEFAULT_AS_OF),
+        as_of: date = Depends(as_of_or_today),
         audience: str = Query("caseworker"),
         verdict: str = Query("ALL"),
         record_id: str = Form(...),
@@ -309,7 +309,7 @@ def register_web_intake_and_staff_routes(
     @router.get("/tax-consent", response_class=HTMLResponse)
     def page_tax_consent(
         jurisdiction: str = Query("phl"),
-        as_of: date = Query(date(2026, 12, 8)),
+        as_of: date = Depends(as_of_or_today),
         audience: str = Query("vita_preparer"),
         svc: PolicyService = Depends(service_provider),
     ) -> HTMLResponse:
@@ -343,7 +343,7 @@ def register_web_intake_and_staff_routes(
     @router.post("/tax-consent", response_class=HTMLResponse)
     def page_tax_consent_submit(
         jurisdiction: str = Query("phl"),
-        as_of: date = Query(date(2026, 12, 8)),
+        as_of: date = Depends(as_of_or_today),
         audience: str = Query("vita_preparer"),
         taxpayer_name: str = Form("Resident Taxpayer"),
         preparer_or_site_name: str = Form("VITA / Tax-Prep Partner Site"),
@@ -409,7 +409,7 @@ def register_web_intake_and_staff_routes(
     def page_sign_in(
         request: Request,
         jurisdiction: str = Query("phl"),
-        as_of: date = Query(date(2026, 12, 8)),
+        as_of: date = Depends(as_of_or_today),
         audience: str = Query("caseworker"),
         next_path: str = Query("/staff", alias="next"),
         error: str = Query(""),
@@ -442,7 +442,7 @@ def register_web_intake_and_staff_routes(
     def page_staff_workspace(
         request: Request,
         jurisdiction: str = Query("phl"),
-        as_of: date = Query(date(2026, 12, 8)),
+        as_of: date = Depends(as_of_or_today),
         audience: str = Query("caseworker"),
         oidc_staff: StaffPrincipal | None = Depends(optional_oidc_staff_principal),
         svc: PolicyService = Depends(service_provider),
@@ -502,7 +502,7 @@ def register_web_intake_and_staff_routes(
     def page_partners_workspace(
         request: Request,
         jurisdiction: str = Query("pa"),
-        as_of: date = Query(date(2026, 12, 8)),
+        as_of: date = Depends(as_of_or_today),
         audience: str = Query("caseworker"),
         oidc_staff: StaffPrincipal | None = Depends(optional_oidc_staff_principal),
         svc: PolicyService = Depends(service_provider),
@@ -549,7 +549,7 @@ def register_web_intake_and_staff_routes(
         monthly_wages_dollars: float = Form(0.0),
         half_time_student: str = Form(""),
         jurisdiction: str = Query("pa"),
-        as_of: date = Query(date(2026, 12, 8)),
+        as_of: date = Depends(as_of_or_today),
         audience: str = Query("caseworker"),
         oidc_staff: StaffPrincipal | None = Depends(optional_oidc_staff_principal),
         svc: PolicyService = Depends(service_provider),

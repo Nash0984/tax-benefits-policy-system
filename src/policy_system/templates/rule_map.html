@@ -107,7 +107,7 @@
     </div>
     <div style="display:flex; gap:0.5rem; flex-wrap:wrap;">
       <a class="usa-button usa-button--outline btn-sm" href="{{ active_node.source_url }}" target="_blank" rel="noopener">Official Source</a>
-      <a class="usa-button usa-button--outline btn-sm" href="/navigator?jurisdiction={{ ctx_jurisdiction }}&amp;as_of={{ ctx_as_of }}&amp;audience={{ ctx_audience }}&amp;q={{ active_node.citation | urlencode }}">
+      <a class="usa-button usa-button--outline btn-sm" href="/navigator?{{ ctx_qs }}&amp;q={{ active_node.citation | urlencode }}">
         Open Citation in Navigator
       </a>
     </div>

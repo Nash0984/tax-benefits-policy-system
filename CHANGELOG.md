@@ -13,6 +13,17 @@ This file follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and
   so each step reloaded the page (WCAG 2.2, 3.2.2 On Input). Each form keeps its own button:
   Apply, Load Scenario, Load Chapter from Repository, Recompute Rule Graph & Diff or Stream
   Grounded Check.
+- Pages, API calls, MCP tools and the CLI open on today's date when the address names none.
+  Pages used to open on November 29, 2026, hard-coded in about 25 places, so they would show old
+  rules once new figures took effect; API calls used the server's date, which on Railway is UTC
+  and turns over five or more hours early. "Today" is now read in each jurisdiction's own time
+  zone (its seat of government; Eastern for the federal baseline) from one place,
+  `rules/jurisdiction_calendar.py`. An `as_of` in the address still wins, and links leave the
+  date out when it is today. The rule map and the chat compare with the same day a year earlier.
+  The IRC 7216 consent form's signed date defaults to today in place of December 8, 2026. The
+  chat's pay conversion reads the live repository for the chat's jurisdiction and date in place
+  of a fresh copy of the seed data for November 27, 2026. `tzdata` is a dependency so time zones
+  work on any host. Tests read "today" from one fixed moment in `tests/conftest.py`.
 - SonarQube Cloud settings move to `.sonarcloud.properties`. Both Sonar checks use automatic
   analysis, which ignores `sonar-project.properties`, so the vendored USWDS files and the SQL
   seed rows were never left out of copy-paste detection and the tests counted as application

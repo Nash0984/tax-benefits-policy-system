@@ -15,8 +15,9 @@ from xml.sax.saxutils import escape
 from fastapi import APIRouter, Depends, Request
 from fastapi.responses import PlainTextResponse, Response
 
-from policy_system.interfaces.chapter_addresses import DEFAULT_AS_OF, DEFAULT_AUDIENCE, chapter_path
+from policy_system.interfaces.chapter_addresses import DEFAULT_AUDIENCE, chapter_path
 from policy_system.interfaces.policy_service import PolicyService
+from policy_system.rules.jurisdiction_calendar import today_in
 
 _ROBOTS_RULES = """User-agent: *
 Crawl-delay: 10
@@ -44,10 +45,12 @@ def create_crawler_router(service_provider: Callable[[], PolicyService]) -> APIR
         request: Request, svc: PolicyService = Depends(service_provider)
     ) -> Response:
         root = str(request.base_url).rstrip("/")
-        default_as_of = DEFAULT_AS_OF.isoformat()
+        # Each chapter in force today on the federal calendar, at its plain address. A chapter
+        # page with no date opens on today in its own jurisdiction.
+        today = today_in()
         urls = [f"{root}/", f"{root}/navigator"] + [
-            root + chapter_path(code, slug, default_as_of, DEFAULT_AUDIENCE)
-            for code, slug in svc._repo.list_chapter_addresses(DEFAULT_AS_OF)
+            root + chapter_path(code, slug, today_in(code).isoformat(), DEFAULT_AUDIENCE)
+            for code, slug in svc._repo.list_chapter_addresses(today)
         ]
         body = "".join(f"  <url><loc>{escape(url)}</loc></url>\n" for url in urls)
         xml = (

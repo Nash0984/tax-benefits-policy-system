@@ -16,6 +16,7 @@ from typing import Any, Literal
 from cryptography.hazmat.primitives.asymmetric.ed25519 import Ed25519PublicKey
 from pydantic import BaseModel, ConfigDict, Field
 
+from policy_system.rules.jurisdiction_calendar import today_in_requested_jurisdiction
 from policy_system.verification.oracle import (
     OracleSigningKeyManager,
     canonicalize_jcs,
@@ -70,7 +71,7 @@ class IRC7216ConsentRequest(BaseModel):
     consent_to_use: bool = False
     consent_to_disclose: bool = False
     duration_days: int = Field(default=365, ge=1, le=1825)
-    signed_date: date = Field(default_factory=lambda: date(2026, 12, 8))
+    signed_date: date = Field(default_factory=today_in_requested_jurisdiction)
     taxpayer_electronic_signature: str = Field(default="", max_length=120)
     standalone_after_8879_confirmed: bool = True
     action: Literal["grant", "decline"] = "grant"

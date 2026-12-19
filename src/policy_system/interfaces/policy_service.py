@@ -105,6 +105,7 @@ from policy_system.rules.ex_parte_renewals import (
     ExParteRenewalReport,
     evaluate_ex_parte_renewal,
 )
+from policy_system.rules.jurisdiction_calendar import today_in
 from policy_system.rules.staleness import (
     ParameterWindowAuditReport,
     RegulatoryStalenessReport,
@@ -533,7 +534,7 @@ class PolicyService:
         as_of_date: date | None = None,
         conversion_mode: PayConversionMode = "strict_jurisdiction",
     ) -> PayConversionTrace:
-        as_of_date = as_of_date or date.today()
+        as_of_date = as_of_date or today_in(jurisdiction)
         return convert_pay_to_monthly_cents(
             raw_pay_cents=raw_pay_cents,
             frequency=frequency,

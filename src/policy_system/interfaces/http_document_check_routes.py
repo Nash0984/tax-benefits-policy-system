@@ -59,6 +59,7 @@ from policy_system.persistence.repository_document_rules import (
     DocumentRuleRepositoryProtocol,
     DocumentVerificationRuleRecord,
 )
+from policy_system.rules.jurisdiction_calendar import today_in
 
 logger = logging.getLogger(__name__)
 
@@ -126,6 +127,12 @@ def _document_rules(svc: PolicyService) -> DocumentRuleRepositoryProtocol:
     return cast(DocumentRuleRepositoryProtocol, svc._repo)
 
 
+def _in_force_today(effective_from: date, effective_to: date | None, jurisdiction: str) -> bool:
+    """Whether a chapter version is in force today in its own jurisdiction."""
+    today = today_in(jurisdiction)
+    return effective_from <= today and (effective_to is None or today < effective_to)
+
+
 def _no_store(response: Response) -> None:
     response.headers["Cache-Control"] = _NO_STORE
     response.headers["Pragma"] = "no-cache"
@@ -151,12 +158,10 @@ def create_document_check_router(
         svc: PolicyService = Depends(service_provider),
     ) -> dict[str, object]:
         """Lists active policy scopes and the purposes supported by the document check."""
-        today = date.today()
         scopes = {
             (chapter.program, chapter.jurisdiction_code)
             for chapter in _document_rules(svc).list_chapter_versions()
-            if chapter.effective_from <= today
-            and (chapter.effective_to is None or today < chapter.effective_to)
+            if _in_force_today(chapter.effective_from, chapter.effective_to, chapter.jurisdiction_code)
         }
         return {
             "scopes": [

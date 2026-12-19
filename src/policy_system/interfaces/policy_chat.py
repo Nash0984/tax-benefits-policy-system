@@ -16,6 +16,7 @@ from policy_system.persistence.repository import (
 from policy_system.persistence.repository_models import active_parameters_by_chapter
 from policy_system.quality_control.pre_issuance import PayFrequency, convert_pay_to_monthly_cents
 from policy_system.rules.household_units import PersonFact
+from policy_system.rules.jurisdiction_calendar import a_year_before
 from policy_system.settings import PolicySystemSettings, load_settings
 from policy_system.verification.prover_denial import (
     clone_case_with_updates,
@@ -213,9 +214,7 @@ class GroundedPolicyChatOrchestrator(
 
         llm = self.resolve_selected_llm(req)
 
-        compare_dt = req.compare_as_of_date or (
-            date(2025, 11, 15) if req.as_of_date >= date(2026, 10, 1) else date(2026, 11, 29)
-        )
+        compare_dt = req.compare_as_of_date or a_year_before(req.as_of_date)
         tool_traces: list[ChatToolTrace] = []
         retrieved_chapters: dict[str, PolicyChapterRecord] = {}
         collected_params: list[ParameterRecord] = []
@@ -517,7 +516,14 @@ class GroundedPolicyChatOrchestrator(
             if name == "convert_pay_to_monthly_cents":
                 raw_c = int(args.get("raw_pay_cents") or 0)
                 freq = cast(PayFrequency, args.get("frequency", "biweekly"))
-                conv = convert_pay_to_monthly_cents(raw_c, freq)
+                conv = convert_pay_to_monthly_cents(
+                    raw_c,
+                    freq,
+                    repo=self._repo,
+                    as_of_date=req.as_of_date,
+                    jurisdiction=req.jurisdiction if req.jurisdiction != "pr" else "us",
+                    conversion_mode="federal_273_10_default",
+                )
                 case_derived_cents.add(conv.raw_pay_cents)
                 case_derived_cents.add(conv.monthly_converted_cents)
                 tool_traces.append(

@@ -16,6 +16,7 @@ from policy_system.persistence.repository import PolicyRepository, PolicyReposit
 from policy_system.persistence.seed_repository import SeedSqlMemoryRepository
 from policy_system.quality_control.statutory_diff import run_statutory_diff_simulation
 from policy_system.rules.conformance import load_conformance_vectors
+from policy_system.rules.jurisdiction_calendar import today_in
 from policy_system.rules.staleness import (
     SourceApiUnavailableError,
     audit_sql_parameter_windows,
@@ -196,7 +197,7 @@ def main(argv: list[str] | None = None) -> int:
         "check-verification-rules",
         help="Read-only PostgreSQL check of the packaged document verification rules (migrations 010 and 011)",
     )
-    verification_cmd.add_argument("--as-of", type=_dt_date.fromisoformat, default=_dt_date.today())
+    verification_cmd.add_argument("--as-of", type=_dt_date.fromisoformat, default=today_in())
     verification_cmd.add_argument(
         "--jurisdiction",
         help="Also check query availability for this jurisdiction and its ancestors",

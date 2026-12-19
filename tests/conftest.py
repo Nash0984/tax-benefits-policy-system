@@ -1,6 +1,14 @@
 from __future__ import annotations
 
+from datetime import UTC, datetime
+
 import pytest
+
+from policy_system.rules import jurisdiction_calendar
+
+# Noon Eastern time on the date the stored rules were last checked. Every test reads "today"
+# from this moment, so no result changes with the date the suite runs.
+FIXED_TEST_MOMENT = datetime(2026, 11, 29, 17, 0, tzinfo=UTC)
 
 
 @pytest.fixture(autouse=True)
@@ -19,3 +27,9 @@ def isolate_tests_from_live_oidc_settings(monkeypatch: pytest.MonkeyPatch) -> No
         "SESSION_SECRET",
     ):
         monkeypatch.delenv(name, raising=False)
+
+
+@pytest.fixture(autouse=True)
+def fix_todays_date(monkeypatch: pytest.MonkeyPatch) -> None:
+    """Read "today" in every jurisdiction from one fixed moment."""
+    monkeypatch.setattr(jurisdiction_calendar, "_now", lambda: FIXED_TEST_MOMENT)

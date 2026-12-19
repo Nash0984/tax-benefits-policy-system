@@ -22,6 +22,7 @@ from policy_system.interfaces.api_models import (
 )
 from policy_system.interfaces.policy_service import PolicyService
 from policy_system.quality_control.pre_issuance import PayFrequency
+from policy_system.rules.jurisdiction_calendar import today_in
 
 
 def create_document_workflow_router(
@@ -36,7 +37,7 @@ def create_document_workflow_router(
     async def api_upload_document_zero_ocr(
         file: UploadFile = File(...),
         jurisdiction: str = Form("phl"),
-        as_of_date: date = Form(default_factory=date.today),
+        as_of_date: date | None = Form(None),
         document_type: str = Form("paystub"),
         application_stage: Literal["initial", "renewal", "change", "expedited"] = Form("initial"),
         extraction_mode: Literal["multimodal_zero_ocr", "pre_classified"] = Form("pre_classified"),
@@ -53,7 +54,7 @@ def create_document_workflow_router(
         mime = (file.content_type or "application/pdf").strip()
         doc = PreClassifiedDocument(
             jurisdiction=jurisdiction,
-            as_of_date=as_of_date,
+            as_of_date=as_of_date or today_in(jurisdiction),
             document_type=document_type,
             application_stage=application_stage,
             extraction_mode=extraction_mode,

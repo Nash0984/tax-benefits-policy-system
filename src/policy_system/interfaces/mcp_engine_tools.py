@@ -15,6 +15,7 @@ from fastapi.encoders import jsonable_encoder
 
 from policy_system.interfaces.api_models import DenialProofRequest, ProrateInitialRequest
 from policy_system.interfaces.mcp_protocol import CataloguedMCPServer
+from policy_system.rules.jurisdiction_calendar import today_in
 from policy_system.verification.prover_denial import Z3DenialProof, prove_snap_denial_unsat_core
 
 if TYPE_CHECKING:
@@ -48,7 +49,7 @@ def register_engine_mcp_tools(
     def audit_parameter_windows(as_of_date: str | None = None, warn_days: int = 60) -> dict[str, Any]:
         """Reads every stored parameter window: active, expiring, expired, future, unverified."""
         svc = service_provider()
-        as_of = date.fromisoformat(as_of_date) if as_of_date else date.today()
+        as_of = date.fromisoformat(as_of_date) if as_of_date else today_in()
         return cast(
             dict[str, Any],
             jsonable_encoder(svc.audit_windows(as_of_date=as_of, warn_within_days=warn_days)),
@@ -60,7 +61,7 @@ def register_engine_mcp_tools(
     ) -> dict[str, Any]:
         """Reads source-currency signals; live=True asks eCFR and the Federal Register."""
         svc = service_provider()
-        as_of = date.fromisoformat(as_of_date) if as_of_date else date.today()
+        as_of = date.fromisoformat(as_of_date) if as_of_date else today_in()
         return cast(
             dict[str, Any],
             jsonable_encoder(

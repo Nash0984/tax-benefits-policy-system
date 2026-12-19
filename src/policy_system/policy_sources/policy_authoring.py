@@ -37,6 +37,7 @@ from policy_system.policy_sources.source_evidence import (
     load_approved_source_hosts,
     source_contains_exact_excerpt,
 )
+from policy_system.rules.jurisdiction_calendar import today_in
 from policy_system.settings import PolicySystemSettings, load_settings
 from policy_system.verification.prover_cliffs import verify_chapter_parameter_consistency
 from policy_system.verification.prover_denial import ParameterConsistencyReport
@@ -386,7 +387,7 @@ class PolicyAuthoringService:
                 citation=candidate.citation,
                 source_quote=candidate.source_quote,
                 source_url=candidate.source_url,
-                checked_date=date.today(),
+                checked_date=today_in(candidate.jurisdiction_code),
                 quote_sha256=compute_sha256_hex(candidate.source_quote),
             )
             quote_ok, quote_message = verify_parameter_against_quote(parameter)
