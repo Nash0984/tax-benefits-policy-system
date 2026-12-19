@@ -2,6 +2,10 @@
 
 December 19, 2026. A plan for review. Nothing in the Navigator changes until it is approved.
 
+Decided by Graham on December 19, 2026: "It's all the same system. It should take all the
+figures." Every figure the Navigator uses comes from rules jawn, and the Navigator keeps no
+figures of its own.
+
 ## Bottom line
 
 - The Navigator does not read rules jawn (`Nash0984/rules-jawn`, formerly
@@ -16,8 +20,10 @@ December 19, 2026. A plan for review. Nothing in the Navigator changes until it 
   a commit pinned on December 10, or a live API at a second address. The Navigator should follow
   one written pattern, and the other tools should converge on it.
 - Recommended for the Navigator: pin one exact rules jawn release in a lock file, check its hashes,
-  load its records into the Navigator's PostgreSQL, and read figures from them. Switch figure by
-  figure, each one only when a test shows the two sources agree.
+  load its records into the Navigator's PostgreSQL, and read every figure from them.
+- First, the Navigator's figures that rules jawn lacks move into rules jawn with their quotes, so
+  the move ends with one copy of each figure. Each figure is checked on the way in; where the two
+  differ (as with the homeless shelter deduction), the primary source decides.
 
 ## How the other tools read rules jawn today
 
@@ -67,9 +73,9 @@ down. That points to an exact, pinned release loaded into its own database. This
    10,000), `boolean_int` to `bool`, `years` to `count`. Matching by name alone is not enough:
    the homeless shelter figure has two rules jawn ids.
 5. **Agree, then switch.** A test compares every mapped series on every effective date in both
-   sources. A series switches to rules jawn only when it agrees, and its seed row is then retired
-   by a numbered migration. A disagreement goes to rules jawn as a correction with its primary
-   source; the Navigator keeps its own figure until rules jawn is fixed.
+   sources. When every series agrees, the Navigator reads all of them from rules jawn and a
+   numbered migration retires its seed figures. A disagreement is settled first, in rules jawn,
+   from the primary source.
 6. **Same answers.** The full test suite and the conformance vectors must pass unchanged after
    each batch.
 
@@ -82,7 +88,10 @@ the API for every evaluation; that is a separate decision, listed below.
 
 1. **About 6,700 figure series.** The Navigator has 6,955 series across 326 figure names and 61
    jurisdictions. 236 match a rules jawn id. Some of the rest may exist under other ids (as the
-   homeless shelter figure does); the map in step 4 will give the true count.
+   homeless shelter figure does); the map in step 4 will give the true count. The rest move from
+   the Navigator's seed SQL into rules jawn rule files, each with its citation, verbatim quote,
+   quote SHA-256, source address and effective dates, through rules jawn's own checks. That is a
+   rules jawn pull request, made in coordination with the rules jawn channel.
 2. **A quote for every figure.** All 7,310 Navigator figures carry a verbatim source quote, its
    SHA-256 and a source address. In rules jawn a quote is optional: 5,506 of 7,827 active versions
    have one, though all 449 active versions of the 236 matching records do.
@@ -95,9 +104,9 @@ the API for every evaluation; that is a separate decision, listed below.
 
 ## Decisions for Graham
 
-1. Figures only now, with rule logic in a later step (recommended), or logic through `RuleBook`
-   from the start.
-2. One rules API address for every tool, and whether tools pin exact releases (recommended for
+1. Decided: all figures come from rules jawn. Rule logic stays in the Navigator's evaluator for
+   now; moving the logic to `RuleBook` is a later decision.
+2. Open: one rules API address for every tool, and whether tools pin exact releases (recommended for
    server apps) or take the newest.
 
 ## Not checked
