@@ -17,6 +17,10 @@ if TYPE_CHECKING:
 
 
 from policy_system.persistence.partner_records import PartnerRecordsRepositoryMixin
+from policy_system.persistence.provenance_cache import (
+    PROVENANCE_FINGERPRINT_SQL,
+    FingerprintedCache,
+)
 from policy_system.persistence.published_rules_repository import PostgresPublishedRulesMixin
 from policy_system.persistence.repository_chapter_lookup import ChapterLookupMixin
 from policy_system.persistence.repository_document_rules import PostgresDocumentRuleQueries
@@ -88,6 +92,9 @@ class PolicyRepository(
         self._fti_conn = fti_conn
         self._allow_single_db_dev = allow_single_db_dev
         self._lock = threading.RLock()
+        self._provenance_cache: FingerprintedCache[
+            tuple[int, list[str], list[ParameterRecord]]
+        ] = FingerprintedCache()
 
     @classmethod
     def from_urls(
@@ -332,13 +339,31 @@ class PolicyRepository(
           AND p.recorded_period @> %s::timestamptz
         ORDER BY p.chapter_id ASC, p.param_key ASC, p.dimension ASC;
         """
+        # A snapshot of "now" is reused until the rows change. A snapshot as of a past recorded
+        # time is read fresh, since it is rare and a cache would not know when it is stale.
+        cacheable = as_of_recorded is None
         with self._checkout() as conn, conn.cursor(row_factory=dict_row) as cur:
+            fingerprint: tuple[Any, ...] | None = None
+            if cacheable:
+                cur.execute(PROVENANCE_FINGERPRINT_SQL)
+                fingerprint_row = cur.fetchone()
+                fingerprint = tuple(fingerprint_row.values()) if fingerprint_row else None
+                cached = (
+                    self._provenance_cache.get(as_of, fingerprint)
+                    if fingerprint is not None
+                    else None
+                )
+                if cached is not None:
+                    return cached[0], list(cached[1]), list(cached[2])
             cur.execute(chapter_sql, (as_of, recorded_ts))
             summary_row = cur.fetchone()
             chapter_count = int(summary_row["chapter_count"]) if summary_row else 0
             programs = [str(p) for p in (summary_row["programs"] or [])] if summary_row else []
             cur.execute(param_sql, (as_of, recorded_ts, as_of, recorded_ts))
             params = [ParameterRecord(**row) for row in cur.fetchall()]
+        if cacheable and fingerprint is not None:
+            self._provenance_cache.put(as_of, fingerprint, (chapter_count, programs, params))
+            return chapter_count, list(programs), list(params)
         return chapter_count, programs, params
 
     def search_manual(
