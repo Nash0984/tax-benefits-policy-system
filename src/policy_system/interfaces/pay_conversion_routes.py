@@ -18,6 +18,7 @@ from policy_system.quality_control.pre_issuance import (
     PayConversionTrace,
     PayFrequency,
 )
+from policy_system.rules.jurisdiction_calendar import today_in_requested_jurisdiction
 
 
 class PayConversionRequest(BaseModel):
@@ -25,7 +26,7 @@ class PayConversionRequest(BaseModel):
     frequency: PayFrequency = "biweekly"
     jurisdiction: str = Field(default="us", min_length=2, max_length=12)
     as_of_date: date = Field(
-        default_factory=date.today, validation_alias=AliasChoices("as_of_date", "as_of"),
+        default_factory=today_in_requested_jurisdiction, validation_alias=AliasChoices("as_of_date", "as_of"),
     )
     conversion_mode: PayConversionMode = "strict_jurisdiction"
 

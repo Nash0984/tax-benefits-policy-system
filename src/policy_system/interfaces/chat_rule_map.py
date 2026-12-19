@@ -1,12 +1,12 @@
 from __future__ import annotations
 
-from datetime import date
 from typing import TYPE_CHECKING, Any, Literal
 
 from policy_system.persistence.repository import (
     PolicyRepositoryProtocol,
 )
 from policy_system.rules.evaluator import MultiProgramEvaluator
+from policy_system.rules.jurisdiction_calendar import today_in
 from policy_system.verification.prover_cliffs import solve_snap_gross_income_cliff
 from policy_system.verification.prover_denial import (
     clone_case_with_updates,
@@ -51,7 +51,7 @@ class ChatRuleMapMixin:
             as_of=req.as_of_date, jurisdiction=req.jurisdiction
         )
         chapters_latest = self._repo.list_chapters(
-            as_of=date(2026, 11, 29), jurisdiction=req.jurisdiction
+            as_of=today_in(req.jurisdiction), jurisdiction=req.jurisdiction
         )
         latest_eff = max(
             (c.effective_from for c in chapters_latest if c.program == req.program),

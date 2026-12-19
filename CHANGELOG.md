@@ -7,6 +7,17 @@ This file follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and
 
 ### Changed
 
+- Pages, API calls, MCP tools and the CLI open on today's date when the address names none.
+  Pages used to open on November 29, 2026, hard-coded in about 25 places, so they would show old
+  rules once new figures took effect; API calls used the server's date, which on Railway is UTC
+  and turns over five or more hours early. "Today" is now read in each jurisdiction's own time
+  zone (its seat of government; Eastern for the federal baseline) from one place,
+  `rules/jurisdiction_calendar.py`. An `as_of` in the address still wins, and links leave the
+  date out when it is today. The rule map and the chat compare with the same day a year earlier.
+  The IRC 7216 consent form's signed date defaults to today in place of December 8, 2026. The
+  chat's pay conversion reads the live repository for the chat's jurisdiction and date in place
+  of a fresh copy of the seed data for November 27, 2026. `tzdata` is a dependency so time zones
+  work on any host. Tests read "today" from one fixed moment in `tests/conftest.py`.
 - Replit is retired as the development host. `.replit`, `.replitignore`, `replit.md` and the
   Replit asset metadata are removed; run and test steps are in the README, and the agent
   rules moved from `.agents/memory` to `docs/agent-memory` with `CLAUDE.md` as the entry point.

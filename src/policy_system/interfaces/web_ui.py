@@ -7,7 +7,7 @@ from typing import Any
 from fastapi import APIRouter, Depends, HTTPException, Query, Request
 from fastapi.responses import HTMLResponse
 
-from policy_system.interfaces.chapter_addresses import DEFAULT_AS_OF, DEFAULT_AUDIENCE, chapter_path
+from policy_system.interfaces.chapter_addresses import DEFAULT_AUDIENCE, chapter_path
 from policy_system.interfaces.http_api import (
     EvaluationRequest,
     JointCliffRequest,
@@ -21,6 +21,7 @@ from policy_system.interfaces.policy_chat import (
     RuleMapRequest,
     rank_chapters_over_stored_rules,
 )
+from policy_system.interfaces.request_dates import as_of_or_today
 from policy_system.interfaces.web_ui_helpers import (
     _CANDIDATE_PROBE_DATES,
     _REPO_ROOT,
@@ -50,6 +51,7 @@ from policy_system.persistence.repository import (
 )
 from policy_system.rules.evaluator import DwellingAndCaseFacts
 from policy_system.rules.household_units import PersonFact
+from policy_system.rules.jurisdiction_calendar import a_year_before, today_in
 from policy_system.verification.prover_denial import clone_case_with_updates
 
 # The rule map builds one parent and up to seven children from the household size.
@@ -73,7 +75,7 @@ def create_web_router(service_provider: Callable[[], PolicyService]) -> APIRoute
     def page_overview(
         request: Request,
         jurisdiction: str = Query("phl"),
-        as_of: date = Query(DEFAULT_AS_OF),
+        as_of: date = Depends(as_of_or_today),
         audience: str = Query("caseworker"),
         svc: PolicyService = Depends(service_provider),
     ) -> HTMLResponse:
@@ -113,7 +115,7 @@ def create_web_router(service_provider: Callable[[], PolicyService]) -> APIRoute
     def page_navigator(
         request: Request,
         jurisdiction: str = Query("phl"),
-        as_of: date = Query(DEFAULT_AS_OF),
+        as_of: date = Depends(as_of_or_today),
         audience: str = Query(DEFAULT_AUDIENCE),
         program: str = Query(""),
         q: str = Query(""),
@@ -200,7 +202,7 @@ def create_web_router(service_provider: Callable[[], PolicyService]) -> APIRoute
     def partial_navigator_chapter(
         slug: str = Query(..., min_length=1),
         jurisdiction: str = Query("phl"),
-        as_of: date = Query(DEFAULT_AS_OF),
+        as_of: date = Depends(as_of_or_today),
         audience: str = Query("caseworker"),
         svc: PolicyService = Depends(service_provider),
     ) -> HTMLResponse:
@@ -227,7 +229,7 @@ def create_web_router(service_provider: Callable[[], PolicyService]) -> APIRoute
         request: Request,
         path_jurisdiction: str,
         path_slug: str,
-        as_of: date = Query(DEFAULT_AS_OF),
+        as_of: date = Depends(as_of_or_today),
         audience: str = Query(DEFAULT_AUDIENCE),
         svc: PolicyService = Depends(service_provider),
     ) -> HTMLResponse:
@@ -246,7 +248,7 @@ def create_web_router(service_provider: Callable[[], PolicyService]) -> APIRoute
     @router.get("/chat", response_class=HTMLResponse)
     def page_chat(
         jurisdiction: str = Query("phl"),
-        as_of: date = Query(DEFAULT_AS_OF),
+        as_of: date = Depends(as_of_or_today),
         audience: str = Query("caseworker"),
         q: str = Query(""),
         preset: str = Query("snap_pa_bbce_working_family_3p_fy2027"),
@@ -319,8 +321,8 @@ def create_web_router(service_provider: Callable[[], PolicyService]) -> APIRoute
     @router.get("/rule-map", response_class=HTMLResponse)
     def page_rule_map(
         jurisdiction: str = Query("pa"),
-        as_of: date = Query(DEFAULT_AS_OF),
-        compare_as_of: date = Query(date(2026, 6, 15)),
+        as_of: date = Depends(as_of_or_today),
+        compare_as_of: date | None = Query(None),
         audience: str = Query("caseworker"),
         program: str = Query("SNAP"),
         wages_dollars: int = Query(2600, ge=0),
@@ -332,6 +334,7 @@ def create_web_router(service_provider: Callable[[], PolicyService]) -> APIRoute
         aud = _normalize_audience(audience)
         base = _base_template_context(svc, "rule_map", jurisdiction, as_of, aud)
         jur = str(base["ctx_jurisdiction"])
+        compare_as_of = compare_as_of or a_year_before(as_of)
         members: list[PersonFact] = [
             PersonFact(
                 person_id="parent",
@@ -424,7 +427,7 @@ def create_web_router(service_provider: Callable[[], PolicyService]) -> APIRoute
         vectors = _load_vectors_safe()
         chosen_vec = _select_vector(vectors, preset)
         eff_jur = jurisdiction.strip() or (chosen_vec.jurisdiction if chosen_vec else "pa")
-        eff_date = as_of or (chosen_vec.as_of_date if chosen_vec else DEFAULT_AS_OF)
+        eff_date = as_of or (chosen_vec.as_of_date if chosen_vec else today_in(eff_jur))
         members, case = _roster_and_case_for_preset(chosen_vec, eff_jur, eff_date)
 
         with svc.parameter_snapshot_scope():
@@ -476,7 +479,7 @@ def create_web_router(service_provider: Callable[[], PolicyService]) -> APIRoute
     @router.get("/cliffs", response_class=HTMLResponse)
     def page_cliffs(
         jurisdiction: str = Query("phl"),
-        as_of: date = Query(DEFAULT_AS_OF),
+        as_of: date = Depends(as_of_or_today),
         audience: str = Query("caseworker"),
         preset: str = Query("snap_pa_bbce_working_family_3p_fy2027"),
         max_monthly_dollars: int = Query(5500, ge=1000, le=20000),
@@ -512,7 +515,7 @@ def create_web_router(service_provider: Callable[[], PolicyService]) -> APIRoute
     @router.get("/notices", response_class=HTMLResponse)
     def page_notices(
         jurisdiction: str = Query("phl"),
-        as_of: date = Query(DEFAULT_AS_OF),
+        as_of: date = Depends(as_of_or_today),
         audience: str = Query("public"),
         preset: str = Query("snap_pa_bbce_working_family_3p_fy2027"),
         program: str = Query("SNAP"),
@@ -555,7 +558,7 @@ def create_web_router(service_provider: Callable[[], PolicyService]) -> APIRoute
     @router.get("/studio", response_class=HTMLResponse)
     def page_studio(
         jurisdiction: str = Query("pa"),
-        as_of: date = Query(DEFAULT_AS_OF),
+        as_of: date = Depends(as_of_or_today),
         audience: str = Query("policy_editor"),
         slug: str = Query(""),
         svc: PolicyService = Depends(service_provider),

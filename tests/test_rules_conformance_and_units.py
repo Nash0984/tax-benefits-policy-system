@@ -610,20 +610,27 @@ class TestPrimarySourcePolicySystem(unittest.TestCase):
     def test_07_arch01_pay_conversion_and_initial_month_proration(self) -> None:
         # Federal 7 CFR 273.10(c)(2)(i): $1,488.37 biweekly * 2.15 = 319999c
         us_conv = convert_pay_to_monthly_cents(
-            148_837, "biweekly", repo=self.repo, jurisdiction="us"
+            148_837, "biweekly", repo=self.repo, jurisdiction="us",
+            as_of_date=date(2026, 11, 27),
         )
         self.assertEqual(us_conv.monthly_converted_cents, 319_999)
 
         # Texas A-1353: $600.00 weekly * 4.33 = $2,598.00 (259800c); $1,200.00 biweekly *
         # 2.17 = $2,604.00
-        tx_wk = convert_pay_to_monthly_cents(60_000, "weekly", repo=self.repo, jurisdiction="tx")
-        tx_bw = convert_pay_to_monthly_cents(120_000, "biweekly", repo=self.repo, jurisdiction="tx")
+        tx_wk = convert_pay_to_monthly_cents(
+            60_000, "weekly", repo=self.repo, jurisdiction="tx", as_of_date=date(2026, 11, 27)
+        )
+        tx_bw = convert_pay_to_monthly_cents(
+            120_000, "biweekly", repo=self.repo, jurisdiction="tx", as_of_date=date(2026, 11, 27)
+        )
         self.assertEqual(tx_wk.monthly_converted_cents, 259_800)
         self.assertEqual(tx_bw.monthly_converted_cents, 260_400)
 
         # New York PUB-5104: weekly x 4.333333 (4,333,333 ppm) -> $600.00 * 4,333,333 //
         # 1,000,000 = 259,999c
-        ny_wk = convert_pay_to_monthly_cents(60_000, "weekly", repo=self.repo, jurisdiction="ny")
+        ny_wk = convert_pay_to_monthly_cents(
+            60_000, "weekly", repo=self.repo, jurisdiction="ny", as_of_date=date(2026, 11, 27)
+        )
         self.assertEqual(ny_wk.multiplier_ppm, 4_333_333)
         self.assertEqual(ny_wk.monthly_converted_cents, 259_999)
 
@@ -635,6 +642,7 @@ class TestPrimarySourcePolicySystem(unittest.TestCase):
                 "biweekly",
                 repo=self.repo,
                 jurisdiction="pa",
+                as_of_date=date(2026, 11, 27),
                 conversion_mode="strict_jurisdiction",
             )
         pa_opt_in = convert_pay_to_monthly_cents(
@@ -642,6 +650,7 @@ class TestPrimarySourcePolicySystem(unittest.TestCase):
             "biweekly",
             repo=self.repo,
             jurisdiction="pa",
+            as_of_date=date(2026, 11, 27),
             conversion_mode="federal_273_10_default",
         )
         self.assertEqual(pa_opt_in.monthly_converted_cents, 215_000)

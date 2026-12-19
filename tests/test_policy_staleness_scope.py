@@ -14,6 +14,7 @@ from fastapi.testclient import TestClient
 
 from policy_system.interfaces.http_api import PolicyService, create_app_and_mcp
 from policy_system.persistence.seed_repository import SeedSqlMemoryRepository
+from policy_system.rules.jurisdiction_calendar import today_in
 from policy_system.rules.staleness import audit_sql_parameter_windows
 
 REPO = SeedSqlMemoryRepository()
@@ -30,7 +31,7 @@ class StalenessScopeTests(unittest.TestCase):
         self.assertEqual(response.status_code, 200, response.text)
         body = response.json()
         self.assertEqual(body["live_api_status"], "NOT_REQUESTED")
-        self.assertEqual(body["as_of_date"], date.today().isoformat())
+        self.assertEqual(body["as_of_date"], today_in().isoformat())
 
     def test_live_check_needs_a_signed_in_administrator(self) -> None:
         app, _ = create_app_and_mcp(lambda: PolicyService(REPO))
