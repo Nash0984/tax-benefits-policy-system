@@ -94,10 +94,19 @@ def _series_key(param_key: str, dimension: str) -> tuple[str, str]:
     return param_key.replace("_", "-"), re.sub(r"[^a-z0-9]+", "-", dimension.lower()).strip("-")
 
 
+# Rules jawn ids that no longer follow the Navigator's series name. Key: the id derived from the
+# series; value: the id rules jawn holds it under now.
+RENAMED_RULES_JAWN_IDS = {
+    # Rules jawn #83: no IRS source requires the photo ID to be unexpired.
+    "register.doc-vita-unexpired-photo-id-required.default.us": "register.doc-vita-photo-id-required.default.us",
+}
+
+
 def register_id(jurisdiction_code: str, param_key: str, dimension: str) -> str:
     """The rules jawn id that holds a Navigator figure series."""
     key, dim = _series_key(param_key, dimension)
-    return f"register.{key}.{dim}.{jurisdiction_code.lower()}"
+    derived = f"register.{key}.{dim}.{jurisdiction_code.lower()}"
+    return RENAMED_RULES_JAWN_IDS.get(derived, derived)
 
 
 def is_approved_source(url: str, approved_hosts: Collection[str]) -> bool:

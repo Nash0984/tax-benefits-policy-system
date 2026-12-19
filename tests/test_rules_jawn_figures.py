@@ -13,11 +13,13 @@ from policy_system.persistence.repository_models import ParameterRecord
 from policy_system.persistence.rules_jawn_figures import (
     RECORDS_DIR,
     RELEASE_LOCK_PATH,
+    RENAMED_RULES_JAWN_IDS,
     RulesJawnLockError,
     apply_to_postgres,
     load_pinned_figures,
     pinned_commit_time,
     read_lock,
+    register_id,
     replacements_for,
 )
 from policy_system.persistence.seed_repository import SeedSqlMemoryRepository
@@ -120,3 +122,15 @@ def test_postgres_loads_the_same_figures_once() -> None:
                 expected.value_int, expected.citation, expected.source_quote, expected.source_url
             ), figure.rule_id
         assert checked > len(figures) * 0.9
+
+
+def test_the_renamed_vita_photo_id_series_maps_to_its_new_rules_jawn_id() -> None:
+    assert (
+        register_id("US", "doc_vita_unexpired_photo_id_required", "default")
+        == "register.doc-vita-photo-id-required.default.us"
+    )
+    # A series that was not renamed keeps the id derived from its name.
+    assert register_id("US", "snap_medical_deduction_floor_cents", "default") == (
+        "register.snap-medical-deduction-floor-cents.default.us"
+    )
+    assert all(new.startswith("register.") for new in RENAMED_RULES_JAWN_IDS.values())
