@@ -13,6 +13,12 @@ This file follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and
   so each step reloaded the page (WCAG 2.2, 3.2.2 On Input). Each form keeps its own button:
   Apply, Load Scenario, Load Chapter from Repository, Recompute Rule Graph & Diff or Stream
   Grounded Check.
+- SonarQube Cloud settings move to `.sonarcloud.properties`. Both Sonar checks use automatic
+  analysis, which ignores `sonar-project.properties`, so the vendored USWDS files and the SQL
+  seed rows were never left out of copy-paste detection and the tests counted as application
+  code. sonarcloud.io reported 4.9% duplication on new code against a 3% limit. The new file
+  keeps the same scope and analyzes the tests as tests; the unused `sonar-project.properties` is
+  removed.
 - Replit is retired as the development host. `.replit`, `.replitignore`, `replit.md` and the
   Replit asset metadata are removed; run and test steps are in the README, and the agent
   rules moved from `.agents/memory` to `docs/agent-memory` with `CLAUDE.md` as the entry point.
