@@ -399,6 +399,8 @@ class PolicyRepositoryProtocol(Protocol):
         as_of_recorded: datetime | None = None,
     ) -> PolicyChapterRecord | None: ...
 
+    def list_chapter_addresses(self, as_of: date) -> list[tuple[str, str]]: ...
+
     def search_manual(
         self,
         query: str,

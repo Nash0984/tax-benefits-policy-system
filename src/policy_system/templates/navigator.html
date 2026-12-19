@@ -1,5 +1,6 @@
 {% extends "base.html" %}
-{% block title %}Policy manual ({{ ctx_jurisdiction | upper }}){% endblock %}
+{% block title %}{% if chapter_title %}{{ chapter_title }} ({{ ctx_jurisdiction | upper }}){% else %}Policy manual ({{ ctx_jurisdiction | upper }}){% endif %}{% endblock %}
+{% block meta %}{% if canonical_url %}<link rel="canonical" href="{{ canonical_url }}" />{% endif %}{% endblock %}
 {% block extra_context_inputs %}
 <input type="hidden" name="program" value="{{ filter_program }}" />
 <input type="hidden" name="q" value="{{ filter_q }}" />
@@ -49,7 +50,7 @@
     <div class="muted">Showing {{ chapters | length }} active chapter(s)</div>
     {% for ch in chapters %}
     <a class="rule-node {{ 'selected' if ch.slug == selected_slug else '' }}"
-       href="/navigator/{{ ctx_jurisdiction }}/{{ ch.slug }}?as_of={{ ctx_as_of }}&amp;audience={{ ctx_audience }}"
+       href="{{ chapter_href(ctx_jurisdiction, ch.slug, ctx_as_of, ctx_audience) }}"
        data-slug="{{ ch.slug }}">
       <div>
         <span class="badge info">{{ ch.jurisdiction_code | upper }}</span>

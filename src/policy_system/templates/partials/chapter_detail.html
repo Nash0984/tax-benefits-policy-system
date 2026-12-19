@@ -29,7 +29,7 @@
     <span class="muted">Program-Year Effective Windows:</span>
     {% for win in detail.sibling_windows %}
     <a class="pill {{ 'active' if win.is_current else '' }}"
-       href="/navigator/{{ ctx_jurisdiction }}/{{ ch.slug }}?as_of={{ win.probe_date }}&amp;audience={{ ctx_audience }}">
+       href="{{ chapter_href(ctx_jurisdiction, ch.slug, win.probe_date | string, ctx_audience) }}">
       [{{ win.effective_from }}, {{ win.effective_to }})
     </a>
     {% endfor %}

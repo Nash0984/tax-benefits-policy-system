@@ -7,6 +7,7 @@ from typing import Any
 from fastapi import APIRouter, Depends, HTTPException, Query, Request
 from fastapi.responses import HTMLResponse
 
+from policy_system.interfaces.chapter_addresses import DEFAULT_AS_OF, DEFAULT_AUDIENCE, chapter_path
 from policy_system.interfaces.http_api import (
     EvaluationRequest,
     JointCliffRequest,
@@ -72,7 +73,7 @@ def create_web_router(service_provider: Callable[[], PolicyService]) -> APIRoute
     def page_overview(
         request: Request,
         jurisdiction: str = Query("phl"),
-        as_of: date = Query(date(2026, 11, 29)),
+        as_of: date = Query(DEFAULT_AS_OF),
         audience: str = Query("caseworker"),
         svc: PolicyService = Depends(service_provider),
     ) -> HTMLResponse:
@@ -110,17 +111,34 @@ def create_web_router(service_provider: Callable[[], PolicyService]) -> APIRoute
 
     @router.get("/navigator", response_class=HTMLResponse)
     def page_navigator(
+        request: Request,
         jurisdiction: str = Query("phl"),
-        as_of: date = Query(date(2026, 11, 29)),
-        audience: str = Query("caseworker"),
+        as_of: date = Query(DEFAULT_AS_OF),
+        audience: str = Query(DEFAULT_AUDIENCE),
         program: str = Query(""),
         q: str = Query(""),
         slug: str = Query(""),
         svc: PolicyService = Depends(service_provider),
     ) -> HTMLResponse:
+        return _navigator_response(request, svc, jurisdiction, as_of, audience, program, q, slug)
+
+    def _navigator_response(
+        request: Request,
+        svc: PolicyService,
+        jurisdiction: str,
+        as_of: date,
+        audience: str,
+        program: str,
+        q: str,
+        slug: str,
+        *,
+        missing_slug_is_404: bool = False,
+    ) -> HTMLResponse:
         aud = _normalize_audience(audience)
         base = _base_template_context(svc, "navigator", jurisdiction, as_of, aud)
         jur = str(base["ctx_jurisdiction"])
+        # One read of the jurisdiction's chapters serves the program list, the unfiltered
+        # chapter list and the chapter named in the address.
         all_for_jur = svc._repo.list_chapters(as_of=as_of, jurisdiction=jur)
         programs = sorted({c.program for c in all_for_jur})
         prog_filter = program.strip() or None
@@ -135,16 +153,27 @@ def create_web_router(service_provider: Callable[[], PolicyService]) -> APIRoute
                 limit=50,
             )
             chapters = ranked
+        elif prog_filter is None:
+            chapters = all_for_jur
         else:
-            chapters = svc._repo.list_chapters(
-                as_of=as_of, jurisdiction=jur, program=prog_filter
-            )
+            chapters = [c for c in all_for_jur if c.program == prog_filter]
 
         selected: PolicyChapterRecord | None = None
         if slug.strip():
-            selected = svc._repo.get_chapter_by_slug(
-                slug=slug.strip(), as_of=as_of, jurisdiction=jur
-            )
+            selected = next((c for c in all_for_jur if c.slug == slug.strip()), None)
+            if selected is None and missing_slug_is_404:
+                raise HTTPException(
+                    status_code=404,
+                    detail=f"No active chapter '{slug.strip()}' in '{jur}' on {as_of.isoformat()}.",
+                )
+        # The chapter's own jurisdiction gives one address for a chapter that several
+        # jurisdictions inherit.
+        canonical_url = (
+            str(request.base_url).rstrip("/")
+            + chapter_path(selected.jurisdiction_code, selected.slug, as_of.isoformat(), aud)
+            if selected is not None
+            else ""
+        )
         if selected is None and chapters:
             selected = chapters[0]
 
@@ -161,6 +190,8 @@ def create_web_router(service_provider: Callable[[], PolicyService]) -> APIRoute
                 "chapters": chapters,
                 "selected_slug": selected.slug if selected else "",
                 "detail": detail,
+                "canonical_url": canonical_url,
+                "chapter_title": selected.title if canonical_url and selected else "",
             }
         )
         return _render("navigator.html", base)
@@ -169,7 +200,7 @@ def create_web_router(service_provider: Callable[[], PolicyService]) -> APIRoute
     def partial_navigator_chapter(
         slug: str = Query(..., min_length=1),
         jurisdiction: str = Query("phl"),
-        as_of: date = Query(date(2026, 11, 29)),
+        as_of: date = Query(DEFAULT_AS_OF),
         audience: str = Query("caseworker"),
         svc: PolicyService = Depends(service_provider),
     ) -> HTMLResponse:
@@ -193,26 +224,29 @@ def create_web_router(service_provider: Callable[[], PolicyService]) -> APIRoute
 
     @router.get("/navigator/{path_jurisdiction}/{path_slug}", response_class=HTMLResponse)
     def page_navigator_deeplink(
+        request: Request,
         path_jurisdiction: str,
         path_slug: str,
-        as_of: date = Query(date(2026, 11, 29)),
-        audience: str = Query("caseworker"),
+        as_of: date = Query(DEFAULT_AS_OF),
+        audience: str = Query(DEFAULT_AUDIENCE),
         svc: PolicyService = Depends(service_provider),
     ) -> HTMLResponse:
-        return page_navigator(
-            jurisdiction=path_jurisdiction,
-            as_of=as_of,
-            audience=audience,
+        return _navigator_response(
+            request,
+            svc,
+            path_jurisdiction,
+            as_of,
+            audience,
             program="",
             q="",
             slug=path_slug,
-            svc=svc,
+            missing_slug_is_404=True,
         )
 
     @router.get("/chat", response_class=HTMLResponse)
     def page_chat(
         jurisdiction: str = Query("phl"),
-        as_of: date = Query(date(2026, 11, 29)),
+        as_of: date = Query(DEFAULT_AS_OF),
         audience: str = Query("caseworker"),
         q: str = Query(""),
         preset: str = Query("snap_pa_bbce_working_family_3p_fy2027"),
@@ -285,7 +319,7 @@ def create_web_router(service_provider: Callable[[], PolicyService]) -> APIRoute
     @router.get("/rule-map", response_class=HTMLResponse)
     def page_rule_map(
         jurisdiction: str = Query("pa"),
-        as_of: date = Query(date(2026, 11, 29)),
+        as_of: date = Query(DEFAULT_AS_OF),
         compare_as_of: date = Query(date(2026, 6, 15)),
         audience: str = Query("caseworker"),
         program: str = Query("SNAP"),
@@ -390,7 +424,7 @@ def create_web_router(service_provider: Callable[[], PolicyService]) -> APIRoute
         vectors = _load_vectors_safe()
         chosen_vec = _select_vector(vectors, preset)
         eff_jur = jurisdiction.strip() or (chosen_vec.jurisdiction if chosen_vec else "pa")
-        eff_date = as_of or (chosen_vec.as_of_date if chosen_vec else date(2026, 11, 29))
+        eff_date = as_of or (chosen_vec.as_of_date if chosen_vec else DEFAULT_AS_OF)
         members, case = _roster_and_case_for_preset(chosen_vec, eff_jur, eff_date)
 
         with svc.parameter_snapshot_scope():
@@ -442,7 +476,7 @@ def create_web_router(service_provider: Callable[[], PolicyService]) -> APIRoute
     @router.get("/cliffs", response_class=HTMLResponse)
     def page_cliffs(
         jurisdiction: str = Query("phl"),
-        as_of: date = Query(date(2026, 11, 29)),
+        as_of: date = Query(DEFAULT_AS_OF),
         audience: str = Query("caseworker"),
         preset: str = Query("snap_pa_bbce_working_family_3p_fy2027"),
         max_monthly_dollars: int = Query(5500, ge=1000, le=20000),
@@ -478,7 +512,7 @@ def create_web_router(service_provider: Callable[[], PolicyService]) -> APIRoute
     @router.get("/notices", response_class=HTMLResponse)
     def page_notices(
         jurisdiction: str = Query("phl"),
-        as_of: date = Query(date(2026, 11, 29)),
+        as_of: date = Query(DEFAULT_AS_OF),
         audience: str = Query("public"),
         preset: str = Query("snap_pa_bbce_working_family_3p_fy2027"),
         program: str = Query("SNAP"),
@@ -521,7 +555,7 @@ def create_web_router(service_provider: Callable[[], PolicyService]) -> APIRoute
     @router.get("/studio", response_class=HTMLResponse)
     def page_studio(
         jurisdiction: str = Query("pa"),
-        as_of: date = Query(date(2026, 11, 29)),
+        as_of: date = Query(DEFAULT_AS_OF),
         audience: str = Query("policy_editor"),
         slug: str = Query(""),
         svc: PolicyService = Depends(service_provider),

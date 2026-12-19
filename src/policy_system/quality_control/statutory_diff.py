@@ -152,6 +152,9 @@ class _OverlayStagingRepository:
     ) -> PolicyChapterRecord | None:
         return self._base.get_chapter_by_slug(slug, as_of, jurisdiction, as_of_recorded)
 
+    def list_chapter_addresses(self, as_of: date) -> list[tuple[str, str]]:
+        return self._base.list_chapter_addresses(as_of)
+
     def search_manual(
         self,
         query: str,

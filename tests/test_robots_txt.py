@@ -20,3 +20,4 @@ def test_robots_txt_closes_the_api_staff_pages_and_query_strings() -> None:
     for rule in ("Disallow: /api/", "Disallow: /staff", "Disallow: /*?", "Crawl-delay: 10"):
         assert rule in lines, rule
     assert "Disallow: /" not in lines, "chapter pages must stay crawlable"
+    assert "Sitemap: http://testserver/sitemap.xml" in lines

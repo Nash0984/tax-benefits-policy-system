@@ -22,7 +22,6 @@ from policy_system.persistence.provenance_cache import (
     FingerprintedCache,
 )
 from policy_system.persistence.published_rules_repository import PostgresPublishedRulesMixin
-from policy_system.persistence.repository_chapter_lookup import ChapterLookupMixin
 from policy_system.persistence.repository_document_rules import PostgresDocumentRuleQueries
 from policy_system.persistence.repository_ingestion_jobs import RepositoryIngestionJobsMixin
 from policy_system.persistence.repository_models import (
@@ -70,7 +69,6 @@ _PARAMETER_SNAPSHOT_CACHE: ContextVar[_RequestSnapshotCache | None] = ContextVar
 
 
 class PolicyRepository(
-    ChapterLookupMixin,
     PartnerRecordsRepositoryMixin,
     PostgresPublishedRulesMixin,
     RepositoryIngestionJobsMixin,
@@ -238,6 +236,27 @@ class PolicyRepository(
         program: str | None = None,
         as_of_recorded: datetime | None = None,
     ) -> list[PolicyChapterRecord]:
+        return self._query_chapters(as_of, jurisdiction, program, None, as_of_recorded)
+
+    def get_chapter_by_slug(
+        self,
+        slug: str,
+        as_of: date,
+        jurisdiction: str,
+        as_of_recorded: datetime | None = None,
+    ) -> PolicyChapterRecord | None:
+        """The first chapter with this slug along the jurisdiction chain, read as one row."""
+        rows = self._query_chapters(as_of, jurisdiction, None, slug, as_of_recorded)
+        return rows[0] if rows else None
+
+    def _query_chapters(
+        self,
+        as_of: date,
+        jurisdiction: str,
+        program: str | None,
+        slug: str | None,
+        as_of_recorded: datetime | None,
+    ) -> list[PolicyChapterRecord]:
         from psycopg.rows import dict_row
 
         chain = self.jurisdiction_chain(jurisdiction)
@@ -263,14 +282,30 @@ class PolicyRepository(
           AND c.effective_period @> %s::date
           AND c.recorded_period @> %s::timestamptz
           AND (%s::text IS NULL OR c.program = %s::text)
+          AND (%s::text IS NULL OR c.slug = %s::text)
         ORDER BY
             array_position(%s::text[], c.jurisdiction_code) ASC,
             c.program ASC,
-            c.slug ASC;
+            c.slug ASC
+        LIMIT CASE WHEN %s::text IS NULL THEN NULL ELSE 1 END;
         """
+        params = (chain, as_of, recorded_ts, program, program, slug, slug, chain, slug)
         with self._checkout() as conn, conn.cursor(row_factory=dict_row) as cur:
-            cur.execute(sql, (chain, as_of, recorded_ts, program, program, chain))
+            cur.execute(sql, params)
             return [PolicyChapterRecord(**row) for row in cur.fetchall()]
+
+    def list_chapter_addresses(self, as_of: date) -> list[tuple[str, str]]:
+        """Each active chapter's own jurisdiction and slug, without its text, for the sitemap."""
+        sql = """
+        SELECT jurisdiction_code, slug
+        FROM policy_chapters
+        WHERE effective_period @> %s::date
+          AND recorded_period @> %s::timestamptz
+        ORDER BY jurisdiction_code ASC, slug ASC;
+        """
+        with self._checkout() as conn, conn.cursor() as cur:
+            cur.execute(sql, (as_of, datetime.now(UTC)))
+            return [(str(code), str(slug)) for code, slug in cur.fetchall()]
 
     def count_chapters_by_jurisdiction(
         self,
