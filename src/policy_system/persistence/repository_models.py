@@ -4,6 +4,7 @@ import hashlib
 import json
 import re
 from datetime import date, datetime
+from functools import lru_cache
 from typing import TYPE_CHECKING, Any, Literal, Protocol
 
 from pydantic import BaseModel, ConfigDict, Field
@@ -344,24 +345,63 @@ def verify_parameter_against_quote(param: ParameterRecord) -> tuple[bool, str]:
     """
     Verifies both SHA-256 digest integrity of source_quote and that the stored figure
     is literally attested inside source_quote.
+
+    The answer depends only on the fields passed to the check below, so it is remembered
+    for each set of them: every page shows the quote-verified count of all active
+    parameters, and checking them all again took about 300 ms per page.
     """
-    if not param.source_quote.strip():
-        return False, f"Parameter {param.param_key} ({param.dimension}) has empty source_quote."
-    expected_hash = compute_sha256_hex(param.source_quote)
-    if param.quote_sha256 != expected_hash:
+    return _verify_quote(
+        param.param_key,
+        param.dimension,
+        param.source_quote,
+        param.quote_sha256,
+        param.value_int,
+        param.unit,
+    )
+
+
+@lru_cache(maxsize=32768)
+def _verify_quote(
+    param_key: str,
+    dimension: str,
+    source_quote: str,
+    quote_sha256: str,
+    value_int: int,
+    unit: ParameterUnit,
+) -> tuple[bool, str]:
+    if not source_quote.strip():
+        return False, f"Parameter {param_key} ({dimension}) has empty source_quote."
+    expected_hash = compute_sha256_hex(source_quote)
+    if quote_sha256 != expected_hash:
         return (
             False,
-            f"Parameter {param.param_key} ({param.dimension}) quote_sha256 mismatch "
-            f"(expected {expected_hash}, got {param.quote_sha256}).",
+            f"Parameter {param_key} ({dimension}) quote_sha256 mismatch "
+            f"(expected {expected_hash}, got {quote_sha256}).",
         )
-    literals = candidate_quote_literals(param.value_int, param.unit)
-    if any(quote_contains_literal(param.source_quote, lit) for lit in literals):
+    literals = candidate_quote_literals(value_int, unit)
+    if any(quote_contains_literal(source_quote, lit) for lit in literals):
         return True, "Verified against source_quote and quote_sha256."
     return (
         False,
-        f"Parameter {param.param_key} ({param.dimension}) value {param.value_int} ({param.unit}) "
-        f"not found in source_quote: {param.source_quote!r}",
+        f"Parameter {param_key} ({dimension}) value {value_int} ({unit}) "
+        f"not found in source_quote: {source_quote!r}",
     )
+
+
+def active_parameters_by_chapter(
+    repo: PolicyRepositoryProtocol, as_of: date
+) -> dict[str, list[ParameterRecord]]:
+    """Every active chapter's active parameters, keyed by chapter id, from one snapshot read.
+
+    Gives the same rows, in the same order, as ``list_chapter_parameters`` called once per
+    active chapter, without a database query per chapter. The PostgreSQL repository serves
+    the snapshot from its cache until a parameter or chapter row changes.
+    """
+    _, _, params = repo.active_provenance_snapshot(as_of)
+    grouped: dict[str, list[ParameterRecord]] = {}
+    for param in params:
+        grouped.setdefault(param.chapter_id, []).append(param)
+    return grouped
 
 
 class PolicyRepositoryProtocol(Protocol):

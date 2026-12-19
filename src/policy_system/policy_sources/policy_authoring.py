@@ -25,6 +25,7 @@ from policy_system.persistence.repository_models import (
     ParameterRecord,
     ParameterUnit,
     PolicyRepositoryProtocol,
+    active_parameters_by_chapter,
     compute_sha256_hex,
     verify_parameter_against_quote,
 )
@@ -401,11 +402,9 @@ class PolicyAuthoringService:
         active_values: dict[str, int] = {}
         if draft.jurisdiction_code in known_jurisdictions:
             parameter_shapes: set[tuple[str, str]] = set()
+            by_chapter = active_parameters_by_chapter(self._repo, draft.effective_from)
             for chapter in active_chapters:
-                for parameter in self._repo.list_chapter_parameters(
-                    chapter.chapter_id,
-                    draft.effective_from,
-                ):
+                for parameter in by_chapter.get(chapter.chapter_id, []):
                     parameter_shapes.add((parameter.param_key, parameter.dimension))
             resolved = self._repo.resolve_parameters(
                 jurisdiction=draft.jurisdiction_code,

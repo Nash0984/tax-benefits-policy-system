@@ -12,6 +12,7 @@ from policy_system.persistence.repository import (
     PolicyChapterRecord,
     PolicyRepositoryProtocol,
 )
+from policy_system.persistence.repository_models import active_parameters_by_chapter
 from policy_system.rules.evaluator import DwellingAndCaseFacts
 from policy_system.rules.household_units import PersonRoster
 from policy_system.verification.z3_session import (
@@ -200,10 +201,11 @@ def _build_corpus_index(
     the active stored policy_chapters and parameters.source_quote corpus.
     """
     chapters = repo.list_chapters(as_of=as_of, jurisdiction=jurisdiction)
+    by_chapter = active_parameters_by_chapter(repo, as_of)
     chapter_stems: dict[str, set[str]] = {}
     doc_freq: dict[str, int] = {}
     for ch in chapters:
-        params = repo.list_chapter_parameters(chapter_id=ch.chapter_id, as_of=as_of)
+        params = by_chapter.get(ch.chapter_id, [])
         stems = set(_tokenize_content_stems(_chapter_corpus_text(ch, params)))
         chapter_stems[ch.slug] = stems
         for st in stems:
