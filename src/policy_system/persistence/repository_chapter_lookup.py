@@ -9,7 +9,10 @@ from policy_system.persistence.repository_models import (
 
 
 class ChapterLookupMixin:
-    """Chapter lookup shared by the PostgreSQL and seed repositories, built on ``list_chapters``."""
+    """Chapter lookup for the in-memory seed repository, built on ``list_chapters``.
+
+    The PostgreSQL repository reads the one row in SQL instead of every chapter in the jurisdiction.
+    """
 
     def get_chapter_by_slug(
         self: PolicyRepositoryProtocol,

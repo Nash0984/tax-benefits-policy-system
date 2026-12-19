@@ -30,6 +30,15 @@ This file follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and
   three hours and put the Free plan's 5 GB monthly limit out of reach. The snapshot is now
   reused until a 153-byte fingerprint of the parameter and chapter rows changes, and
   `/robots.txt` closes the API, staff pages and query-string addresses to crawlers.
+- Search engines can reach chapter pages again. robots.txt closes addresses with a query string,
+  and every chapter link carried `?as_of=...&audience=...`, so no chapter page could be found. Chapter
+  links now use the plain path for the default date and audience, `/sitemap.xml` lists every
+  chapter in effect, robots.txt names the sitemap, and each chapter page carries its chapter title
+  and one canonical address under the chapter's own jurisdiction. An address for a chapter that
+  does not exist now answers 404 instead of showing the first chapter in the list.
+- Fewer chapter reads: the Navigator page reads the jurisdiction's chapters once per load (it read
+  them up to three times), PostgreSQL finds one chapter by slug with one row instead of reading
+  every chapter in the jurisdiction, and the chat asks for one program's chapters in the query.
 - CI installs dependencies from wheels only (`--no-build`), then builds only this project.
 
 ## [5.0.1] - 2026-12-12

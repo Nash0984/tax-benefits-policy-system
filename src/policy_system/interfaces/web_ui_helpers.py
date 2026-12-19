@@ -16,6 +16,9 @@ from policy_system.intake.documents import (
     inspect_upload_bytes_zero_ocr,
     mask_tin_to_last4,
 )
+from policy_system.interfaces.chapter_addresses import (
+    chapter_path,
+)
 from policy_system.interfaces.http_api import (
     AudienceLens,
     PolicyService,
@@ -87,6 +90,7 @@ def _build_jinja_env() -> jinja2.Environment:
     env.filters["fmt_param"] = _fmt_param_value
     env.filters["sha256"] = _sha256_hex
     env.filters["json_script"] = _to_json_script
+    env.globals["chapter_href"] = chapter_path
     return env
 
 

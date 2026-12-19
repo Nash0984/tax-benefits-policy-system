@@ -16,6 +16,7 @@ from policy_system.intake.documents import (
     build_required_documents_checklist,
     map_confirmed_documents_to_case,
 )
+from policy_system.interfaces.chapter_addresses import DEFAULT_AS_OF
 from policy_system.interfaces.http_api import (
     DocumentChecklistRequest,
     DocumentMapToCaseRequest,
@@ -64,7 +65,7 @@ def register_web_intake_and_staff_routes(
     @router.get("/documents", response_class=HTMLResponse)
     def page_documents(
         jurisdiction: str = Query("phl"),
-        as_of: date = Query(date(2026, 11, 29)),
+        as_of: date = Query(DEFAULT_AS_OF),
         audience: str = Query("caseworker"),
         scenario: str = Query("phl_w2_wage_tax_refund"),
         svc: PolicyService = Depends(service_provider),
@@ -96,7 +97,7 @@ def register_web_intake_and_staff_routes(
     @router.post("/documents", response_class=HTMLResponse)
     async def page_documents_submit(
         jurisdiction: str = Query("phl"),
-        as_of: date = Query(date(2026, 11, 29)),
+        as_of: date = Query(DEFAULT_AS_OF),
         audience: str = Query("caseworker"),
         scenario: str = Form("phl_w2_wage_tax_refund"),
         document_type: str = Form("paystub"),
@@ -213,7 +214,7 @@ def register_web_intake_and_staff_routes(
     def page_review_queue(
         request: Request,
         jurisdiction: str = Query("phl"),
-        as_of: date = Query(date(2026, 11, 29)),
+        as_of: date = Query(DEFAULT_AS_OF),
         audience: str = Query("caseworker"),
         verdict: str = Query("ALL"),
         inspect_id: str = Query(""),
@@ -270,7 +271,7 @@ def register_web_intake_and_staff_routes(
     def page_review_queue_action(
         request: Request,
         jurisdiction: str = Query("phl"),
-        as_of: date = Query(date(2026, 11, 29)),
+        as_of: date = Query(DEFAULT_AS_OF),
         audience: str = Query("caseworker"),
         verdict: str = Query("ALL"),
         record_id: str = Form(...),

@@ -332,10 +332,11 @@ class GroundedPolicyChatOrchestrator(
                                 citation=w.citation,
                             )
                         )
-            for ch in self._repo.list_chapters(as_of=req.as_of_date, jurisdiction=req.jurisdiction):
-                if req.program is None or ch.program == req.program:
-                    if len(retrieved_chapters) < 4:
-                        _register_chapter(ch)
+            for ch in self._repo.list_chapters(
+                as_of=req.as_of_date, jurisdiction=req.jurisdiction, program=req.program
+            ):
+                if len(retrieved_chapters) < 4:
+                    _register_chapter(ch)
             encoded_ev: dict[str, Any] = jsonable_encoder(ev_out)
             return encoded_ev
 

@@ -72,7 +72,7 @@
           <strong>{{ src.title }}</strong>
         </div>
         <a class="btn secondary btn-sm"
-           href="/navigator/{{ src.jurisdiction_code }}/{{ src.slug }}?as_of={{ ctx_as_of }}&amp;audience={{ ctx_audience }}">
+           href="{{ chapter_href(src.jurisdiction_code, src.slug, ctx_as_of, ctx_audience) }}">
           Open in Navigator
         </a>
       </div>

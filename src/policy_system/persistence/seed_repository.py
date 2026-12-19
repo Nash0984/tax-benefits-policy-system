@@ -368,6 +368,15 @@ class SeedSqlMemoryRepository(
         hits.sort(key=lambda c: (chain.index(c.jurisdiction_code), c.program, c.slug))
         return hits
 
+    def list_chapter_addresses(self, as_of: date) -> list[tuple[str, str]]:
+        rec_ts = datetime.now(UTC)
+        return sorted(
+            (ch.jurisdiction_code, ch.slug)
+            for ch, r_start, r_end in self.chapters
+            if self._in_dates(as_of, ch.effective_from, ch.effective_to)
+            and self._in_recorded(rec_ts, r_start, r_end)
+        )
+
     def count_chapters_by_jurisdiction(
         self,
         as_of: date,
