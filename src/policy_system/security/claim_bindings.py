@@ -11,6 +11,10 @@ AALLevel = Literal["AAL1", "AAL2", "AAL3"]
 HARDWARE_AMR_VALUES: frozenset[str] = frozenset({"hwk", "fido2_hw", "piv", "webauthn_hw"})
 PROHIBITED_AAL3_SYNC_AMR: frozenset[str] = frozenset({"passkey_synced", "sms", "otp_email"})
 
+GOOGLE_ISSUER = "https://accounts.google.com"
+WORKSPACE_2SV_DOMAINS_ENV = "OIDC_WORKSPACE_2SV_DOMAINS"
+WORKSPACE_POLICY_AMR: list[str] = ["mfa", "workspace_policy"]
+
 _LOGGER = logging.getLogger(__name__)
 
 _APPROVED_BINDING_ROLES: frozenset[str] = frozenset({
@@ -94,6 +98,31 @@ def resolve_identity_claims(claims: dict[str, Any]) -> tuple[str, str]:
     return "", token_role or "applicant"
 
 
+def workspace_2sv_enforced(claims: dict[str, Any]) -> bool:
+    """True when Google sent no assurance claims and the owner declared Workspace 2-Step enforced.
+
+    Google ID tokens carry no `amr`, `acr` or `auth_time`. The owner lists the Workspace domains
+    whose admins enforce 2-Step Verification in OIDC_WORKSPACE_2SV_DOMAINS. Only a verified email
+    from a Google token whose signed `hd` claim matches a listed domain qualifies. Any `amr` or
+    `acr` in the token is real evidence and always wins over this policy.
+    """
+    raw_amr = claims.get("amr")
+    if (isinstance(raw_amr, list) and raw_amr) or str(claims.get("acr", "")).strip():
+        return False
+    domains = {
+        item.strip().lower()
+        for item in os.environ.get(WORKSPACE_2SV_DOMAINS_ENV, "").split(",")
+        if item.strip()
+    }
+    hosted_domain = str(claims.get("hd", "")).strip().lower()
+    return bool(
+        domains
+        and claims.get("iss") == GOOGLE_ISSUER
+        and claims.get("email_verified") is True
+        and hosted_domain in domains
+    )
+
+
 def resolve_assurance_claims(
     claims: dict[str, Any],
 ) -> tuple[AALLevel, list[str]]:
@@ -116,6 +145,9 @@ def resolve_assurance_claims(
     if amr_list:
         return "AAL1", amr_list
 
+    if workspace_2sv_enforced(claims):
+        return "AAL2", list(WORKSPACE_POLICY_AMR)
+
     return "AAL1", []
 
 
@@ -123,6 +155,8 @@ __all__ = [
     "AALLevel",
     "HARDWARE_AMR_VALUES",
     "PROHIBITED_AAL3_SYNC_AMR",
+    "WORKSPACE_2SV_DOMAINS_ENV",
     "resolve_assurance_claims",
+    "workspace_2sv_enforced",
     "resolve_identity_claims",
 ]

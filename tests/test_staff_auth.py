@@ -428,3 +428,74 @@ def test_oidc_callback_accepts_google_redirect_params_and_rejects_unknown_params
             follow_redirects=False,
         )
         assert injected.status_code == 400
+
+
+def test_workspace_policy_assurance_rates_google_sign_in_aal2_only_when_declared() -> None:
+    import pytest
+    from cryptography.hazmat.primitives.asymmetric import ec
+
+    from policy_system.security.authentication import (
+        OIDCTokenVerifier,
+        export_ec_p256_public_jwk,
+        sign_oidc_jwt,
+    )
+    from policy_system.security.claim_bindings import workspace_2sv_enforced
+    from policy_system.security.staff_principal import staff_principal_from_oidc
+
+    private_key = ec.generate_private_key(ec.SECP256R1())
+    issuer = "https://accounts.google.com"
+    client_id = "google-web-client-id.apps.googleusercontent.com"
+    verifier = OIDCTokenVerifier(
+        expected_issuer=issuer,
+        expected_audience=client_id,
+        jwks_keys=[export_ec_p256_public_jwk(private_key.public_key(), "g-key")],
+    )
+    now = int(time.time())
+
+    def mint(**extra: object) -> str:
+        claims: dict[str, object] = {
+            "iss": issuer,
+            "sub": "110169484474386276334",
+            "aud": client_id,
+            "iat": now - 10,
+            "exp": now + 600,
+            "nonce": f"n-{time.time_ns()}",
+            "email": "owner@example.org",
+            "email_verified": True,
+            "hd": "example.org",
+        }
+        claims.update(extra)
+        return sign_oidc_jwt(claims, private_key, kid="g-key", alg="ES256")
+
+    base_env = {
+        "PLATFORM_OWNER_ORGANIZATION_ID": "example.org",
+        "PLATFORM_OWNER_EMAIL": "owner@example.org",
+    }
+    # Google sends no amr, acr or auth_time. Without the policy setting, sign-in stays AAL1.
+    with patch.dict(os.environ, base_env, clear=False):
+        os.environ.pop("OIDC_WORKSPACE_2SV_DOMAINS", None)
+        assert verifier.verify_token(mint()).aal_level == "AAL1"
+
+    declared = {**base_env, "OIDC_WORKSPACE_2SV_DOMAINS": "Example.org, other.org"}
+    with patch.dict(os.environ, declared, clear=False):
+        policy_oidc = verifier.verify_token(mint())
+        assert policy_oidc.aal_level == "AAL2"
+        assert policy_oidc.amr == ["mfa", "workspace_policy"]
+        assert staff_principal_from_oidc(policy_oidc).role == "owner"
+
+        # Real token evidence always wins over the declared policy.
+        assert verifier.verify_token(mint(amr=["pwd"])).aal_level == "AAL1"
+        with pytest.raises(PermissionError, match="AAL"):
+            verifier.verify_token(mint(acr="AAL9"))
+
+    with patch.dict(os.environ, declared, clear=False):
+        google = {"iss": issuer, "email_verified": True, "hd": "example.org"}
+        assert workspace_2sv_enforced(google) is True
+        # Unverified email, an unlisted or missing hosted domain, or a non-Google issuer: no uplift.
+        for weaker in (
+            {"email_verified": False},
+            {"hd": "unlisted.org"},
+            {"hd": ""},
+            {"iss": "https://idp.example.com"},
+        ):
+            assert workspace_2sv_enforced({**google, **weaker}) is False

@@ -41,6 +41,7 @@ Set these in the host's secret store. Never commit them.
 | `PLATFORM_OWNER_ORGANIZATION_ID` | The Workspace domain of the owner organization |
 | `PLATFORM_OWNER_EMAIL` | The one account that becomes platform owner |
 | `OIDC_STAFF_ROLE_BINDINGS` | JSON map of verified email or subject to `agency_id` and `role_code` |
+| `OIDC_WORKSPACE_2SV_DOMAINS` | Comma separated Workspace domains whose admins enforce 2-Step Verification. Needed for AAL2, see below |
 
 Google does not send `agency_id` or `role_code`. The product maps them on the server. A binding applies only when the email is verified and the token's hosted domain (`hd`) matches the bound organization.
 
@@ -50,6 +51,18 @@ Google does not send `agency_id` or `role_code`. The product maps them on the se
 - Most staff roles need AAL2, meaning two factors. `program_admin` needs AAL3, a hardware key.
 - Owner needs AAL2 and must sign in from the owner organization. An Owner from another organization becomes a supervisor.
 - Session limits: AAL1 24 hours. AAL2 staff 12 hours, AAL2 admin 4 hours, with a 60 minute idle limit. AAL3 8 hours, with a 15 minute idle limit.
+
+## Assurance from Google
+
+Google's published sign-in metadata lists no `amr`, `acr` or `auth_time` claim, and Google ignores the `claims` request parameter. Without more, every Google sign-in rates AAL1 and every staff role is refused.
+
+The owner chose to trust Workspace policy. When a token comes from `https://accounts.google.com` with a verified email and a signed `hd` claim listed in `OIDC_WORKSPACE_2SV_DOMAINS`, the product rates it AAL2 with `amr` of `mfa` and `workspace_policy`. Rules:
+
+- Real `amr` or `acr` evidence in the token always wins over this policy.
+- Personal Gmail accounts have no `hd` and stay AAL1.
+- The setting is a promise by the owner. Only list a domain after the Admin console enforces 2-Step Verification for every user in it.
+- Google does not report when the person last signed in, so session age counts from the ID token's issue time, not the original Google sign-in.
+- `program_admin` still needs AAL3, which Google sign-in cannot show.
 
 ## Passwords
 
@@ -71,4 +84,4 @@ NIST SP 800-63B-4 sets 15 characters for password-only sign-in and 8 with a seco
 ## Open items
 
 - Live Google sign-in in production is not yet configured or verified (see `docs/agent-memory/staff-access-and-case-data.md`).
-- Google ID tokens may not carry `amr` or `acr`. The code then rates the sign-in AAL1 and rejects Owner and other AAL2 roles. Test a real Workspace sign-in before relying on this pattern. If Google omits them, the fix is a decision for the owner: trust Workspace's enforced 2-Step Verification by policy, or put an identity broker in front.
+- Test a real Workspace sign-in with `OIDC_WORKSPACE_2SV_DOMAINS` set. Metadata and unit tests do not replace it.
