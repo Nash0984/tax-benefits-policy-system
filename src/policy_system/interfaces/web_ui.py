@@ -99,7 +99,7 @@ def create_web_router(service_provider: Callable[[], PolicyService]) -> APIRoute
                 }
             )
         # The home page shows where the chosen jurisdiction's rules come from, and any jurisdiction
-        # below it, instead of every jurisdiction. The place menu still lists all of them.
+        # below it, instead of every jurisdiction. The Jurisdiction menu still lists all of them.
         selected = base["ctx_jurisdiction"]
         selected_chain = list(base["ctx_chain"])
         chain_rows = sorted(

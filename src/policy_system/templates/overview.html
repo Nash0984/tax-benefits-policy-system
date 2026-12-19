@@ -149,10 +149,10 @@
 
 <div class="grid-2 margin-top-4">
   <div class="card">
-    <h2 class="font-sans-md">Where {{ selected_jurisdiction.name if selected_jurisdiction else ctx_jurisdiction | upper }} rules come from on {{ ctx_as_of }}</h2>
-    <p class="muted">Rules apply in order: the place's own rules first, then each place above it. To see another of the {{ jurisdictions | length }} jurisdictions, choose it from the place menu at the top of the page.</p>
+    <h2 class="font-sans-md">Where the rules for {{ selected_jurisdiction.name if selected_jurisdiction else ctx_jurisdiction | upper }} come from on {{ ctx_as_of }}</h2>
+    <p class="muted">Rules apply in order: the jurisdiction's own rules first, then each jurisdiction above it. To see another of the {{ jurisdictions | length }} jurisdictions, choose it from the Jurisdiction menu at the top of the page.</p>
     <div class="usa-table-container--scrollable" role="region" aria-label="Where this jurisdiction's rules come from"><table class="usa-table usa-table--compact usa-table--borderless data-table">
-      <caption class="usa-sr-only">The chosen jurisdiction, the places its rules come from, any places below it, and how many manual chapters each has</caption>
+      <caption class="usa-sr-only">The chosen jurisdiction, the jurisdictions its rules come from, any jurisdictions below it, and how many manual chapters each has</caption>
       <thead>
         <tr>
           <th scope="col">Code</th>
