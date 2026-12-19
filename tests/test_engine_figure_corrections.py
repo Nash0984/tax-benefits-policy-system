@@ -75,7 +75,7 @@ class SeedFigureCorrectionTests(unittest.TestCase):
             "us", date(2026, 6, 1), [("actc_earned_income_floor_cents", "default")]
         )[("actc_earned_income_floor_cents", "default")]
         self.assertIn("as exceeds $3,000", floor.source_quote)
-        self.assertIn("(h)(6)", floor.citation)
+        self.assertIn("24(d)(1)(B)(i)", floor.citation)
         self.assertFalse(any("view.xhtml" in p.source_url for p, *_ in self.repo.parameters))
         self.assertFalse(any("view.xhtml" in c.source_url for c, _, _ in self.repo.chapters))
 
