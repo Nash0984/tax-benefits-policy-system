@@ -24,6 +24,12 @@ This file follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and
   keyword arguments, and `get_chapter_by_slug` is one shared implementation
   (`ChapterLookupMixin`) for the PostgreSQL and seed repositories. The copy-paste scan of `src`
   and `tests` now finds no clones. There is no compatibility shim: callers pass the record.
+- Neon data transfer: every HTML page loaded the full active-parameter snapshot with its source
+  quotes (6,910 rows, about 3.2 MB) from PostgreSQL to show three counts in the page header.
+  Crawlers opening the Navigator pages on Dec 18 drove 5.2 GiB through that query in about
+  three hours and put the Free plan's 5 GB monthly limit out of reach. The snapshot is now
+  reused until a 153-byte fingerprint of the parameter and chapter rows changes, and
+  `/robots.txt` closes the API, staff pages and query-string addresses to crawlers.
 - CI installs dependencies from wheels only (`--no-build`), then builds only this project.
 
 ## [5.0.1] - 2026-12-12
