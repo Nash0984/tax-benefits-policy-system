@@ -16,6 +16,7 @@ from typing import Any, Literal, cast
 from pydantic import BaseModel, ConfigDict, Field
 
 from policy_system.persistence.repository import (
+    AgencySubmissionRecord,
     AuditChainVerificationReport,
     ChapterRevisionDraft,
     JurisdictionRecord,
@@ -306,52 +307,8 @@ class _OverlayStagingRepository:
     ) -> list[dict[str, Any]]:
         return self._base.list_qc_reviews(agency_id=agency_id)
 
-    def upsert_agency_submission(
-        self,
-        *,
-        submission_id: str,
-        agency_id: str,
-        owner_sub: str,
-        case_id: str,
-        jurisdiction_code: str,
-        portal_id: str,
-        adapter_protocol: str,
-        idempotency_key: str,
-        payload_sha256: str,
-        signature_kid: str,
-        hmac_signature_sha256: str | None,
-        ed25519_sig_b64u: str,
-        target_endpoint_url: str,
-        status: str,
-        http_status: int | None,
-        agency_receipt_id: str | None,
-        contains_fti: bool,
-        attempt_count: int,
-        last_error: str | None,
-        record_payload: dict[str, Any],
-    ) -> None:
-        self._base.upsert_agency_submission(
-            submission_id=submission_id,
-            agency_id=agency_id,
-            owner_sub=owner_sub,
-            case_id=case_id,
-            jurisdiction_code=jurisdiction_code,
-            portal_id=portal_id,
-            adapter_protocol=adapter_protocol,
-            idempotency_key=idempotency_key,
-            payload_sha256=payload_sha256,
-            signature_kid=signature_kid,
-            hmac_signature_sha256=hmac_signature_sha256,
-            ed25519_sig_b64u=ed25519_sig_b64u,
-            target_endpoint_url=target_endpoint_url,
-            status=status,
-            http_status=http_status,
-            agency_receipt_id=agency_receipt_id,
-            contains_fti=contains_fti,
-            attempt_count=attempt_count,
-            last_error=last_error,
-            record_payload=record_payload,
-        )
+    def upsert_agency_submission(self, record: AgencySubmissionRecord) -> None:
+        self._base.upsert_agency_submission(record)
 
     def get_agency_submission(
         self,
