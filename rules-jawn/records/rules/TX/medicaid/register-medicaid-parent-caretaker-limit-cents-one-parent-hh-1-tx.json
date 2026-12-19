@@ -1,0 +1,97 @@
+{
+  "format": "rule-record/1",
+  "id": "register.medicaid-parent-caretaker-limit-cents.one-parent-hh-1.tx",
+  "former_ids": [
+    "register.medicaid_parent_caretaker_limit_cents.one_parent_hh_1.tx"
+  ],
+  "title": "TX medicaid_parent_caretaker_limit_cents (one_parent_hh:1)",
+  "statement": "TX medicaid_parent_caretaker_limit_cents (one_parent_hh:1)",
+  "program": "medicaid",
+  "jurisdiction": "TX",
+  "kind": "parameter",
+  "entity": "medicaid_household",
+  "unit": "cents",
+  "period": "none",
+  "versions": [
+    {
+      "effective": {
+        "from": "2025-10-01",
+        "to": "2026-09-30"
+      },
+      "status": "active",
+      "value": 10300,
+      "legal_basis": [
+        {
+          "citation": "Texas Works Handbook Sec. C-131.2 (MA - Parents and Caretaker Relatives, TP 08)",
+          "role": "sets",
+          "url": "https://fhb.hhs.texas.gov/handbooks/texas-works-handbook/c-130-medical-programs",
+          "quote": "Texas Works Handbook C-131.2 Medicaid for Parents and Caretaker Relatives (TP 08) Monthly Income Limit (one_parent_hh:1): $103",
+          "quote_sha256": "0dae9d528de817a87affb5056ec5e954e4e56a16a0e430e8328407eeb3a7ccad"
+        }
+      ],
+      "evidence": {
+        "verified_by": "Quote-attested parameter register: each quote matched to its source page (2026-11-30)",
+        "verified_at": "2026-11-30"
+      },
+      "change": {
+        "by": "Quote-attested parameter register: each quote matched to its source page (2026-11-30)",
+        "at": "2026-11-30",
+        "reason": "Imported from Nash0984/graham-oneill-website artifacts/personal-portfolio/src/tools/rules-engine/loaded-rules at 896bff6."
+      },
+      "title": "TX medicaid_parent_caretaker_limit_cents (one_parent_hh:1)",
+      "notes": "Also in webflow_cms_parameters_449.csv. The source gives the end as the first day the value no longer applies; the engine stores the last day it applies. Proof task, 2026-12-06: supports; also quoted at https://fhb.hhs.texas.gov/handbooks/texas-works-handbook/c-130-medical-programs."
+    },
+    {
+      "effective": {
+        "from": "2026-10-01",
+        "to": "2027-09-30"
+      },
+      "status": "active",
+      "value": 10300,
+      "legal_basis": [
+        {
+          "citation": "Texas Works Handbook Sec. C-131.2 (MA - Parents and Caretaker Relatives, TP 08)",
+          "role": "sets",
+          "url": "https://fhb.hhs.texas.gov/handbooks/texas-works-handbook/c-130-medical-programs",
+          "quote": "Texas Works Handbook C-131.2 Medicaid for Parents and Caretaker Relatives (TP 08) Monthly Income Limit (one_parent_hh:1): $103",
+          "quote_sha256": "0dae9d528de817a87affb5056ec5e954e4e56a16a0e430e8328407eeb3a7ccad"
+        }
+      ],
+      "evidence": {
+        "verified_by": "Quote-attested parameter register: each quote matched to its source page (2026-11-30)",
+        "verified_at": "2026-11-30"
+      },
+      "change": {
+        "by": "Quote-attested parameter register: each quote matched to its source page (2026-11-30)",
+        "at": "2026-11-30",
+        "reason": "Imported from Nash0984/graham-oneill-website artifacts/personal-portfolio/src/tools/rules-engine/loaded-rules at 896bff6."
+      },
+      "title": "TX medicaid_parent_caretaker_limit_cents (one_parent_hh:1)",
+      "notes": "Also in webflow_cms_parameters_449.csv. The source gives the end as the first day the value no longer applies; the engine stores the last day it applies. Proof task, 2026-12-06: supports; also quoted at https://fhb.hhs.texas.gov/handbooks/texas-works-handbook/c-130-medical-programs."
+    }
+  ],
+  "origin": [
+    {
+      "repository": "Nash0984/graham-oneill-website",
+      "commit": "896bff6",
+      "path": "artifacts/personal-portfolio/src/tools/rules-engine/loaded-rules/medicaid.json",
+      "locator": "record 399, id register.medicaid_parent_caretaker_limit_cents.one_parent_hh_1.tx"
+    },
+    {
+      "repository": "Nash0984/graham-oneill-website",
+      "commit": "896bff6",
+      "path": "artifacts/personal-portfolio/src/tools/rules-engine/loaded-rules/medicaid.json",
+      "locator": "record 382, id register.medicaid_parent_caretaker_limit_cents.one_parent_hh_1.tx"
+    },
+    {
+      "repository": "01_v2_Quote_Attested_Parameter_Register, tab Parameters_310",
+      "path": "01_v2_quote_attested_parameter_register_tab_parameters_310",
+      "locator": "row 139 (param-138-tx-medicaid-parent-caretaker-limit-cents)"
+    },
+    {
+      "repository": "01_v2_Quote_Attested_Parameter_Register, tab Parameters_310",
+      "path": "01_v2_quote_attested_parameter_register_tab_parameters_310",
+      "locator": "row 122 (param-121-tx-medicaid-parent-caretaker-limit-cents)"
+    }
+  ]
+}

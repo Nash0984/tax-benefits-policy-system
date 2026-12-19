@@ -1,0 +1,97 @@
+{
+  "format": "rule-record/1",
+  "id": "register.hcsua-cents.default.nyc",
+  "former_ids": [
+    "register.hcsua_cents.default.nyc"
+  ],
+  "title": "NYC hcsua_cents (default)",
+  "statement": "NYC hcsua_cents (default)",
+  "program": "policy-parameters",
+  "jurisdiction": "NYC",
+  "kind": "parameter",
+  "entity": "household",
+  "unit": "cents",
+  "period": "none",
+  "versions": [
+    {
+      "effective": {
+        "from": "2025-10-01",
+        "to": "2026-09-30"
+      },
+      "status": "active",
+      "value": 106200,
+      "legal_basis": [
+        {
+          "citation": "NYS OTDA GIS 25DC059 (FY 2026 NYC HCSUA)",
+          "role": "sets",
+          "url": "https://otda.ny.gov/policy/gis/2025/25DC059.pdf",
+          "quote": "NYC $1,062; Nassau & Suffolk $988; Rest of State $877.",
+          "quote_sha256": "9460b41f19af46f50ed281aa6f03c25da73511e72b37466b94f09b3615d9e9ff"
+        }
+      ],
+      "evidence": {
+        "verified_by": "Quote-attested parameter register: each quote matched to its source page (2026-11-30)",
+        "verified_at": "2026-11-30"
+      },
+      "change": {
+        "by": "Quote-attested parameter register: each quote matched to its source page (2026-11-30)",
+        "at": "2026-11-30",
+        "reason": "Imported from Nash0984/graham-oneill-website artifacts/personal-portfolio/src/tools/rules-engine/loaded-rules at 896bff6."
+      },
+      "title": "NYC hcsua_cents (default)",
+      "notes": "Also in webflow_cms_parameters_449.csv. The source gives the end as the first day the value no longer applies; the engine stores the last day it applies. Proof task, 2026-12-06: supports; also quoted at https://otda.ny.gov/policy/gis/2025/25DC059.pdf."
+    },
+    {
+      "effective": {
+        "from": "2026-10-01",
+        "to": "2027-09-30"
+      },
+      "status": "active",
+      "value": 110000,
+      "legal_basis": [
+        {
+          "citation": "NYS OTDA GIS 26DC045 (FY 2027 NYC HCSUA)",
+          "role": "sets",
+          "url": "https://otda.ny.gov/policy/gis/2026/26DC045.pdf",
+          "quote": "NYC $1,100; Nassau & Suffolk $1,023; Rest of State $908.",
+          "quote_sha256": "55573f0974ff8a29704913465ea2b71af8e375e780d1635d625f6e3c33b16f50"
+        }
+      ],
+      "evidence": {
+        "verified_by": "Quote-attested parameter register: each quote matched to its source page (2026-11-30)",
+        "verified_at": "2026-11-30"
+      },
+      "change": {
+        "by": "Quote-attested parameter register: each quote matched to its source page (2026-11-30)",
+        "at": "2026-11-30",
+        "reason": "Imported from Nash0984/graham-oneill-website artifacts/personal-portfolio/src/tools/rules-engine/loaded-rules at 896bff6."
+      },
+      "title": "NYC hcsua_cents (default)",
+      "notes": "Also in webflow_cms_parameters_449.csv. The source gives the end as the first day the value no longer applies; the engine stores the last day it applies. Proof task, 2026-12-06: supports; also quoted at https://otda.ny.gov/policy/gis/2025/25DC059.pdf."
+    }
+  ],
+  "origin": [
+    {
+      "repository": "Nash0984/graham-oneill-website",
+      "commit": "896bff6",
+      "path": "artifacts/personal-portfolio/src/tools/rules-engine/loaded-rules/policy-parameters.json",
+      "locator": "record 45, id register.hcsua_cents.default.nyc"
+    },
+    {
+      "repository": "Nash0984/graham-oneill-website",
+      "commit": "896bff6",
+      "path": "artifacts/personal-portfolio/src/tools/rules-engine/loaded-rules/policy-parameters.json",
+      "locator": "record 44, id register.hcsua_cents.default.nyc"
+    },
+    {
+      "repository": "01_v2_Quote_Attested_Parameter_Register, tab Parameters_310",
+      "path": "01_v2_quote_attested_parameter_register_tab_parameters_310",
+      "locator": "row 83 (param-82-nyc-hcsua-cents)"
+    },
+    {
+      "repository": "01_v2_Quote_Attested_Parameter_Register, tab Parameters_310",
+      "path": "01_v2_quote_attested_parameter_register_tab_parameters_310",
+      "locator": "row 82 (param-81-nyc-hcsua-cents)"
+    }
+  ]
+}

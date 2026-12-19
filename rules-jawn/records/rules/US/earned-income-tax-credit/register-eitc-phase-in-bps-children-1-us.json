@@ -1,0 +1,98 @@
+{
+  "format": "rule-record/1",
+  "id": "register.eitc-phase-in-bps.children-1.us",
+  "former_ids": [
+    "register.eitc_phase_in_bps.children_1.us"
+  ],
+  "title": "US eitc_phase_in_bps (children:1)",
+  "statement": "US eitc_phase_in_bps (children:1)",
+  "program": "earned-income-tax-credit",
+  "agency": "Internal Revenue Service",
+  "jurisdiction": "US",
+  "kind": "parameter",
+  "entity": "tax_unit",
+  "unit": "percent",
+  "period": "none",
+  "versions": [
+    {
+      "effective": {
+        "from": "2025-01-01",
+        "to": "2025-12-31"
+      },
+      "status": "active",
+      "value": 34,
+      "legal_basis": [
+        {
+          "citation": "26 U.S.C. Sec. 32(b)(1)",
+          "role": "sets",
+          "url": "https://uscode.house.gov/us/usc/t26/s32",
+          "quote": "26 U.S.C. 32(b)(1) statutory EITC credit/phaseout percentage (children:1): 34%",
+          "quote_sha256": "1032c02402e42166434da832b73b7ca5f3b4878f1c3663c26117467242875705"
+        }
+      ],
+      "evidence": {
+        "verified_by": "Quote-attested parameter register: each quote matched to its source page (2026-11-30)",
+        "verified_at": "2026-11-30"
+      },
+      "change": {
+        "by": "Quote-attested parameter register: each quote matched to its source page (2026-11-30)",
+        "at": "2026-11-30",
+        "reason": "Imported from Nash0984/graham-oneill-website artifacts/personal-portfolio/src/tools/rules-engine/loaded-rules at 896bff6."
+      },
+      "title": "US eitc_phase_in_bps (children:1)",
+      "notes": "Unit in the source: bps. Also in webflow_cms_parameters_449.csv. The source gives the end as the first day the value no longer applies; the engine stores the last day it applies. Proof task, 2026-12-06: supports; also quoted at https://uscode.house.gov/us/usc/t26/s32."
+    },
+    {
+      "effective": {
+        "from": "2026-01-01",
+        "to": "2026-12-31"
+      },
+      "status": "active",
+      "value": 34,
+      "legal_basis": [
+        {
+          "citation": "26 U.S.C. Sec. 32(b)(1)",
+          "role": "sets",
+          "url": "https://uscode.house.gov/us/usc/t26/s32",
+          "quote": "26 U.S.C. 32(b)(1) statutory EITC credit/phaseout percentage (children:1): 34%",
+          "quote_sha256": "1032c02402e42166434da832b73b7ca5f3b4878f1c3663c26117467242875705"
+        }
+      ],
+      "evidence": {
+        "verified_by": "Quote-attested parameter register: each quote matched to its source page (2026-11-30)",
+        "verified_at": "2026-11-30"
+      },
+      "change": {
+        "by": "Quote-attested parameter register: each quote matched to its source page (2026-11-30)",
+        "at": "2026-11-30",
+        "reason": "Imported from Nash0984/graham-oneill-website artifacts/personal-portfolio/src/tools/rules-engine/loaded-rules at 896bff6."
+      },
+      "title": "US eitc_phase_in_bps (children:1)",
+      "notes": "Unit in the source: bps. Also in webflow_cms_parameters_449.csv. The source gives the end as the first day the value no longer applies; the engine stores the last day it applies. Proof task, 2026-12-06: supports; also quoted at https://uscode.house.gov/us/usc/t26/s32."
+    }
+  ],
+  "origin": [
+    {
+      "repository": "Nash0984/graham-oneill-website",
+      "commit": "896bff6",
+      "path": "artifacts/personal-portfolio/src/tools/rules-engine/loaded-rules/earned-income-tax-credit.json",
+      "locator": "record 430, id register.eitc_phase_in_bps.children_1.us"
+    },
+    {
+      "repository": "Nash0984/graham-oneill-website",
+      "commit": "896bff6",
+      "path": "artifacts/personal-portfolio/src/tools/rules-engine/loaded-rules/earned-income-tax-credit.json",
+      "locator": "record 422, id register.eitc_phase_in_bps.children_1.us"
+    },
+    {
+      "repository": "01_v2_Quote_Attested_Parameter_Register, tab Parameters_310",
+      "path": "01_v2_quote_attested_parameter_register_tab_parameters_310",
+      "locator": "row 190 (param-189-us-eitc-phase-in-bps)"
+    },
+    {
+      "repository": "01_v2_Quote_Attested_Parameter_Register, tab Parameters_310",
+      "path": "01_v2_quote_attested_parameter_register_tab_parameters_310",
+      "locator": "row 182 (param-181-us-eitc-phase-in-bps)"
+    }
+  ]
+}

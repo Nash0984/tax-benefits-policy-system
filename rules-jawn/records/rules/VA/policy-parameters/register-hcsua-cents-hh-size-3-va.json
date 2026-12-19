@@ -1,0 +1,97 @@
+{
+  "format": "rule-record/1",
+  "id": "register.hcsua-cents.hh-size-3.va",
+  "former_ids": [
+    "register.hcsua_cents.hh_size_3.va"
+  ],
+  "title": "VA hcsua_cents (hh_size:3)",
+  "statement": "VA hcsua_cents (hh_size:3)",
+  "program": "policy-parameters",
+  "jurisdiction": "VA",
+  "kind": "parameter",
+  "entity": "household",
+  "unit": "cents",
+  "period": "none",
+  "versions": [
+    {
+      "effective": {
+        "from": "2025-10-01",
+        "to": "2026-09-30"
+      },
+      "status": "active",
+      "value": 37500,
+      "legal_basis": [
+        {
+          "citation": "VDSS SNAP Transmittal #36 (SUA 1-3 Members)",
+          "role": "sets",
+          "url": "https://www.dss.virginia.gov/media/vdss/benefit-programs/documents/snap/transmittals/SNAP-Transmittal-36.pdf",
+          "quote": "Standard utility allowances were changed from $369 and $467 to $375 and $476, respectively.",
+          "quote_sha256": "8dd7278d93002e3253fac7162105d4ed548957b89fd479c4f062035b0b8a9c55"
+        }
+      ],
+      "evidence": {
+        "verified_by": "Quote-attested parameter register: each quote matched to its source page (2026-11-30)",
+        "verified_at": "2026-11-30"
+      },
+      "change": {
+        "by": "Quote-attested parameter register: each quote matched to its source page (2026-11-30)",
+        "at": "2026-11-30",
+        "reason": "Imported from Nash0984/graham-oneill-website artifacts/personal-portfolio/src/tools/rules-engine/loaded-rules at 896bff6."
+      },
+      "title": "VA hcsua_cents (hh_size:3)",
+      "notes": "Also in webflow_cms_parameters_449.csv. The source gives the end as the first day the value no longer applies; the engine stores the last day it applies. Proof task, 2026-12-06: supports; also quoted at https://www.dss.virginia.gov/media/vdss/benefit-programs/documents/snap/transmittals/SNAP-Transmittal-36.pdf."
+    },
+    {
+      "effective": {
+        "from": "2026-10-01",
+        "to": "2027-09-30"
+      },
+      "status": "active",
+      "value": 37500,
+      "legal_basis": [
+        {
+          "citation": "VDSS SNAP Transmittal #36 (SUA 1-3 Members)",
+          "role": "sets",
+          "url": "https://www.dss.virginia.gov/media/vdss/benefit-programs/documents/snap/transmittals/SNAP-Transmittal-36.pdf",
+          "quote": "Standard utility allowances were changed from $369 and $467 to $375 and $476, respectively.",
+          "quote_sha256": "8dd7278d93002e3253fac7162105d4ed548957b89fd479c4f062035b0b8a9c55"
+        }
+      ],
+      "evidence": {
+        "verified_by": "Quote-attested parameter register: each quote matched to its source page (2026-11-30)",
+        "verified_at": "2026-11-30"
+      },
+      "change": {
+        "by": "Quote-attested parameter register: each quote matched to its source page (2026-11-30)",
+        "at": "2026-11-30",
+        "reason": "Imported from Nash0984/graham-oneill-website artifacts/personal-portfolio/src/tools/rules-engine/loaded-rules at 896bff6."
+      },
+      "title": "VA hcsua_cents (hh_size:3)",
+      "notes": "Also in webflow_cms_parameters_449.csv. The source gives the end as the first day the value no longer applies; the engine stores the last day it applies. Proof task, 2026-12-06: supports; also quoted at https://www.dss.virginia.gov/media/vdss/benefit-programs/documents/snap/transmittals/SNAP-Transmittal-36.pdf."
+    }
+  ],
+  "origin": [
+    {
+      "repository": "Nash0984/graham-oneill-website",
+      "commit": "896bff6",
+      "path": "artifacts/personal-portfolio/src/tools/rules-engine/loaded-rules/policy-parameters.json",
+      "locator": "record 57, id register.hcsua_cents.hh_size_3.va"
+    },
+    {
+      "repository": "Nash0984/graham-oneill-website",
+      "commit": "896bff6",
+      "path": "artifacts/personal-portfolio/src/tools/rules-engine/loaded-rules/policy-parameters.json",
+      "locator": "record 50, id register.hcsua_cents.hh_size_3.va"
+    },
+    {
+      "repository": "01_v2_Quote_Attested_Parameter_Register, tab Parameters_310",
+      "path": "01_v2_quote_attested_parameter_register_tab_parameters_310",
+      "locator": "row 101 (param-100-va-hcsua-cents)"
+    },
+    {
+      "repository": "01_v2_Quote_Attested_Parameter_Register, tab Parameters_310",
+      "path": "01_v2_quote_attested_parameter_register_tab_parameters_310",
+      "locator": "row 93 (param-92-va-hcsua-cents)"
+    }
+  ]
+}

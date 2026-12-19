@@ -1,0 +1,97 @@
+{
+  "format": "rule-record/1",
+  "id": "register.benefit-reduction-rate-bps.default.us",
+  "former_ids": [
+    "register.benefit_reduction_rate_bps.default.us"
+  ],
+  "title": "US benefit_reduction_rate_bps (default)",
+  "statement": "US benefit_reduction_rate_bps (default)",
+  "program": "policy-parameters",
+  "jurisdiction": "US",
+  "kind": "parameter",
+  "entity": "household",
+  "unit": "percent",
+  "period": "none",
+  "versions": [
+    {
+      "effective": {
+        "from": "2025-10-01",
+        "to": "2026-09-30"
+      },
+      "status": "active",
+      "value": 30,
+      "legal_basis": [
+        {
+          "citation": "7 CFR Sec. 273.10(e)(2)(ii)(A)(1)",
+          "role": "sets",
+          "url": "https://www.ecfr.gov/current/title-7/section-273.10",
+          "quote": "Multiply the net monthly income by 30 percent; Round the product up to the next whole dollar if it ends in 1 through 99 cents.",
+          "quote_sha256": "4fd524a007d529c5101640e7d5afa059f6165bdb0043b6caf4baee02fed6d703"
+        }
+      ],
+      "evidence": {
+        "verified_by": "Quote-attested parameter register: each quote matched to its source page (2026-11-30)",
+        "verified_at": "2026-11-30"
+      },
+      "change": {
+        "by": "Quote-attested parameter register: each quote matched to its source page (2026-11-30)",
+        "at": "2026-11-30",
+        "reason": "Imported from Nash0984/graham-oneill-website artifacts/personal-portfolio/src/tools/rules-engine/loaded-rules at 896bff6."
+      },
+      "title": "US benefit_reduction_rate_bps (default)",
+      "notes": "Unit in the source: bps. Also in webflow_cms_parameters_449.csv. The source gives the end as the first day the value no longer applies; the engine stores the last day it applies. Proof task, 2026-12-06: supports; also quoted at https://www.ecfr.gov/current/title-7/section-273.10."
+    },
+    {
+      "effective": {
+        "from": "2026-10-01",
+        "to": "2027-09-30"
+      },
+      "status": "active",
+      "value": 30,
+      "legal_basis": [
+        {
+          "citation": "7 CFR Sec. 273.10(e)(2)(ii)(A)(1)",
+          "role": "sets",
+          "url": "https://www.ecfr.gov/current/title-7/section-273.10",
+          "quote": "Multiply the net monthly income by 30 percent; Round the product up to the next whole dollar if it ends in 1 through 99 cents.",
+          "quote_sha256": "4fd524a007d529c5101640e7d5afa059f6165bdb0043b6caf4baee02fed6d703"
+        }
+      ],
+      "evidence": {
+        "verified_by": "Quote-attested parameter register: each quote matched to its source page (2026-11-30)",
+        "verified_at": "2026-11-30"
+      },
+      "change": {
+        "by": "Quote-attested parameter register: each quote matched to its source page (2026-11-30)",
+        "at": "2026-11-30",
+        "reason": "Imported from Nash0984/graham-oneill-website artifacts/personal-portfolio/src/tools/rules-engine/loaded-rules at 896bff6."
+      },
+      "title": "US benefit_reduction_rate_bps (default)",
+      "notes": "Unit in the source: bps. Also in webflow_cms_parameters_449.csv. The source gives the end as the first day the value no longer applies; the engine stores the last day it applies. Proof task, 2026-12-06: supports; also quoted at https://www.ecfr.gov/current/title-7/section-273.10."
+    }
+  ],
+  "origin": [
+    {
+      "repository": "Nash0984/graham-oneill-website",
+      "commit": "896bff6",
+      "path": "artifacts/personal-portfolio/src/tools/rules-engine/loaded-rules/policy-parameters.json",
+      "locator": "record 4, id register.benefit_reduction_rate_bps.default.us"
+    },
+    {
+      "repository": "Nash0984/graham-oneill-website",
+      "commit": "896bff6",
+      "path": "artifacts/personal-portfolio/src/tools/rules-engine/loaded-rules/policy-parameters.json",
+      "locator": "record 1, id register.benefit_reduction_rate_bps.default.us"
+    },
+    {
+      "repository": "01_v2_Quote_Attested_Parameter_Register, tab Parameters_310",
+      "path": "01_v2_quote_attested_parameter_register_tab_parameters_310",
+      "locator": "row 26 (param-25-us-benefit-reduction-rate-bps)"
+    },
+    {
+      "repository": "01_v2_Quote_Attested_Parameter_Register, tab Parameters_310",
+      "path": "01_v2_quote_attested_parameter_register_tab_parameters_310",
+      "locator": "row 22 (param-21-us-benefit-reduction-rate-bps)"
+    }
+  ]
+}

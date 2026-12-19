@@ -1,0 +1,97 @@
+{
+  "format": "rule-record/1",
+  "id": "register.snap-gross-limit-bps.default.va",
+  "former_ids": [
+    "register.snap_gross_limit_bps.default.va"
+  ],
+  "title": "VA snap_gross_limit_bps (default)",
+  "statement": "VA snap_gross_limit_bps (default)",
+  "program": "snap",
+  "jurisdiction": "VA",
+  "kind": "parameter",
+  "entity": "snap_unit",
+  "unit": "percent",
+  "period": "none",
+  "versions": [
+    {
+      "effective": {
+        "from": "2025-10-01",
+        "to": "2026-09-30"
+      },
+      "status": "active",
+      "value": 200,
+      "legal_basis": [
+        {
+          "citation": "Va. Code Sec. 63.2-801",
+          "role": "sets",
+          "url": "https://www.dss.virginia.gov/media/vdss/benefit-programs/documents/snap/transmittals/SNAP-Transmittal-36.pdf",
+          "quote": "Broad-Based Categorical Eligibility gross income limit is 200% FPL.",
+          "quote_sha256": "d53f49ac9a295424b7dbff58b1f5fdae9f9b2486ec727951563e4757417a377e"
+        }
+      ],
+      "evidence": {
+        "verified_by": "Quote-attested parameter register: each quote matched to its source page (2026-11-30)",
+        "verified_at": "2026-11-30"
+      },
+      "change": {
+        "by": "Quote-attested parameter register: each quote matched to its source page (2026-11-30)",
+        "at": "2026-11-30",
+        "reason": "Imported from Nash0984/graham-oneill-website artifacts/personal-portfolio/src/tools/rules-engine/loaded-rules at 896bff6."
+      },
+      "title": "VA snap_gross_limit_bps (default)",
+      "notes": "Unit in the source: bps. Also in webflow_cms_parameters_449.csv. The source gives the end as the first day the value no longer applies; the engine stores the last day it applies. Proof task, 2026-12-06: supports; also quoted at https://www.dss.virginia.gov/media/vdss/benefit-programs/documents/snap/transmittals/SNAP-Transmittal-36.pdf."
+    },
+    {
+      "effective": {
+        "from": "2026-10-01",
+        "to": "2027-09-30"
+      },
+      "status": "active",
+      "value": 200,
+      "legal_basis": [
+        {
+          "citation": "Va. Code Sec. 63.2-801",
+          "role": "sets",
+          "url": "https://www.dss.virginia.gov/media/vdss/benefit-programs/documents/snap/transmittals/SNAP-Transmittal-36.pdf",
+          "quote": "Broad-Based Categorical Eligibility gross income limit is 200% FPL.",
+          "quote_sha256": "d53f49ac9a295424b7dbff58b1f5fdae9f9b2486ec727951563e4757417a377e"
+        }
+      ],
+      "evidence": {
+        "verified_by": "Quote-attested parameter register: each quote matched to its source page (2026-11-30)",
+        "verified_at": "2026-11-30"
+      },
+      "change": {
+        "by": "Quote-attested parameter register: each quote matched to its source page (2026-11-30)",
+        "at": "2026-11-30",
+        "reason": "Imported from Nash0984/graham-oneill-website artifacts/personal-portfolio/src/tools/rules-engine/loaded-rules at 896bff6."
+      },
+      "title": "VA snap_gross_limit_bps (default)",
+      "notes": "Unit in the source: bps. Also in webflow_cms_parameters_449.csv. The source gives the end as the first day the value no longer applies; the engine stores the last day it applies. Proof task, 2026-12-06: supports; also quoted at https://www.dss.virginia.gov/media/vdss/benefit-programs/documents/snap/transmittals/SNAP-Transmittal-36.pdf."
+    }
+  ],
+  "origin": [
+    {
+      "repository": "Nash0984/graham-oneill-website",
+      "commit": "896bff6",
+      "path": "artifacts/personal-portfolio/src/tools/rules-engine/loaded-rules/snap.json",
+      "locator": "record 1310, id register.snap_gross_limit_bps.default.va"
+    },
+    {
+      "repository": "Nash0984/graham-oneill-website",
+      "commit": "896bff6",
+      "path": "artifacts/personal-portfolio/src/tools/rules-engine/loaded-rules/snap.json",
+      "locator": "record 1309, id register.snap_gross_limit_bps.default.va"
+    },
+    {
+      "repository": "01_v2_Quote_Attested_Parameter_Register, tab Parameters_310",
+      "path": "01_v2_quote_attested_parameter_register_tab_parameters_310",
+      "locator": "row 98 (param-97-va-snap-gross-limit-bps)"
+    },
+    {
+      "repository": "01_v2_Quote_Attested_Parameter_Register, tab Parameters_310",
+      "path": "01_v2_quote_attested_parameter_register_tab_parameters_310",
+      "locator": "row 90 (param-89-va-snap-gross-limit-bps)"
+    }
+  ]
+}

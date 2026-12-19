@@ -1,0 +1,58 @@
+{
+  "format": "rule-record/1",
+  "id": "register.doc-pay-recency-max-days.default.tx",
+  "former_ids": [
+    "register.doc_pay_recency_max_days.default.tx"
+  ],
+  "title": "TX doc_pay_recency_max_days (default)",
+  "statement": "TX doc_pay_recency_max_days (default)",
+  "program": "policy-parameters",
+  "jurisdiction": "TX",
+  "kind": "parameter",
+  "entity": "household",
+  "unit": "count",
+  "period": "none",
+  "versions": [
+    {
+      "effective": {
+        "from": "2025-01-01",
+        "to": "2027-12-31"
+      },
+      "status": "active",
+      "value": 60,
+      "legal_basis": [
+        {
+          "citation": "Texas Works Handbook A-1370 (Rev. 26-4)",
+          "role": "sets",
+          "url": "https://fhb.hhs.texas.gov/handbooks/texas-works-handbook/a-1370-verification-requirements",
+          "quote": "Verification of earned and unearned income is not required for any pay amount older than 60 days before the interview date.",
+          "quote_sha256": "7346866ab179cf50d1258a768f29216a88764af97b0a8ab125de481d6712e913"
+        }
+      ],
+      "evidence": {
+        "verified_by": "Quote-attested parameter register: each quote matched to its source page (2026-11-30)",
+        "verified_at": "2026-11-30"
+      },
+      "change": {
+        "by": "Quote-attested parameter register: each quote matched to its source page (2026-11-30)",
+        "at": "2026-11-30",
+        "reason": "Imported from Nash0984/graham-oneill-website artifacts/personal-portfolio/src/tools/rules-engine/loaded-rules at 896bff6."
+      },
+      "title": "TX doc_pay_recency_max_days (default)",
+      "notes": "The source gives the end as the first day the value no longer applies; the engine stores the last day it applies. Proof task, 2026-12-06: supports; also quoted at https://fhb.hhs.texas.gov/handbooks/texas-works-handbook/a-1370-verification-requirements."
+    }
+  ],
+  "origin": [
+    {
+      "repository": "Nash0984/graham-oneill-website",
+      "commit": "896bff6",
+      "path": "artifacts/personal-portfolio/src/tools/rules-engine/loaded-rules/policy-parameters.json",
+      "locator": "record 245, id register.doc_pay_recency_max_days.default.tx"
+    },
+    {
+      "repository": "webflow_cms_parameters_449.csv (quote-attested parameter set, 449 rows)",
+      "path": "webflow_cms_parameters_449_csv_quote_attested_parameter_set_449_rows",
+      "locator": "row 444 (param-443-tx-doc-pay-recency-max-days)"
+    }
+  ]
+}

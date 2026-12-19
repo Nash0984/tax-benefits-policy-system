@@ -12,7 +12,15 @@ from fastapi.encoders import jsonable_encoder
 from policy_system import __version__
 from policy_system.interfaces.http_api import PolicyService, create_app_and_mcp
 from policy_system.notices.glossary import lint_notice_files_cli
+from policy_system.persistence.published_rules_repository import (
+    read_approved_source_hosts_from_migration,
+)
 from policy_system.persistence.repository import PolicyRepository, PolicyRepositoryProtocol
+from policy_system.persistence.rules_jawn_figures import (
+    apply_to_postgres,
+    load_pinned_figures,
+    pin_rules_jawn_release,
+)
 from policy_system.persistence.seed_repository import SeedSqlMemoryRepository
 from policy_system.quality_control.statutory_diff import run_statutory_diff_simulation
 from policy_system.rules.conformance import load_conformance_vectors
@@ -126,6 +134,34 @@ class _ForcedOfflinePort:
         raise SourceApiUnavailableError("Offline mode requested via --offline; Federal Register skipped.")
 
 
+def _pin_rules_jawn(checkout_arg: str) -> int:
+    """Write the rules jawn lock from a checkout, against the Navigator's own figures."""
+    import subprocess
+    from pathlib import Path
+
+    checkout = Path(checkout_arg).resolve()
+
+    def git(*part: str) -> str:
+        return subprocess.run(
+            ["git", "-C", str(checkout), *part], check=True, capture_output=True, text=True
+        ).stdout.strip()
+
+    seed = SeedSqlMemoryRepository(apply_rules_jawn=False)
+    rows = [row for row, _, _, _, end in seed.parameters if end is None]
+    left_out = pin_rules_jawn_release(
+        checkout,
+        rows,
+        repository="Nash0984/rules-jawn",
+        commit=git("rev-parse", "HEAD"),
+        commit_time=git("log", "-1", "--format=%cI", "HEAD"),
+        approved_hosts=read_approved_source_hosts_from_migration(),
+    )
+    print(f"Pinned {len(load_pinned_figures())} figures from rules jawn.")
+    for reason in left_out:
+        print(f"Left out: {reason}")
+    return 0
+
+
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(
         prog="policy-system",
@@ -192,6 +228,15 @@ def main(argv: list[str] | None = None) -> int:
         ),
     )
     sync_cmd.add_argument("--schema-only", action="store_true", help="Apply 001_schema.sql without 002_seed_programs.sql")
+
+    pin_cmd = sub.add_parser(
+        "pin-rules-jawn",
+        help=(
+            "Pin the rules jawn commit checked out in CHECKOUT: write rules-jawn/release-lock.json "
+            "and copy the records whose figures the Navigator reads"
+        ),
+    )
+    pin_cmd.add_argument("checkout", help="A rules jawn checkout at the commit to pin")
 
     verification_cmd = sub.add_parser(
         "check-verification-rules",
@@ -260,8 +305,14 @@ def main(argv: list[str] | None = None) -> int:
                             cur.execute(seed_sql)
                     for migration_sql in later_migrations:
                         cur.execute(migration_sql)
+                if not getattr(args, "schema_only", False):
+                    replaced = apply_to_postgres(sync_conn, load_pinned_figures())
+                    print(f"Rules jawn figures: {replaced} {label} rows replaced.")
             print(f"Synchronized PostgreSQL 19 {label} database cleanly.")
         return 0
+
+    if command == "pin-rules-jawn":
+        return _pin_rules_jawn(args.checkout)
 
     if command == "purge-partner-records":
         if not os.environ.get("DATABASE_URL", "").strip():

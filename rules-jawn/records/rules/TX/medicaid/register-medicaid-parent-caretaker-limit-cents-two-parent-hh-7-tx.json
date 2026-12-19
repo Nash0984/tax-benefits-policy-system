@@ -1,0 +1,116 @@
+{
+  "format": "rule-record/1",
+  "id": "register.medicaid-parent-caretaker-limit-cents.two-parent-hh-7.tx",
+  "former_ids": [
+    "register.medicaid_parent_caretaker_limit_cents.two_parent_hh_7.tx"
+  ],
+  "title": "TX medicaid_parent_caretaker_limit_cents (two_parent_hh:7)",
+  "statement": "TX medicaid_parent_caretaker_limit_cents (two_parent_hh:7)",
+  "program": "medicaid",
+  "jurisdiction": "TX",
+  "kind": "parameter",
+  "entity": "medicaid_household",
+  "unit": "cents",
+  "period": "none",
+  "versions": [
+    {
+      "effective": {
+        "from": "2025-10-01",
+        "to": "2026-09-30"
+      },
+      "status": "active",
+      "value": 41200,
+      "legal_basis": [
+        {
+          "citation": "Texas Works Handbook sec. C-131.2 (MA - Parents and Caretaker Relatives, TP 08), Two Parents column",
+          "role": "sets",
+          "url": "https://fhb.hhs.texas.gov/handbooks/texas-works-handbook/c-130-medical-programs",
+          "quote": "C-131.2 table columns Family Size, TP 32 and TP 56, One Parent, Two Parents (TP 08): 7 $440 $389 $412",
+          "quote_sha256": "8b36a1798249a83f26ab92abe3f565e067122cd5baf5ea5bc9c7f4ee56900766"
+        }
+      ],
+      "evidence": {
+        "verified_by": "Primary-source figure verification (tax-benefits-policy-system migration 016)",
+        "verified_at": "2026-12-12"
+      },
+      "change": {
+        "by": "Primary-source figure verification (migration 016)",
+        "at": "2026-12-12",
+        "reason": "Corrected TX TP 08 two-parent family size 7 monthly income limit to $412 per Texas Works Handbook C-131.2 Two Parents column (prior row was shifted one row low)."
+      },
+      "title": "TX medicaid_parent_caretaker_limit_cents (two_parent_hh:7)",
+      "notes": "Corrected 2026-12-12 to Two Parents column of Texas Works Handbook C-131.2 ($412/mo)."
+    },
+    {
+      "effective": {
+        "from": "2026-10-01",
+        "to": "2027-09-30"
+      },
+      "status": "active",
+      "value": 41200,
+      "legal_basis": [
+        {
+          "citation": "Texas Works Handbook sec. C-131.2 (MA - Parents and Caretaker Relatives, TP 08), Two Parents column",
+          "role": "sets",
+          "url": "https://fhb.hhs.texas.gov/handbooks/texas-works-handbook/c-130-medical-programs",
+          "quote": "C-131.2 table columns Family Size, TP 32 and TP 56, One Parent, Two Parents (TP 08): 7 $440 $389 $412",
+          "quote_sha256": "8b36a1798249a83f26ab92abe3f565e067122cd5baf5ea5bc9c7f4ee56900766"
+        }
+      ],
+      "evidence": {
+        "verified_by": "Primary-source figure verification (tax-benefits-policy-system migration 016)",
+        "verified_at": "2026-12-12"
+      },
+      "change": {
+        "by": "Primary-source figure verification (migration 016)",
+        "at": "2026-12-12",
+        "reason": "Corrected TX TP 08 two-parent family size 7 monthly income limit to $412 per Texas Works Handbook C-131.2 Two Parents column (prior row was shifted one row low)."
+      },
+      "title": "TX medicaid_parent_caretaker_limit_cents (two_parent_hh:7)",
+      "notes": "Corrected 2026-12-12 to Two Parents column of Texas Works Handbook C-131.2 ($412/mo)."
+    }
+  ],
+  "tests": [
+    {
+      "name": "FY2026 TX TP 08 two-parent limit for family of 7 is $412",
+      "on": "2026-03-01",
+      "facts": {},
+      "expect": 41200
+    },
+    {
+      "name": "FY2027 TX TP 08 two-parent limit for family of 7 is $412",
+      "on": "2026-11-01",
+      "facts": {},
+      "expect": 41200
+    }
+  ],
+  "origin": [
+    {
+      "repository": "Nash0984/graham-oneill-website",
+      "commit": "896bff6",
+      "path": "artifacts/personal-portfolio/src/tools/rules-engine/loaded-rules/medicaid.json",
+      "locator": "record 412, id register.medicaid_parent_caretaker_limit_cents.two_parent_hh_7.tx"
+    },
+    {
+      "repository": "Nash0984/graham-oneill-website",
+      "commit": "896bff6",
+      "path": "artifacts/personal-portfolio/src/tools/rules-engine/loaded-rules/medicaid.json",
+      "locator": "record 395, id register.medicaid_parent_caretaker_limit_cents.two_parent_hh_7.tx"
+    },
+    {
+      "repository": "01_v2_Quote_Attested_Parameter_Register, tab Parameters_310",
+      "path": "01_v2_quote_attested_parameter_register_tab_parameters_310",
+      "locator": "row 152 (param-151-tx-medicaid-parent-caretaker-limit-cents)"
+    },
+    {
+      "repository": "01_v2_Quote_Attested_Parameter_Register, tab Parameters_310",
+      "path": "01_v2_quote_attested_parameter_register_tab_parameters_310",
+      "locator": "row 135 (param-134-tx-medicaid-parent-caretaker-limit-cents)"
+    },
+    {
+      "repository": "Nash0984/tax-benefits-policy-system",
+      "path": "migrations/016_engine_figure_corrections.sql",
+      "locator": "TX TP 08 two_parent_hh:7 $412 (FY2026 & FY2027)"
+    }
+  ]
+}

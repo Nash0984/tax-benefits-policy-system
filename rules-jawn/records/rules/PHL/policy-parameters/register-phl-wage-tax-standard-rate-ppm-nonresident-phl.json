@@ -1,0 +1,136 @@
+{
+  "format": "rule-record/1",
+  "id": "register.phl-wage-tax-standard-rate-ppm.nonresident.phl",
+  "former_ids": [
+    "register.phl_wage_tax_standard_rate_ppm.nonresident.phl"
+  ],
+  "title": "PHL phl_wage_tax_standard_rate_ppm (nonresident)",
+  "statement": "PHL phl_wage_tax_standard_rate_ppm (nonresident)",
+  "program": "policy-parameters",
+  "jurisdiction": "PHL",
+  "kind": "parameter",
+  "entity": "household",
+  "unit": "percent",
+  "period": "none",
+  "versions": [
+    {
+      "effective": {
+        "from": "2025-01-01",
+        "to": "2025-06-30"
+      },
+      "status": "active",
+      "value": 3.44,
+      "legal_basis": [
+        {
+          "citation": "Phila. Dept. of Revenue Wage Tax Schedule (Eff. July 1, 2024)",
+          "role": "sets",
+          "url": "https://www.phila.gov/services/payments-assistance-taxes/taxes/business-taxes/business-taxes-by-type/wage-tax-employers/",
+          "quote": "Effective date July 1, 2024: Resident rate 3.75%; Non-resident rate 3.44%. A taxpayer (residents or non-resident) with PA tax forgiveness pays Wage Tax at a reduced 1.5% rate.",
+          "quote_sha256": "9287a6c473c5c95b28fc158b42816f50b7475785e582e74f9bca2113d20bf6be"
+        }
+      ],
+      "evidence": {
+        "verified_by": "Quote-attested parameter register: each quote matched to its source page (2026-11-30)",
+        "verified_at": "2026-11-30"
+      },
+      "change": {
+        "by": "Quote-attested parameter register: each quote matched to its source page (2026-11-30)",
+        "at": "2026-11-30",
+        "reason": "Imported from Nash0984/graham-oneill-website artifacts/personal-portfolio/src/tools/rules-engine/loaded-rules at 896bff6."
+      },
+      "title": "PHL phl_wage_tax_standard_rate_ppm (nonresident)",
+      "notes": "Unit in the source: ppm. The source gives the end as the first day the value no longer applies; the engine stores the last day it applies. Proof task, 2026-12-06: supports; also quoted at https://www.phila.gov/services/payments-assistance-taxes/taxes/business-taxes/business-taxes-by-type/wage-tax-employers/."
+    },
+    {
+      "effective": {
+        "from": "2025-07-01",
+        "to": "2026-06-30"
+      },
+      "status": "active",
+      "value": 3.43,
+      "legal_basis": [
+        {
+          "citation": "Phila. Dept. of Revenue Wage Tax Schedule (Eff. July 1, 2025)",
+          "role": "sets",
+          "url": "https://www.phila.gov/services/payments-assistance-taxes/taxes/business-taxes/business-taxes-by-type/wage-tax-employers/",
+          "quote": "Effective date July 1, 2025: Resident rate 3.74%; Non-resident rate 3.43%. A taxpayer (residents or non-resident) with PA tax forgiveness pays Wage Tax at a reduced 1.5% rate.",
+          "quote_sha256": "bbb3d8e877f622d5d964b49f22e6d08077e6c6371756ec7406d7bc9f91e0430d"
+        }
+      ],
+      "evidence": {
+        "verified_by": "Quote-attested parameter register: each quote matched to its source page (2026-11-30)",
+        "verified_at": "2026-11-30"
+      },
+      "change": {
+        "by": "Quote-attested parameter register: each quote matched to its source page (2026-11-30)",
+        "at": "2026-11-30",
+        "reason": "Imported from Nash0984/graham-oneill-website artifacts/personal-portfolio/src/tools/rules-engine/loaded-rules at 896bff6."
+      },
+      "title": "PHL phl_wage_tax_standard_rate_ppm (nonresident)",
+      "notes": "Unit in the source: ppm. The source gives the end as the first day the value no longer applies; the engine stores the last day it applies. Proof task, 2026-12-06: supports; also quoted at https://www.phila.gov/services/payments-assistance-taxes/taxes/business-taxes/business-taxes-by-type/wage-tax-employers/."
+    },
+    {
+      "effective": {
+        "from": "2026-07-01",
+        "to": "2027-06-30"
+      },
+      "status": "active",
+      "value": 3.425,
+      "legal_basis": [
+        {
+          "citation": "Phila. Dept. of Revenue Wage Tax Schedule (Eff. July 1, 2026)",
+          "role": "sets",
+          "url": "https://www.phila.gov/services/payments-assistance-taxes/taxes/business-taxes/business-taxes-by-type/wage-tax-employers/",
+          "quote": "Effective date July 1, 2026: Resident rate 3.735%; Non-resident rate 3.425%. A taxpayer (residents or non-resident) with PA tax forgiveness pays Wage Tax at a reduced 1.5% rate.",
+          "quote_sha256": "9fae2c220862490b4e7633456bc4272935d8d930236f3ccccc50521d64f2c328"
+        }
+      ],
+      "evidence": {
+        "verified_by": "Quote-attested parameter register: each quote matched to its source page (2026-11-30)",
+        "verified_at": "2026-11-30"
+      },
+      "change": {
+        "by": "Quote-attested parameter register: each quote matched to its source page (2026-11-30)",
+        "at": "2026-11-30",
+        "reason": "Imported from Nash0984/graham-oneill-website artifacts/personal-portfolio/src/tools/rules-engine/loaded-rules at 896bff6."
+      },
+      "title": "PHL phl_wage_tax_standard_rate_ppm (nonresident)",
+      "notes": "Unit in the source: ppm. The source gives the end as the first day the value no longer applies; the engine stores the last day it applies. Proof task, 2026-12-06: supports; also quoted at https://www.phila.gov/services/payments-assistance-taxes/taxes/business-taxes/business-taxes-by-type/wage-tax-employers/."
+    }
+  ],
+  "origin": [
+    {
+      "repository": "Nash0984/graham-oneill-website",
+      "commit": "896bff6",
+      "path": "artifacts/personal-portfolio/src/tools/rules-engine/loaded-rules/policy-parameters.json",
+      "locator": "record 222, id register.phl_wage_tax_standard_rate_ppm.nonresident.phl"
+    },
+    {
+      "repository": "Nash0984/graham-oneill-website",
+      "commit": "896bff6",
+      "path": "artifacts/personal-portfolio/src/tools/rules-engine/loaded-rules/policy-parameters.json",
+      "locator": "record 224, id register.phl_wage_tax_standard_rate_ppm.nonresident.phl"
+    },
+    {
+      "repository": "Nash0984/graham-oneill-website",
+      "commit": "896bff6",
+      "path": "artifacts/personal-portfolio/src/tools/rules-engine/loaded-rules/policy-parameters.json",
+      "locator": "record 226, id register.phl_wage_tax_standard_rate_ppm.nonresident.phl"
+    },
+    {
+      "repository": "webflow_cms_parameters_449.csv (quote-attested parameter set, 449 rows)",
+      "path": "webflow_cms_parameters_449_csv_quote_attested_parameter_set_449_rows",
+      "locator": "row 421 (param-420-phl-phl-wage-tax-standard-rate-ppm)"
+    },
+    {
+      "repository": "webflow_cms_parameters_449.csv (quote-attested parameter set, 449 rows)",
+      "path": "webflow_cms_parameters_449_csv_quote_attested_parameter_set_449_rows",
+      "locator": "row 423 (param-422-phl-phl-wage-tax-standard-rate-ppm)"
+    },
+    {
+      "repository": "webflow_cms_parameters_449.csv (quote-attested parameter set, 449 rows)",
+      "path": "webflow_cms_parameters_449_csv_quote_attested_parameter_set_449_rows",
+      "locator": "row 425 (param-424-phl-phl-wage-tax-standard-rate-ppm)"
+    }
+  ]
+}

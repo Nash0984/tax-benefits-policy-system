@@ -1,0 +1,97 @@
+{
+  "format": "rule-record/1",
+  "id": "register.chip-child-magi-limit-bps.default.dc",
+  "former_ids": [
+    "register.chip_child_magi_limit_bps.default.dc"
+  ],
+  "title": "DC chip_child_magi_limit_bps (default)",
+  "statement": "DC chip_child_magi_limit_bps (default)",
+  "program": "chip",
+  "jurisdiction": "DC",
+  "kind": "parameter",
+  "entity": "medicaid_household",
+  "unit": "percent",
+  "period": "none",
+  "versions": [
+    {
+      "effective": {
+        "from": "2025-10-01",
+        "to": "2026-09-30"
+      },
+      "status": "active",
+      "value": 319,
+      "legal_basis": [
+        {
+          "citation": "DC DHCF Infants & Children (0-18) Eligibility Schedule",
+          "role": "sets",
+          "url": "https://dhcf.dc.gov/service/infants-children-0-20",
+          "quote": "Infants and Children under Age 19 with income up to 319% FPL.",
+          "quote_sha256": "469d98a69fb0437f2654572f20a70ebb32cf9e35b8699a31126fed1bdb7e0228"
+        }
+      ],
+      "evidence": {
+        "verified_by": "Quote-attested parameter register: each quote matched to its source page (2026-11-30)",
+        "verified_at": "2026-11-30"
+      },
+      "change": {
+        "by": "Quote-attested parameter register: each quote matched to its source page (2026-11-30)",
+        "at": "2026-11-30",
+        "reason": "Imported from Nash0984/graham-oneill-website artifacts/personal-portfolio/src/tools/rules-engine/loaded-rules at 896bff6."
+      },
+      "title": "DC chip_child_magi_limit_bps (default)",
+      "notes": "Unit in the source: bps. Also in webflow_cms_parameters_449.csv. The source gives the end as the first day the value no longer applies; the engine stores the last day it applies. Proof task, 2026-12-06: supports; also quoted at https://dhcf.dc.gov/service/infants-children-0-20."
+    },
+    {
+      "effective": {
+        "from": "2026-10-01",
+        "to": "2027-09-30"
+      },
+      "status": "active",
+      "value": 319,
+      "legal_basis": [
+        {
+          "citation": "DC DHCF Infants & Children (0-18) Eligibility Schedule",
+          "role": "sets",
+          "url": "https://dhcf.dc.gov/service/infants-children-0-20",
+          "quote": "Infants and Children under Age 19 with income up to 319% FPL.",
+          "quote_sha256": "469d98a69fb0437f2654572f20a70ebb32cf9e35b8699a31126fed1bdb7e0228"
+        }
+      ],
+      "evidence": {
+        "verified_by": "Quote-attested parameter register: each quote matched to its source page (2026-11-30)",
+        "verified_at": "2026-11-30"
+      },
+      "change": {
+        "by": "Quote-attested parameter register: each quote matched to its source page (2026-11-30)",
+        "at": "2026-11-30",
+        "reason": "Imported from Nash0984/graham-oneill-website artifacts/personal-portfolio/src/tools/rules-engine/loaded-rules at 896bff6."
+      },
+      "title": "DC chip_child_magi_limit_bps (default)",
+      "notes": "Unit in the source: bps. Also in webflow_cms_parameters_449.csv. The source gives the end as the first day the value no longer applies; the engine stores the last day it applies. Proof task, 2026-12-06: supports; also quoted at https://dhcf.dc.gov/service/infants-children-0-20."
+    }
+  ],
+  "origin": [
+    {
+      "repository": "Nash0984/graham-oneill-website",
+      "commit": "896bff6",
+      "path": "artifacts/personal-portfolio/src/tools/rules-engine/loaded-rules/chip.json",
+      "locator": "record 42, id register.chip_child_magi_limit_bps.default.dc"
+    },
+    {
+      "repository": "Nash0984/graham-oneill-website",
+      "commit": "896bff6",
+      "path": "artifacts/personal-portfolio/src/tools/rules-engine/loaded-rules/chip.json",
+      "locator": "record 41, id register.chip_child_magi_limit_bps.default.dc"
+    },
+    {
+      "repository": "01_v2_Quote_Attested_Parameter_Register, tab Parameters_310",
+      "path": "01_v2_quote_attested_parameter_register_tab_parameters_310",
+      "locator": "row 111 (param-110-dc-chip-child-magi-limit-bps)"
+    },
+    {
+      "repository": "01_v2_Quote_Attested_Parameter_Register, tab Parameters_310",
+      "path": "01_v2_quote_attested_parameter_register_tab_parameters_310",
+      "locator": "row 108 (param-107-dc-chip-child-magi-limit-bps)"
+    }
+  ]
+}

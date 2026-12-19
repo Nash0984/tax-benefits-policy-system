@@ -1,0 +1,97 @@
+{
+  "format": "rule-record/1",
+  "id": "register.snap-gross-limit-bps.tier-earned-income.ny",
+  "former_ids": [
+    "register.snap_gross_limit_bps.tier_earned_income.ny"
+  ],
+  "title": "NY snap_gross_limit_bps (tier:earned_income)",
+  "statement": "NY snap_gross_limit_bps (tier:earned_income)",
+  "program": "snap",
+  "jurisdiction": "NY",
+  "kind": "parameter",
+  "entity": "snap_unit",
+  "unit": "percent",
+  "period": "none",
+  "versions": [
+    {
+      "effective": {
+        "from": "2025-10-01",
+        "to": "2026-09-30"
+      },
+      "status": "active",
+      "value": 150,
+      "legal_basis": [
+        {
+          "citation": "NYS OTDA GIS 25DC059 & OTDA 16-ADM-06",
+          "role": "sets",
+          "url": "https://otda.ny.gov/policy/gis/2025/25DC059.pdf",
+          "quote": "SNAP households with earned income that do not contain an aged or disabled member and do not pay out-of-pocket dependent care costs must pass the 150% FPL gross income test.",
+          "quote_sha256": "090d020efa6bc5fa17e732ea0a68a25e7bfd2d6378889f812a82d14e3a4135c8"
+        }
+      ],
+      "evidence": {
+        "verified_by": "Quote-attested parameter register: each quote matched to its source page (2026-11-30)",
+        "verified_at": "2026-11-30"
+      },
+      "change": {
+        "by": "Quote-attested parameter register: each quote matched to its source page (2026-11-30)",
+        "at": "2026-11-30",
+        "reason": "Imported from Nash0984/graham-oneill-website artifacts/personal-portfolio/src/tools/rules-engine/loaded-rules at 896bff6."
+      },
+      "title": "NY snap_gross_limit_bps (tier:earned_income)",
+      "notes": "Unit in the source: bps. The source gives the end as the first day the value no longer applies; the engine stores the last day it applies. Proof task, 2026-12-06: supports; also quoted at https://otda.ny.gov/policy/gis/2026/26DC045.pdf."
+    },
+    {
+      "effective": {
+        "from": "2026-10-01",
+        "to": "2027-09-30"
+      },
+      "status": "active",
+      "value": 150,
+      "legal_basis": [
+        {
+          "citation": "NYS OTDA GIS 26DC045 & OTDA 16-ADM-06",
+          "role": "sets",
+          "url": "https://otda.ny.gov/policy/gis/2026/26DC045.pdf",
+          "quote": "SNAP households with earned income that do not contain an aged or disabled member and do not pay out-of-pocket dependent care costs must pass the 150% FPL gross income test.",
+          "quote_sha256": "090d020efa6bc5fa17e732ea0a68a25e7bfd2d6378889f812a82d14e3a4135c8"
+        }
+      ],
+      "evidence": {
+        "verified_by": "Quote-attested parameter register: each quote matched to its source page (2026-11-30)",
+        "verified_at": "2026-11-30"
+      },
+      "change": {
+        "by": "Quote-attested parameter register: each quote matched to its source page (2026-11-30)",
+        "at": "2026-11-30",
+        "reason": "Imported from Nash0984/graham-oneill-website artifacts/personal-portfolio/src/tools/rules-engine/loaded-rules at 896bff6."
+      },
+      "title": "NY snap_gross_limit_bps (tier:earned_income)",
+      "notes": "Unit in the source: bps. The source gives the end as the first day the value no longer applies; the engine stores the last day it applies. Proof task, 2026-12-06: supports; also quoted at https://otda.ny.gov/policy/gis/2026/26DC045.pdf."
+    }
+  ],
+  "origin": [
+    {
+      "repository": "Nash0984/graham-oneill-website",
+      "commit": "896bff6",
+      "path": "artifacts/personal-portfolio/src/tools/rules-engine/loaded-rules/snap.json",
+      "locator": "record 1328, id register.snap_gross_limit_bps.tier_earned_income.ny"
+    },
+    {
+      "repository": "Nash0984/graham-oneill-website",
+      "commit": "896bff6",
+      "path": "artifacts/personal-portfolio/src/tools/rules-engine/loaded-rules/snap.json",
+      "locator": "record 1344, id register.snap_gross_limit_bps.tier_earned_income.ny"
+    },
+    {
+      "repository": "webflow_cms_parameters_449.csv (quote-attested parameter set, 449 rows)",
+      "path": "webflow_cms_parameters_449_csv_quote_attested_parameter_set_449_rows",
+      "locator": "row 325 (param-324-ny-snap-gross-limit-bps)"
+    },
+    {
+      "repository": "webflow_cms_parameters_449.csv (quote-attested parameter set, 449 rows)",
+      "path": "webflow_cms_parameters_449_csv_quote_attested_parameter_set_449_rows",
+      "locator": "row 343 (param-342-ny-snap-gross-limit-bps)"
+    }
+  ]
+}

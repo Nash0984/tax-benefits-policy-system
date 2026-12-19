@@ -1,0 +1,136 @@
+{
+  "format": "rule-record/1",
+  "id": "register.medicaid-adult-magi-limit-bps.default.dc",
+  "former_ids": [
+    "register.medicaid_adult_magi_limit_bps.default.dc"
+  ],
+  "title": "DC medicaid_adult_magi_limit_bps (default)",
+  "statement": "DC medicaid_adult_magi_limit_bps (default)",
+  "program": "medicaid",
+  "jurisdiction": "DC",
+  "kind": "parameter",
+  "entity": "medicaid_household",
+  "unit": "percent",
+  "period": "none",
+  "versions": [
+    {
+      "effective": {
+        "from": "2025-10-01",
+        "to": "2025-12-31"
+      },
+      "status": "active",
+      "value": 215,
+      "legal_basis": [
+        {
+          "citation": "DC DHCF Pre-2026 Adult Eligibility Schedule (215% FPL)",
+          "role": "sets",
+          "url": "https://dhcf.dc.gov/page/key-program-changes",
+          "quote": "Threshold in Federal Poverty Level (FPL): 210% + 5% disregard (215% of the federal poverty level).",
+          "quote_sha256": "8ccbd8e691d7b062b1d2dea91716305c8b1a784b2bff46c849d0ad35fcbd47df"
+        }
+      ],
+      "evidence": {
+        "verified_by": "Quote-attested parameter register: each quote matched to its source page (2026-11-30)",
+        "verified_at": "2026-11-30"
+      },
+      "change": {
+        "by": "Quote-attested parameter register: each quote matched to its source page (2026-11-30)",
+        "at": "2026-11-30",
+        "reason": "Imported from Nash0984/graham-oneill-website artifacts/personal-portfolio/src/tools/rules-engine/loaded-rules at 896bff6."
+      },
+      "title": "DC medicaid_adult_magi_limit_bps (default)",
+      "notes": "Unit in the source: bps. Also in webflow_cms_parameters_449.csv. The source gives the end as the first day the value no longer applies; the engine stores the last day it applies. Proof task, 2026-12-06: supports; also quoted at https://dhcf.dc.gov/sites/default/files/dc/sites/dhcf/page_content/attachments/Medicaid%20Changes%20Resource%20Information.pdf."
+    },
+    {
+      "effective": {
+        "from": "2026-01-01",
+        "to": "2026-09-30"
+      },
+      "status": "active",
+      "value": 138,
+      "legal_basis": [
+        {
+          "citation": "DC DHCF Medicaid Changes Effective January 1, 2026 (138% FPL)",
+          "role": "sets",
+          "url": "https://dhcf.dc.gov/sites/default/files/dc/sites/dhcf/page_content/attachments/Medicaid%20Changes%20Resource%20Information.pdf",
+          "quote": "If you are a Parent/Caretaker Relative your income has to be 138% or less of the FPL.",
+          "quote_sha256": "4975e0867d1785143e6555fe3c700533d96f0ffbd413adcd11a1b16b3c9faa65"
+        }
+      ],
+      "evidence": {
+        "verified_by": "Quote-attested parameter register: each quote matched to its source page (2026-11-30)",
+        "verified_at": "2026-11-30"
+      },
+      "change": {
+        "by": "Quote-attested parameter register: each quote matched to its source page (2026-11-30)",
+        "at": "2026-11-30",
+        "reason": "Imported from Nash0984/graham-oneill-website artifacts/personal-portfolio/src/tools/rules-engine/loaded-rules at 896bff6."
+      },
+      "title": "DC medicaid_adult_magi_limit_bps (default)",
+      "notes": "Unit in the source: bps. Also in webflow_cms_parameters_449.csv. The source gives the end as the first day the value no longer applies; the engine stores the last day it applies. Proof task, 2026-12-06: supports; also quoted at https://dhcf.dc.gov/sites/default/files/dc/sites/dhcf/page_content/attachments/Medicaid%20Changes%20Resource%20Information.pdf."
+    },
+    {
+      "effective": {
+        "from": "2026-10-01",
+        "to": "2027-09-30"
+      },
+      "status": "active",
+      "value": 138,
+      "legal_basis": [
+        {
+          "citation": "DC DHCF Medicaid Changes Effective January 1, 2026 (138% FPL)",
+          "role": "sets",
+          "url": "https://dhcf.dc.gov/sites/default/files/dc/sites/dhcf/page_content/attachments/Medicaid%20Changes%20Resource%20Information.pdf",
+          "quote": "If you are a Parent/Caretaker Relative your income has to be 138% or less of the FPL.",
+          "quote_sha256": "4975e0867d1785143e6555fe3c700533d96f0ffbd413adcd11a1b16b3c9faa65"
+        }
+      ],
+      "evidence": {
+        "verified_by": "Quote-attested parameter register: each quote matched to its source page (2026-11-30)",
+        "verified_at": "2026-11-30"
+      },
+      "change": {
+        "by": "Quote-attested parameter register: each quote matched to its source page (2026-11-30)",
+        "at": "2026-11-30",
+        "reason": "Imported from Nash0984/graham-oneill-website artifacts/personal-portfolio/src/tools/rules-engine/loaded-rules at 896bff6."
+      },
+      "title": "DC medicaid_adult_magi_limit_bps (default)",
+      "notes": "Unit in the source: bps. Also in webflow_cms_parameters_449.csv. The source gives the end as the first day the value no longer applies; the engine stores the last day it applies. Proof task, 2026-12-06: supports; also quoted at https://dhcf.dc.gov/sites/default/files/dc/sites/dhcf/page_content/attachments/Medicaid%20Changes%20Resource%20Information.pdf."
+    }
+  ],
+  "origin": [
+    {
+      "repository": "Nash0984/graham-oneill-website",
+      "commit": "896bff6",
+      "path": "artifacts/personal-portfolio/src/tools/rules-engine/loaded-rules/medicaid.json",
+      "locator": "record 378, id register.medicaid_adult_magi_limit_bps.default.dc"
+    },
+    {
+      "repository": "Nash0984/graham-oneill-website",
+      "commit": "896bff6",
+      "path": "artifacts/personal-portfolio/src/tools/rules-engine/loaded-rules/medicaid.json",
+      "locator": "record 379, id register.medicaid_adult_magi_limit_bps.default.dc"
+    },
+    {
+      "repository": "Nash0984/graham-oneill-website",
+      "commit": "896bff6",
+      "path": "artifacts/personal-portfolio/src/tools/rules-engine/loaded-rules/medicaid.json",
+      "locator": "record 380, id register.medicaid_adult_magi_limit_bps.default.dc"
+    },
+    {
+      "repository": "01_v2_Quote_Attested_Parameter_Register, tab Parameters_310",
+      "path": "01_v2_quote_attested_parameter_register_tab_parameters_310",
+      "locator": "row 112 (param-111-dc-medicaid-adult-magi-limit-bps)"
+    },
+    {
+      "repository": "01_v2_Quote_Attested_Parameter_Register, tab Parameters_310",
+      "path": "01_v2_quote_attested_parameter_register_tab_parameters_310",
+      "locator": "row 113 (param-112-dc-medicaid-adult-magi-limit-bps)"
+    },
+    {
+      "repository": "01_v2_Quote_Attested_Parameter_Register, tab Parameters_310",
+      "path": "01_v2_quote_attested_parameter_register_tab_parameters_310",
+      "locator": "row 114 (param-113-dc-medicaid-adult-magi-limit-bps)"
+    }
+  ]
+}

@@ -1,0 +1,97 @@
+{
+  "format": "rule-record/1",
+  "id": "register.snap-pay-conversion-ppm.monthly.tx",
+  "former_ids": [
+    "register.snap_pay_conversion_ppm.monthly.tx"
+  ],
+  "title": "TX snap_pay_conversion_ppm (monthly)",
+  "statement": "TX snap_pay_conversion_ppm (monthly)",
+  "program": "snap",
+  "jurisdiction": "TX",
+  "kind": "parameter",
+  "entity": "snap_unit",
+  "unit": "percent",
+  "period": "month",
+  "versions": [
+    {
+      "effective": {
+        "from": "2025-10-01",
+        "to": "2026-09-30"
+      },
+      "status": "active",
+      "value": 100,
+      "legal_basis": [
+        {
+          "citation": "Texas Works Handbook Sec. A-1353",
+          "role": "sets",
+          "url": "https://fhb.hhs.texas.gov/handbooks/texas-works-handbook/a-1350-calculating-household-income",
+          "quote": "Monthly income received 1 time per month is multiplied by 1.",
+          "quote_sha256": "40be577da57c548b2aa380bdf542f91178f410fa7dc374f8652651a996ba0beb"
+        }
+      ],
+      "evidence": {
+        "verified_by": "Quote-attested parameter register: each quote matched to its source page (2026-11-30)",
+        "verified_at": "2026-11-30"
+      },
+      "change": {
+        "by": "Quote-attested parameter register: each quote matched to its source page (2026-11-30)",
+        "at": "2026-11-30",
+        "reason": "Imported from Nash0984/graham-oneill-website artifacts/personal-portfolio/src/tools/rules-engine/loaded-rules at 896bff6."
+      },
+      "title": "TX snap_pay_conversion_ppm (monthly)",
+      "notes": "Unit in the source: ppm. The source gives the end as the first day the value no longer applies; the engine stores the last day it applies. Proof task, 2026-12-06: supports; also quoted at https://fhb.hhs.texas.gov/handbooks/texas-works-handbook/a-1350-calculating-household-income."
+    },
+    {
+      "effective": {
+        "from": "2026-10-01",
+        "to": "2027-09-30"
+      },
+      "status": "active",
+      "value": 100,
+      "legal_basis": [
+        {
+          "citation": "Texas Works Handbook Sec. A-1353",
+          "role": "sets",
+          "url": "https://fhb.hhs.texas.gov/handbooks/texas-works-handbook/a-1350-calculating-household-income",
+          "quote": "Monthly income received 1 time per month is multiplied by 1.",
+          "quote_sha256": "40be577da57c548b2aa380bdf542f91178f410fa7dc374f8652651a996ba0beb"
+        }
+      ],
+      "evidence": {
+        "verified_by": "Quote-attested parameter register: each quote matched to its source page (2026-11-30)",
+        "verified_at": "2026-11-30"
+      },
+      "change": {
+        "by": "Quote-attested parameter register: each quote matched to its source page (2026-11-30)",
+        "at": "2026-11-30",
+        "reason": "Imported from Nash0984/graham-oneill-website artifacts/personal-portfolio/src/tools/rules-engine/loaded-rules at 896bff6."
+      },
+      "title": "TX snap_pay_conversion_ppm (monthly)",
+      "notes": "Unit in the source: ppm. The source gives the end as the first day the value no longer applies; the engine stores the last day it applies. Proof task, 2026-12-06: supports; also quoted at https://fhb.hhs.texas.gov/handbooks/texas-works-handbook/a-1350-calculating-household-income."
+    }
+  ],
+  "origin": [
+    {
+      "repository": "Nash0984/graham-oneill-website",
+      "commit": "896bff6",
+      "path": "artifacts/personal-portfolio/src/tools/rules-engine/loaded-rules/snap.json",
+      "locator": "record 1323, id register.snap_pay_conversion_ppm.monthly.tx"
+    },
+    {
+      "repository": "Nash0984/graham-oneill-website",
+      "commit": "896bff6",
+      "path": "artifacts/personal-portfolio/src/tools/rules-engine/loaded-rules/snap.json",
+      "locator": "record 1339, id register.snap_pay_conversion_ppm.monthly.tx"
+    },
+    {
+      "repository": "webflow_cms_parameters_449.csv (quote-attested parameter set, 449 rows)",
+      "path": "webflow_cms_parameters_449_csv_quote_attested_parameter_set_449_rows",
+      "locator": "row 320 (param-319-tx-snap-pay-conversion-ppm)"
+    },
+    {
+      "repository": "webflow_cms_parameters_449.csv (quote-attested parameter set, 449 rows)",
+      "path": "webflow_cms_parameters_449_csv_quote_attested_parameter_set_449_rows",
+      "locator": "row 338 (param-337-tx-snap-pay-conversion-ppm)"
+    }
+  ]
+}

@@ -7,6 +7,14 @@ This file follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and
 
 ### Changed
 
+- The Navigator reads 372 dated figures (196 figure series) from rules jawn, the shared rules
+  repository, pinned at commit d27b438 in `rules-jawn/release-lock.json` with every record's
+  SHA-256. `policy-system db-sync` loads them into PostgreSQL after the migrations, replacing a
+  row only where its citation, quote or source address differs, and the seed repository does the
+  same. The values were already equal. `policy-system pin-rules-jawn CHECKOUT` writes a new pin;
+  it leaves out records that disagree with the Navigator: 27 cite a misspelled usda.gov host
+  ("fna" for "fns"), 12 quote different words, and the SNAP homeless shelter deduction says $143
+  where FNS says $198.99 and $205.66. Those wait for fixes in rules jawn.
 - Choosing a jurisdiction, date, explanation style, sample household, program or chapter no
   longer reloads the page by itself. Keyboard and screen reader users step through a menu's
   options one at a time, and the date field reported a change before the year was fully typed,

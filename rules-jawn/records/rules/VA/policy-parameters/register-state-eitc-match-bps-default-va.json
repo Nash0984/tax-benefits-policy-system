@@ -1,0 +1,97 @@
+{
+  "format": "rule-record/1",
+  "id": "register.state-eitc-match-bps.default.va",
+  "former_ids": [
+    "register.state_eitc_match_bps.default.va"
+  ],
+  "title": "VA state_eitc_match_bps (default)",
+  "statement": "VA state_eitc_match_bps (default)",
+  "program": "policy-parameters",
+  "jurisdiction": "VA",
+  "kind": "parameter",
+  "entity": "household",
+  "unit": "percent",
+  "period": "none",
+  "versions": [
+    {
+      "effective": {
+        "from": "2025-01-01",
+        "to": "2025-12-31"
+      },
+      "status": "active",
+      "value": 20,
+      "legal_basis": [
+        {
+          "citation": "Va. Code Sec. 58.1-339.8(B)(2)",
+          "role": "sets",
+          "url": "https://www.tax.virginia.gov/low-income-individuals-credit",
+          "quote": "An income tax credit equal to 20% of your federal Earned Income Tax Credit.",
+          "quote_sha256": "8223957dc30fb33f761f1172c63d740099a16512977e8561765a882762be7df8"
+        }
+      ],
+      "evidence": {
+        "verified_by": "Quote-attested parameter register: each quote matched to its source page (2026-11-30)",
+        "verified_at": "2026-11-30"
+      },
+      "change": {
+        "by": "Quote-attested parameter register: each quote matched to its source page (2026-11-30)",
+        "at": "2026-11-30",
+        "reason": "Imported from Nash0984/graham-oneill-website artifacts/personal-portfolio/src/tools/rules-engine/loaded-rules at 896bff6."
+      },
+      "title": "VA state_eitc_match_bps (default)",
+      "notes": "Unit in the source: bps. Also in webflow_cms_parameters_449.csv. The source gives the end as the first day the value no longer applies; the engine stores the last day it applies. Proof task, 2026-12-06: supports; also quoted at https://www.tax.virginia.gov/low-income-individuals-credit."
+    },
+    {
+      "effective": {
+        "from": "2026-01-01",
+        "to": "2026-12-31"
+      },
+      "status": "active",
+      "value": 20,
+      "legal_basis": [
+        {
+          "citation": "Va. Code Sec. 58.1-339.8(B)(2)",
+          "role": "sets",
+          "url": "https://www.tax.virginia.gov/low-income-individuals-credit",
+          "quote": "An income tax credit equal to 20% of your federal Earned Income Tax Credit.",
+          "quote_sha256": "8223957dc30fb33f761f1172c63d740099a16512977e8561765a882762be7df8"
+        }
+      ],
+      "evidence": {
+        "verified_by": "Quote-attested parameter register: each quote matched to its source page (2026-11-30)",
+        "verified_at": "2026-11-30"
+      },
+      "change": {
+        "by": "Quote-attested parameter register: each quote matched to its source page (2026-11-30)",
+        "at": "2026-11-30",
+        "reason": "Imported from Nash0984/graham-oneill-website artifacts/personal-portfolio/src/tools/rules-engine/loaded-rules at 896bff6."
+      },
+      "title": "VA state_eitc_match_bps (default)",
+      "notes": "Unit in the source: bps. Also in webflow_cms_parameters_449.csv. The source gives the end as the first day the value no longer applies; the engine stores the last day it applies. Proof task, 2026-12-06: supports; also quoted at https://www.tax.virginia.gov/low-income-individuals-credit."
+    }
+  ],
+  "origin": [
+    {
+      "repository": "Nash0984/graham-oneill-website",
+      "commit": "896bff6",
+      "path": "artifacts/personal-portfolio/src/tools/rules-engine/loaded-rules/policy-parameters.json",
+      "locator": "record 141, id register.state_eitc_match_bps.default.va"
+    },
+    {
+      "repository": "Nash0984/graham-oneill-website",
+      "commit": "896bff6",
+      "path": "artifacts/personal-portfolio/src/tools/rules-engine/loaded-rules/policy-parameters.json",
+      "locator": "record 137, id register.state_eitc_match_bps.default.va"
+    },
+    {
+      "repository": "01_v2_Quote_Attested_Parameter_Register, tab Parameters_310",
+      "path": "01_v2_quote_attested_parameter_register_tab_parameters_310",
+      "locator": "row 308 (param-307-va-state-eitc-match-bps)"
+    },
+    {
+      "repository": "01_v2_Quote_Attested_Parameter_Register, tab Parameters_310",
+      "path": "01_v2_quote_attested_parameter_register_tab_parameters_310",
+      "locator": "row 304 (param-303-va-state-eitc-match-bps)"
+    }
+  ]
+}

@@ -1,0 +1,97 @@
+{
+  "format": "rule-record/1",
+  "id": "register.state-eitc-match-bps.default.ny",
+  "former_ids": [
+    "register.state_eitc_match_bps.default.ny"
+  ],
+  "title": "NY state_eitc_match_bps (default)",
+  "statement": "NY state_eitc_match_bps (default)",
+  "program": "policy-parameters",
+  "jurisdiction": "NY",
+  "kind": "parameter",
+  "entity": "household",
+  "unit": "percent",
+  "period": "none",
+  "versions": [
+    {
+      "effective": {
+        "from": "2025-01-01",
+        "to": "2025-12-31"
+      },
+      "status": "active",
+      "value": 30,
+      "legal_basis": [
+        {
+          "citation": "N.Y. Tax Law Sec. 606(d)",
+          "role": "sets",
+          "url": "https://www.tax.ny.gov/pit/credits/earned_income_credit.htm",
+          "quote": "The New York State earned income credit (NYS EIC) is equal to 30% of your allowable federal earned income credit.",
+          "quote_sha256": "3d7510bc6adcbb119391f8ec0f8e3b30eb122a326767aa2ba9c117ffa9a62e62"
+        }
+      ],
+      "evidence": {
+        "verified_by": "Quote-attested parameter register: each quote matched to its source page (2026-11-30)",
+        "verified_at": "2026-11-30"
+      },
+      "change": {
+        "by": "Quote-attested parameter register: each quote matched to its source page (2026-11-30)",
+        "at": "2026-11-30",
+        "reason": "Imported from Nash0984/graham-oneill-website artifacts/personal-portfolio/src/tools/rules-engine/loaded-rules at 896bff6."
+      },
+      "title": "NY state_eitc_match_bps (default)",
+      "notes": "Unit in the source: bps. Also in webflow_cms_parameters_449.csv. The source gives the end as the first day the value no longer applies; the engine stores the last day it applies. Proof task, 2026-12-06: supports; also quoted at https://www.tax.ny.gov/pit/credits/earned_income_credit.htm."
+    },
+    {
+      "effective": {
+        "from": "2026-01-01",
+        "to": "2026-12-31"
+      },
+      "status": "active",
+      "value": 30,
+      "legal_basis": [
+        {
+          "citation": "N.Y. Tax Law Sec. 606(d)",
+          "role": "sets",
+          "url": "https://www.tax.ny.gov/pit/credits/earned_income_credit.htm",
+          "quote": "The New York State earned income credit (NYS EIC) is equal to 30% of your allowable federal earned income credit.",
+          "quote_sha256": "3d7510bc6adcbb119391f8ec0f8e3b30eb122a326767aa2ba9c117ffa9a62e62"
+        }
+      ],
+      "evidence": {
+        "verified_by": "Quote-attested parameter register: each quote matched to its source page (2026-11-30)",
+        "verified_at": "2026-11-30"
+      },
+      "change": {
+        "by": "Quote-attested parameter register: each quote matched to its source page (2026-11-30)",
+        "at": "2026-11-30",
+        "reason": "Imported from Nash0984/graham-oneill-website artifacts/personal-portfolio/src/tools/rules-engine/loaded-rules at 896bff6."
+      },
+      "title": "NY state_eitc_match_bps (default)",
+      "notes": "Unit in the source: bps. Also in webflow_cms_parameters_449.csv. The source gives the end as the first day the value no longer applies; the engine stores the last day it applies. Proof task, 2026-12-06: supports; also quoted at https://www.tax.ny.gov/pit/credits/earned_income_credit.htm."
+    }
+  ],
+  "origin": [
+    {
+      "repository": "Nash0984/graham-oneill-website",
+      "commit": "896bff6",
+      "path": "artifacts/personal-portfolio/src/tools/rules-engine/loaded-rules/policy-parameters.json",
+      "locator": "record 122, id register.state_eitc_match_bps.default.ny"
+    },
+    {
+      "repository": "Nash0984/graham-oneill-website",
+      "commit": "896bff6",
+      "path": "artifacts/personal-portfolio/src/tools/rules-engine/loaded-rules/policy-parameters.json",
+      "locator": "record 107, id register.state_eitc_match_bps.default.ny"
+    },
+    {
+      "repository": "01_v2_Quote_Attested_Parameter_Register, tab Parameters_310",
+      "path": "01_v2_quote_attested_parameter_register_tab_parameters_310",
+      "locator": "row 289 (param-288-ny-state-eitc-match-bps)"
+    },
+    {
+      "repository": "01_v2_Quote_Attested_Parameter_Register, tab Parameters_310",
+      "path": "01_v2_quote_attested_parameter_register_tab_parameters_310",
+      "locator": "row 274 (param-273-ny-state-eitc-match-bps)"
+    }
+  ]
+}
