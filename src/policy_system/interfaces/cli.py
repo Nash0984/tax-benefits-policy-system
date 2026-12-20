@@ -17,10 +17,10 @@ from policy_system.persistence.published_rules_repository import (
 )
 from policy_system.persistence.repository import PolicyRepository, PolicyRepositoryProtocol
 from policy_system.persistence.rules_jawn_figures import (
-    apply_to_postgres,
     load_pinned_figures,
     pin_rules_jawn_release,
 )
+from policy_system.persistence.rules_jawn_latest import sync_rules_jawn_figures
 from policy_system.persistence.seed_repository import SeedSqlMemoryRepository
 from policy_system.quality_control.statutory_diff import run_statutory_diff_simulation
 from policy_system.rules.conformance import load_conformance_vectors
@@ -228,6 +228,11 @@ def main(argv: list[str] | None = None) -> int:
         ),
     )
     sync_cmd.add_argument("--schema-only", action="store_true", help="Apply 001_schema.sql without 002_seed_programs.sql")
+    sync_cmd.add_argument(
+        "--pinned",
+        action="store_true",
+        help="Load the rules jawn figures from the pinned commit instead of the latest release",
+    )
 
     pin_cmd = sub.add_parser(
         "pin-rules-jawn",
@@ -306,8 +311,12 @@ def main(argv: list[str] | None = None) -> int:
                     for migration_sql in later_migrations:
                         cur.execute(migration_sql)
                 if not getattr(args, "schema_only", False):
-                    replaced = apply_to_postgres(sync_conn, load_pinned_figures())
-                    print(f"Rules jawn figures: {replaced} {label} rows replaced.")
+                    for line in sync_rules_jawn_figures(
+                        sync_conn,
+                        read_approved_source_hosts_from_migration(),
+                        pinned=bool(getattr(args, "pinned", False)),
+                    ):
+                        print(f"{label}: {line}")
             print(f"Synchronized PostgreSQL 19 {label} database cleanly.")
         return 0
 
