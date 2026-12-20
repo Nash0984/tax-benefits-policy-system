@@ -7,6 +7,12 @@ This file follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and
 
 ### Changed
 
+- `railway.json` now runs `policy-system db-sync` as Railway's pre-deploy command, so every
+  deploy applies the schema, migrations and rules jawn figures before the new release starts.
+  The same command was already set in the Railway dashboard; keeping it in the repository means
+  it no longer depends on that setting. A failed sync stops the deploy and the running release
+  stays up.
+
 - `policy-system db-sync` now follows the latest rules jawn release. It fetches the register
   records of that release by commit, checks each against the release manifest, and replaces a
   Navigator row when the audit passes: the figure appears in its quote, the source is https on an
