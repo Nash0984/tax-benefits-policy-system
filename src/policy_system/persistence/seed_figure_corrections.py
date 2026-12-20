@@ -1,4 +1,4 @@
-"""Applies the engine's correction migrations (016, 017, 018, 021) to the in-memory seed repository.
+"""Applies the engine's correction migrations (016, 017, 018, 021, 022) to the in-memory seed repository.
 
 PostgreSQL runs the migration files directly. The seed repository reads the same files, so both
 stores hold the same corrected figures, quotes and links. Each corrected chapter is a new
@@ -22,6 +22,7 @@ ENGINE_CORRECTION_FILES = (
     "017_engine_source_quote_and_link_corrections.sql",
     "018_snap_homeless_shelter_deduction.sql",
     "021_navigator_quotes_match_rules_jawn.sql",
+    "022_vita_photo_id_quote_matches_rules_jawn.sql",
 )
 CORRECTION_RECORDED_AT = datetime(2026, 12, 12, tzinfo=UTC)
 QUOTE_REPLACEMENT_RECORDED_AT = datetime(2026, 12, 19, tzinfo=UTC)
