@@ -147,12 +147,13 @@ def test_the_renamed_vita_photo_id_series_maps_to_its_new_rules_jawn_id() -> Non
 
 
 QUOTE_MIGRATION = MIGRATIONS / "021_navigator_quotes_match_rules_jawn.sql"
+VITA_MIGRATION = MIGRATIONS / "022_vita_photo_id_quote_matches_rules_jawn.sql"
 
 
-def _corrected_quotes() -> list[tuple[str, ...]]:
+def _corrected_quotes(path: Path = QUOTE_MIGRATION) -> list[tuple[str, ...]]:
     """The (jurisdiction, key, dimension, period, citation, quote, url, checked, sha) rows of 021."""
     rows: list[tuple[str, ...]] = []
-    for statement in _split_sql_statements(QUOTE_MIGRATION.read_text(encoding="utf-8")):
+    for statement in _split_sql_statements(path.read_text(encoding="utf-8")):
         match = _QUOTE_REPLACEMENTS.match(statement)
         if match:
             rows.extend(tuple(unquote_sql_literal(token) for token in row) for row in _split_sql_tuples(match.group(1)))
@@ -189,8 +190,8 @@ def test_the_corrected_quotes_keep_the_sources_characters_in_an_ascii_only_file(
     assert any("\u2019" in quote for quote in quotes) or any("\u2014" in quote for quote in quotes)
 
 
-def test_postgres_021_matches_the_seed_repository_and_runs_twice_without_change() -> None:
-    corrected = _corrected_quotes()
+def test_postgres_021_and_022_match_the_seed_repository_and_run_twice_without_change() -> None:
+    corrected = _corrected_quotes() + _corrected_quotes(VITA_MIGRATION)
     with isolated_postgres(
         "rules-jawn-021-pg-",
         "PostgreSQL server tools are required for the quote replacement check.",
@@ -204,7 +205,8 @@ def test_postgres_021_matches_the_seed_repository_and_runs_twice_without_change(
         }
         count_sql = "SELECT count(*) FROM parameters"
         before = connection.execute(count_sql).fetchone()
-        connection.execute(QUOTE_MIGRATION.read_text(encoding="utf-8"), prepare=False)
+        for migration in (QUOTE_MIGRATION, VITA_MIGRATION):
+            connection.execute(migration.read_text(encoding="utf-8"), prepare=False)
         assert connection.execute(count_sql).fetchone() == before
         for jurisdiction, key, dimension, period, citation, quote, url, _checked, sha in corrected:
             eff_from, _ = _parse_daterange(period)
@@ -226,3 +228,9 @@ def test_postgres_021_matches_the_seed_repository_and_runs_twice_without_change(
                 (jurisdiction, key, dimension, eff_from),
             ).fetchone()
             assert closed is not None and closed[0] >= 1, (key, period)
+
+
+def test_migration_022_replaces_only_the_vita_photo_id_row() -> None:
+    rows = _corrected_quotes(VITA_MIGRATION)
+    assert [row[1] for row in rows] == ["doc_vita_unexpired_photo_id_required"]
+    assert VITA_MIGRATION.read_text(encoding="utf-8").isascii()

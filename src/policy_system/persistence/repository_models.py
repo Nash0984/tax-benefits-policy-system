@@ -378,6 +378,9 @@ def _verify_quote(
             f"Parameter {param_key} ({dimension}) quote_sha256 mismatch "
             f"(expected {expected_hash}, got {quote_sha256}).",
         )
+    if unit == "boolean_int":
+        # A yes or no figure (1 or 0) has no number to find in its quote; the hash above still binds it.
+        return True, "Verified against quote_sha256; a yes or no figure has no number in its quote."
     literals = candidate_quote_literals(value_int, unit)
     if any(quote_contains_literal(source_quote, lit) for lit in literals):
         return True, "Verified against source_quote and quote_sha256."
