@@ -94,10 +94,26 @@ def test_the_navigators_own_rows_stay_as_recorded_history() -> None:
 
 def test_records_that_disagree_with_the_navigator_are_not_pinned() -> None:
     ids = {entry["id"] for entry in read_lock()["records"]}
-    # $143 in rules jawn; FNS sets $198.99 (FY2026) and $205.66 (FY2027).
+    # Rules jawn removed its $143 record; FNS sets $198.99 (FY2026) and $205.66 (FY2027).
     assert "register.snap-homeless-shelter-cap-cents.default.us" not in ids
-    # Its quote is not the words of 42 U.S.C. 8624(b)(2)(B); migration 017 corrected it.
-    assert "register.liheap-income-limit-bps.default.us" not in ids
+
+
+def test_the_records_rules_jawn_corrected_are_pinned_with_the_navigators_matching_quotes() -> None:
+    ids = {entry["id"] for entry in read_lock()["records"]}
+    for name in (
+        "liheap-income-limit-bps.default.us",
+        "actc-earned-income-floor-cents.default.us",
+        "actc-phase-in-bps.default.us",
+        "actc-refundable-cap-cents.default.us",
+        "ctc-max-per-child-cents.default.us",
+        "eitc-investment-cap-cents.default.us",
+        "snap-medical-deduction-floor-cents.default.us",
+        "pa-pit-rate-bps.default.pa",
+        "snap-gross-limit-bps.default.nm",
+        "chip-child-magi-limit-bps.default.nm",
+        "doc-vita-photo-id-required.default.us",
+    ):
+        assert f"register.{name}" in ids, name
 
 
 def test_postgres_loads_the_same_figures_once() -> None:

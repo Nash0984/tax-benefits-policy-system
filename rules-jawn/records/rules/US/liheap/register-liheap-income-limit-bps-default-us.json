@@ -1,0 +1,98 @@
+{
+  "format": "rule-record/1",
+  "id": "register.liheap-income-limit-bps.default.us",
+  "former_ids": [
+    "register.liheap_income_limit_bps.default.us"
+  ],
+  "title": "US liheap_income_limit_bps (default)",
+  "statement": "US liheap_income_limit_bps (default)",
+  "program": "liheap",
+  "agency": "HHS Administration for Children and Families",
+  "jurisdiction": "US",
+  "kind": "parameter",
+  "entity": "household",
+  "unit": "percent",
+  "period": "none",
+  "versions": [
+    {
+      "effective": {
+        "from": "2025-10-01",
+        "to": "2026-09-30"
+      },
+      "status": "active",
+      "value": 150,
+      "legal_basis": [
+        {
+          "citation": "42 U.S.C. Sec. 8624(b)(2)(B)",
+          "role": "sets",
+          "url": "https://uscode.house.gov/us/usc/t42/s8624",
+          "quote": "(B) households with incomes which do not exceed the greater of— (i) an amount equal to 150 percent of the poverty level for such State; or (ii) an amount equal to 60 percent of the State median income;",
+          "quote_sha256": "d293ad6750ad2ba76f50b9ce61c71af626f967b44a3bc1f9df766af8b3b6f70a"
+        }
+      ],
+      "evidence": {
+        "verified_by": "Claude Code session, 2026-12-19: quote read in the primary source linked",
+        "verified_at": "2026-12-19"
+      },
+      "change": {
+        "by": "Quote-attested parameter register: each quote matched to its source page (2026-11-30)",
+        "at": "2026-11-30",
+        "reason": "Imported from Nash0984/graham-oneill-website artifacts/personal-portfolio/src/tools/rules-engine/loaded-rules at 896bff6."
+      },
+      "title": "US liheap_income_limit_bps (default)",
+      "notes": "Unit in the source: bps. Also in webflow_cms_parameters_449.csv. The source gives the end as the first day the value no longer applies; the engine stores the last day it applies. Proof task, 2026-12-06: supports; also quoted at https://uscode.house.gov/us/usc/t42/s8624."
+    },
+    {
+      "effective": {
+        "from": "2026-10-01",
+        "to": "2027-09-30"
+      },
+      "status": "active",
+      "value": 150,
+      "legal_basis": [
+        {
+          "citation": "42 U.S.C. Sec. 8624(b)(2)(B)",
+          "role": "sets",
+          "url": "https://uscode.house.gov/us/usc/t42/s8624",
+          "quote": "(B) households with incomes which do not exceed the greater of— (i) an amount equal to 150 percent of the poverty level for such State; or (ii) an amount equal to 60 percent of the State median income;",
+          "quote_sha256": "d293ad6750ad2ba76f50b9ce61c71af626f967b44a3bc1f9df766af8b3b6f70a"
+        }
+      ],
+      "evidence": {
+        "verified_by": "Claude Code session, 2026-12-19: quote read in the primary source linked",
+        "verified_at": "2026-12-19"
+      },
+      "change": {
+        "by": "Quote-attested parameter register: each quote matched to its source page (2026-11-30)",
+        "at": "2026-11-30",
+        "reason": "Imported from Nash0984/graham-oneill-website artifacts/personal-portfolio/src/tools/rules-engine/loaded-rules at 896bff6."
+      },
+      "title": "US liheap_income_limit_bps (default)",
+      "notes": "Unit in the source: bps. Also in webflow_cms_parameters_449.csv. The source gives the end as the first day the value no longer applies; the engine stores the last day it applies. Proof task, 2026-12-06: supports; also quoted at https://uscode.house.gov/us/usc/t42/s8624."
+    }
+  ],
+  "origin": [
+    {
+      "repository": "Nash0984/graham-oneill-website",
+      "commit": "896bff6",
+      "path": "artifacts/personal-portfolio/src/tools/rules-engine/loaded-rules/liheap.json",
+      "locator": "record 268, id register.liheap_income_limit_bps.default.us"
+    },
+    {
+      "repository": "Nash0984/graham-oneill-website",
+      "commit": "896bff6",
+      "path": "artifacts/personal-portfolio/src/tools/rules-engine/loaded-rules/liheap.json",
+      "locator": "record 267, id register.liheap_income_limit_bps.default.us"
+    },
+    {
+      "repository": "01_v2_Quote_Attested_Parameter_Register, tab Parameters_310",
+      "path": "01_v2_quote_attested_parameter_register_tab_parameters_310",
+      "locator": "row 69 (param-68-us-liheap-income-limit-bps)"
+    },
+    {
+      "repository": "01_v2_Quote_Attested_Parameter_Register, tab Parameters_310",
+      "path": "01_v2_quote_attested_parameter_register_tab_parameters_310",
+      "locator": "row 66 (param-65-us-liheap-income-limit-bps)"
+    }
+  ]
+}
