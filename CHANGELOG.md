@@ -7,6 +7,15 @@ This file follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and
 
 ### Changed
 
+- `policy-system db-sync` now follows the latest rules jawn release. It fetches the register
+  records of that release by commit, checks each against the release manifest, and replaces a
+  Navigator row when the audit passes: the figure appears in its quote, the source is https on an
+  approved host, and the unit converts. A record that fails is held whole and printed as
+  `Held: ...`, and a period the Navigator has no row for is held for review. If the latest
+  release cannot be read, the pinned commit applies. `db-sync --pinned` loads the pinned commit
+  only. The seed repository and the tests stay on the pin. Against release 02bef6b6 all 447
+  figures pass and none are held.
+
 - The Navigator reads 426 dated figures (224 figure series) from rules jawn, the shared rules
   repository, pinned at commit d27b438 in `rules-jawn/release-lock.json` with every record's
   SHA-256. `policy-system db-sync` loads them into PostgreSQL after the migrations, replacing a
