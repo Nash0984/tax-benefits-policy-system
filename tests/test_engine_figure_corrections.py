@@ -74,8 +74,9 @@ class SeedFigureCorrectionTests(unittest.TestCase):
         floor = self.repo.resolve_parameters(
             "us", date(2026, 6, 1), [("actc_earned_income_floor_cents", "default")]
         )[("actc_earned_income_floor_cents", "default")]
-        self.assertIn("as exceeds $3,000", floor.source_quote)
-        self.assertIn("(h)(6)", floor.citation)
+        # Migration 023: the floor's quote is the 24(h)(6) sentence that holds the $2,500 figure.
+        self.assertIn("$2,500", floor.source_quote)
+        self.assertIn("24(h)(6)", floor.citation)
         self.assertFalse(any("view.xhtml" in p.source_url for p, *_ in self.repo.parameters))
         self.assertFalse(any("view.xhtml" in c.source_url for c, _, _ in self.repo.chapters))
 

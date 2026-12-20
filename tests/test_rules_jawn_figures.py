@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 import shutil
-from datetime import UTC, datetime, timedelta
+from datetime import UTC, date, datetime, timedelta
 from pathlib import Path
 
 import pytest
@@ -148,6 +148,7 @@ def test_the_renamed_vita_photo_id_series_maps_to_its_new_rules_jawn_id() -> Non
 
 QUOTE_MIGRATION = MIGRATIONS / "021_navigator_quotes_match_rules_jawn.sql"
 VITA_MIGRATION = MIGRATIONS / "022_vita_photo_id_quote_matches_rules_jawn.sql"
+FLOOR_AND_CHIP_MIGRATION = MIGRATIONS / "023_actc_floor_and_chip_quotes_match_rules_jawn.sql"
 
 
 def _corrected_quotes(path: Path = QUOTE_MIGRATION) -> list[tuple[str, ...]]:
@@ -190,8 +191,10 @@ def test_the_corrected_quotes_keep_the_sources_characters_in_an_ascii_only_file(
     assert any("\u2019" in quote for quote in quotes) or any("\u2014" in quote for quote in quotes)
 
 
-def test_postgres_021_and_022_match_the_seed_repository_and_run_twice_without_change() -> None:
-    corrected = _corrected_quotes() + _corrected_quotes(VITA_MIGRATION)
+def test_postgres_021_to_023_match_the_seed_repository_and_run_twice_without_change() -> None:
+    corrected = (
+        _corrected_quotes() + _corrected_quotes(VITA_MIGRATION) + _corrected_quotes(FLOOR_AND_CHIP_MIGRATION)
+    )
     with isolated_postgres(
         "rules-jawn-021-pg-",
         "PostgreSQL server tools are required for the quote replacement check.",
@@ -205,7 +208,7 @@ def test_postgres_021_and_022_match_the_seed_repository_and_run_twice_without_ch
         }
         count_sql = "SELECT count(*) FROM parameters"
         before = connection.execute(count_sql).fetchone()
-        for migration in (QUOTE_MIGRATION, VITA_MIGRATION):
+        for migration in (QUOTE_MIGRATION, VITA_MIGRATION, FLOOR_AND_CHIP_MIGRATION):
             connection.execute(migration.read_text(encoding="utf-8"), prepare=False)
         assert connection.execute(count_sql).fetchone() == before
         for jurisdiction, key, dimension, period, citation, quote, url, _checked, sha in corrected:
@@ -234,3 +237,25 @@ def test_migration_022_replaces_only_the_vita_photo_id_row() -> None:
     rows = _corrected_quotes(VITA_MIGRATION)
     assert [row[1] for row in rows] == ["doc_vita_unexpired_photo_id_required"]
     assert VITA_MIGRATION.read_text(encoding="utf-8").isascii()
+
+
+def test_migration_023_replaces_the_actc_floor_and_the_chip_quotes_for_two_periods_each() -> None:
+    rows = _corrected_quotes(FLOOR_AND_CHIP_MIGRATION)
+    assert sorted((row[1], row[3]) for row in rows) == [
+        ("actc_earned_income_floor_cents", "[2025-01-01, 2026-01-01)"),
+        ("actc_earned_income_floor_cents", "[2026-01-01, 2027-01-01)"),
+        ("chip_child_magi_limit_bps", "[2025-10-01, 2026-10-01)"),
+        ("chip_child_magi_limit_bps", "[2026-10-01, 2027-10-01)"),
+    ]
+    assert FLOOR_AND_CHIP_MIGRATION.read_text(encoding="utf-8").isascii()
+    own = SeedSqlMemoryRepository(apply_rules_jawn=False)
+    current = {
+        (r.param_key, r.effective_from): r for r in _current_rows(own)
+        if r.param_key in {"actc_earned_income_floor_cents", "chip_child_magi_limit_bps"}
+        and r.jurisdiction_code in {"us", "nm"}
+    }
+    floor = current[("actc_earned_income_floor_cents", date(2026, 1, 1))]
+    assert floor.source_quote.startswith("Subsection (d)(1)(B)(i) shall be applied by substituting")
+    assert "$2,500" in floor.source_quote
+    chip = current[("chip_child_magi_limit_bps", date(2025, 10, 1))]
+    assert "children age 6 to 18 between 190% and 240% FPL" in chip.source_quote
