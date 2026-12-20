@@ -1,0 +1,98 @@
+{
+  "format": "rule-record/1",
+  "id": "register.actc-refundable-cap-cents.default.us",
+  "former_ids": [
+    "register.actc_refundable_cap_cents.default.us"
+  ],
+  "title": "US actc_refundable_cap_cents (default)",
+  "statement": "US actc_refundable_cap_cents (default)",
+  "program": "child-tax-credit",
+  "agency": "Internal Revenue Service",
+  "jurisdiction": "US",
+  "kind": "parameter",
+  "entity": "tax_unit",
+  "unit": "cents",
+  "period": "none",
+  "versions": [
+    {
+      "effective": {
+        "from": "2025-01-01",
+        "to": "2025-12-31"
+      },
+      "status": "active",
+      "value": 170000,
+      "legal_basis": [
+        {
+          "citation": "26 U.S.C. Sec. 24(d)(1)(A) & IRS Rev. Proc. 2024-40, Section 2.05",
+          "role": "sets",
+          "url": "https://www.irs.gov/pub/irs-drop/rp-24-40.pdf",
+          "quote": "For taxable years beginning in 2025, the amount used in § 24(d)(1)(A) to determine the amount of credit under § 24 that may be refundable is $1,700.",
+          "quote_sha256": "b779b191f2b257d0c9c1f53b7a072a847cba8ab1d69b8696f5ecf057d2787f8d"
+        }
+      ],
+      "evidence": {
+        "verified_by": "Claude Code session, 2026-12-19: quote read in the primary source linked",
+        "verified_at": "2026-12-19"
+      },
+      "change": {
+        "by": "Quote-attested parameter register: each quote matched to its source page (2026-11-30)",
+        "at": "2026-11-30",
+        "reason": "Imported from Nash0984/graham-oneill-website artifacts/personal-portfolio/src/tools/rules-engine/loaded-rules at 896bff6."
+      },
+      "title": "US actc_refundable_cap_cents (default)",
+      "notes": "Also in webflow_cms_parameters_449.csv. The source gives the end as the first day the value no longer applies; the engine stores the last day it applies. Proof task, 2026-12-06: supports; also quoted at https://www.irs.gov/pub/irs-drop/rp-25-32.pdf."
+    },
+    {
+      "effective": {
+        "from": "2026-01-01",
+        "to": "2026-12-31"
+      },
+      "status": "active",
+      "value": 170000,
+      "legal_basis": [
+        {
+          "citation": "26 U.S.C. Sec. 24(d)(1)(A) & IRS Rev. Proc. 2025-32, Section 4.05(2)",
+          "role": "sets",
+          "url": "https://www.irs.gov/pub/irs-drop/rp-25-32.pdf",
+          "quote": "For taxable years beginning in 2026, the amount used in § 24(d)(1)(A) to determine the amount of the credit under § 24 that may be refundable is $1,700.",
+          "quote_sha256": "6deb696abe450e9402e1b157bb74768cddfba3da09201ceab61d9ec7cc921aa3"
+        }
+      ],
+      "evidence": {
+        "verified_by": "Claude Code session, 2026-12-19: quote read in the primary source linked",
+        "verified_at": "2026-12-19"
+      },
+      "change": {
+        "by": "Quote-attested parameter register: each quote matched to its source page (2026-11-30)",
+        "at": "2026-11-30",
+        "reason": "Imported from Nash0984/graham-oneill-website artifacts/personal-portfolio/src/tools/rules-engine/loaded-rules at 896bff6."
+      },
+      "title": "US actc_refundable_cap_cents (default)",
+      "notes": "Also in webflow_cms_parameters_449.csv. The source gives the end as the first day the value no longer applies; the engine stores the last day it applies. Proof task, 2026-12-06: supports; also quoted at https://www.irs.gov/pub/irs-drop/rp-25-32.pdf."
+    }
+  ],
+  "origin": [
+    {
+      "repository": "Nash0984/graham-oneill-website",
+      "commit": "896bff6",
+      "path": "artifacts/personal-portfolio/src/tools/rules-engine/loaded-rules/child-tax-credit.json",
+      "locator": "record 32, id register.actc_refundable_cap_cents.default.us"
+    },
+    {
+      "repository": "Nash0984/graham-oneill-website",
+      "commit": "896bff6",
+      "path": "artifacts/personal-portfolio/src/tools/rules-engine/loaded-rules/child-tax-credit.json",
+      "locator": "record 28, id register.actc_refundable_cap_cents.default.us"
+    },
+    {
+      "repository": "01_v2_Quote_Attested_Parameter_Register, tab Parameters_310",
+      "path": "01_v2_quote_attested_parameter_register_tab_parameters_310",
+      "locator": "row 230 (param-229-us-actc-refundable-cap-cents)"
+    },
+    {
+      "repository": "01_v2_Quote_Attested_Parameter_Register, tab Parameters_310",
+      "path": "01_v2_quote_attested_parameter_register_tab_parameters_310",
+      "locator": "row 224 (param-223-us-actc-refundable-cap-cents)"
+    }
+  ]
+}

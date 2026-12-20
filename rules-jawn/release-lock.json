@@ -1,7 +1,7 @@
 {
   "repository": "Nash0984/rules-jawn",
-  "commit": "d27b4380a5154c9d216f11e16381c7c8e14a78e6",
-  "commit_time": "2026-12-19T15:24:03-05:00",
+  "commit": "838554cd4b24a81ef3561d27978ff2d66d38b8d6",
+  "commit_time": "2026-12-19T19:30:07-05:00",
   "records": [
     {
       "path": "rules/CA/chip/register-chip-child-magi-limit-bps-default-ca.json",
@@ -68,6 +68,14 @@
       "dimension": "default"
     },
     {
+      "path": "rules/NM/chip/register-chip-child-magi-limit-bps-default-nm.json",
+      "id": "register.chip-child-magi-limit-bps.default.nm",
+      "sha256": "7ffcf20038d049f6a77675885ea60700f97bfe9373e53ebb4973a25a0d11a1ce",
+      "jurisdiction_code": "nm",
+      "param_key": "chip_child_magi_limit_bps",
+      "dimension": "default"
+    },
+    {
       "path": "rules/NM/policy-parameters/register-hcsua-cents-default-nm.json",
       "id": "register.hcsua-cents.default.nm",
       "sha256": "6ab930b54f63f2b54a4b64564e903c360394d89e29a699442ee40971afff5f6e",
@@ -81,6 +89,14 @@
       "sha256": "f9ce1c58ea73b54a4f79134d68a747706bacfe5d58d729f0c3d785c7f8e8c98d",
       "jurisdiction_code": "nm",
       "param_key": "state_eitc_match_bps",
+      "dimension": "default"
+    },
+    {
+      "path": "rules/NM/snap/register-snap-gross-limit-bps-default-nm.json",
+      "id": "register.snap-gross-limit-bps.default.nm",
+      "sha256": "a38c4238ec2a4274eed8402afa4a90d8dae96a6abebdfaed5037f2cad612b18d",
+      "jurisdiction_code": "nm",
+      "param_key": "snap_gross_limit_bps",
       "dimension": "default"
     },
     {
@@ -321,6 +337,14 @@
       "sha256": "00053f70674af16dac23f89dd1ed362f68ecd1f7f131737a84dd11ee13e1881c",
       "jurisdiction_code": "pa",
       "param_key": "hcsua_cents",
+      "dimension": "default"
+    },
+    {
+      "path": "rules/PA/policy-parameters/register-pa-pit-rate-bps-default-pa.json",
+      "id": "register.pa-pit-rate-bps.default.pa",
+      "sha256": "1c6b29db7328c03f0542391ea94e85723c7867914b6d7b43dbcaa76256b52d7b",
+      "jurisdiction_code": "pa",
+      "param_key": "pa_pit_rate_bps",
       "dimension": "default"
     },
     {
@@ -852,6 +876,38 @@
       "dimension": "weekly"
     },
     {
+      "path": "rules/US/child-tax-credit/register-actc-earned-income-floor-cents-default-us.json",
+      "id": "register.actc-earned-income-floor-cents.default.us",
+      "sha256": "3ab0af4a23306b17b5f056648e6951d86122447b5e89d492f24e8a13e7d9d9e1",
+      "jurisdiction_code": "us",
+      "param_key": "actc_earned_income_floor_cents",
+      "dimension": "default"
+    },
+    {
+      "path": "rules/US/child-tax-credit/register-actc-phase-in-bps-default-us.json",
+      "id": "register.actc-phase-in-bps.default.us",
+      "sha256": "1318d74d5ac5a6058036b625ec23059f5e72e5cc61bc3ff1c37b6c46d976fc70",
+      "jurisdiction_code": "us",
+      "param_key": "actc_phase_in_bps",
+      "dimension": "default"
+    },
+    {
+      "path": "rules/US/child-tax-credit/register-actc-refundable-cap-cents-default-us.json",
+      "id": "register.actc-refundable-cap-cents.default.us",
+      "sha256": "b4243650f39082cfb144f844101ac5756812c4e54161bea629966f0eea1a60ee",
+      "jurisdiction_code": "us",
+      "param_key": "actc_refundable_cap_cents",
+      "dimension": "default"
+    },
+    {
+      "path": "rules/US/child-tax-credit/register-ctc-max-per-child-cents-default-us.json",
+      "id": "register.ctc-max-per-child-cents.default.us",
+      "sha256": "caeef4c6e03466066cd7ee0683d10da8e0b48ea823a502750383fed96020d0d3",
+      "jurisdiction_code": "us",
+      "param_key": "ctc_max_per_child_cents",
+      "dimension": "default"
+    },
+    {
       "path": "rules/US/chip/register-chip-child-magi-limit-bps-default-us.json",
       "id": "register.chip-child-magi-limit-bps.default.us",
       "sha256": "162c9e9c871de569f61c473e8b9019d485ff01cfdaedf151d634bc927f16b6d1",
@@ -922,6 +978,14 @@
       "jurisdiction_code": "us",
       "param_key": "eitc_completed_phaseout_cents",
       "dimension": "other:children:3"
+    },
+    {
+      "path": "rules/US/earned-income-tax-credit/register-eitc-investment-cap-cents-default-us.json",
+      "id": "register.eitc-investment-cap-cents.default.us",
+      "sha256": "cb08cc0e598c323fa8c5bf0337ab39aa4686e421c4ed807cd22ae0d731042871",
+      "jurisdiction_code": "us",
+      "param_key": "eitc_investment_cap_cents",
+      "dimension": "default"
     },
     {
       "path": "rules/US/earned-income-tax-credit/register-eitc-max-credit-cents-children-0-us.json",
@@ -1124,6 +1188,14 @@
       "dimension": "hh_size:8"
     },
     {
+      "path": "rules/US/liheap/register-liheap-income-limit-bps-default-us.json",
+      "id": "register.liheap-income-limit-bps.default.us",
+      "sha256": "b1cd2999f043d868dc180a2e4a299df5b89cbfe48de8081a0401dc98724d3459",
+      "jurisdiction_code": "us",
+      "param_key": "liheap_income_limit_bps",
+      "dimension": "default"
+    },
+    {
       "path": "rules/US/medicaid/register-medicaid-adult-magi-limit-bps-default-us.json",
       "id": "register.medicaid-adult-magi-limit-bps.default.us",
       "sha256": "3e9964fa3e1e3416d2d868b460ce79d06f5971cea84fe157a342e05a4c66d5a7",
@@ -1249,6 +1321,14 @@
       "sha256": "47e5afc9bbfa7191e19992d16f0fff0ccda753ec64d5961c23dace67f87ab5bb",
       "jurisdiction_code": "us",
       "param_key": "doc_pr_birth_cert_min_issue_year",
+      "dimension": "default"
+    },
+    {
+      "path": "rules/US/policy-parameters/register-doc-vita-photo-id-required-default-us.json",
+      "id": "register.doc-vita-photo-id-required.default.us",
+      "sha256": "994cad4f07a4e44e7ca188b5b70b664c56c58b1e894626aa64456a2f2ed47832",
+      "jurisdiction_code": "us",
+      "param_key": "doc_vita_unexpired_photo_id_required",
       "dimension": "default"
     },
     {
@@ -1673,6 +1753,14 @@
       "sha256": "01fd252f5f313d5192b62a1ed58d945e406ef24f1047d319d505b4d075f6e635",
       "jurisdiction_code": "us",
       "param_key": "snap_initial_proration_min_issuance_cents",
+      "dimension": "default"
+    },
+    {
+      "path": "rules/US/snap/register-snap-medical-deduction-floor-cents-default-us.json",
+      "id": "register.snap-medical-deduction-floor-cents.default.us",
+      "sha256": "83a9d4123d84db7fb424857423e33259e9afcb4083e811333416cfe152d66075",
+      "jurisdiction_code": "us",
+      "param_key": "snap_medical_deduction_floor_cents",
       "dimension": "default"
     },
     {

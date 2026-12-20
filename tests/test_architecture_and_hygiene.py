@@ -56,6 +56,8 @@ TEXT_EXTENSIONS = {
 # them). Rewording those copies would change the evidence, so the wording and ASCII scans
 # skip them. The "tenant" scan still covers research/.
 RESEARCH_EVIDENCE = REPO_ROOT / "research"
+# Rules jawn records are pinned byte for byte under a SHA-256 lock and quote their sources' characters.
+PINNED_RULES_JAWN_RECORDS = REPO_ROOT / "rules-jawn" / "records"
 
 BANNED_BUZZWORDS = (
     "significant",
@@ -234,7 +236,11 @@ class ScreamingArchitectureAndHygieneGuardTests(unittest.TestCase):
                 continue
             if _is_in_skipped_directory(path):
                 continue
-            if path.is_relative_to(VENDORED_USWDS) or path.is_relative_to(RESEARCH_EVIDENCE):
+            if (
+                path.is_relative_to(VENDORED_USWDS)
+                or path.is_relative_to(RESEARCH_EVIDENCE)
+                or path.is_relative_to(PINNED_RULES_JAWN_RECORDS)
+            ):
                 continue
             raw = path.read_bytes()
             bad_positions = [idx for idx, b in enumerate(raw) if b > 127]

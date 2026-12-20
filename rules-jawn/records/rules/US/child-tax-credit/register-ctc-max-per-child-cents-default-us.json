@@ -1,0 +1,98 @@
+{
+  "format": "rule-record/1",
+  "id": "register.ctc-max-per-child-cents.default.us",
+  "former_ids": [
+    "register.ctc_max_per_child_cents.default.us"
+  ],
+  "title": "US ctc_max_per_child_cents (default)",
+  "statement": "US ctc_max_per_child_cents (default)",
+  "program": "child-tax-credit",
+  "agency": "Internal Revenue Service",
+  "jurisdiction": "US",
+  "kind": "parameter",
+  "entity": "tax_unit",
+  "unit": "cents",
+  "period": "none",
+  "versions": [
+    {
+      "effective": {
+        "from": "2025-01-01",
+        "to": "2025-12-31"
+      },
+      "status": "active",
+      "value": 220000,
+      "legal_basis": [
+        {
+          "citation": "26 U.S.C. Sec. 24(h)(2) & P.L. 119-21 Sec. 70104",
+          "role": "sets",
+          "url": "https://uscode.house.gov/us/usc/t26/s24",
+          "quote": "Subsection (a) shall be applied by substituting “$2,200” for “$1,000”.",
+          "quote_sha256": "f6581112ceab97f045610db47ad75b53d95da29602e12a1e878cf3348b2ae64e"
+        }
+      ],
+      "evidence": {
+        "verified_by": "Claude Code session, 2026-12-19: quote read in the primary source linked",
+        "verified_at": "2026-12-19"
+      },
+      "change": {
+        "by": "Quote-attested parameter register: each quote matched to its source page (2026-11-30)",
+        "at": "2026-11-30",
+        "reason": "Imported from Nash0984/graham-oneill-website artifacts/personal-portfolio/src/tools/rules-engine/loaded-rules at 896bff6."
+      },
+      "title": "US ctc_max_per_child_cents (default)",
+      "notes": "Also in webflow_cms_parameters_449.csv. The source gives the end as the first day the value no longer applies; the engine stores the last day it applies. Proof task, 2026-12-06: supports; also quoted at https://www.irs.gov/pub/irs-drop/rp-25-32.pdf."
+    },
+    {
+      "effective": {
+        "from": "2026-01-01",
+        "to": "2026-12-31"
+      },
+      "status": "active",
+      "value": 220000,
+      "legal_basis": [
+        {
+          "citation": "26 U.S.C. Sec. 24(a) & IRS Rev. Proc. 2025-32, Section 4.05(1)",
+          "role": "sets",
+          "url": "https://www.irs.gov/pub/irs-drop/rp-25-32.pdf",
+          "quote": "For taxable years beginning in 2026, the maximum amount of the credit allowed under § 24(a) is $2,200.",
+          "quote_sha256": "1fbbd53b314b98da46630f2468d8cf350873a6166bf9d48a0470e5ed8f9a2d9e"
+        }
+      ],
+      "evidence": {
+        "verified_by": "Claude Code session, 2026-12-19: quote read in the primary source linked",
+        "verified_at": "2026-12-19"
+      },
+      "change": {
+        "by": "Quote-attested parameter register: each quote matched to its source page (2026-11-30)",
+        "at": "2026-11-30",
+        "reason": "Imported from Nash0984/graham-oneill-website artifacts/personal-portfolio/src/tools/rules-engine/loaded-rules at 896bff6."
+      },
+      "title": "US ctc_max_per_child_cents (default)",
+      "notes": "Also in webflow_cms_parameters_449.csv. The source gives the end as the first day the value no longer applies; the engine stores the last day it applies. Proof task, 2026-12-06: supports; also quoted at https://www.irs.gov/pub/irs-drop/rp-25-32.pdf."
+    }
+  ],
+  "origin": [
+    {
+      "repository": "Nash0984/graham-oneill-website",
+      "commit": "896bff6",
+      "path": "artifacts/personal-portfolio/src/tools/rules-engine/loaded-rules/child-tax-credit.json",
+      "locator": "record 31, id register.ctc_max_per_child_cents.default.us"
+    },
+    {
+      "repository": "Nash0984/graham-oneill-website",
+      "commit": "896bff6",
+      "path": "artifacts/personal-portfolio/src/tools/rules-engine/loaded-rules/child-tax-credit.json",
+      "locator": "record 27, id register.ctc_max_per_child_cents.default.us"
+    },
+    {
+      "repository": "01_v2_Quote_Attested_Parameter_Register, tab Parameters_310",
+      "path": "01_v2_quote_attested_parameter_register_tab_parameters_310",
+      "locator": "row 229 (param-228-us-ctc-max-per-child-cents)"
+    },
+    {
+      "repository": "01_v2_Quote_Attested_Parameter_Register, tab Parameters_310",
+      "path": "01_v2_quote_attested_parameter_register_tab_parameters_310",
+      "locator": "row 223 (param-222-us-ctc-max-per-child-cents)"
+    }
+  ]
+}
