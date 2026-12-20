@@ -1,10 +1,12 @@
-"""Applies the engine's correction migrations (016, 017, 018) to the in-memory seed repository.
+"""Applies the engine's correction migrations (016, 017, 018, 021) to the in-memory seed repository.
 
 PostgreSQL runs the migration files directly. The seed repository reads the same files, so both
 stores hold the same corrected figures, quotes and links. Each corrected chapter is a new
 bi-temporal version: the chapter version it replaces, and that version's parameter rows, stop
 being current at CORRECTION_RECORDED_AT, and the new rows start there. Source address updates
-(`UPDATE ... SET source_url = ... WHERE source_url = ...`) apply in place.
+(`UPDATE ... SET source_url = ... WHERE source_url = ...`) apply in place. Migration 021 replaces
+single parameter rows (same chapter, value and dates) with a new quote, citation and address, the
+way `db-sync` replaces a row with a rules jawn figure.
 """
 
 from __future__ import annotations
@@ -19,13 +21,30 @@ ENGINE_CORRECTION_FILES = (
     "016_engine_figure_corrections.sql",
     "017_engine_source_quote_and_link_corrections.sql",
     "018_snap_homeless_shelter_deduction.sql",
+    "021_navigator_quotes_match_rules_jawn.sql",
 )
 CORRECTION_RECORDED_AT = datetime(2026, 12, 12, tzinfo=UTC)
+QUOTE_REPLACEMENT_RECORDED_AT = datetime(2026, 12, 19, tzinfo=UTC)
+_UNICODE_ESCAPE = re.compile(r"\\u([0-9a-fA-F]{4})")
+_QUOTE_REPLACEMENTS = re.compile(
+    r"^\s*WITH\s+corrected\s*\([^)]*\)\s*AS\s*\(VALUES\s+(.*?)\)\s*,\s*closed\s+AS\b",
+    re.IGNORECASE | re.DOTALL,
+)
 _SOURCE_URL_UPDATE = re.compile(
     r"^\s*UPDATE\s+(parameters|policy_chapters)\s+SET\s+source_url\s*=\s*'([^']*)'\s+"
     r"WHERE\s+source_url\s*=\s*'([^']*)'\s*$",
     re.IGNORECASE,
 )
+
+
+def unquote_sql_literal(token: str) -> str:
+    """A SQL string token without its quotes; an E'...' token also has its \\uXXXX escapes decoded."""
+    from policy_system.persistence.seed_repository import _unquote_sql_str
+
+    stripped = token.strip()
+    if stripped[:2] in ("E'", "e'") and stripped.endswith("'"):
+        return _UNICODE_ESCAPE.sub(lambda m: chr(int(m.group(1), 16)), stripped[2:-1])
+    return _unquote_sql_str(stripped)
 
 
 class SeedFigureCorrectionsMixin:
@@ -44,6 +63,61 @@ class SeedFigureCorrectionsMixin:
             sql_text = (REPO_ROOT_DIR / "migrations" / name).read_text(encoding="utf-8")
             self._apply_chapter_versions(sql_text)
             self._apply_source_url_updates(sql_text)
+            self._apply_quote_replacements(sql_text)
+
+    def _apply_quote_replacements(self, sql_text: str) -> None:
+        """Replaces current parameter rows by a new row with the quote, citation and address of
+        each `corrected` tuple; a row that already matches stays as it is."""
+        from policy_system.persistence.repository_models import compute_sha256_hex
+        from policy_system.persistence.seed_repository import (
+            _parse_daterange,
+            _split_sql_statements,
+            _split_sql_tuples,
+        )
+
+        for statement in _split_sql_statements(sql_text):
+            match = _QUOTE_REPLACEMENTS.match(statement)
+            if match is None:
+                continue
+            for token_row in _split_sql_tuples(match.group(1)):
+                fields = [unquote_sql_literal(token) for token in token_row]
+                jurisdiction, key, dimension, period, citation, quote, url, checked, sha = fields
+                if compute_sha256_hex(quote) != sha:
+                    raise ValueError(f"Migration quote_sha256 mismatch on ({jurisdiction}, {key}, {dimension})")
+                series = (jurisdiction, key, dimension)
+                dates = _parse_daterange(period)
+                changes = {
+                    "citation": citation,
+                    "source_quote": quote,
+                    "source_url": url,
+                    "checked_date": date.fromisoformat(checked),
+                    "quote_sha256": sha,
+                }
+                for index in self._current_rows_to_replace(series, dates, (sha, citation, url)):
+                    self._replace_parameter_row(index, changes)
+
+    def _current_rows_to_replace(
+        self,
+        series: tuple[str, str, str],
+        dates: tuple[date, date | None],
+        wanted: tuple[str, str, str],
+    ) -> list[int]:
+        """Positions of the current rows of one series and period that do not yet hold `wanted`
+        (quote hash, citation, address)."""
+        return [
+            index
+            for index, (param, eff_from, eff_to, _start, end) in enumerate(self.parameters)
+            if end is None
+            and (param.jurisdiction_code, param.param_key, param.dimension) == series
+            and (eff_from, eff_to) == dates
+            and (param.quote_sha256, param.citation, param.source_url) != wanted
+        ]
+
+    def _replace_parameter_row(self, index: int, changes: dict[str, object]) -> None:
+        param, eff_from, eff_to, start, _end = self.parameters[index]
+        self.parameters[index] = (param, eff_from, eff_to, start, QUOTE_REPLACEMENT_RECORDED_AT)
+        replacement = param.model_copy(update={"param_id": f"param-{len(self.parameters)}", **changes})
+        self.parameters.append((replacement, eff_from, eff_to, QUOTE_REPLACEMENT_RECORDED_AT, None))
 
     def _apply_source_url_updates(self, sql_text: str) -> None:
         from policy_system.persistence.seed_repository import _split_sql_statements

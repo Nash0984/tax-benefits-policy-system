@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 import shutil
-from datetime import timedelta
+from datetime import UTC, datetime, timedelta
 from pathlib import Path
 
 import pytest
@@ -22,7 +22,17 @@ from policy_system.persistence.rules_jawn_figures import (
     register_id,
     replacements_for,
 )
-from policy_system.persistence.seed_repository import SeedSqlMemoryRepository
+from policy_system.persistence.seed_figure_corrections import (
+    _QUOTE_REPLACEMENTS,
+    QUOTE_REPLACEMENT_RECORDED_AT,
+    unquote_sql_literal,
+)
+from policy_system.persistence.seed_repository import (
+    SeedSqlMemoryRepository,
+    _parse_daterange,
+    _split_sql_statements,
+    _split_sql_tuples,
+)
 
 MIGRATIONS = Path(__file__).resolve().parents[1] / "migrations"
 SEED = SeedSqlMemoryRepository()
@@ -134,3 +144,85 @@ def test_the_renamed_vita_photo_id_series_maps_to_its_new_rules_jawn_id() -> Non
         "register.snap-medical-deduction-floor-cents.default.us"
     )
     assert all(new.startswith("register.") for new in RENAMED_RULES_JAWN_IDS.values())
+
+
+QUOTE_MIGRATION = MIGRATIONS / "021_navigator_quotes_match_rules_jawn.sql"
+
+
+def _corrected_quotes() -> list[tuple[str, ...]]:
+    """The (jurisdiction, key, dimension, period, citation, quote, url, checked, sha) rows of 021."""
+    rows: list[tuple[str, ...]] = []
+    for statement in _split_sql_statements(QUOTE_MIGRATION.read_text(encoding="utf-8")):
+        match = _QUOTE_REPLACEMENTS.match(statement)
+        if match:
+            rows.extend(tuple(unquote_sql_literal(token) for token in row) for row in _split_sql_tuples(match.group(1)))
+    return rows
+
+
+def test_the_seed_repository_holds_the_corrected_quotes_and_keeps_the_old_rows() -> None:
+    corrected = _corrected_quotes()
+    assert len(corrected) == 16
+    own = SeedSqlMemoryRepository(apply_rules_jawn=False)
+    for jurisdiction, key, dimension, period, citation, quote, url, _checked, sha in corrected:
+        eff_from, eff_to = _parse_daterange(period)
+        rows = [
+            (row, end)
+            for row, f, t, _, end in own.parameters
+            if (row.jurisdiction_code, row.param_key, row.dimension) == (jurisdiction, key, dimension)
+            and (f, t) == (eff_from, eff_to)
+        ]
+        current = [row for row, end in rows if end is None]
+        assert len(current) == 1, (key, period)
+        assert (current[0].source_quote, current[0].citation, current[0].source_url, current[0].quote_sha256) == (
+            quote, citation, url, sha
+        )
+        # The row it replaced stays as history, closed when the correction was recorded.
+        assert any(end == QUOTE_REPLACEMENT_RECORDED_AT for _row, end in rows), (key, period)
+    assert QUOTE_REPLACEMENT_RECORDED_AT == datetime(2026, 12, 19, tzinfo=UTC)
+
+
+def test_the_corrected_quotes_keep_the_sources_characters_in_an_ascii_only_file() -> None:
+    raw = QUOTE_MIGRATION.read_text(encoding="utf-8")
+    assert raw.isascii()
+    quotes = [row[5] for row in _corrected_quotes()]
+    assert any("\u00a7" in quote for quote in quotes)  # the section sign
+    assert any("\u2019" in quote for quote in quotes) or any("\u2014" in quote for quote in quotes)
+
+
+def test_postgres_021_matches_the_seed_repository_and_runs_twice_without_change() -> None:
+    corrected = _corrected_quotes()
+    with isolated_postgres(
+        "rules-jawn-021-pg-",
+        "PostgreSQL server tools are required for the quote replacement check.",
+        port=55471,
+    ) as connection:
+        for path in sorted(MIGRATIONS.glob("[0-9][0-9][0-9]_*.sql")):
+            connection.execute(path.read_text(encoding="utf-8"), prepare=False)
+        seed = {
+            (r.jurisdiction_code, r.param_key, r.dimension, r.effective_from): r
+            for r in _current_rows(SeedSqlMemoryRepository(apply_rules_jawn=False))
+        }
+        count_sql = "SELECT count(*) FROM parameters"
+        before = connection.execute(count_sql).fetchone()
+        connection.execute(QUOTE_MIGRATION.read_text(encoding="utf-8"), prepare=False)
+        assert connection.execute(count_sql).fetchone() == before
+        for jurisdiction, key, dimension, period, citation, quote, url, _checked, sha in corrected:
+            eff_from, _ = _parse_daterange(period)
+            rows = connection.execute(
+                "SELECT value_int, citation, source_quote, source_url, quote_sha256 FROM parameters"
+                " WHERE jurisdiction_code = %s AND param_key = %s AND dimension = %s"
+                " AND lower(effective_period) = %s AND upper_inf(recorded_period)",
+                (jurisdiction, key, dimension, eff_from),
+            ).fetchall()
+            assert len(rows) == 1, (key, period)
+            expected = seed[(jurisdiction, key, dimension, eff_from)]
+            assert rows[0] == (
+                expected.value_int, citation, quote, url, sha
+            ), (key, period)
+            assert (expected.citation, expected.source_quote, expected.source_url) == (citation, quote, url)
+            closed = connection.execute(
+                "SELECT count(*) FROM parameters WHERE jurisdiction_code = %s AND param_key = %s"
+                " AND dimension = %s AND lower(effective_period) = %s AND NOT upper_inf(recorded_period)",
+                (jurisdiction, key, dimension, eff_from),
+            ).fetchone()
+            assert closed is not None and closed[0] >= 1, (key, period)
