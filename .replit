@@ -1,4 +1,4 @@
-modules = ["python-base-3.13"]
+modules = ["python-base-3.12"]
 [[ports]]
 localPort = 5000
 externalPort = 80
