@@ -8,6 +8,8 @@ import zipfile
 from datetime import UTC, datetime
 from typing import Literal
 
+import defusedxml.ElementTree as DefusedET
+
 from policy_system.quality_control.fns380_models import (
     ALLOWED_FINDING_TYPES,
     ALLOWED_REPORT_TYPES,
@@ -51,7 +53,7 @@ def validate_fns380_xml(xml_text: str) -> list[str]:
     """
     errors: list[str] = []
     try:
-        root = ET.fromstring(xml_text)
+        root = DefusedET.fromstring(xml_text)
     except ET.ParseError as exc:
         return [f"XML is not well-formed: {exc}"]
 
