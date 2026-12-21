@@ -78,7 +78,13 @@ def _sha256_hex(text: str) -> str:
 def _to_json_script(value: Any) -> str:
     encoded = jsonable_encoder(value)
     raw = json.dumps(encoded)
-    return raw.replace("</", "<\\/")
+    return (
+        raw.replace("&", "\\u0026")
+        .replace("<", "\\u003c")
+        .replace(">", "\\u003e")
+        .replace("\u2028", "\\u2028")
+        .replace("\u2029", "\\u2029")
+    )
 
 
 def _build_jinja_env() -> jinja2.Environment:
