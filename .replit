@@ -2,3 +2,6 @@ modules = ["python-base-3.12"]
 [[ports]]
 localPort = 5000
 externalPort = 80
+
+[nix]
+packages = ["cargo", "freetype", "lcms2", "libiconv", "libimagequant", "libjpeg", "libtiff", "libwebp", "libxcrypt", "libyaml", "openjpeg", "openssl", "pkg-config", "postgresql", "rustc", "tcl", "tk", "zlib"]
