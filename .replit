@@ -1,11 +1,11 @@
-modules = ["python-base-3.12"]
+modules = ["python-base-3.12", "nodejs-26"]
 
 [[ports]]
 localPort = 5000
 externalPort = 80
 
 [nix]
-packages = ["cargo", "freetype", "lcms2", "libiconv", "libimagequant", "libjpeg", "libtiff", "libwebp", "libxcrypt", "libyaml", "openjpeg", "openssl", "pkg-config", "postgresql", "rustc", "tcl", "tk", "zlib", "tesseract"]
+packages = ["cargo", "freetype", "lcms2", "libiconv", "libimagequant", "libjpeg", "libtiff", "libwebp", "libxcrypt", "libyaml", "openjpeg", "openssl", "pkg-config", "postgresql", "rustc", "tcl", "tk", "zlib", "tesseract", "nodejs"]
 channel = "stable-25_05"
 
 [workflows]
