@@ -3,10 +3,12 @@
 from __future__ import annotations
 
 import json
+import os
 import tempfile
 import unittest
 from datetime import date
 from pathlib import Path
+from unittest.mock import patch
 
 from fastapi.testclient import TestClient
 
@@ -291,7 +293,7 @@ class TestVerificationOracleAndSimulator(unittest.TestCase):
             window_start=date(2026, 10, 1),
             window_end=date(2026, 12, 7),
         )
-        secret = b"dev-qc-calibration-secret"
+        secret = b"test-only-qc-calibration-signing-key"
         att = sign_qc_digest_attestation(
             agency_id="pa_dhs",
             jurisdiction_code="pa",
@@ -316,19 +318,77 @@ class TestVerificationOracleAndSimulator(unittest.TestCase):
         self.assertIn("pay_frequency", added)
         self.assertIn("ytd_gross_cents", expanded)
 
-        # Tampered attestation HMAC must be rejected fail-closed
-        tampered = att.model_copy(update={"hmac_sha256": "0" * 64})
-        resp_bad = self.client.post(
-            "/api/v1/calibration/apply-attestation",
-            json=tampered.model_dump(mode="json"),
-        )
-        self.assertEqual(resp_bad.status_code, 403)
+        from policy_system.security.staff_access import StaffPrincipal, require_staff_principal
 
-        resp_ok = self.client.post(
+        # Unauthenticated requests must be rejected (401/403 when OIDC is configured, 503 fail-closed when not)
+        resp_unauth = self.client.post(
             "/api/v1/calibration/apply-attestation",
             json=att.model_dump(mode="json"),
         )
-        self.assertEqual(resp_ok.status_code, 200)
+        self.assertIn(resp_unauth.status_code, (401, 403, 503))
+
+        # Non-owner staff must be rejected
+        self.app.dependency_overrides[require_staff_principal] = lambda: StaffPrincipal(
+            subject="caseworker-1",
+            role="caseworker",
+            organization_id="pa_dhs",
+            aal_level="AAL2",
+        )
+        try:
+            with patch.dict(
+                os.environ,
+                {
+                    "PLATFORM_OWNER_ORGANIZATION_ID": "pa_dhs",
+                    "POLICY_SYSTEM_QC_DIGEST_HMAC_KEY": secret.decode("utf-8"),
+                },
+                clear=False,
+            ):
+                resp_non_owner = self.client.post(
+                    "/api/v1/calibration/apply-attestation",
+                    json=att.model_dump(mode="json"),
+                )
+                self.assertEqual(resp_non_owner.status_code, 403)
+
+            # Policy owner must still fail closed when signing key is not configured
+            self.app.dependency_overrides[require_staff_principal] = lambda: StaffPrincipal(
+                subject="owner-1",
+                role="owner",
+                organization_id="pa_dhs",
+                aal_level="AAL2",
+            )
+            env_without_key = dict(os.environ)
+            env_without_key["PLATFORM_OWNER_ORGANIZATION_ID"] = "pa_dhs"
+            env_without_key.pop("POLICY_SYSTEM_QC_DIGEST_HMAC_KEY", None)
+            with patch.dict(os.environ, env_without_key, clear=True):
+                resp_no_key = self.client.post(
+                    "/api/v1/calibration/apply-attestation",
+                    json=att.model_dump(mode="json"),
+                )
+                self.assertEqual(resp_no_key.status_code, 503)
+
+            # Policy owner with configured key: tampered HMAC rejected, valid HMAC accepted
+            tampered = att.model_copy(update={"hmac_sha256": "0" * 64})
+            with patch.dict(
+                os.environ,
+                {
+                    "PLATFORM_OWNER_ORGANIZATION_ID": "pa_dhs",
+                    "POLICY_SYSTEM_QC_DIGEST_HMAC_KEY": secret.decode("utf-8"),
+                },
+                clear=False,
+            ):
+                resp_bad = self.client.post(
+                    "/api/v1/calibration/apply-attestation",
+                    json=tampered.model_dump(mode="json"),
+                )
+                self.assertEqual(resp_bad.status_code, 403)
+
+                resp_ok = self.client.post(
+                    "/api/v1/calibration/apply-attestation",
+                    json=att.model_dump(mode="json"),
+                )
+                self.assertEqual(resp_ok.status_code, 200)
+        finally:
+            self.app.dependency_overrides.pop(require_staff_principal, None)
 
     def test_06_ssot_07_proof_carrying_ed25519_jcs_oracle_and_mcp_tool(self) -> None:
         jwks_resp = self.client.get("/.well-known/oracle-jwks.json")

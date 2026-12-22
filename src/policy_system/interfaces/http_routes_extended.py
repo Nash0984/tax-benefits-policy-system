@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import os
 from collections.abc import Callable
 from datetime import date
 from typing import Any, cast
@@ -358,11 +359,20 @@ def register_extended_api_and_mcp_routes(
     @app.post("/api/v1/calibration/apply-attestation", response_model=CalibrationPolicy)
     def api_apply_qc_attestation(
         payload: SignedQCDigestAttestation,
+        oidc_staff: StaffPrincipal = Depends(require_staff_principal),
         svc: PolicyService = Depends(service_provider),
     ) -> CalibrationPolicy:
-        import os as _os
-
-        secret = _os.environ.get("POLICY_SYSTEM_QC_DIGEST_HMAC_KEY", "dev-qc-calibration-secret").encode("utf-8")
+        require_policy_owner(oidc_staff)
+        raw_secret = os.environ.get("POLICY_SYSTEM_QC_DIGEST_HMAC_KEY", "").strip()
+        if not raw_secret:
+            raise HTTPException(
+                status_code=503,
+                detail=(
+                    "Calibration attestation signing key (POLICY_SYSTEM_QC_DIGEST_HMAC_KEY) "
+                    "is not configured."
+                ),
+            )
+        secret = raw_secret.encode("utf-8")
         try:
             pol = verify_and_build_calibration_policy(
                 payload,
