@@ -1,2 +1,2 @@
-- [Production boundaries](production-boundaries.md) — one production database for now, no live FTI data yet, and no GitHub Actions in the project process.
-- [Brand configuration](brand-configuration.md) — neutral stays the default; keep the JAWN acronym and expansion editable in Owner settings.
+- [Production boundaries](production-boundaries.md) - one production database for now, no live FTI data yet, and no GitHub Actions in the project process.
+- [Brand configuration](brand-configuration.md) - neutral stays the default; keep the JAWN acronym and expansion editable in Owner settings.
