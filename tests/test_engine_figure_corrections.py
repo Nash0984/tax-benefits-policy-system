@@ -101,7 +101,9 @@ class PostgresFigureCorrectionTests(unittest.TestCase):
         if not initdb or not pg_ctl:
             raise unittest.SkipTest("PostgreSQL server tools are not installed.")
         import psycopg
+        from isolated_postgres import postgres_subprocess_env
 
+        pg_env = postgres_subprocess_env()
         cls.directory = tempfile.TemporaryDirectory(prefix="engine-corrections-postgres-")
         cls.addClassCleanup(cls.directory.cleanup)
         root = Path(cls.directory.name)
@@ -109,18 +111,18 @@ class PostgresFigureCorrectionTests(unittest.TestCase):
         subprocess.run(
             [initdb, "-D", str(data), "-U", "policy_test", "--auth-local=trust",
              "--auth-host=reject", "--no-locale", "--encoding=UTF8"],
-            check=True, capture_output=True, text=True,
+            check=True, capture_output=True, text=True, env=pg_env,
         )
         port = "55447"
         subprocess.run(
             [pg_ctl, "-D", str(data), "-l", str(root / "server.log"),
              "-o", f"-F -k {root} -p {port} -c listen_addresses=''", "-w", "start"],
-            check=True, capture_output=True, text=True,
+            check=True, capture_output=True, text=True, env=pg_env,
         )
         cls.addClassCleanup(
             subprocess.run,
             [pg_ctl, "-D", str(data), "-m", "fast", "-w", "stop"],
-            check=True, capture_output=True, text=True,
+            check=True, capture_output=True, text=True, env=pg_env,
         )
         cls.conninfo = {"host": str(root), "port": port, "user": "policy_test"}
         admin = psycopg.connect(dbname="postgres", autocommit=True, **cls.conninfo)

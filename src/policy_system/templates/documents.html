@@ -9,7 +9,7 @@
 {% block content %}
 
 <div class="card" style="margin-bottom:1rem;">
-  <h3>Statutory Document Scenarios (Click to Evaluate Live in Unified Engine)</h3>
+  <h3>Try a Sample Document</h3>
   <div class="pill-row">
     {% for sc in scenarios %}
     <a class="pill {{ 'active' if sc.id == selected_scenario else '' }}"
@@ -22,10 +22,9 @@
 
 <div class="grid-2">
   <div class="card">
-    <h2>1. Upload PDF / Mobile Camera Capture or Confirm Fields</h2>
+    <h2>1. Upload a Document or Confirm Its Details</h2>
     <p class="muted">
-      Supports direct mobile rear-camera capture (<span class="mono">capture="environment"</span>)
-      and instant pre-flight blur, contrast, and PDF-header checks before formal sufficiency evaluation.
+      Upload a PDF or take a phone photo. Files are checked for blur, contrast, and readability before program proof rules are applied.
     </p>
     <div class="usa-alert {{ 'usa-alert--warning' if document_reader_provider else 'usa-alert--info' }} usa-alert--slim margin-bottom-2" id="document-reader-notice">
       <div class="usa-alert__body">
@@ -40,13 +39,13 @@
       <input type="hidden" name="scenario" value="{{ selected_scenario }}" />
       <div class="form-row">
         <div class="form-group">
-          <label class="usa-label" for="doc-file">PDF or Camera Photo (Optional File Upload)</label>
+          <label class="usa-label" for="doc-file">PDF or Camera Photo (Optional)</label>
           <input type="file" id="doc-file" name="upload_file"
                  accept="application/pdf,image/png,image/jpeg,image/webp"
                  capture="environment" />
         </div>
         <div class="form-group">
-          <label class="usa-label" for="doc-type">Document Type ({{ doc_types | length }} Canonical Types)</label>
+          <label class="usa-label" for="doc-type">Document Type ({{ doc_types | length }} supported types)</label>
           <select class="usa-select" id="doc-type" name="document_type">
             {% for dt in doc_types %}
             <option value="{{ dt }}" {{ 'selected' if dt == active_doc.document_type else '' }}>
@@ -100,7 +99,7 @@
           <label class="usa-label" for="pay-freq">Pay Frequency</label>
           <select class="usa-select" id="pay-freq" name="pay_frequency">
             {% for fq in ["weekly", "biweekly", "semimonthly", "monthly"] %}
-            <option value="{{ fq }}" {{ 'selected' if fq == active_doc.pay_frequency else '' }}>{{ fq }}</option>
+            <option value="{{ fq }}" {{ 'selected' if fq == active_doc.pay_frequency else '' }}>{{ fq | title }}</option>
             {% endfor %}
           </select>
         </div>
@@ -122,50 +121,53 @@
           <input class="usa-input" type="number" step="0.01" id="w2-b19" name="w2_box19_dollars"
                  value="{{ (active_doc.w2_box19_local_tax_cents / 100.0) if active_doc.w2_box19_local_tax_cents else '' }}" />
         </div>
-        <div class="form-group">
-          <label class="usa-label" for="conf-bps">Confidence (bps, &lt;4000=DOC-010, &lt;7000=DOC-011)</label>
-          <input class="usa-input" type="number" id="conf-bps" name="confidence_bps" min="0" max="10000"
-                 value="{{ active_doc.confidence_bps }}" />
-        </div>
       </div>
 
-      <div class="form-row">
-        <div class="form-group">
-          <label class="usa-label" for="f1095a-slcsp">1095-A Annual SLCSP ($)</label>
-          <input class="usa-input" type="number" step="0.01" id="f1095a-slcsp" name="f1095a_slcsp_annual_dollars"
-                 value="{{ (active_doc.f1095a_slcsp_annual_cents / 100.0) if active_doc.f1095a_slcsp_annual_cents else '' }}" />
+      <details class="collapsible-panel">
+        <summary>Optional tax-form and confidence fields (1095-A, 13614-C, 1098-T)</summary>
+        <div class="form-row">
+          <div class="form-group">
+            <label class="usa-label" for="f1095a-slcsp">1095-A Annual SLCSP ($)</label>
+            <input class="usa-input" type="number" step="0.01" id="f1095a-slcsp" name="f1095a_slcsp_annual_dollars"
+                   value="{{ (active_doc.f1095a_slcsp_annual_cents / 100.0) if active_doc.f1095a_slcsp_annual_cents else '' }}" />
+          </div>
+          <div class="form-group">
+            <label class="usa-label" for="f13614c-depcare">13614-C Annual Dependent Care ($)</label>
+            <input class="usa-input" type="number" step="0.01" id="f13614c-depcare" name="f13614c_dependent_care_annual_dollars"
+                   value="{{ (active_doc.f13614c_dependent_care_annual_cents / 100.0) if active_doc.f13614c_dependent_care_annual_cents else '' }}" />
+          </div>
+          <div class="form-group">
+            <label class="usa-label" for="conf-bps">Extraction Confidence (0 to 10,000)</label>
+            <input class="usa-input" type="number" id="conf-bps" name="confidence_bps" min="0" max="10000"
+                   value="{{ active_doc.confidence_bps }}" />
+          </div>
         </div>
-        <div class="form-group">
-          <label class="usa-label" for="f13614c-depcare">13614-C Annual Dependent Care ($)</label>
-          <input class="usa-input" type="number" step="0.01" id="f13614c-depcare" name="f13614c_dependent_care_annual_dollars"
-                 value="{{ (active_doc.f13614c_dependent_care_annual_cents / 100.0) if active_doc.f13614c_dependent_care_annual_cents else '' }}" />
-        </div>
-        <div class="form-group" style="display:flex; align-items:flex-end; padding-bottom:0.35rem;">
+        <div class="form-row" style="margin-bottom:0;">
           <label class="usa-label" style="display:flex; align-items:center; gap:0.4rem; font-size:0.86rem;">
             <input type="checkbox" name="f1098t_half_time_student" value="1"
                    {{ 'checked' if active_doc.f1098t_half_time_student else '' }} />
             <span>1098-T Half-Time Student (Box 8)</span>
           </label>
         </div>
-      </div>
+      </details>
 
       <div class="form-row" style="align-items:center;">
         <label class="usa-label" style="display:flex; align-items:center; gap:0.4rem; font-size:0.86rem;">
           <input type="checkbox" name="human_confirmed" value="1"
                  {{ 'checked' if active_doc.human_confirmed else '' }} />
-          <strong>Worker / VITA Preparer Confirmed Fields (DOC-02 Gate)</strong>
+          <strong>Staff or VITA preparer confirmed these fields</strong>
         </label>
         <label class="usa-label" style="display:flex; align-items:center; gap:0.4rem; font-size:0.86rem;">
           <input type="checkbox" name="irc_7216_consent_signed" value="1"
                  {{ 'checked' if active_doc.irc_7216_consent_signed else '' }} />
-          <strong>Signed IRC &sect; 7216 Taxpayer Consent (DOC-03 Cross-Program Gate)</strong>
-          <a href="/tax-consent?{{ ctx_qs }}" class="muted" style="font-size:0.8rem;">(Open standalone sec. 7216 consent screen)</a>
+          <strong>Signed IRS sec. 7216 taxpayer consent for cross-program use</strong>
+          <a href="/tax-consent?{{ ctx_qs }}" class="muted" style="font-size:0.8rem;">(Open consent screen)</a>
         </label>
       </div>
 
       <div style="display:flex; gap:0.6rem; flex-wrap:wrap; margin-top:0.5rem;">
-        <button class="usa-button" type="submit">Run Sufficiency &amp; Map to 15-Program Case</button>
-        <a class="usa-button usa-button--outline" href="/review-queue?{{ ctx_qs }}">View Worker Review Queue</a>
+        <button class="usa-button" type="submit">Check Document &amp; Update Case Impact</button>
+        <a class="usa-button usa-button--outline" href="/review-queue?{{ ctx_qs }}">View Review Queue</a>
       </div>
     </form>
   </div>
@@ -173,9 +175,9 @@
   <div class="stack">
     <div class="card">
       <div style="display:flex; justify-content:space-between; align-items:center; gap:0.5rem;">
-        <h2 style="margin:0;">2. Formal Sufficiency Verdict ({{ eval_result.sufficiency.solver_backend }})</h2>
+        <h2 style="margin:0;">2. Proof Check Result</h2>
         <span class="badge {{ 'ok' if eval_result.sufficiency.overall_verdict == 'SAT' else ('warn' if eval_result.sufficiency.overall_verdict == 'NEEDS_REVIEW' else 'err') }}">
-          {{ eval_result.sufficiency.overall_verdict }}
+          {{ 'Verified' if eval_result.sufficiency.overall_verdict == 'SAT' else eval_result.sufficiency.overall_verdict.replace('_', ' ').title() }}
         </span>
       </div>
       <p class="muted" style="margin-top:0.35rem;">
@@ -191,9 +193,9 @@
         <thead>
           <tr>
             <th>Program</th>
-            <th>Verdict</th>
+            <th>Result</th>
             <th>Governing Citation</th>
-            <th>Recorded Rule Basis / Deficiency</th>
+            <th>Rule Basis / What Is Missing</th>
           </tr>
         </thead>
         <tbody>
@@ -202,7 +204,7 @@
             <td><strong>{{ prog }}</strong></td>
             <td>
               <span class="badge {{ 'ok' if pv.status in ['SAT', 'WAIVED_ELECTRONIC', 'WAIVED_NOT_QUESTIONABLE'] else ('warn' if pv.status in ['NEEDS_REVIEW', 'DEDUCTION_DISALLOWED_NON_DENIAL'] else 'err') }}">
-                {{ pv.status }}
+                {{ 'Verified' if pv.status == 'SAT' else ('Waived' if pv.status in ['WAIVED_ELECTRONIC', 'WAIVED_NOT_QUESTIONABLE'] else pv.status.replace('_', ' ').title()) }}
               </span>
             </td>
             <td class="mono">{{ pv.citation }}</td>
@@ -224,52 +226,52 @@
       </div>
       {% endif %}
     </div>
-
-    <div class="card">
-      <h2>3. Unified 15-Program Case Impact (DOC-02 / DOC-03 / DOC-04)</h2>
-      <p class="muted">{{ mapped_case.fti_gate_explanation }}</p>
-      {% if mapped_case.skipped_unconfirmed_ids %}
-      <div class="notice-bar">
-        Held at confirmation gate (not applied to case facts yet):
-        <span class="mono">{{ mapped_case.skipped_unconfirmed_ids | join(", ") }}</span>
-      </div>
-      {% endif %}
-      {% for note in mapped_case.pay_conversion_notes %}
-      <div class="muted mono" style="margin-bottom:0.35rem;">{{ note }}</div>
-      {% endfor %}
-      <div class="usa-table-container--scrollable" role="region" aria-label="Case figures by program"><table class="usa-table usa-table--compact usa-table--borderless data-table">
-        <thead>
-          <tr>
-            <th>Program</th>
-            <th>Status</th>
-            <th>Monthly / Annual</th>
-            <th>Reason</th>
-          </tr>
-        </thead>
-        <tbody>
-          {% for det in mapped_case.evaluation.results %}
-          <tr>
-            <td><strong>{{ det.program }}</strong></td>
-            <td>
-              <span class="badge {{ 'ok' if det.status == 'ELIGIBLE' else ('warn' if det.status in ['MISSING_FACTS', 'CONSENT_REQUIRED'] else 'info') }}">
-                {{ det.status }}
-              </span>
-            </td>
-            <td class="mono">{{ det.monthly_amount_cents | fmt_cents }} / {{ det.annual_amount_cents | fmt_cents }}</td>
-            <td>{{ det.reason }}</td>
-          </tr>
-          {% endfor %}
-        </tbody>
-      </table></div>
-    </div>
   </div>
 </div>
 
 <div class="card" style="margin-top:1rem;">
+  <h2>3. Program Case Impact ({{ mapped_case.evaluation.results | length }} Programs)</h2>
+  <p class="muted">{{ mapped_case.fti_gate_explanation }}</p>
+  {% if mapped_case.skipped_unconfirmed_ids %}
+  <div class="notice-bar">
+    Held at confirmation gate (not applied to case facts yet):
+    <span class="mono">{{ mapped_case.skipped_unconfirmed_ids | join(", ") }}</span>
+  </div>
+  {% endif %}
+  {% for note in mapped_case.pay_conversion_notes %}
+  <div class="muted mono" style="margin-bottom:0.35rem;">{{ note }}</div>
+  {% endfor %}
+  <div class="usa-table-container--scrollable" role="region" aria-label="Case figures by program"><table class="usa-table usa-table--compact usa-table--borderless data-table">
+    <thead>
+      <tr>
+        <th>Program</th>
+        <th>Status</th>
+        <th>Monthly / Annual</th>
+        <th>Reason</th>
+      </tr>
+    </thead>
+    <tbody>
+      {% for det in mapped_case.evaluation.results %}
+      <tr>
+        <td><strong>{{ det.program }}</strong></td>
+        <td>
+          <span class="badge {{ 'ok' if det.status == 'ELIGIBLE' else ('warn' if det.status in ['MISSING_FACTS', 'CONSENT_REQUIRED'] else 'info') }}">
+            {{ det.status.replace('_', ' ').title() }}
+          </span>
+        </td>
+        <td class="mono">{{ det.monthly_amount_cents | fmt_cents }} / {{ det.annual_amount_cents | fmt_cents }}</td>
+        <td>{{ det.reason }}</td>
+      </tr>
+      {% endfor %}
+    </tbody>
+  </table></div>
+</div>
+
+<div class="card" style="margin-top:1rem;">
   <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:0.5rem;">
-    <h2 style="margin:0;">4. Plain-Language Notice of Required Verification (7 CFR &sect; 273.2(c)(5))</h2>
+    <h2 style="margin:0;">4. Plain-Language Verification Checklist (7 CFR sec. 273.2(c)(5))</h2>
     <span class="badge ok">
-      Glossary Lint Passed (FK Grade {{ checklist.lint_report.flesch_kincaid_grade }} &lt;= 6.0)
+      Reading Level Passed (Grade {{ checklist.lint_report.flesch_kincaid_grade }} &lt;= 6.0)
     </span>
   </div>
   <p style="margin:0.4rem 0;"><strong>{{ checklist.resident_headline }}</strong></p>
@@ -279,9 +281,9 @@
   <div class="grid-2" style="margin-top:0.75rem;">
     {% for item in checklist.items %}
     <div class="rule-node" style="cursor:default;">
-      <div style="display:flex; justify-content:space-between; align-items:center; gap:0.4rem;">
+      <div style="display:flex; justify-content:space-between; align-items:flex-start; gap:0.5rem;">
         <strong>{{ item.plain_language_title }}</strong>
-        <span class="badge {{ 'ok' if item.status != 'REQUIRED' else 'info' }}">{{ item.status }}</span>
+        <span class="badge {{ 'ok' if item.status != 'REQUIRED' else 'info' }}">{{ 'Waived' if item.status in ['WAIVED_ELECTRONIC', 'WAIVED_NOT_QUESTIONABLE'] else item.status.replace('_', ' ').title() }}</span>
       </div>
       <p style="font-size:0.86rem; margin:0.35rem 0;">{{ item.why_needed }}</p>
       <div class="muted"><strong>Examples:</strong> {{ item.accepted_examples | join("; ") }}</div>

@@ -272,12 +272,21 @@ def test_official_mcp_client_uses_current_streamable_http_and_tools() -> None:
 
 
 def test_official_mcp_client_connects_over_stdio() -> None:
+    existing_pythonpath = os.environ.get("PYTHONPATH", "")
+    child_pythonpath = (
+        f"{ROOT / 'src'}{os.pathsep}{existing_pythonpath}"
+        if existing_pythonpath
+        else str(ROOT / "src")
+    )
     child_environment = {
         "PATH": os.environ.get("PATH", ""),
-        "PYTHONPATH": str(ROOT / "src"),
+        "PYTHONPATH": child_pythonpath,
         "PYTHONUNBUFFERED": "1",
         "HOME": "/tmp",
     }
+    for env_key in ("LD_LIBRARY_PATH", "PYTHONUSERBASE", "VIRTUAL_ENV"):
+        if env_key in os.environ:
+            child_environment[env_key] = os.environ[env_key]
     server = StdioServerParameters(
         command=sys.executable,
         args=["-m", "policy_system", "mcp", "--seed-sql-dev"],

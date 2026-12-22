@@ -11,17 +11,16 @@ version is 5.0.0.
 ## Shared rules
 
 The owner's shared rules repository, rules jawn (`Nash0984/rules-jawn`, formerly
-`Nash0984/benefit-and-tax-rules`), is meant to be the one source of rules for every app. The plan
-for the Navigator, with how the other tools read it, is in
-[docs/rules-jawn-switch-plan-2026-12-19.md](docs/rules-jawn-switch-plan-2026-12-19.md). This version does not read it yet; its figures still come
-from `migrations/002_seed_programs.sql` and the numbered corrections after it. The planned
-path, with no second rules engine in this app:
-
-1. Pin one tagged release of the shared repository (for example `v1.1.0`) by tag and commit.
-2. Copy that release's rule records into the package at build time, with a hash manifest,
-   the way the websites already copy it.
-3. Load each record's dated versions as Navigator parameters, and retire the matching seed
-   rows once a test shows the two agree.
+`Nash0984/benefit-and-tax-rules`), is the shared source of register figures across apps. The
+Navigator pins one verified commit in `rules-jawn/release-lock.json` and `rules-jawn/records/`
+(via `policy-system pin-rules-jawn`), verifies every record's SHA-256 against the lock file, and
+applies those dated figures alongside the seed and correction migrations. During
+`policy-system db-sync`, the Navigator can also follow the latest verified release from
+`https://rules.appliedpolicysystems.com` and fall back to the pinned commit when offline or when
+`--pinned` is requested; any record that fails quote, unit, or approved-host checks is held whole
+and never written to the database. See
+[docs/rules-jawn-switch-plan-2026-12-19.md](docs/rules-jawn-switch-plan-2026-12-19.md) for the
+migration background.
 
 A check on December 12, 2026 found the federal SNAP allotments, standard deductions,
 shelter cap and minimum benefit for FY2026 and FY2027 equal to the FNS cost-of-living

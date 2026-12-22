@@ -82,6 +82,9 @@ class VerificationRulePostgresTests(unittest.TestCase):
         initdb, cls.pg_ctl = shutil.which("initdb"), shutil.which("pg_ctl")
         if not initdb or not cls.pg_ctl:
             raise unittest.SkipTest("Isolated PostgreSQL requires initdb and pg_ctl.")
+        from isolated_postgres import postgres_subprocess_env
+
+        cls.pg_env = postgres_subprocess_env()
         cls.directory = tempfile.TemporaryDirectory(prefix="verification-rule-postgres-")
         cls.addClassCleanup(cls.directory.cleanup)
         cls.root = Path(cls.directory.name)
@@ -89,12 +92,12 @@ class VerificationRulePostgresTests(unittest.TestCase):
         subprocess.run(
             [initdb, "-D", str(cls.data), "-U", "policy_test",
              "--auth-local=trust", "--auth-host=reject", "--no-locale", "--encoding=UTF8"],
-            check=True, capture_output=True, text=True,
+            check=True, capture_output=True, text=True, env=cls.pg_env,
         )
         subprocess.run(
             [cls.pg_ctl, "-D", str(cls.data), "-l", str(cls.root / "server.log"),
              "-o", f"-F -k {cls.root} -p 55448 -c listen_addresses=''", "-w", "start"],
-            check=True, capture_output=True, text=True,
+            check=True, capture_output=True, text=True, env=cls.pg_env,
         )
         cls.addClassCleanup(cls.stop_server)
         cls.admin = psycopg.connect(
@@ -107,7 +110,7 @@ class VerificationRulePostgresTests(unittest.TestCase):
     def stop_server(cls) -> None:
         subprocess.run(
             [cls.pg_ctl, "-D", str(cls.data), "-m", "fast", "-w", "stop"],
-            check=True, capture_output=True, text=True,
+            check=True, capture_output=True, text=True, env=cls.pg_env,
         )
 
     def setUp(self) -> None:

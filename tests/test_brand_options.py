@@ -57,24 +57,27 @@ NAVIGATOR_RENAME_MIGRATION = (
 def postgres_socket() -> Iterator[str]:
     """Only a fresh local Unix socket: this fixture cannot touch an application database."""
     assert shutil.which("initdb") and shutil.which("pg_ctl"), "PostgreSQL test tools are required"
+    from isolated_postgres import postgres_subprocess_env
+
+    pg_env = postgres_subprocess_env()
     with TemporaryDirectory(prefix="brand-options-pg.") as root:
         data, socket = Path(root) / "data", Path(root) / "socket"
         socket.mkdir()
         subprocess.run(
             ["initdb", "-D", str(data), "-A", "trust", "--encoding=UTF8", "--no-locale"],
-            check=True, capture_output=True,
+            check=True, capture_output=True, env=pg_env,
         )
         subprocess.run(
             ["pg_ctl", "-D", str(data), "-l", str(Path(root) / "server.log"),
              "-o", f"-k {socket} -p 55440 -c listen_addresses=''", "-w", "start"],
-            check=True, capture_output=True,
+            check=True, capture_output=True, env=pg_env,
         )
         try:
             yield str(socket)
         finally:
             subprocess.run(
                 ["pg_ctl", "-D", str(data), "-m", "fast", "-w", "stop"],
-                check=True, capture_output=True,
+                check=True, capture_output=True, env=pg_env,
             )
 
 
@@ -329,7 +332,8 @@ def test_actual_primary_and_dedicated_routes_receive_area_identity(connection):
         assert page.text.count('aria-current="page"') == 1, path
         if area_for_path(path) == "analysis":
             assert 'data-brand-palette="harbor"' in page.text
-            assert 'class="site-name" href="/">JAWN' in page.text
+            assert 'aria-describedby="brand-explanation-analysis">JAWN</summary>' in page.text
+            assert "<strong>Joint Access Welfare Net</strong>" in page.text
         if path == "/staff":
             assert "Agency &amp; Policy" in page.text
             assert 'data-brand-typography="editorial"' in page.text

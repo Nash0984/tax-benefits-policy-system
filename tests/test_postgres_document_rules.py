@@ -33,6 +33,9 @@ class PostgresDocumentRuleMigrationTests(unittest.TestCase):
             raise unittest.SkipTest(
                 "PostgreSQL server tools are required for publication integration tests."
             )
+        from isolated_postgres import postgres_subprocess_env
+
+        cls.pg_env = postgres_subprocess_env()
         cls.directory = tempfile.TemporaryDirectory(prefix="document-rules-postgres-")
         cls.addClassCleanup(cls.directory.cleanup)
         cls.root = Path(cls.directory.name)
@@ -41,12 +44,12 @@ class PostgresDocumentRuleMigrationTests(unittest.TestCase):
             [cls.initdb, "-D", str(cls.data), "-U", "policy_test",
              "--auth-local=trust", "--auth-host=reject",
              "--no-locale", "--encoding=UTF8"],
-            check=True, capture_output=True, text=True,
+            check=True, capture_output=True, text=True, env=cls.pg_env,
         )
         subprocess.run(
             [cls.pg_ctl, "-D", str(cls.data), "-l", str(cls.root / "server.log"),
              "-o", f"-F -k {cls.root} -p 55447 -c listen_addresses=''", "-w", "start"],
-            check=True, capture_output=True, text=True,
+            check=True, capture_output=True, text=True, env=cls.pg_env,
         )
         cls.addClassCleanup(cls.stop_server)
         cls.admin = psycopg.connect(
@@ -58,7 +61,7 @@ class PostgresDocumentRuleMigrationTests(unittest.TestCase):
     def stop_server(cls) -> None:
         subprocess.run(
             [cls.pg_ctl, "-D", str(cls.data), "-m", "fast", "-w", "stop"],
-            check=True, capture_output=True, text=True,
+            check=True, capture_output=True, text=True, env=cls.pg_env,
         )
 
     def setUp(self) -> None:

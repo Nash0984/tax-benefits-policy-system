@@ -86,18 +86,20 @@ class PartnerPostgresTests(unittest.TestCase):
     @classmethod
     def setUpClass(cls) -> None:
         import psycopg
+        from isolated_postgres import postgres_subprocess_env
 
+        cls.pg_env = postgres_subprocess_env()
         cls.cluster = tempfile.TemporaryDirectory(prefix="partner-pg-")
         data = Path(cls.cluster.name) / "data"
         cls.port = _free_port()
         subprocess.run(
             ["initdb", "-D", str(data), "-U", "runner", "--auth=trust", "-E", "UTF8"],
-            check=True, capture_output=True,
+            check=True, capture_output=True, env=cls.pg_env,
         )
         subprocess.run(
             ["pg_ctl", "-D", str(data), "-w", "-l", str(Path(cls.cluster.name) / "log"),
              "-o", f"-k {cls.cluster.name} -p {cls.port} -c listen_addresses=''", "start"],
-            check=True, capture_output=True,
+            check=True, capture_output=True, env=cls.pg_env,
         )
         cls.connection = psycopg.connect(
             host=cls.cluster.name, port=cls.port, user="runner", dbname="postgres",
@@ -112,7 +114,7 @@ class PartnerPostgresTests(unittest.TestCase):
         cls.connection.close()
         subprocess.run(
             ["pg_ctl", "-D", str(Path(cls.cluster.name) / "data"), "-w", "-m", "fast", "stop"],
-            check=True, capture_output=True,
+            check=True, capture_output=True, env=cls.pg_env,
         )
         cls.cluster.cleanup()
 

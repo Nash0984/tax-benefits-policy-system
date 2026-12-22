@@ -64,8 +64,8 @@
     </table></div>
   </div>
 
-  <div class="card" style="background:var(--surface-alt); padding:0.75rem;">
-    <strong>Integer-Cent Pay Frequency Converter (USDA FNS QC / 7 CFR sec. 273.10(c)(2)(i)):</strong>
+  <details class="collapsible-panel">
+    <summary>Convert a weekly or biweekly paycheck to monthly wages (USDA FNS QC / 7 CFR sec. 273.10(c)(2)(i))</summary>
     <div class="form-row" style="margin-top:0.35rem; margin-bottom:0;">
       <div class="form-group">
         <label class="usa-label" for="conv-raw">Gross Paycheck ($)</label>
@@ -83,7 +83,7 @@
       <button type="button" class="usa-button usa-button--outline btn-sm" id="btn-convert-pay">Convert &amp; Apply to Member 1</button>
       <span class="mono muted" id="conv-result"></span>
     </div>
-  </div>
+  </details>
 
   <h3 style="margin-bottom:0.2rem;">Dwelling, Tax &amp; Municipal Property Facts</h3>
   <div class="form-row">
@@ -118,20 +118,27 @@
     <label class="usa-label"><input type="checkbox" id="case-owner" {{ 'checked' if initial_case.is_homeowner_primary_residence else '' }} /> Primary Residence Homeowner</label>
     <label class="usa-label"><input type="checkbox" id="case-taxes-ok" {{ 'checked' if initial_case.real_estate_taxes_current_or_in_payment_agreement is not sameas false else '' }} /> Property Taxes Current or in OOPA</label>
   </div>
-  <div style="display:flex; gap:0.55rem; flex-wrap:wrap; align-items:center;">
-    <button class="usa-button" type="button" id="btn-evaluate-live">Evaluate All Programs, Proofs &amp; QC</button>
-    <button type="button" class="usa-button usa-button--outline" id="btn-ex-parte-live">Run Ex Parte Renewal &amp; Grade-6 Notices</button>
-    <button type="button" class="usa-button usa-button--outline" id="btn-portal-packet-live">Export Pre-Filled State Portal Packet</button>
-    <button type="button" class="usa-button usa-button--outline" id="btn-agency-submit-live">Submit / Preview Signed Agency Packet</button>
-    <button type="button" class="usa-button usa-button--outline" id="btn-lifecycle-optimize-live">Check Lifecycle Clocks &amp; Optimize Elections (Z3)</button>
+  <div class="action-bar">
+    <div>
+      <button class="usa-button" type="button" id="btn-evaluate-live">Evaluate Household (Programs, Proofs &amp; QC)</button>
+    </div>
+    <div class="action-bar__secondary">
+      <span class="action-bar__label">Next steps:</span>
+      <button type="button" class="usa-button usa-button--outline btn-sm" id="btn-ex-parte-live">Ex Parte Renewal &amp; Notices</button>
+      <button type="button" class="usa-button usa-button--outline btn-sm" id="btn-portal-packet-live">Export Portal Packet</button>
+      <button type="button" class="usa-button usa-button--outline btn-sm" id="btn-agency-submit-live">Preview Signed Agency Packet</button>
+      <button type="button" class="usa-button usa-button--outline btn-sm" id="btn-lifecycle-optimize-live">Check Clocks &amp; Optimize Elections</button>
+    </div>
   </div>
 </div>
 
 <div id="sc-extended-panel" style="display:none; margin-bottom:1rem;" class="card stack"></div>
 
 <div class="notice-bar" id="sc-headline">
-  <strong>{{ initial_eval.headline_summary }}</strong> |
-  Next Best Action: {{ initial_eval.next_best_action }}
+  <strong>{{ initial_eval.headline_summary }}</strong>
+  {% if initial_eval.next_best_action and initial_eval.next_best_action != 'None' %}
+  | Next Best Action: {{ initial_eval.next_best_action }}
+  {% endif %}
 </div>
 
 <div class="grid-3" id="sc-units" style="margin-bottom:1rem;">

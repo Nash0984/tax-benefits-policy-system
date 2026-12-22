@@ -69,9 +69,11 @@
 /* Status labels follow the USWDS tag. */
 .workspace-page .badge {
   display: inline-block;
+  flex-shrink: 0;
+  white-space: nowrap;
   padding: 0.0625rem 0.5rem;
   border-radius: 2px;
-  font-size: 0.875rem;
+  font-size: 0.8125rem;
   font-weight: 700;
   line-height: 1.5;
   background: #dfe1e2;
@@ -97,10 +99,60 @@
   margin: 0.5rem 0;
 }
 
-/* Tables are USWDS tables; the scroll wrapper keeps wide tables inside the page. */
-.workspace-page .usa-table-container--scrollable { margin: 0.5rem 0 1rem; }
-.workspace-page .usa-table { font-size: 0.9375rem; width: 100%; margin: 0; }
-.workspace-page .usa-table th, .workspace-page .usa-table td { vertical-align: top; }
+/* Tables are USWDS tables; cells wrap cleanly inside cards instead of clipping citations. */
+.workspace-page .usa-table-container--scrollable { margin: 0.5rem 0 1rem; overflow-x: auto; max-width: 100%; }
+.workspace-page .usa-table { font-size: 0.9rem; width: 100%; margin: 0; table-layout: auto; }
+.workspace-page .usa-table th,
+.workspace-page .usa-table td {
+  vertical-align: top;
+  white-space: normal;
+  overflow-wrap: break-word;
+  padding: 0.45rem 0.6rem;
+}
+.workspace-page .usa-table td.mono {
+  font-size: 0.8125rem;
+  overflow-wrap: break-word;
+}
+
+/* Collapsible secondary tools keep primary workflows focused. */
+.workspace-page details.collapsible-panel {
+  background: var(--surface-alt);
+  border: 1px solid #dfe1e2;
+  border-radius: 0.375rem;
+  padding: 0.65rem 0.9rem;
+  margin: 0.75rem 0;
+}
+.workspace-page details.collapsible-panel > summary {
+  cursor: pointer;
+  font-weight: 700;
+  color: var(--primary-dark);
+  padding: 0.15rem 0;
+}
+.workspace-page details.collapsible-panel[open] > summary {
+  margin-bottom: 0.5rem;
+}
+
+/* Primary vs secondary action grouping */
+.workspace-page .action-bar {
+  display: flex;
+  flex-direction: column;
+  gap: 0.65rem;
+  margin-top: 0.5rem;
+}
+.workspace-page .action-bar__secondary {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.45rem;
+  align-items: center;
+}
+.workspace-page .action-bar__label {
+  font-size: 0.8125rem;
+  font-weight: 700;
+  color: var(--muted);
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  margin-right: 0.25rem;
+}
 
 /* Forms: USWDS fields in the pages' flexible rows. */
 .workspace-page .form-row { display: flex; flex-wrap: wrap; gap: 0 1rem; align-items: flex-end; margin-bottom: 1rem; }
@@ -157,5 +209,7 @@
   .workspace-settings { padding: 0.75rem; }
 }
 
-/* Long status codes wrap instead of widening the page on a phone. */
-.workspace-page .badge { overflow-wrap: anywhere; max-width: 100%; }
+@media (max-width: 30em) {
+  /* Long status labels wrap on narrow phones instead of widening the page. */
+  .workspace-page .badge { white-space: normal; overflow-wrap: break-word; max-width: 100%; }
+}
