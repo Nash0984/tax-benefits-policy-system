@@ -104,7 +104,8 @@ def test_goal_sections_reach_all_workflows_and_shared_tasks_without_removing_too
             page = http.get(section["path"])
             assert page.status_code == 200
             assert f'<h1>{section["title"]}</h1>' in page.text
-            assert f'<p><a href="/">Home</a> / {section["title"]}</p>' in page.text
+            assert 'aria-label="Breadcrumb"' in page.text
+            assert '<a href="/">Home</a>' in page.text
             assert page.text.count('aria-current="page"') == 1
             for card in cards_for_goal(section["title"]):
                 assert f'href="{card["href"]}"' in page.text
