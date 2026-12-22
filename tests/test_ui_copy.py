@@ -122,10 +122,11 @@ def test_task_pages_explain_their_purpose_before_requesting_rule_settings(http):
         assert page.index('<main id="main-content"') < page.index("<h1>"), path
         assert page.index("<h1>") < page.index('id="settings-heading"'), path
     home = http.get("/").text
-    assert "Find help and know what to do next." in home
+    assert "One policy foundation. Three ways to use it." in home
     assert "programs are recorded" not in home
     assert 'href="/capabilities#service-coverage"' in home
-    assert 'href="/developer"' in home and 'href="/admin/brand-options"' in home
+    assert 'href="/developer"' in home
+    assert 'href="/admin/brand-options"' not in home
     assert "a confirmed pay amount" not in home
 
 

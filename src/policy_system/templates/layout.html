@@ -22,31 +22,16 @@
       <div class="usa-logo">
         {{ site.identity_markup }}
       </div>
-      <div class="workspace-mode-switcher" role="navigation" aria-label="Workspace mode">
-        {% for mode in site.mode_links %}
-        <a class="workspace-mode-link{{ ' is-active' if mode.current else '' }}" href="{{ mode.href }}">{{ mode.label }}</a>
-        {% endfor %}
-      </div>
       <button type="button" class="usa-menu-btn menu-button" id="menu-button" aria-expanded="false" aria-controls="site-nav">Menu</button>
     </div>
     <nav class="usa-nav site-nav" id="site-nav" aria-label="Primary navigation">
       <button type="button" class="usa-nav__close"><span class="usa-sr-only">Close menu</span><svg class="usa-icon" aria-hidden="true" focusable="false" role="img"><use href="/static/uswds/img/sprite.svg#close"></use></svg></button>
       <ul class="usa-nav__primary usa-accordion primary-links">
-        {% for link in site.goal_links %}
-        <li class="usa-nav__primary-item"><a class="usa-nav__link{{ ' usa-current' if (link.current or link.section_active) else '' }}" href="{{ link.href }}"{{ ' aria-current="page"' | safe if link.current else '' }} data-brand-direction="{{ link.direction }}">{{ link.label }}</a></li>
+        {% for link in site.journey_links %}
+        <li class="usa-nav__primary-item"><a class="usa-nav__link{{ ' usa-current' if (link.current or link.section_active) else '' }}" href="{{ link.href }}"{{ ' aria-current="location"' | safe if (link.section_active and not link.current) else '' }} data-brand-direction="{{ link.direction }}">{{ link.label }}</a></li>
         {% endfor %}
-        <li class="usa-nav__primary-item workspace-nav">
-          <button type="button" class="usa-accordion__button usa-nav__link{{ ' usa-current' if site.workspace_current else '' }}" aria-expanded="false" aria-controls="workspace-links"><span>All tools</span></button>
-          <ul id="workspace-links" class="usa-nav__submenu workspace-links" hidden>
-            {% for group in site.workspace_groups %}
-            <li class="usa-nav__submenu-item workspace-links__group" role="presentation">{{ group.heading }}</li>
-            {% for link in group.links %}
-            <li class="usa-nav__submenu-item"><a{{ ' class="usa-current"' | safe if link.current else '' }} href="{{ link.href }}"{{ ' aria-current="page"' | safe if link.current else '' }} data-brand-direction="{{ link.direction }}">{{ link.label }}</a></li>
-            {% endfor %}
-            {% endfor %}
-          </ul>
-        </li>
-        <li class="usa-nav__primary-item sign-in-nav"><a class="usa-nav__link{{ ' usa-current' if site.sign_in_current else '' }}" href="/sign-in"{{ ' aria-current="page"' | safe if site.sign_in_current else '' }}>{{ ('Signed in: ' ~ site.signed_in_label) if site.signed_in_label else 'Sign in' }}</a></li>
+        <li class="usa-nav__primary-item"><a class="usa-nav__link{{ ' usa-current' if site.task_directory_link.current else '' }}" href="{{ site.task_directory_link.href }}">{{ site.task_directory_link.label }}</a></li>
+        <li class="usa-nav__primary-item sign-in-nav"><a class="usa-nav__link{{ ' usa-current' if site.sign_in_current else '' }}" href="/sign-in">{{ ('Signed in: ' ~ site.signed_in_label) if site.signed_in_label else 'Sign in' }}</a></li>
       </ul>
     </nav>
   </header>
@@ -57,41 +42,17 @@
         {% if crumb.href %}
         <a href="{{ crumb.href }}">{{ crumb.label }}</a>
         {% else %}
-        <span>{{ crumb.label }}</span>
+        <span{{ ' aria-current="page"' | safe if loop.last else '' }}>{{ crumb.label }}</span>
         {% endif %}
       </li>
       {% endfor %}
     </ol>
   </nav>
-  {% if site.staff_sidebar_groups %}
-  <div class="workspace-shell workspace-shell--with-sidebar">
-    <aside class="workspace-sidebar" aria-label="Staff and Admin navigation">
-      <details class="workspace-sidebar__mobile" open>
-        <summary class="workspace-sidebar__summary">Staff &amp; Admin menu</summary>
-        {% for group in site.staff_sidebar_groups %}
-        <div class="workspace-sidebar__group">
-          <p class="workspace-sidebar__heading">{{ group.heading }}</p>
-          <ul class="usa-sidenav">
-            {% for item in group.links %}
-            <li class="usa-sidenav__item"><a{{ ' class="usa-current"' | safe if item.current else '' }} href="{{ item.href }}">{{ item.label }}</a></li>
-            {% endfor %}
-          </ul>
-        </div>
-        {% endfor %}
-      </details>
-      <script>if (window.matchMedia && window.matchMedia("(max-width: 63.99em)").matches) { var s = document.querySelector(".workspace-sidebar__mobile"); if (s) s.removeAttribute("open"); }</script>
-    </aside>
-    <div class="workspace-shell__main">
-      {% block main %}
-      <main id="main-content" class="grid-container" tabindex="-1">
-        {% block content %}{% endblock %}
-      </main>
-      {% endblock %}
-    </div>
-  </div>
-  {% else %}
-  {{ self.main() }}
-  {% endif %}
+  {% block main %}
+  <main id="main-content" class="grid-container" tabindex="-1">
+    {% block content %}{% endblock %}
+  </main>
+  {% endblock %}
   {% block footer %}
   <footer class="usa-footer site-footer">
     <div class="grid-container usa-footer__secondary-section">

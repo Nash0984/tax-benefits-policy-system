@@ -45,11 +45,11 @@
         Attach selected household roster ({{ preset_members | length }} member(s)) for deterministic adjudication
       </label>
 
-      <fieldset class="stack" id="chat-provider-fieldset" style="border:1px solid var(--border); padding:0.5rem 0.75rem;">
+      <fieldset class="stack chat-provider-fieldset" id="chat-provider-fieldset">
         <legend>Who writes the answer</legend>
         <div class="form-group">
           <label for="chat-provider">Answer source</label>
-          <select id="chat-provider">
+          <select class="usa-select" id="chat-provider">
             <option value="none" data-model="" data-local="true">Stored rules only (no AI model)</option>
             {% for option in chat_status.providers if option.available %}
             {% for model in option.models %}

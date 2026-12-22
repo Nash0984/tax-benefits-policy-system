@@ -1,4 +1,4 @@
-"""Pages from GitHub main that the 4.4.0 pages did not have, the goal sections, and static files.
+"""Server-rendered product pages, journey entry points, and static files.
 
 Every page renders inside the shared shell (templates/layout.html). The 4.4.0 pages that answer
 the same paths (/, /navigator, /chat, /screener, /cliffs, /notices, /studio, /staff, /partners,
@@ -11,7 +11,7 @@ from collections.abc import Callable
 from typing import Any
 
 from fastapi import APIRouter, HTTPException, Request, Response
-from fastapi.responses import HTMLResponse
+from fastapi.responses import HTMLResponse, RedirectResponse
 from fastapi.routing import APIRoute
 from starlette.routing import Match
 from starlette.types import Scope
@@ -43,7 +43,7 @@ NO_STORE = "no-store, private"
 
 
 class _StoredSectionRoute(APIRoute):
-    """Matches a one-segment path only while it is a goal section stored in migration 014."""
+    """Matches a one-segment legacy path while it has a stored journey redirect."""
 
     section_paths: Callable[[], frozenset[str]] = staticmethod(lambda: frozenset())
 
@@ -81,12 +81,7 @@ def create_site_page_router(service_provider: Callable[[], Any]) -> APIRouter:
 
     @router.get("/capabilities", response_class=HTMLResponse)
     def ui_capabilities() -> HTMLResponse:
-        repository = repo()
-        directory = load_tool_directory(repository)
-        branding = read_brand_configuration(repository)
-        return page("capabilities.html", "/capabilities", {
-            "task_directory": render_task_directory(directory, branding),
-        })
+        return page("capabilities.html", "/capabilities")
 
     @router.get("/tasks", response_class=HTMLResponse)
     def ui_tasks() -> HTMLResponse:
@@ -105,37 +100,48 @@ def create_site_page_router(service_provider: Callable[[], Any]) -> APIRouter:
             "task_brand_metadata": metadata,
         })
 
-    def ui_goal_section(request: Request) -> HTMLResponse:
-        repository = repo()
-        directory = load_tool_directory(repository)
-        section = next(
-            (item for item in directory.goal_sections if item["path"] == request.url.path), None,
+    @router.get("/journeys/{journey_slug}", response_class=HTMLResponse)
+    def ui_product_journey(journey_slug: str) -> HTMLResponse:
+        directory = load_tool_directory(repo())
+        journey_path = f"/journeys/{journey_slug}"
+        journey = next(
+            (item for item in directory.product_journeys if item["path"] == journey_path),
+            None,
         )
-        if section is None:
-            raise HTTPException(status_code=404, detail="This task section does not exist.")
-        branding = read_brand_configuration(repository)
-        return page("goal_section.html", request.url.path, {
-            "section": section,
-            "goal_tasks": render_task_directory(
-                directory, branding, directory.cards_for_goal(section["title"]),
-            ),
-            "related_sections": [
-                item for item in directory.goal_sections if item["path"] in section["related"]
-            ],
-        })
+        if journey is None:
+            raise HTTPException(status_code=404, detail="This product journey does not exist.")
+        return page("product_journey.html", journey_path, {"journey": journey})
+
+    def ui_goal_section(request: Request) -> RedirectResponse:
+        directory = load_tool_directory(repo())
+        redirect_to = directory.redirect_for_path(request.url.path)
+        if not redirect_to:
+            raise HTTPException(status_code=404, detail="This product entry point does not exist.")
+        query = request.url.query
+        destination = redirect_to + (f"?{query}" if query else "")
+        return RedirectResponse(destination, status_code=307)
 
     def stored_section_paths() -> frozenset[str]:
-        data = load_tool_directory(repo())
-        return frozenset(item["path"] for item in data.goal_sections)
+        directory = load_tool_directory(repo())
+        return frozenset(
+            item["path"] for item in directory.goal_sections
+            if directory.redirect_for_path(item["path"])
+        )
 
     section_route = _StoredSectionRoute(
-        "/{section_slug}", ui_goal_section, methods=["GET"], response_class=HTMLResponse,
+        "/{section_slug}", ui_goal_section, methods=["GET"],
+        response_class=HTMLResponse, response_model=None,
     )
     section_route.section_paths = stored_section_paths
     router.routes.append(section_route)
 
-    @router.get("/analysis", response_class=HTMLResponse)
-    def ui_analysis() -> HTMLResponse:
+    @router.get("/analysis", response_class=HTMLResponse, response_model=None)
+    def ui_analysis(request: Request) -> HTMLResponse | RedirectResponse:
+        redirect_to = load_tool_directory(repo()).redirect_for_path(request.url.path)
+        if redirect_to:
+            query = request.url.query
+            destination = redirect_to + (f"?{query}" if query else "")
+            return RedirectResponse(destination, status_code=307)
         return page("analysis.html", "/analysis", no_store=True)
 
     def ui_analysis_tool(request: Request) -> HTMLResponse:

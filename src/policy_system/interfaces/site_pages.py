@@ -1,9 +1,8 @@
-"""The one page shell every page shares: brand identity, navigation, product area and footer.
+"""The shared page shell and journey-based navigation for the application.
 
 Every page is a Jinja template that extends ``templates/layout.html``. This module builds the
-``site`` values that layout reads (brand name and colors for the page's product area, the goal
-sections and "All tools" menu from migration 014, and which link is the current page), and
-renders a page with them.
+``site`` values that layout reads (brand name and colors, product journeys, route-aware
+breadcrumbs, and which journey contains the current page), and renders a page with them.
 """
 
 from __future__ import annotations
@@ -29,7 +28,8 @@ from policy_system.settings import PACKAGE_DIR
 STATIC_DIR = PACKAGE_DIR / "static"
 TEMPLATES_DIR = PACKAGE_DIR / "templates"
 
-# The navigation path of each server-rendered page, keyed by the page name it renders with.
+
+# Template keys used to apply shared date and audience context to existing server-rendered pages.
 PAGE_PATHS: dict[str, str] = {
     "overview": "/",
     "chat": "/chat",
@@ -62,155 +62,6 @@ class NavigationLink:
 class BreadcrumbItem:
     label: str
     href: str | None = None
-
-
-@dataclass(frozen=True)
-class NavigationGroup:
-    heading: str
-    links: tuple[NavigationLink, ...]
-
-
-_PUBLIC_GOAL_PATHS: frozenset[str] = frozenset({
-    "/benefits",
-    "/documents-and-income",
-    "/understand-policy",
-})
-
-_STAFF_GOAL_PATHS: frozenset[str] = frozenset({
-    "/case-review",
-    "/partner-certifications",
-    "/maintain-policy",
-})
-
-_PARENT_GOAL_FOR_PATH: dict[str, str] = {
-    "/benefits": "/benefits",
-    "/screener": "/benefits",
-    "/cliffs": "/benefits",
-    "/property-relief": "/benefits",
-    "/documents-and-income": "/documents-and-income",
-    "/document-scan": "/documents-and-income",
-    "/documents": "/documents-and-income",
-    "/pay-conversion": "/documents-and-income",
-    "/tax-consent": "/documents-and-income",
-    "/understand-policy": "/understand-policy",
-    "/chat": "/understand-policy",
-    "/navigator": "/understand-policy",
-    "/glossary": "/understand-policy",
-    "/rule-map": "/understand-policy",
-    "/case-review": "/case-review",
-    "/staff": "/case-review",
-    "/staff/documents": "/case-review",
-    "/staff/case-reviews": "/case-review",
-    "/staff/qc-exports": "/case-review",
-    "/review-queue": "/case-review",
-    "/notices": "/case-review",
-    "/proration": "/case-review",
-    "/denial-proof": "/case-review",
-    "/pre-issuance": "/case-review",
-    "/partner-certifications": "/partner-certifications",
-    "/partners": "/partner-certifications",
-    "/maintain-policy": "/maintain-policy",
-    "/studio": "/maintain-policy",
-    "/studio/imported-sources": "/maintain-policy",
-}
-
-_STAFF_MODE_EXTRA_PATHS: frozenset[str] = frozenset({
-    "/developer",
-    "/admin/brand-options",
-})
-
-_ALL_TOOLS_HIGHLIGHT_PATHS: frozenset[str] = frozenset({
-    "/tasks",
-    "/capabilities",
-    "/analysis",
-    "/developer",
-    "/admin/brand-options",
-})
-
-_WORKSPACE_NAV_GROUPS: tuple[tuple[str, frozenset[str]], ...] = (
-    ("Directory", frozenset({"/", "/tasks", "/capabilities", "/analysis"})),
-    (
-        "Public tools",
-        frozenset({
-            "/screener",
-            "/cliffs",
-            "/property-relief",
-            "/document-scan",
-            "/documents",
-            "/pay-conversion",
-            "/tax-consent",
-            "/chat",
-            "/navigator",
-            "/glossary",
-            "/rule-map",
-        }),
-    ),
-    (
-        "Staff & quality review",
-        frozenset({
-            "/staff",
-            "/staff/documents",
-            "/staff/case-reviews",
-            "/staff/qc-exports",
-            "/review-queue",
-            "/notices",
-            "/proration",
-            "/denial-proof",
-            "/pre-issuance",
-        }),
-    ),
-    (
-        "Partners, policy & admin",
-        frozenset({
-            "/partners",
-            "/studio",
-            "/studio/imported-sources",
-            "/developer",
-            "/admin/brand-options",
-        }),
-    ),
-)
-
-_STAFF_SIDEBAR_SPEC: tuple[tuple[str, tuple[tuple[str, str], ...]], ...] = (
-    (
-        "Case review & quality",
-        (
-            ("/case-review", "Case review overview"),
-            ("/staff", "Staff workspace"),
-            ("/staff/documents", "Staff document review"),
-            ("/review-queue", "Document review queue"),
-            ("/staff/case-reviews", "Sampled cases & corrections"),
-            ("/staff/qc-exports", "USDA QC exports"),
-            ("/notices", "Draft notices"),
-            ("/proration", "Initial SNAP proration"),
-            ("/denial-proof", "Denial proof check"),
-            ("/pre-issuance", "Pre-issuance quality check"),
-        ),
-    ),
-    (
-        "Partner certifications",
-        (
-            ("/partner-certifications", "Partner overview"),
-            ("/partners", "Partner workspace"),
-        ),
-    ),
-    (
-        "Maintain policy",
-        (
-            ("/maintain-policy", "Policy overview"),
-            ("/studio", "Policy editor & monitor"),
-            ("/studio/imported-sources", "Imported source comparison"),
-        ),
-    ),
-    (
-        "Platform & API",
-        (
-            ("/admin/brand-options", "Brand administration"),
-            ("/developer", "API & MCP access"),
-        ),
-    ),
-)
-
 
 def _identity_markup(branding: BrandConfiguration, area: str) -> Markup:
     """The brand lockup in the header's logo slot; every value is escaped."""
@@ -265,95 +116,74 @@ def build_site_shell(
     directory = directory if directory is not None else load_tool_directory(repo)
     area = area_for_path(active_path)
     identity = branding.for_area(area)
+    active_journey = directory.journey_for_path(active_path)
 
-    def link(href: str, label: str, *, section_active: bool = False) -> NavigationLink:
+    def link(
+        href: str,
+        label: str,
+        *,
+        section_active: bool = False,
+        area_path: str | None = None,
+    ) -> NavigationLink:
         return NavigationLink(
             href=href,
             label=label,
             current=href == active_path,
-            direction=getattr(branding.composition, area_for_path(href)).direction,
+            direction=getattr(
+                branding.composition,
+                area_for_path(area_path or href),
+            ).direction,
             section_active=section_active,
         )
 
-    parent_goal = _PARENT_GOAL_FOR_PATH.get(active_path)
-    is_staff_mode = (
-        parent_goal in _STAFF_GOAL_PATHS
-        or active_path in _STAFF_MODE_EXTRA_PATHS
-        or active_path.startswith(("/staff/", "/studio/", "/admin/"))
-    )
-    workspace_mode = "staff" if is_staff_mode else "public"
-    active_mode_goals = _STAFF_GOAL_PATHS if is_staff_mode else _PUBLIC_GOAL_PATHS
-
-    all_goal_links = [
-        link(href, label, section_active=(href == parent_goal))
-        for href, label in directory.nav_items
-    ]
-    goal_links = [item for item in all_goal_links if item.href in active_mode_goals]
-    workspace_links = [link(href, label) for href, label in directory.workspace_nav]
-    workspace_groups: list[NavigationGroup] = []
-    assigned_paths: set[str] = set()
-    for heading, paths in _WORKSPACE_NAV_GROUPS:
-        group_items = tuple(item for item in workspace_links if item.href in paths)
-        if group_items:
-            workspace_groups.append(NavigationGroup(heading=heading, links=group_items))
-            assigned_paths.update(item.href for item in group_items)
-    remaining = tuple(item for item in workspace_links if item.href not in assigned_paths)
-    if remaining:
-        workspace_groups.append(NavigationGroup(heading="More tools", links=remaining))
-
-    mode_links = (
-        NavigationLink(
-            href="/",
-            label="Public tools",
-            current=not is_staff_mode,
-            direction=getattr(branding.composition, area_for_path("/")).direction,
-        ),
-        NavigationLink(
-            href="/case-review",
-            label="Staff & Admin",
-            current=is_staff_mode,
-            direction=getattr(branding.composition, area_for_path("/case-review")).direction,
-        ),
-    )
-
-    staff_sidebar_groups: tuple[NavigationGroup, ...] = (
-        tuple(
-            NavigationGroup(
-                heading=heading,
-                links=tuple(link(href, label) for href, label in items),
-            )
-            for heading, items in _STAFF_SIDEBAR_SPEC
-        )
-        if is_staff_mode
-        else ()
-    )
-
-    goal_labels = dict(directory.nav_items)
     workspace_labels = dict(directory.workspace_nav)
+    journey_links = [
+        link(
+            item["path"],
+            item["nav_label"],
+            section_active=bool(
+                active_journey and active_journey["journey_key"] == item["journey_key"]
+            ),
+            area_path=item["path"],
+        )
+        for item in directory.product_journeys
+    ]
+    task_directory_link = link("/tasks", workspace_labels["/tasks"])
     breadcrumbs: list[BreadcrumbItem] = [BreadcrumbItem(label="Home", href="/")]
     if active_path == "/":
         breadcrumbs = [BreadcrumbItem(label=identity.service_name, href=None)]
     else:
-        if is_staff_mode:
-            breadcrumbs.append(
-                BreadcrumbItem(
-                    label="Staff & Admin",
-                    href="/case-review" if active_path != "/case-review" else None,
-                )
-            )
-        if parent_goal and parent_goal in goal_labels:
-            if active_path == parent_goal:
-                if not (is_staff_mode and parent_goal == "/case-review"):
-                    breadcrumbs.append(BreadcrumbItem(label=goal_labels[parent_goal], href=None))
+        if active_journey:
+            if active_path == active_journey["path"]:
+                breadcrumbs.append(BreadcrumbItem(label=active_journey["title"], href=None))
             else:
-                breadcrumbs.append(BreadcrumbItem(label=goal_labels[parent_goal], href=parent_goal))
-                current_label = workspace_labels.get(active_path, AREAS[area])
+                breadcrumbs.append(
+                    BreadcrumbItem(
+                        label=active_journey["title"],
+                        href=active_journey["path"],
+                    )
+                )
+                route = next(
+                    (
+                        item for item in directory.journey_routes
+                        if item["route_path"] == active_path
+                        or (
+                            item["include_descendants"]
+                            and active_path.startswith(item["route_path"] + "/")
+                        )
+                    ),
+                    None,
+                )
+                current_label = (
+                    route["display_label"]
+                    if route
+                    else workspace_labels.get(active_path, AREAS[area])
+                )
                 breadcrumbs.append(BreadcrumbItem(label=current_label, href=None))
         else:
-            current_label = (
-                "Sign in"
-                if active_path == "/sign-in"
-                else workspace_labels.get(active_path, AREAS[area])
+            current_label = workspace_labels.get(
+                active_path,
+                "Sign in" if active_path == "/sign-in" else AREAS[area],
             )
             breadcrumbs.append(BreadcrumbItem(label=current_label, href=None))
 
@@ -368,17 +198,12 @@ def build_site_shell(
         "active_path": active_path,
         "area": area,
         "area_label": area_label,
-        "workspace_mode": workspace_mode,
-        "mode_links": mode_links,
         "service_name": identity.service_name,
         "html_attributes": html_attributes,
         "identity_markup": _identity_markup(branding, area),
-        "goal_links": goal_links,
-        "all_goal_links": all_goal_links,
-        "workspace_links": workspace_links,
-        "workspace_groups": tuple(workspace_groups),
-        "workspace_current": active_path in _ALL_TOOLS_HIGHLIGHT_PATHS,
-        "staff_sidebar_groups": staff_sidebar_groups,
+        "journey_links": journey_links,
+        "task_directory_link": task_directory_link,
+        "active_journey": active_journey,
         "breadcrumbs": tuple(breadcrumbs),
         "sign_in_current": active_path == "/sign-in",
         "signed_in_label": signed_in_label,
@@ -421,13 +246,12 @@ def render_task_directory(
     branding: BrandConfiguration | None = None,
     cards: list[dict[str, Any]] | None = None,
 ) -> Markup:
-    """Tool cards grouped by goal, as USWDS cards. Pages show it before any script runs."""
+    """Tool cards grouped by their product journey, with a direct-link fallback."""
     groups: dict[str, list[dict[str, Any]]] = {}
     for card in directory.cards if cards is None else cards:
         groups.setdefault(card["group"] if cards is None else "Choose a task", []).append(card)
     rendered: list[str] = []
     for group, group_cards in groups.items():
-        # Goal section pages have no outer directory heading.
         heading_level = 2 if len(groups) == 1 and group == "Choose a task" else 3
         card_level = heading_level + 1
         rendered.append(

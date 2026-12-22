@@ -46,7 +46,7 @@ def verify_layouts(origin: str) -> None:
                     assert page.evaluate(
                         "document.documentElement.scrollWidth <= innerWidth"
                     ), (width, route)
-                    assert page.locator("#site-nav a[aria-current='page']").count() == 1
+                    assert page.locator(".site-breadcrumb [aria-current='page']").count() == 1
                     assert page.locator("h1").evaluate(
                         "e => parseFloat(getComputedStyle(e).fontSize) <= 34"
                     ), (width, route)

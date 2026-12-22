@@ -1,0 +1,81 @@
+{% extends "layout.html" %}
+{% block title %}{{ journey.title }}{% endblock %}
+{% block meta %}
+  <meta name="description" content="{{ journey.description }}" />
+{% endblock %}
+{% block body_attributes %} class="product-journey-page"{% endblock %}
+{% block main %}
+<main id="main-content" class="grid-container workspace-page" tabindex="-1">
+<div class="page-intro journey-intro">
+  <p class="eyebrow">{{ journey.audience }}</p>
+  <h1>{{ journey.title }}</h1>
+  <p class="usa-intro">{{ journey.description }}</p>
+  <div class="journey-outcome" role="note">
+    <strong>What this helps you do:</strong> {{ journey.outcome }}
+  </div>
+</div>
+<section class="journey-steps" aria-labelledby="journey-steps-heading">
+  <h2 id="journey-steps-heading">Start with the task that fits</h2>
+  <p>These tasks use related policy information, but they remain separate tools. Follow a link when you need that task; entered facts do not carry forward unless the tool explicitly says so.</p>
+  {% set primary_steps = journey.steps | selectattr("step_kind", "equalto", "step") | list %}
+  {% if primary_steps %}
+  <ol class="journey-step-list">
+    {% for step in primary_steps %}
+    <li class="journey-step">
+      <div class="journey-step__content">
+        <h3><a class="usa-link" href="{{ step.href }}">{{ step.title }}</a></h3>
+        <p>{{ step.description }}</p>
+      </div>
+      <a class="usa-button usa-button--outline" href="{{ step.href }}">Open this task</a>
+    </li>
+    {% endfor %}
+  </ol>
+  {% endif %}
+</section>
+
+{% set related_steps = journey.steps | selectattr("step_kind", "equalto", "related") | list %}
+{% if related_steps %}
+<section class="journey-related margin-top-4" aria-labelledby="journey-related-heading">
+  <h2 id="journey-related-heading">Related tasks</h2>
+  <ul class="usa-card-group related-task-list">
+    {% for step in related_steps %}
+    <li class="usa-card tablet:grid-col-6">
+      <div class="usa-card__container">
+        <div class="usa-card__header"><h3 class="usa-card__heading"><a class="usa-link" href="{{ step.href }}">{{ step.title }}</a></h3></div>
+        <div class="usa-card__body"><p>{{ step.description }}</p></div>
+      </div>
+    </li>
+    {% endfor %}
+  </ul>
+</section>
+{% endif %}
+
+{% set separate_steps = journey.steps | selectattr("step_kind", "equalto", "separate") | list %}
+{% if separate_steps %}
+<section class="journey-separate margin-top-4" aria-labelledby="journey-separate-heading">
+  <h2 id="journey-separate-heading">A separate organization workflow</h2>
+  <p>These tasks have different access, records, or authority from the main journey.</p>
+  <ul class="usa-list">
+    {% for step in separate_steps %}
+    <li><a href="{{ step.href }}">{{ step.title }}</a> &mdash; {{ step.description }}</li>
+    {% endfor %}
+  </ul>
+</section>
+{% endif %}
+
+<section class="journey-boundary margin-top-4" aria-labelledby="journey-boundary-heading">
+  <h2 id="journey-boundary-heading">How the tasks connect</h2>
+  <p>Each task uses the same product foundation of dated policy rules and source information where supported. Access, saved information, and review authority depend on the task. The service does not submit an application or make a final agency decision.</p>
+</section>
+
+<section class="journey-crosslinks margin-top-4" aria-labelledby="other-journeys-heading">
+  <h2 id="other-journeys-heading">Other work in this product</h2>
+  <ul class="usa-list">
+    {% for other in site.directory.product_journeys if other.journey_key != journey.journey_key %}
+    <li><a href="{{ other.path }}">{{ other.nav_label }}</a> &mdash; {{ other.description }}</li>
+    {% endfor %}
+  </ul>
+  <p><a class="usa-link" href="/tasks">Find a specific task</a></p>
+</section>
+</main>
+{% endblock %}

@@ -23,7 +23,6 @@ DIRECTORY = load_tool_directory(SeedSqlMemoryRepository())
 GOAL_SECTIONS = DIRECTORY.goal_sections
 STAFF_PAGES = DIRECTORY.staff_pages
 TOOL_CARDS = list(DIRECTORY.cards)
-cards_for_goal = DIRECTORY.cards_for_goal
 
 # Each page template and one route that renders it. Unavailable workspaces answer 503.
 UI_PAGE_ROUTES = {
@@ -35,7 +34,7 @@ UI_PAGE_ROUTES = {
     "navigator.html": "/navigator",
     "glossary.html": "/glossary",
     "rule_map.html": "/rule-map",
-    "analysis.html": "/analysis",
+    "analysis.html": "/document-scan",
     "cliffs.html": "/cliffs",
     "notices.html": "/notices",
     "documents.html": "/documents",
@@ -47,7 +46,7 @@ UI_PAGE_ROUTES = {
     "imported_source_comparison.html": "/studio/imported-sources",
     "developer.html": "/developer",
     "brand_options.html": "/admin/brand-options",
-    "goal_section.html": "/benefits",
+    "product_journey.html": "/journeys/benefits-help",
     "workspace_unavailable.html": "/staff",
 }
 # Pages a signed-in walkthrough account opens; not reachable in this unsigned client.
@@ -93,34 +92,31 @@ def test_every_page_template_has_a_live_route_with_one_main_and_one_current_link
             assert response.text.count('aria-current="page"') == 1, (filename, route)
 
 
-def test_goal_sections_reach_all_workflows_and_shared_tasks_without_removing_tools():
-    grouped = set()
+def test_product_journeys_connect_tasks_and_legacy_sections_redirect():
     with client() as http:
         home = http.get("/").text
-        goal_list = home.index('class="usa-card-group home-goal-list"')
-        assert goal_list < home.index('id="settings-heading"')
-        for section in GOAL_SECTIONS:
-            assert f'href="{section["path"]}"' in home
-            page = http.get(section["path"])
+        assert 'id="wayfinding-heading"' in home
+        assert home.count('class="usa-card tablet:grid-col-6 desktop:grid-col-4"') >= 3
+        assert "do not automatically share a case, uploaded file, or entered facts" in home
+        journey_labels = {item["nav_label"] for item in DIRECTORY.product_journeys}
+        assert {card["group"] for card in TOOL_CARDS} <= journey_labels
+        for journey in DIRECTORY.product_journeys:
+            page = http.get(journey["path"])
             assert page.status_code == 200
-            assert f'<h1>{section["title"]}</h1>' in page.text
+            assert f"<h1>{journey['title']}</h1>" in page.text
             assert 'aria-label="Breadcrumb"' in page.text
-            assert '<a href="/">Home</a>' in page.text
             assert page.text.count('aria-current="page"') == 1
-            for card in cards_for_goal(section["title"]):
-                assert f'href="{card["href"]}"' in page.text
-                assert card["access_type"] in {"public", "protected", "mixed"}
-                grouped.add(card["href"])
-        expected = {
-            card["href"] for card in TOOL_CARDS
-            if card["group"] not in {"Developer access", "Platform administration"}
-        }
-        assert grouped == expected
-        assert "/pay-conversion" in {
-            card["href"] for card in cards_for_goal("Find benefits and tax help")
-        }
-        assert cards_for_goal("Find benefits and tax help")[0]["href"] == "/screener"
-        assert cards_for_goal("Check documents and income")[0]["href"] == "/document-scan"
+            assert "entered facts do not carry forward" in page.text
+            for step in journey["steps"]:
+                assert f'href="{step["href"]}"' in page.text
+        for section in GOAL_SECTIONS:
+            response = http.get(
+                section["path"] + "?jurisdiction=pa",
+                follow_redirects=False,
+            )
+            destination = DIRECTORY.redirect_for_path(section["path"])
+            assert response.status_code == 307
+            assert response.headers["location"] == f"{destination}?jurisdiction=pa"
         assert http.get("/not-a-goal-section").status_code == 404
         for route, (title, view) in STAFF_PAGES.items():
             page = http.get(route)
@@ -167,7 +163,7 @@ def test_every_capability_and_directory_entry_reaches_a_real_page_section():
 def test_focused_analysis_urls_render_real_no_store_tool_views():
     with client() as http:
         for path in (
-            "/analysis", "/document-scan", "/pay-conversion", "/proration", "/denial-proof",
+            "/document-scan", "/pay-conversion", "/proration", "/denial-proof",
             "/pre-issuance", "/property-relief",
         ):
             response = http.get(path)
@@ -175,10 +171,10 @@ def test_focused_analysis_urls_render_real_no_store_tool_views():
             assert 'id="analysis-overview"' in response.text
             assert response.headers["Cache-Control"] == "no-store, private"
             assert response.text.count('aria-current="page"') == 1
-        # Income changes and notices keep their own 4.4.0 pages; the analysis page links there.
-        analysis = http.get("/analysis").text
-        assert 'href="/cliffs"' in analysis and 'href="/notices"' in analysis
-        assert 'id="cliff-tool"' not in analysis and 'id="notice-tool"' not in analysis
+        # The obsolete analysis directory now resolves to the benefits journey.
+        redirect = http.get("/analysis?jurisdiction=pa", follow_redirects=False)
+        assert redirect.status_code == 307
+        assert redirect.headers["location"] == "/journeys/benefits-help?jurisdiction=pa"
 
 
 def test_every_page_takes_the_one_shared_site_header() -> None:

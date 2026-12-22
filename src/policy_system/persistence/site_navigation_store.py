@@ -1,8 +1,7 @@
-"""Reads the site's navigation and brand settings for the PostgreSQL and SQL-seed repositories.
+"""Read the shared product journeys and task catalog from PostgreSQL or SQL seeds.
 
-Migration 014 holds the goal sections, staff task pages, tool cards and the "All tools" menu.
-PostgreSQL reads the tables. The SQL-seed repository reads the same migration file the way it
-reads 002_seed_programs.sql, so both repositories show the same pages.
+Migration 014 supplies the task catalog and legacy URLs. Migration 024 supplies the connected
+journeys and redirects. Both repository types read the same seed data.
 """
 
 from __future__ import annotations
@@ -24,13 +23,16 @@ SITE_NAVIGATION_MIGRATION = "014_brand_settings_and_site_navigation.sql"
 
 
 class SiteNavigationData(BaseModel):
-    """Goal sections, staff task pages, tool cards and menu links stored in the database."""
+    """Product journeys, routes, staff task pages and capability links from the database."""
 
     model_config = ConfigDict(frozen=True)
     goal_sections: list[dict[str, Any]]
     staff_pages: list[dict[str, str]]
     capability_cards: list[dict[str, Any]]
     workspace_nav: list[dict[str, str]]
+    product_journeys: list[dict[str, Any]]
+    product_journey_steps: list[dict[str, Any]]
+    product_journey_routes: list[dict[str, Any]]
 
 
 class PostgresSiteNavigationMixin:
@@ -65,8 +67,29 @@ class PostgresSiteNavigationMixin:
             cards = [dict(row) for row in cur.fetchall()]
             cur.execute("SELECT path, label FROM ui_workspace_nav ORDER BY sort_order, path")
             nav = [dict(row) for row in cur.fetchall()]
+            cur.execute(
+                "SELECT journey_key, path, nav_label, title, audience, description, outcome"
+                " FROM ui_product_journeys ORDER BY sort_order, journey_key"
+            )
+            journeys = [dict(row) for row in cur.fetchall()]
+            cur.execute(
+                "SELECT journey_key, step_order, title, description, href, step_kind"
+                " FROM ui_product_journey_steps ORDER BY journey_key, step_order"
+            )
+            journey_steps = [dict(row) for row in cur.fetchall()]
+            cur.execute(
+                "SELECT route_path, journey_key, display_label, include_descendants,"
+                " redirect_to FROM ui_product_journey_routes ORDER BY sort_order, route_path"
+            )
+            journey_routes = [dict(row) for row in cur.fetchall()]
         return SiteNavigationData(
-            goal_sections=goals, staff_pages=staff, capability_cards=cards, workspace_nav=nav,
+            goal_sections=goals,
+            staff_pages=staff,
+            capability_cards=cards,
+            workspace_nav=nav,
+            product_journeys=journeys,
+            product_journey_steps=journey_steps,
+            product_journey_routes=journey_routes,
         )
 
 
@@ -85,6 +108,9 @@ def parse_site_navigation_sql(sql_text: str) -> SiteNavigationData:
     staff: list[dict[str, str]] = []
     cards: list[tuple[int, dict[str, Any]]] = []
     nav: list[tuple[int, dict[str, str]]] = []
+    journeys: list[tuple[int, dict[str, Any]]] = []
+    journey_steps: list[dict[str, Any]] = []
+    journey_routes: list[tuple[int, dict[str, Any]]] = []
     prefix = "INSERT INTO "
     for statement in _split_sql_statements(sql_text):
         if not statement.startswith(prefix):
@@ -115,11 +141,53 @@ def parse_site_navigation_sql(sql_text: str) -> SiteNavigationData:
             nav.extend((int(row[2]), {
                 "path": _unquote_sql_str(row[0]), "label": _unquote_sql_str(row[1]),
             }) for row in rows)
+        elif table == "ui_product_journeys":
+            journeys.extend((int(row[7]), {
+                "journey_key": _unquote_sql_str(row[0]),
+                "path": _unquote_sql_str(row[1]),
+                "nav_label": _unquote_sql_str(row[2]),
+                "title": _unquote_sql_str(row[3]),
+                "audience": _unquote_sql_str(row[4]),
+                "description": _unquote_sql_str(row[5]),
+                "outcome": _unquote_sql_str(row[6]),
+            }) for row in rows)
+        elif table == "ui_product_journey_steps":
+            journey_steps.extend({
+                "journey_key": _unquote_sql_str(row[0]),
+                "step_order": int(row[1]),
+                "title": _unquote_sql_str(row[2]),
+                "description": _unquote_sql_str(row[3]),
+                "href": _unquote_sql_str(row[4]),
+                "step_kind": _unquote_sql_str(row[5]),
+            } for row in rows)
+        elif table == "ui_product_journey_routes":
+            journey_routes.extend((int(row[5]), {
+                "route_path": _unquote_sql_str(row[0]),
+                "journey_key": _unquote_sql_str(row[1]),
+                "display_label": _unquote_sql_str(row[2]),
+                "include_descendants": row[3].strip().lower() == "true",
+                "redirect_to": (
+                    None if row[4].strip().upper() == "NULL" else _unquote_sql_str(row[4])
+                ),
+            }) for row in rows)
+    nav_by_path = {row["path"]: (order, row) for order, row in nav}
     return SiteNavigationData(
         goal_sections=[row for _, row in sorted(goals, key=lambda item: item[0])],
         staff_pages=sorted(staff, key=lambda row: row["path"]),
         capability_cards=[row for _, row in sorted(cards, key=lambda item: item[0])],
-        workspace_nav=[row for _, row in sorted(nav, key=lambda item: item[0])],
+        workspace_nav=[
+            row for _, row in sorted(nav_by_path.values(), key=lambda item: (item[0], item[1]["path"]))
+        ],
+        product_journeys=[row for _, row in sorted(journeys, key=lambda item: item[0])],
+        product_journey_steps=sorted(
+            journey_steps, key=lambda row: (row["journey_key"], row["step_order"]),
+        ),
+        product_journey_routes=[
+            row for _, row in sorted(
+                journey_routes,
+                key=lambda item: (item[0], item[1]["route_path"]),
+            )
+        ],
     )
 
 
@@ -136,10 +204,13 @@ class SeedSiteNavigationMixin:
         if self._site_navigation is None:
             from policy_system.settings import REPO_ROOT_DIR
 
-            path = REPO_ROOT_DIR / "migrations" / SITE_NAVIGATION_MIGRATION
+            migrations = (
+                REPO_ROOT_DIR / "migrations" / SITE_NAVIGATION_MIGRATION,
+                REPO_ROOT_DIR / "migrations" / "024_product_journeys.sql",
+            )
             with _SEED_LOCK:
                 if self._site_navigation is None:
                     self._site_navigation = parse_site_navigation_sql(
-                        path.read_text(encoding="utf-8")
+                        "\n".join(path.read_text(encoding="utf-8") for path in migrations)
                     )
         return self._site_navigation

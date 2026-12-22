@@ -1,17 +1,16 @@
 {% extends "layout.html" %}
-{% block title %}Application capabilities{% endblock %}
+{% block title %}Program coverage{% endblock %}
 {% block meta %}
-  <meta name="description" content="Browse public tools, protected workspaces, and developer interfaces by capability and access requirement." />
+  <meta name="description" content="Check which program rules and document checks are available for a selected date." />
 {% endblock %}
 {% block main %}
   <main id="main-content" class="grid-container" tabindex="-1">
     <div>
       <div class="page-intro">
-        <p class="eyebrow">Tools for everyday decisions and professional work</p>
-        <h1>Find the right tool for your task</h1>
-        <p class="usa-intro">See what each tool can help with, who can use it, and when sign-in is needed. Browse tasks, check program coverage, or connect software through the API or MCP.</p>
-        <p>Protected actions verify sign-in, organization, assigned access, and required setup. Signing in does not grant every permission.</p>
-        <p><a class="usa-button" href="/tasks">Browse all tools and workspaces</a></p>
+        <p class="eyebrow">Dated rules and document checks</p>
+        <h1>Program coverage and limits</h1>
+        <p class="usa-intro">Choose a date to see which programs and locations have listed rules and document checks. Open a program to inspect the available checks and known limits.</p>
+        <p>This coverage guide does not guarantee that every local requirement, state plan, or agency procedure is included.</p>
       </div>
 
       <section id="service-coverage" class="service-coverage-section margin-top-4" aria-labelledby="coverage-title">
@@ -32,11 +31,15 @@
         </div>
       </section>
 
-      <section aria-labelledby="capability-directory-heading">
-        <h2 id="capability-directory-heading">Explore tools by task</h2>
-        <div id="capability-directory">
-          {{ task_directory }}
-        </div>
+      <section class="capability-next-step margin-top-4" aria-labelledby="capability-directory-heading">
+        <h2 id="capability-directory-heading">Choose a product journey</h2>
+        <p>Program coverage is shared across the product&rsquo;s household, casework, and policy journeys. Each task explains its own access and data-handling rules.</p>
+        <ul class="usa-list">
+          {% for journey in site.directory.product_journeys %}
+          <li><a href="{{ journey.path }}">{{ journey.nav_label }}</a> &mdash; {{ journey.description }}</li>
+          {% endfor %}
+        </ul>
+        <p><a class="usa-button usa-button--outline" href="/tasks">Find a specific task</a></p>
       </section>
 
     </div>
@@ -50,7 +53,6 @@
         <li><a href="/#about">How results and sources work</a></li>
         <li><a href="/developer">Connect software through the API or MCP</a></li>
         <li><a href="/docs">API documentation</a></li>
-        <li><a href="/admin/brand-options">Platform brand administration</a></li>
       </ul>
     </div>
   </footer>

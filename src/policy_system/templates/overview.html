@@ -6,39 +6,32 @@
 {% block body_attributes %} class="home-page"{% endblock %}
 {% block page_header %}
 <div class="page-intro home-intro">
-  <p class="eyebrow">Tools for people seeking tax and benefits help</p>
-  <h1>Find help and know what to do next.</h1>
-  <p class="usa-intro">Explore what a household may qualify for, check documents against program requirements, and find practical next steps.</p>
-  <p class="home-outcome border-top-1px border-base padding-top-2">For households and the people supporting them, including caseworkers, tax preparers, community partners and policy editors. Software can connect through the API or MCP.</p>
+  <p class="eyebrow">Tax and benefits policy workbench</p>
+  <h1>One policy foundation. Three ways to use it.</h1>
+  <p class="usa-intro">Explore household options, review evidence in authorized organization workflows, or connect software to dated rules and source citations.</p>
 </div>
 
 <section class="home-wayfinding" aria-labelledby="wayfinding-heading">
-  <h2 id="wayfinding-heading">Start with one task</h2>
-  <p class="eyebrow margin-top-2">Public tools &mdash; no sign-in required</p>
-  <ul class="usa-card-group home-goal-list">
-    {% for section in site.directory.goal_sections if section.path in ['/benefits', '/documents-and-income', '/understand-policy'] %}
+  <h2 id="wayfinding-heading">Choose the work you need to do</h2>
+  <ul class="usa-card-group product-journey-list">
+    {% for journey in site.directory.product_journeys %}
     <li class="usa-card tablet:grid-col-6 desktop:grid-col-4">
-      <div class="usa-card__container">
+      <div class="usa-card__container product-journey-card">
         <div class="usa-card__header">
-          <h3 class="usa-card__heading"><a class="usa-link" href="{{ section.path }}">{{ section.title }}</a></h3>
+          <p class="eyebrow">{{ journey.audience }}</p>
+          <h3 class="usa-card__heading"><a class="usa-link" href="{{ journey.path }}">{{ journey.title }}</a></h3>
         </div>
         <div class="usa-card__body">
-          <p>{{ section.description }}</p>
+          <p>{{ journey.description }}</p>
+          <ol class="product-journey-preview">
+            {% for step in journey.steps[:3] %}
+            <li>{{ step.title }}</li>
+            {% endfor %}
+          </ol>
+          <p class="product-journey-outcome"><strong>Outcome:</strong> {{ journey.outcome }}</p>
         </div>
-      </div>
-    </li>
-    {% endfor %}
-  </ul>
-  <p class="eyebrow margin-top-3">Staff, partner &amp; policy workspaces</p>
-  <ul class="usa-card-group home-goal-list">
-    {% for section in site.directory.goal_sections if section.path in ['/case-review', '/partner-certifications', '/maintain-policy'] %}
-    <li class="usa-card tablet:grid-col-6 desktop:grid-col-4">
-      <div class="usa-card__container">
-        <div class="usa-card__header">
-          <h3 class="usa-card__heading"><a class="usa-link" href="{{ section.path }}">{{ section.title }}</a></h3>
-        </div>
-        <div class="usa-card__body">
-          <p>{{ section.description }}</p>
+        <div class="usa-card__footer">
+          <a class="usa-button usa-button--outline" href="{{ journey.path }}">Explore this journey</a>
         </div>
       </div>
     </li>
@@ -46,7 +39,7 @@
   </ul>
   <div class="usa-alert usa-alert--info usa-alert--slim margin-top-2">
     <div class="usa-alert__body">
-      <p class="usa-alert__text">Use the <strong>Public tools</strong> and <strong>Staff &amp; Admin</strong> switcher at the top right to focus the menu on your role. Public tools need no sign-in; estimates and review drafts are not agency decisions.</p>
+      <p class="usa-alert__text">These tools share a policy foundation, but they do not automatically share a case, uploaded file, or entered facts. Check each tool&rsquo;s access and data-handling instructions. Results are not official agency decisions.</p>
     </div>
   </div>
 </section>
@@ -99,64 +92,17 @@
   </div>
 </section>
 
-<section class="margin-top-4" aria-labelledby="workspaces-heading">
-  <h2 id="workspaces-heading">Workspaces</h2>
-  <div class="grid-3">
-    <div class="card">
-      <h3>Ask a policy question</h3>
-      <p class="muted">Get an answer from the stored rule text, with every figure checked against its source quote.</p>
-      <a class="usa-button" href="/chat?{{ ctx_qs }}">Ask a question</a>
-    </div>
-    <div class="card">
-      <h3>Read the policy manual</h3>
-      <p class="muted">Read federal, state and city rules as they stood on any date, with the quoted source for each figure.</p>
-      <a class="usa-button" href="/navigator?{{ ctx_qs }}">Open the manual</a>
-    </div>
-    <div class="card">
-      <h3>Compare rule versions</h3>
-      <p class="muted">See how a program's worksheet steps depend on each other and compare figures across years.</p>
-      <a class="usa-button" href="/rule-map?{{ ctx_qs }}">Open the rule map</a>
-    </div>
-    <div class="card">
-      <h3>40-Program Screener &amp; Renewals</h3>
-      <p class="muted">Enter a household once and check 40 tax and benefit programs, renewals without a new form and quality checks.</p>
-      <a class="usa-button" href="/screener?{{ ctx_qs }}">Check a household</a>
-    </div>
-    <div class="card">
-      <h3>Income change comparison</h3>
-      <p class="muted">Raise one person's wages step by step and see where a program stops or starts paying.</p>
-      <a class="usa-button" href="/cliffs?{{ ctx_qs }}">Compare income changes</a>
-    </div>
-    <div class="card">
-      <h3>Plain-language notices</h3>
-      <p class="muted">Draft English, Spanish or side-by-side notices that pass a reading-level check. Drafts are not agency notices.</p>
-      <a class="usa-button" href="/notices?{{ ctx_qs }}">Draft a notice</a>
-    </div>
-    <div class="card">
-      <h3>Document checks</h3>
-      <p class="muted">See which program proof a document meets, what is missing and which W-2 boxes feed each tax program.</p>
-      <a class="usa-button" href="/documents?{{ ctx_qs }}">Check a document</a>
-    </div>
-    <div class="card">
-      <h3>Document review queue</h3>
-      <p class="muted">Review document checks that need a person, with tax return information kept apart.</p>
-      <a class="usa-button" href="/review-queue?{{ ctx_qs }}">Open the review queue</a>
-    </div>
-  </div>
-</section>
-
 <section class="home-more usa-summary-box margin-top-4" aria-labelledby="home-more-heading">
   <div class="usa-summary-box__body">
-    <p class="eyebrow">Beyond the starting points</p>
-    <h2 class="usa-summary-box__heading margin-top-0" id="home-more-heading">Find a focused tool or workspace</h2>
+    <p class="eyebrow">More ways to use the same policy foundation</p>
+    <h2 class="usa-summary-box__heading margin-top-0" id="home-more-heading">Find a task or check coverage</h2>
     <div class="usa-summary-box__text">
-      <p>Search every public check, staff workflow, partner action and policy-maintenance tool in one directory.</p>
+      <p>Use the task directory for a focused tool, check dated program coverage, or connect software to supported policy services.</p>
       <nav class="home-supporting-links" aria-label="More service areas">
         <ul class="usa-list">
-          <li><a class="usa-link" href="/tasks">Browse all tools and workspaces</a></li>
-          <li><a class="usa-link" href="/capabilities">Explore dated service coverage</a></li>
-          <li><a class="usa-link" href="/developer">Connect software through the API or MCP</a></li>
-          <li><a class="usa-link" href="/admin/brand-options">Platform brand administration</a></li>
+          <li><a class="usa-link" href="/tasks">Find a specific task</a></li>
+          <li><a class="usa-link" href="/capabilities">Check dated program coverage</a></li>
+          <li><a class="usa-link" href="/developer">Use API and MCP access</a></li>
         </ul>
       </nav>
     </div>

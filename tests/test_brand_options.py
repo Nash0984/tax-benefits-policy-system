@@ -48,6 +48,7 @@ TOOL_CARDS = list(load_tool_directory(SeedSqlMemoryRepository()).cards)
 
 ROOT = Path(__file__).resolve().parents[1]
 MIGRATION = ROOT / "migrations" / "014_brand_settings_and_site_navigation.sql"
+PRODUCT_JOURNEY_MIGRATION = ROOT / "migrations" / "024_product_journeys.sql"
 NAVIGATOR_RENAME_MIGRATION = (
     ROOT / "migrations" / "015_rename_saved_brand_to_tax_and_benefits_policy_navigator.sql"
 )
@@ -88,6 +89,7 @@ def connection(postgres_socket: str) -> Iterator[psycopg.Connection]:
         autocommit=True,
     ) as conn:
         conn.execute(MIGRATION.read_text())
+        conn.execute(PRODUCT_JOURNEY_MIGRATION.read_text())
         conn.execute("TRUNCATE product_brand_settings")
         yield conn
 
@@ -308,7 +310,7 @@ def test_configured_acronym_has_a_separate_home_link_and_escaped_explanation():
     assert "<strong>Joint Access Welfare Net</strong>" in page
     assert "<p>Understand rules &amp; review documents.</p>" in page
     assert "<details" not in page.split('class="site-name"', 1)[1].split("</a>", 1)[0]
-    assert "<title>Application capabilities | Tax and Benefits JAWN</title>" in page
+    assert "<title>Program coverage | Tax and Benefits JAWN</title>" in page
     # Changing brand direction must remove the old identity's explanation.
     config.composition.public.direction = "neutral"
     neutral = _capabilities_page(config)
@@ -368,12 +370,18 @@ def test_every_palette_meets_text_and_control_contrast():
 
 
 def test_postgres_and_seed_repositories_read_the_same_site_navigation(connection):
-    """Migration 014's rows read the same from PostgreSQL tables and from the seed file."""
-    from_seed = parse_site_navigation_sql(MIGRATION.read_text())
+    """Database-backed product journeys and task links match the development seed."""
+    from_seed = parse_site_navigation_sql(
+        "\n".join((MIGRATION.read_text(), PRODUCT_JOURNEY_MIGRATION.read_text()))
+    )
     from_tables = PolicyRepository(connection).read_site_navigation()
     assert from_tables == from_seed
     assert from_tables == SeedSqlMemoryRepository().read_site_navigation()
     assert len(from_tables.capability_cards) == len(TOOL_CARDS)
+    assert [item["journey_key"] for item in from_tables.product_journeys] == [
+        "benefits-help", "casework", "rules-and-integrations",
+    ]
     # Running the migration again refreshes the rows without duplicating them.
     connection.execute(MIGRATION.read_text())
+    connection.execute(PRODUCT_JOURNEY_MIGRATION.read_text())
     assert PolicyRepository(connection).read_site_navigation() == from_seed
