@@ -54,7 +54,7 @@ class ProductUiAndWalkthroughTests(unittest.TestCase):
 
         overview = client.get("/")
         self.assertEqual(overview.status_code, 200)
-        self.assertIn("40-Program Screener &amp; Renewals", overview.text)
+        self.assertIn("One policy foundation. Three ways to use it.", overview.text)
         self.assertIn("Sample Household Scenarios", overview.text)
         self.assertIn('<span class="brand-tag">v5.0.1</span>', overview.text)
         self.assertNotIn("v4.4.0 Server-Rendered", overview.text)
@@ -63,7 +63,9 @@ class ProductUiAndWalkthroughTests(unittest.TestCase):
 
         screener = client.get("/screener?jurisdiction=phl")
         self.assertEqual(screener.status_code, 200)
-        self.assertIn("40-Program Household Screener, Ex Parte Renewal &amp; Portal Packet Builder", screener.text)
+        self.assertIn("Check household options and prepare for renewals", screener.text)
+        self.assertNotIn("40-Program", overview.text)
+        self.assertNotIn("40-Program", screener.text)
         self.assertIn("Load Sample Household Scenario", screener.text)
         self.assertIn("btn-ex-parte-live", screener.text)
         self.assertIn("btn-portal-packet-live", screener.text)

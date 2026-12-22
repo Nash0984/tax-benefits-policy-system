@@ -477,7 +477,26 @@ class TestUnifiedDocumentIntelligence(unittest.TestCase):
         doc_page = client.get("/documents", params={"jurisdiction": "phl", "as_of": "2026-11-29"})
         self.assertEqual(doc_page.status_code, 200)
         self.assertIn('capture="environment"', doc_page.text)
-        self.assertIn("Glossary Lint Passed", doc_page.text)
+        self.assertIn("This page does not send files to outside AI.", doc_page.text)
+        self.assertNotIn("Outside AI model in use.", doc_page.text)
+        self.assertIn("Plain-language glossary check passed", doc_page.text)
+
+        ui_svc = PolicyService(SeedSqlMemoryRepository())
+        ui_app, _ = create_app_and_mcp(lambda: ui_svc)
+        ui_client = TestClient(ui_app)
+        with patch.object(
+            ui_svc.documents._extractor,
+            "extract_candidate",
+            side_effect=AssertionError("The browser form must not send files to an outside model."),
+        ) as external_extractor:
+            form_upload = ui_client.post(
+                "/documents?jurisdiction=phl&as_of=2026-11-29",
+                data={"scenario": "phl_w2_wage_tax_refund", "document_type": "paystub"},
+                files={"upload_file": ("paystub.png", _make_sharp_document_png(), "image/png")},
+            )
+        self.assertEqual(form_upload.status_code, 200)
+        external_extractor.assert_not_called()
+        self.assertIn("This page does not send files to outside AI.", form_upload.text)
 
         # Multipart upload with DOC-011 (< 70% confidence -> NEEDS_REVIEW)
         up_res = client.post(

@@ -1,3 +1,3 @@
 - [Production boundaries](production-boundaries.md) - one production database for now, no live FTI data yet, and no GitHub Actions in the project process.
 - [Brand configuration](brand-configuration.md) - neutral stays the default; keep the JAWN acronym and expansion editable in Owner settings.
-- [Product wayfinding](product-wayfinding.md) — three user journeys share policy rules, not case records, files, permissions, or authority.
+- [Product wayfinding](product-wayfinding.md) - three user journeys share policy rules, not case records, files, permissions, or authority.

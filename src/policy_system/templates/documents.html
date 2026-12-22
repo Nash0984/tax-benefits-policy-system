@@ -27,13 +27,9 @@
     <p class="muted">
       Upload a PDF or take a phone photo. Files are checked for blur, contrast, and readability before program proof rules are applied.
     </p>
-    <div class="usa-alert {{ 'usa-alert--warning' if document_reader_provider else 'usa-alert--info' }} usa-alert--slim margin-bottom-2" id="document-reader-notice">
+    <div class="usa-alert usa-alert--info usa-alert--slim margin-bottom-2" id="document-reader-notice">
       <div class="usa-alert__body">
-        {% if document_reader_provider %}
-        <p class="usa-alert__text"><strong>Outside AI model in use.</strong> An uploaded file is sent to an outside AI model ({{ document_reader_provider }}) to read its fields. Upload only documents you are authorized to share, and remove pages you do not need.</p>
-        {% else %}
-        <p class="usa-alert__text"><strong>No outside AI model is set up.</strong> An uploaded file is checked on this service only; its fields come from what you enter below.</p>
-        {% endif %}
+        <p class="usa-alert__text"><strong>This page does not send files to outside AI.</strong> Uploaded files are checked on this service; program checks use the values you enter below.</p>
       </div>
     </div>
     <form method="post" action="/documents?{{ ctx_qs }}" enctype="multipart/form-data">
@@ -271,6 +267,9 @@
 <div class="card" style="margin-top:1rem;">
   <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:0.5rem;">
     <h2 style="margin:0;">4. Plain-Language Verification Checklist (7 CFR sec. 273.2(c)(5))</h2>
+    <span class="badge {{ 'ok' if checklist.lint_report.passed else 'err' }}">
+      {{ 'Plain-language glossary check passed' if checklist.lint_report.passed else 'Plain-language glossary check failed' }}
+    </span>
     <span class="badge ok">
       Reading Level Passed (Grade {{ checklist.lint_report.flesch_kincaid_grade }} &lt;= 6.0)
     </span>
