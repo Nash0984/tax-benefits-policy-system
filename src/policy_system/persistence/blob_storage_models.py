@@ -68,6 +68,10 @@ class StoredObjectMetadata(BaseModel):
     stored_at: datetime
 
 
+class StorageUnavailableError(RuntimeError):
+    """Raised when an object-storage action is unavailable or not safely configured."""
+
+
 class ObjectStoragePort(Protocol):
     """Segregated presigned object storage port (operational proofs vs IRS Pub. 1075 FTI)."""
 
@@ -164,11 +168,13 @@ _STATELESS_ENV_KEYS: tuple[str, ...] = (
     "KUBERNETES_SERVICE_HOST",
     "CONTAINER_APP_NAME",
     "RENDER",
+    "RAILWAY_ENVIRONMENT",
+    "RAILWAY_PROJECT_ID",
 )
 
 
 def is_stateless_container_runtime() -> bool:
-    """Detects vendor-neutral stateless container runtimes (Cloud Run, ECS/Fargate, K8s/OpenShift, ACA, Render)."""
+    """Detects stateless container runtimes, including Railway deployments."""
     if os.environ.get("POLICY_SYSTEM_STATELESS_RUNTIME", "").strip() == "1":
         return True
     return any(bool(os.environ.get(k, "").strip()) for k in _STATELESS_ENV_KEYS)

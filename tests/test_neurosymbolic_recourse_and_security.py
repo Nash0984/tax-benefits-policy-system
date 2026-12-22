@@ -3,17 +3,20 @@ from __future__ import annotations
 import ast
 import hashlib
 import io
+import os
 import re
 import time
 import unittest
 from datetime import UTC, date, datetime, timedelta
 from pathlib import Path
+from unittest.mock import patch
 
 from fastapi.testclient import TestClient
 from mcp_test_client import call_mcp_tool, list_mcp_tool_names
 from oidc_test_support import install_oidc_test_runtime
 from pypdf import PdfWriter
 
+from policy_system.intake.document_ledger import DocumentSufficiencyLedger
 from policy_system.intake.documents import (
     BoundingBox2D,
     GroundedExtractedField,
@@ -31,6 +34,7 @@ from policy_system.persistence.blob_storage import (
 from policy_system.rules.evaluator import DwellingAndCaseFacts, MultiProgramEvaluator
 from policy_system.rules.household_units import PersonFact
 from policy_system.security.authentication import (
+    OIDCPrincipal,
     generate_pkce_pair,
     sign_oidc_jwt,
     verify_pkce_s256,
@@ -59,6 +63,12 @@ def _make_pdf_bytes() -> bytes:
 
 class TestNeurosymbolicRecourseAndSecurity(unittest.TestCase):
     def setUp(self) -> None:
+        override_secret = patch.dict(
+            os.environ,
+            {"POLICY_OVERRIDE_HMAC_SECRET": "test-only-override-signing-material"},
+        )
+        override_secret.start()
+        self.addCleanup(override_secret.stop)
         runtime = install_oidc_test_runtime(self)
         self.repo = runtime.repo
         self.rsa_priv = runtime.rsa_priv
@@ -285,9 +295,50 @@ class TestNeurosymbolicRecourseAndSecurity(unittest.TestCase):
         self.assertEqual(by_name["twn_monthly_variance_cents"].target_value, 15_000)
         self.assertEqual(by_name["twn_monthly_variance_cents"].signed_delta, -3_500)
 
+    def test_override_attestations_fail_closed_without_a_configured_key(self) -> None:
+        with patch.dict(os.environ, {"POLICY_OVERRIDE_HMAC_SECRET": ""}, clear=False):
+            rbac = HybridRBACEnforcer(repo=self.repo)
+            supervisor = OIDCPrincipal(
+                iss="https://identity.example.test",
+                sub="supervisor-without-key",
+                aud="policy-system-tests",
+                agency_id="pa_dhs",
+                role_code="supervisor",
+                aal_level="AAL2",
+                auth_time=1,
+                iat=1,
+                exp=2,
+                nonce="test-nonce",
+            )
+            with self.assertRaisesRegex(RuntimeError, "override attestations are disabled"):
+                rbac.sign_override_rationale(
+                    supervisor,
+                    record_id="document-1",
+                    rationale_code="EMPLOYER_COLLATERAL_CONTACT",
+                )
+
+            ledger = DocumentSufficiencyLedger(self.repo)
+            with self.assertRaisesRegex(RuntimeError, "override attestations are disabled"):
+                ledger.apply_worker_review(
+                    "missing-document",
+                    "approve",
+                    override_rationale_code="EMPLOYER_COLLATERAL_CONTACT",
+                )
+
     # Suite 28: Segregated Presigned Storage, SSE-KMS Context Binding & WORM Immutability
     def test_28_segregated_presigned_storage_ssekms_and_worm(self) -> None:
-        s3 = S3KmsPresignedStorageAdapter()
+        fti_database = patch.dict(os.environ, {"FTI_DATABASE_URL": "configured-for-test"})
+        fti_database.start()
+        self.addCleanup(fti_database.stop)
+        s3 = S3KmsPresignedStorageAdapter(
+            operational_bucket="test-operational-proofs",
+            fti_bucket="test-fti-documents",
+            operational_kms_key_arn="arn:aws:kms:us-east-1:000000000000:key/test-operational",
+            fti_kms_key_arn="arn:aws:kms:us-east-1:000000000000:key/test-fti",
+            region="us-east-1",
+            access_key_id="test-access-key",
+            secret_access_key="test-signing-material",
+        )
         pdf_bytes = _make_pdf_bytes()
         sha_hex = hashlib.sha256(pdf_bytes).hexdigest()
         now = datetime(2026, 12, 1, 15, 0, 0, tzinfo=UTC)

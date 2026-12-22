@@ -34,6 +34,8 @@ from policy_system.interfaces.http_api import (
 )
 from policy_system.persistence.blob_storage import (
     S3KmsPresignedStorageAdapter,
+    StorageUnavailableError,
+    UnavailableObjectStorageAdapter,
     build_object_storage_from_env,
     is_stateless_container_runtime,
 )
@@ -215,18 +217,32 @@ class VendorNeutralHardeningTests(unittest.TestCase):
         self.assertEqual(replica_b.qc_reviews[0].review_id, qc_rec.review_id)
 
     def test_s3_live_httpx_parity_govcloud_endpoint_and_stateless_detection(self) -> None:
-        # 1. Fail-closed if live_http=True with placeholder example AWS key
-        with self.assertRaises(RuntimeError):
-            S3KmsPresignedStorageAdapter(live_http=True, access_key_id="AKIAIOSFODNN7EXAMPLE")
+        # 1. Fail closed when live S3 signing credentials are not configured.
+        with self.assertRaisesRegex(RuntimeError, "AWS_ACCESS_KEY_ID"):
+            S3KmsPresignedStorageAdapter(
+                operational_bucket="test-operational",
+                operational_kms_key_arn="arn:aws:kms:us-east-1:000000000000:key/test-operational",
+                region="us-east-1",
+                live_http=True,
+            )
 
-        # 2. Vendor-neutral stateless container runtime detection across AWS ECS, K8s, Azure ACA, Render, Cloud Run
-        for env_key in ("AWS_EXECUTION_ENV", "KUBERNETES_SERVICE_HOST", "CONTAINER_APP_NAME", "RENDER", "K_SERVICE"):
+        # 2. Stateless runtimes must never fall back to local ephemeral storage.
+        for env_key in (
+            "AWS_EXECUTION_ENV",
+            "KUBERNETES_SERVICE_HOST",
+            "CONTAINER_APP_NAME",
+            "RENDER",
+            "K_SERVICE",
+            "RAILWAY_ENVIRONMENT",
+        ):
             with patch.dict(os.environ, {env_key: "active-runtime", "POLICY_SYSTEM_STORAGE_BACKEND": "local"}, clear=True):
                 self.assertTrue(is_stateless_container_runtime(), env_key)
                 with self.assertRaises(RuntimeError):
                     build_object_storage_from_env()
+        with patch.dict(os.environ, {"RAILWAY_ENVIRONMENT": "production"}, clear=True):
+            self.assertIsInstance(build_object_storage_from_env(), UnavailableObjectStorageAdapter)
 
-        # 3. Live httpx wire transport against S3-compatible GovCloud/MinIO custom endpoint_url + STS token
+        # 3. Live httpx wire transport against S3-compatible GovCloud custom endpoint + STS token
         wire_store: dict[str, tuple[bytes, dict[str, str]]] = {}
 
         def _mock_s3_handler(req: httpx.Request) -> httpx.Response:
@@ -254,14 +270,19 @@ class VendorNeutralHardeningTests(unittest.TestCase):
             return httpx.Response(405)
 
         mock_client = httpx.Client(transport=httpx.MockTransport(_mock_s3_handler))
+        fti_database = patch.dict(os.environ, {"FTI_DATABASE_URL": "configured-for-test"})
+        fti_database.start()
+        self.addCleanup(fti_database.stop)
         s3 = S3KmsPresignedStorageAdapter(
-            operational_bucket="gov-op-proofs",
-            fti_bucket="gov-fti-vault",
+            operational_bucket="test-operational",
+            fti_bucket="test-fti",
+            operational_kms_key_arn="arn:aws-us-gov:kms:us-gov-west-1:000000000000:key/test-operational",
+            fti_kms_key_arn="arn:aws-us-gov:kms:us-gov-west-1:000000000000:key/test-fti",
             region="us-gov-west-1",
             endpoint_url="https://s3-fips.us-gov-west-1.amazonaws.com",
-            access_key_id="AKIAGOVCLOUDREALKEY1",
-            secret_access_key="govcloud-super-secret-signing-key-012345",
-            session_token="AQoDYXdzEJr...STS",
+            access_key_id="test-access-key",
+            secret_access_key="test-signing-material",
+            session_token="test-session-token",
             http_client=mock_client,
             live_http=True,
         )
@@ -279,7 +300,7 @@ class VendorNeutralHardeningTests(unittest.TestCase):
             irc_authority_code="6103_l_7",
             now_utc=now,
         )
-        self.assertIn("s3-fips.us-gov-west-1.amazonaws.com/gov-fti-vault/", up_ticket.upload_url)
+        self.assertIn("s3-fips.us-gov-west-1.amazonaws.com/test-fti/", up_ticket.upload_url)
         self.assertIn("X-Amz-Security-Token=", up_ticket.upload_url)
         self.assertTrue(
             s3.verify_sigv4_url_signature(
@@ -288,6 +309,10 @@ class VendorNeutralHardeningTests(unittest.TestCase):
                 signed_headers=up_ticket.required_headers,
             )
         )
+
+        with patch.dict(os.environ, {"FTI_DATABASE_URL": ""}, clear=False):
+            with self.assertRaises(StorageUnavailableError):
+                s3.create_download_ticket(is_fti=True, object_key=up_ticket.object_key)
 
         meta = s3.put_via_ticket(up_ticket, pdf_bytes, "application/pdf", now_utc=now)
         self.assertEqual(meta.sha256_digest, sha_hex)

@@ -23,6 +23,7 @@ from policy_system.persistence.blob_storage_models import (
     PresignedDownloadTicket,
     PresignedUploadTicket,
     StorageDomain,
+    StorageUnavailableError,
     StoredObjectMetadata,
     _build_encryption_context,
     _validate_sha256_hex,
@@ -51,30 +52,29 @@ class GcsKmsPresignedStorageAdapter:
         http_client: httpx.Client | None = None,
         worm_retention_days: int = DEFAULT_WORM_RETENTION_DAYS,
     ) -> None:
-        self.operational_bucket = operational_bucket or os.environ.get(
-            "GCS_BUCKET_OPERATIONAL_PROOFS", "policy-gcs-operational-proofs"
-        )
-        self.fti_bucket = fti_bucket or os.environ.get(
-            "GCS_BUCKET_FTI_TAX_DOCS", "policy-gcs-fti-tax-vault"
-        )
-        if self.operational_bucket == self.fti_bucket:
+        self.operational_bucket = (
+            operational_bucket or os.environ.get("GCS_BUCKET_OPERATIONAL_PROOFS", "")
+        ).strip()
+        self.fti_bucket = (fti_bucket or os.environ.get("GCS_BUCKET_FTI_TAX_DOCS", "")).strip() or None
+        if not self.operational_bucket:
+            raise RuntimeError("GCS_BUCKET_OPERATIONAL_PROOFS must be configured.")
+        if self.fti_bucket and self.operational_bucket == self.fti_bucket:
             raise ValueError(
                 "GCS_BUCKET_OPERATIONAL_PROOFS and GCS_BUCKET_FTI_TAX_DOCS must be segregated."
             )
-        self.operational_kms_key_name = operational_kms_key_name or os.environ.get(
-            "GCS_KMS_KEY_OPERATIONAL",
-            "projects/policy-navigator/locations/us-east1/keyRings/policy-ring/cryptoKeys/operational-cmek",
-        )
-        self.fti_kms_key_name = fti_kms_key_name or os.environ.get(
-            "GCS_KMS_KEY_FTI",
-            "projects/policy-navigator/locations/us-east1/keyRings/policy-ring/cryptoKeys/fti-cmek",
-        )
-        if self.operational_kms_key_name == self.fti_kms_key_name:
+        self.operational_kms_key_name = (
+            operational_kms_key_name or os.environ.get("GCS_KMS_KEY_OPERATIONAL", "")
+        ).strip()
+        self.fti_kms_key_name = (
+            fti_kms_key_name or os.environ.get("GCS_KMS_KEY_FTI", "")
+        ).strip() or None
+        if not self.operational_kms_key_name:
+            raise RuntimeError("GCS_KMS_KEY_OPERATIONAL must be configured.")
+        if self.fti_kms_key_name and self.operational_kms_key_name == self.fti_kms_key_name:
             raise ValueError("Operational and FTI Cloud KMS keys must be distinct.")
-        self.service_account_email = service_account_email or os.environ.get(
-            "GCS_SERVICE_ACCOUNT_EMAIL",
-            "policy-navigator@policy-navigator.iam.gserviceaccount.com",
-        )
+        self.service_account_email = (
+            service_account_email or os.environ.get("GCS_SERVICE_ACCOUNT_EMAIL", "")
+        ).strip()
         self._worm_days = worm_retention_days
         self._http_client = http_client
 
@@ -103,6 +103,9 @@ class GcsKmsPresignedStorageAdapter:
                     pem_bytes = cred_json["private_key"].encode("utf-8")
                 if not service_account_email and isinstance(cred_json.get("client_email"), str):
                     self.service_account_email = cred_json["client_email"]
+
+        if not self.service_account_email:
+            raise RuntimeError("GCS_SERVICE_ACCOUNT_EMAIL or a service-account credential file is required.")
 
         self.use_iam_signblob = (
             (
@@ -176,6 +179,12 @@ class GcsKmsPresignedStorageAdapter:
 
     def _select_target(self, is_fti: bool) -> tuple[StorageDomain, str, str]:
         if is_fti:
+            if not os.environ.get("FTI_DATABASE_URL", "").strip():
+                raise StorageUnavailableError(
+                    "FTI storage is disabled until a separate FTI database is configured."
+                )
+            if not self.fti_bucket or not self.fti_kms_key_name:
+                raise StorageUnavailableError("FTI object storage is not configured.")
             return "fti", self.fti_bucket, self.fti_kms_key_name
         return "operational", self.operational_bucket, self.operational_kms_key_name
 

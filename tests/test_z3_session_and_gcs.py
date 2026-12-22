@@ -300,8 +300,15 @@ def test_proof_carrying_llm_verification_blocks_contradicted_claim() -> None:
     assert chat_resp.z3_proof_verification.passed is False
 
 
-def test_gcs_kms_presigned_storage_adapter_segregation_and_worm() -> None:
-    adapter = GcsKmsPresignedStorageAdapter()
+def test_gcs_kms_presigned_storage_adapter_segregation_and_worm(monkeypatch) -> None:
+    monkeypatch.setenv("FTI_DATABASE_URL", "configured-for-test")
+    adapter = GcsKmsPresignedStorageAdapter(
+        operational_bucket="test-operational",
+        fti_bucket="test-fti",
+        operational_kms_key_name="projects/test/locations/us/keyRings/test/cryptoKeys/operational",
+        fti_kms_key_name="projects/test/locations/us/keyRings/test/cryptoKeys/fti",
+        service_account_email="storage@test.invalid",
+    )
     payload = b"%PDF-1.4\n1 0 obj\n<<>>\nendobj\ntrailer\n<<>>\n%%EOF\n"
     sha = hashlib.sha256(payload).hexdigest()
     now = datetime(2026, 12, 8, 18, 0, tzinfo=UTC)
@@ -473,7 +480,7 @@ def test_app_lifespan_singleton_service_lifecycle() -> None:
         reset_default_service()
 
 
-def test_gcs_iam_signblob_live_http_transport_and_cloud_run_env_selector() -> None:
+def test_gcs_iam_signblob_live_http_transport_and_cloud_run_env_selector(monkeypatch) -> None:
     sa_key = rsa.generate_private_key(public_exponent=65537, key_size=2048)
     sa_pub = sa_key.public_key()
     pem_str = sa_key.private_bytes(
@@ -483,7 +490,15 @@ def test_gcs_iam_signblob_live_http_transport_and_cloud_run_env_selector() -> No
     ).decode("utf-8")
 
     # 1. Explicit PEM RSA key verification
-    pem_adapter = GcsKmsPresignedStorageAdapter(rsa_private_key_pem=pem_str)
+    monkeypatch.setenv("FTI_DATABASE_URL", "configured-for-test")
+    pem_adapter = GcsKmsPresignedStorageAdapter(
+        operational_bucket="test-operational",
+        fti_bucket="test-fti",
+        operational_kms_key_name="projects/test/locations/us/keyRings/test/cryptoKeys/operational",
+        fti_kms_key_name="projects/test/locations/us/keyRings/test/cryptoKeys/fti",
+        service_account_email="storage@test.invalid",
+        rsa_private_key_pem=pem_str,
+    )
     payload = b"%PDF-1.4\n1 0 obj\n<<>>\nendobj\ntrailer\n<<>>\n%%EOF\n"
     sha = hashlib.sha256(payload).hexdigest()
     now = datetime(2026, 12, 8, 19, 0, tzinfo=UTC)
@@ -551,6 +566,11 @@ def test_gcs_iam_signblob_live_http_transport_and_cloud_run_env_selector() -> No
 
     mock_client = httpx.Client(transport=httpx.MockTransport(_mock_gcp_handler))
     iam_adapter = GcsKmsPresignedStorageAdapter(
+        operational_bucket="test-operational",
+        fti_bucket="test-fti",
+        operational_kms_key_name="projects/test/locations/us/keyRings/test/cryptoKeys/operational",
+        fti_kms_key_name="projects/test/locations/us/keyRings/test/cryptoKeys/fti",
+        service_account_email="storage@test.invalid",
         use_iam_signblob=True,
         live_http=True,
         http_client=mock_client,
@@ -607,8 +627,14 @@ def test_gcs_iam_signblob_live_http_transport_and_cloud_run_env_selector() -> No
     # 3. Cloud Run K_SERVICE environment auto-selection and fail-closed local disk block
     with patch.dict(
         os.environ,
-        {"K_SERVICE": "tax-benefits-policy-system", "GCS_USE_IAM_SIGNBLOB": "1"},
-        clear=False,
+        {
+            "K_SERVICE": "tax-benefits-policy-system",
+            "GCS_USE_IAM_SIGNBLOB": "1",
+            "GCS_BUCKET_OPERATIONAL_PROOFS": "test-operational",
+            "GCS_KMS_KEY_OPERATIONAL": "projects/test/locations/us/keyRings/test/cryptoKeys/operational",
+            "GCS_SERVICE_ACCOUNT_EMAIL": "storage@test.invalid",
+        },
+        clear=True,
     ):
         auto_storage = build_object_storage_from_env()
         assert isinstance(auto_storage, GcsKmsPresignedStorageAdapter)

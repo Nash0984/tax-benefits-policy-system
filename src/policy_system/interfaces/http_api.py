@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import logging
 from collections.abc import AsyncIterator, Callable
 from contextlib import asynccontextmanager
 from datetime import date
@@ -81,6 +82,7 @@ from policy_system.interfaces.robots_routes import create_crawler_router
 from policy_system.notices.generator import (
     StatutoryNotice,
 )
+from policy_system.persistence.blob_storage import StorageUnavailableError
 from policy_system.persistence.repository import (
     AuditChainVerificationReport,
     ChapterRevisionDraft,
@@ -124,6 +126,7 @@ from policy_system.verification.prover_models import AbductiveRecoursePlan
 from policy_system.verification.prover_recourse import compute_minimal_abox_recourse
 
 OWNER_PUBLISH_MESSAGE = "Only the signed-in Owner may publish policy revisions."
+logger = logging.getLogger(__name__)
 
 
 def create_app_and_mcp(
@@ -167,6 +170,20 @@ def create_app_and_mcp(
         version=__version__,
         lifespan=_lifespan,
     )
+
+    @app.exception_handler(StorageUnavailableError)
+    async def _storage_unavailable(
+        _request: Request,
+        _exc: StorageUnavailableError,
+    ) -> JSONResponse:
+        logger.warning(
+            "object_storage_request_unavailable",
+            extra={"operation": "document_storage"},
+        )
+        return JSONResponse(
+            status_code=503,
+            content={"detail": "Document storage is not configured."},
+        )
 
     @app.middleware("http")
     async def _security_headers_csrf_and_observability(

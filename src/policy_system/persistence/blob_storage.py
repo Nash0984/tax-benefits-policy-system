@@ -4,12 +4,14 @@ import base64
 import hashlib
 import hmac
 import json
+import logging
 import os
+import secrets
 import tempfile
 import urllib.parse
 from datetime import UTC, datetime, timedelta
 from pathlib import Path
-from typing import Literal, cast
+from typing import Literal, NoReturn, cast
 
 import httpx
 
@@ -25,6 +27,7 @@ from policy_system.persistence.blob_storage_models import (
     PresignedDownloadTicket,
     PresignedUploadTicket,
     StorageDomain,
+    StorageUnavailableError,
     StoredObjectMetadata,
     _aws_sigv4_sign,
     _aws_sigv4_signing_key,
@@ -35,16 +38,77 @@ from policy_system.persistence.blob_storage_models import (
     is_stateless_container_runtime,
 )
 
+logger = logging.getLogger(__name__)
+
+
+class UnavailableObjectStorageAdapter:
+    """Prevents document writes when a stateless runtime has no verified storage backend."""
+
+    @staticmethod
+    def _unavailable() -> NoReturn:
+        raise StorageUnavailableError("Document storage is not configured.")
+
+    def create_upload_ticket(
+        self,
+        *,
+        agency_id: str,
+        case_id: str,
+        object_id: str,
+        is_fti: bool,
+        expected_mime_type: AllowedUploadMime,
+        expected_sha256: str,
+        irc_authority_code: str | None = None,
+        max_bytes: int = MAX_UPLOAD_BYTES_DEFAULT,
+        now_utc: datetime | None = None,
+    ) -> PresignedUploadTicket:
+        self._unavailable()
+
+    def create_download_ticket(
+        self,
+        *,
+        is_fti: bool,
+        object_key: str,
+        now_utc: datetime | None = None,
+    ) -> PresignedDownloadTicket:
+        self._unavailable()
+
+    def put_via_ticket(
+        self,
+        ticket: PresignedUploadTicket,
+        raw_bytes: bytes,
+        content_type: str,
+        provided_headers: dict[str, str] | None = None,
+        now_utc: datetime | None = None,
+    ) -> StoredObjectMetadata:
+        self._unavailable()
+
+    def get_via_ticket(
+        self,
+        ticket: PresignedDownloadTicket,
+        now_utc: datetime | None = None,
+    ) -> bytes:
+        self._unavailable()
+
+    def head_object(self, *, is_fti: bool, object_key: str) -> StoredObjectMetadata | None:
+        self._unavailable()
+
+    def delete_object(
+        self,
+        *,
+        is_fti: bool,
+        object_key: str,
+        now_utc: datetime | None = None,
+    ) -> None:
+        self._unavailable()
+
 
 class S3KmsPresignedStorageAdapter:
     """
-    AWS Signature Version 4 S3 & S3-compatible (AWS Commercial, AWS GovCloud FIPS, MinIO, R2)
+    AWS Signature Version 4 S3-compatible
     presigned URL generator and live httpx wire adapter enforcing segregated operational vs FTI
     buckets, customer-managed FIPS 140-3 SSE-KMS keys, encryption-context AAD binding, and
-    S3 Object Lock (WORM) without boto3 lock-in.
+    S3 Object Lock (WORM). Configure only providers that support those controls.
     """
-
-    _EXAMPLE_ACCESS_KEY = "AKIAIOSFODNN7EXAMPLE"
 
     def __init__(
         self,
@@ -62,25 +126,31 @@ class S3KmsPresignedStorageAdapter:
         http_client: httpx.Client | None = None,
         live_http: bool | None = None,
     ) -> None:
-        self.operational_bucket = operational_bucket or os.environ.get(
-            "BUCKET_OPERATIONAL_PROOFS", "policy-operational-proofs"
-        )
-        self.fti_bucket = fti_bucket or os.environ.get(
-            "BUCKET_FTI_TAX_DOCS", "policy-fti-tax-vault"
-        )
-        if self.operational_bucket == self.fti_bucket:
+        self.operational_bucket = (
+            operational_bucket or os.environ.get("BUCKET_OPERATIONAL_PROOFS", "")
+        ).strip()
+        self.fti_bucket = (fti_bucket or os.environ.get("BUCKET_FTI_TAX_DOCS", "")).strip() or None
+        if not self.operational_bucket:
+            raise RuntimeError("BUCKET_OPERATIONAL_PROOFS must be configured.")
+        if self.fti_bucket and self.operational_bucket == self.fti_bucket:
             raise ValueError("BUCKET_OPERATIONAL_PROOFS and BUCKET_FTI_TAX_DOCS must be segregated.")
-        self.operational_kms_key_arn = operational_kms_key_arn or os.environ.get(
-            "KMS_KEY_OPERATIONAL_ARN",
-            "arn:aws:kms:us-east-1:111122223333:key/operational-cmk-fips140-3",
-        )
-        self.fti_kms_key_arn = fti_kms_key_arn or os.environ.get(
-            "KMS_KEY_FTI_ARN",
-            "arn:aws:kms:us-east-1:111122223333:key/fti-agency-retained-cmk-fips140-3",
-        )
-        if self.operational_kms_key_arn == self.fti_kms_key_arn:
+        self.operational_kms_key_arn = (
+            operational_kms_key_arn or os.environ.get("KMS_KEY_OPERATIONAL_ARN", "")
+        ).strip()
+        self.fti_kms_key_arn = (
+            fti_kms_key_arn or os.environ.get("KMS_KEY_FTI_ARN", "")
+        ).strip() or None
+        if not self.operational_kms_key_arn:
+            raise RuntimeError("KMS_KEY_OPERATIONAL_ARN must be configured.")
+        if self.fti_kms_key_arn and self.operational_kms_key_arn == self.fti_kms_key_arn:
             raise ValueError("Operational and FTI KMS customer-managed keys must be distinct.")
-        self.region = (region or os.environ.get("AWS_REGION", "") or "us-east-1").strip()
+        self.region = (
+            region
+            or os.environ.get("AWS_REGION", "")
+            or os.environ.get("AWS_DEFAULT_REGION", "")
+        ).strip()
+        if not self.region:
+            raise RuntimeError("AWS_REGION or AWS_DEFAULT_REGION must be configured.")
         raw_ep = (endpoint_url or os.environ.get("S3_ENDPOINT_URL", "")).strip().rstrip("/")
         self.endpoint_url: str | None = raw_ep or None
         self.live_http = (
@@ -92,22 +162,16 @@ class S3KmsPresignedStorageAdapter:
             if live_http is None
             else live_http
         )
-        self._access_key = (
-            access_key_id or os.environ.get("AWS_ACCESS_KEY_ID", "") or self._EXAMPLE_ACCESS_KEY
-        ).strip()
-        self._secret_key = (
-            secret_access_key
-            or os.environ.get("AWS_SECRET_ACCESS_KEY", "")
-            or "wJalrXUtnFEMI/K7MDENG/bPxRfiCYEXAMPLEKEY"
-        ).strip()
+        self._access_key = (access_key_id or os.environ.get("AWS_ACCESS_KEY_ID", "")).strip()
+        self._secret_key = (secret_access_key or os.environ.get("AWS_SECRET_ACCESS_KEY", "")).strip()
         self._session_token = (
             session_token
             if session_token is not None
             else (os.environ.get("AWS_SESSION_TOKEN", "").strip() or None)
         )
-        if self.live_http and self._access_key == self._EXAMPLE_ACCESS_KEY:
+        if not self._access_key or not self._secret_key:
             raise RuntimeError(
-                "Live S3 storage requires real AWS_ACCESS_KEY_ID and AWS_SECRET_ACCESS_KEY credentials."
+                "S3 signing requires AWS_ACCESS_KEY_ID and AWS_SECRET_ACCESS_KEY."
             )
         self._worm_days = worm_retention_days
         self._http_client = http_client
@@ -120,6 +184,12 @@ class S3KmsPresignedStorageAdapter:
 
     def _select_target(self, is_fti: bool) -> tuple[StorageDomain, str, str]:
         if is_fti:
+            if not os.environ.get("FTI_DATABASE_URL", "").strip():
+                raise StorageUnavailableError(
+                    "FTI storage is disabled until a separate FTI database is configured."
+                )
+            if not self.fti_bucket or not self.fti_kms_key_arn:
+                raise StorageUnavailableError("FTI object storage is not configured.")
             return "fti", self.fti_bucket, self.fti_kms_key_arn
         return "operational", self.operational_bucket, self.operational_kms_key_arn
 
@@ -513,9 +583,8 @@ class LocalSignedFilesystemStorageAdapter:
         (self.root_dir / "operational").mkdir(parents=True, exist_ok=True)
         (self.root_dir / "fti").mkdir(parents=True, exist_ok=True)
         self._secret = (
-            signing_secret
-            or os.environ.get("POLICY_STORAGE_HMAC_SECRET", "local-dev-fips-hmac-secret")
-        ).encode("utf-8")
+            signing_secret or os.environ.get("POLICY_STORAGE_HMAC_SECRET", "")
+        ).encode("utf-8") or secrets.token_bytes(32)
         self._worm_days = worm_retention_days
 
     def _sign_token(self, payload: str) -> str:
@@ -713,11 +782,11 @@ class LocalSignedFilesystemStorageAdapter:
 
 def build_object_storage_from_env() -> ObjectStoragePort:
     """
-    Selects the active ObjectStoragePort backend ('s3', 'gcs', or 'local') without cloud lock-in:
+    Selects the active ObjectStoragePort backend ('s3', 'gcs', or 'local'):
     - 's3' when POLICY_SYSTEM_STORAGE_BACKEND=s3 or S3_ENDPOINT_URL / BUCKET_OPERATIONAL_PROOFS is set
     - 'gcs' when POLICY_SYSTEM_STORAGE_BACKEND=gcs or GCS_BUCKET_OPERATIONAL_PROOFS / K_SERVICE is set
-    - 'local' for local developer runs, failing closed in any stateless container runtime
-      (Cloud Run, ECS/Fargate, Kubernetes/OpenShift, Azure Container Apps, Render) unless explicitly overridden.
+    - 'local' for local developer runs; stateless runtimes without configured cloud storage receive
+      an unavailable adapter rather than ephemeral local storage.
     """
     explicit = os.environ.get("POLICY_SYSTEM_STORAGE_BACKEND", "").strip().lower()
     stateless = is_stateless_container_runtime()
@@ -740,15 +809,54 @@ def build_object_storage_from_env() -> ObjectStoragePort:
         backend = "local"
 
     if backend == "s3":
+        s3_required_names = (
+            "BUCKET_OPERATIONAL_PROOFS",
+            "KMS_KEY_OPERATIONAL_ARN",
+            "AWS_ACCESS_KEY_ID",
+            "AWS_SECRET_ACCESS_KEY",
+        )
+        missing = [name for name in s3_required_names if not os.environ.get(name, "").strip()]
+        if not (
+            os.environ.get("AWS_REGION", "").strip()
+            or os.environ.get("AWS_DEFAULT_REGION", "").strip()
+        ):
+            missing.append("AWS_REGION or AWS_DEFAULT_REGION")
+        if missing:
+            if stateless:
+                logger.error(
+                    "object_storage_configuration_missing",
+                    extra={"operation": "build_object_storage", "backend": "s3", "missing": missing},
+                )
+                return UnavailableObjectStorageAdapter()
+            raise RuntimeError(f"S3 storage requires explicit configuration: {', '.join(missing)}.")
         return S3KmsPresignedStorageAdapter()
     if backend == "gcs":
+        gcs_required_names = (
+            "GCS_BUCKET_OPERATIONAL_PROOFS",
+            "GCS_KMS_KEY_OPERATIONAL",
+            "GCS_SERVICE_ACCOUNT_EMAIL",
+        )
+        missing = [name for name in gcs_required_names if not os.environ.get(name, "").strip()]
+        if missing:
+            if stateless:
+                logger.error(
+                    "object_storage_configuration_missing",
+                    extra={"operation": "build_object_storage", "backend": "gcs", "missing": missing},
+                )
+                return UnavailableObjectStorageAdapter()
+            raise RuntimeError(f"GCS storage requires explicit configuration: {', '.join(missing)}.")
         return GcsKmsPresignedStorageAdapter()
     if backend == "local":
-        if stateless and os.environ.get("POLICY_SYSTEM_ALLOW_EPHEMERAL_LOCAL_STORAGE") != "1":
-            raise RuntimeError(
-                "Ephemeral local filesystem storage is disabled in stateless container runtimes. "
-                "Set POLICY_SYSTEM_STORAGE_BACKEND=s3 or gcs with segregated operational and FTI buckets."
+        if stateless:
+            if explicit:
+                raise RuntimeError(
+                    "Ephemeral local filesystem storage is disabled in stateless container runtimes."
+                )
+            logger.error(
+                "object_storage_configuration_missing",
+                extra={"operation": "build_object_storage", "backend": "local", "missing": ["S3 or GCS storage configuration"]},
             )
+            return UnavailableObjectStorageAdapter()
         return LocalSignedFilesystemStorageAdapter()
     raise ValueError(
         f"Unsupported POLICY_SYSTEM_STORAGE_BACKEND={backend!r}; expected 's3', 'gcs', or 'local'."
@@ -769,6 +877,8 @@ __all__ = [
     "S3KmsPresignedStorageAdapter",
     "StorageDomain",
     "StoredObjectMetadata",
+    "StorageUnavailableError",
+    "UnavailableObjectStorageAdapter",
     "_STATELESS_ENV_KEYS",
     "_aws_sigv4_sign",
     "_aws_sigv4_signing_key",

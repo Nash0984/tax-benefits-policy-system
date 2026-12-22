@@ -178,9 +178,16 @@ def test_rename_migration_leaves_an_unsaved_database_empty(
 
 
 def test_default_brand_names_use_the_new_product_name() -> None:
-    directions = BrandConfiguration().directions
+    configuration = BrandConfiguration()
+    directions = configuration.directions
     assert directions.neutral.service_name == "Tax and Benefits Policy Navigator"
     assert directions.agency.service_name == "Tax and Benefits Policy Navigator"
+    assert directions.jawn.acronym == "JAWN"
+    assert directions.jawn.expanded_name == "Joint Access Welfare Net"
+    assert all(
+        getattr(configuration.composition, area).direction == "neutral"
+        for area in ("public", "analysis", "policy", "staff", "partners", "developer")
+    )
 
 
 def test_only_platform_organization_owner_can_edit(connection):

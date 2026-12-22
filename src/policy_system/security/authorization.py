@@ -199,10 +199,8 @@ class HybridRBACEnforcer:
         override_hmac_secret: str | None = None,
     ) -> None:
         self._repo = repo
-        self._hmac_secret = (
-            override_hmac_secret
-            or os.environ.get("POLICY_OVERRIDE_HMAC_SECRET", "policy-override-signing-key")
-        ).encode("utf-8")
+        raw_secret = override_hmac_secret or os.environ.get("POLICY_OVERRIDE_HMAC_SECRET", "")
+        self._hmac_secret = raw_secret.strip().encode("utf-8") or None
         self._user_scopes: dict[tuple[str, str], dict[str, UserProgramScope]] = {}
         self._case_worker_history: dict[tuple[str, str], set[str]] = {}
         self._vita_preparer_by_record: dict[str, str] = {}
@@ -398,7 +396,8 @@ class HybridRBACEnforcer:
             raise ValueError(f"Invalid override_rationale_code {rationale_code!r}.")
         ts_iso = (now_utc or datetime.now(UTC)).isoformat()
         canonical = f"{record_id}|{principal.agency_id}|{principal.sub}|{principal.role_code}|{rationale_code}|{ts_iso}"
-        mac = hmac.new(self._hmac_secret, canonical.encode("utf-8"), hashlib.sha256).hexdigest()
+        secret = self._require_override_hmac_secret()
+        mac = hmac.new(secret, canonical.encode("utf-8"), hashlib.sha256).hexdigest()
         return SignedOverrideAttestation(
             record_id=record_id,
             principal_sub=principal.sub,
@@ -410,12 +409,20 @@ class HybridRBACEnforcer:
         )
 
     def verify_override_attestation(self, att: SignedOverrideAttestation) -> bool:
+        secret = self._require_override_hmac_secret()
         canonical = (
             f"{att.record_id}|{att.agency_id}|{att.principal_sub}|"
             f"{att.role_code}|{att.rationale_code}|{att.signed_at_iso}"
         )
-        expected = hmac.new(self._hmac_secret, canonical.encode("utf-8"), hashlib.sha256).hexdigest()
+        expected = hmac.new(secret, canonical.encode("utf-8"), hashlib.sha256).hexdigest()
         return hmac.compare_digest(expected, att.hmac_sha256)
+
+    def _require_override_hmac_secret(self) -> bytes:
+        if self._hmac_secret is None:
+            raise RuntimeError(
+                "POLICY_OVERRIDE_HMAC_SECRET is not configured; override attestations are disabled."
+            )
+        return self._hmac_secret
 
     def enforce_qc_review_sod(
         self,

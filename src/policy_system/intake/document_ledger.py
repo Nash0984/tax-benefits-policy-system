@@ -50,14 +50,8 @@ class DocumentSufficiencyLedger:
     ) -> None:
         self._repo = repo
         self._extractor = extractor or NativeZeroOcrMultimodalAdapter(settings=settings)
-        from policy_system.persistence.blob_storage import is_stateless_container_runtime
-
         raw_secret = os.environ.get("POLICY_OVERRIDE_HMAC_SECRET", "").strip()
-        if not raw_secret and is_stateless_container_runtime():
-            raise RuntimeError(
-                "POLICY_OVERRIDE_HMAC_SECRET must be set explicitly in stateless container runtimes."
-            )
-        self._override_secret = (raw_secret or "dev-local-override-signing-key").encode("utf-8")
+        self._override_secret = raw_secret.encode("utf-8") or None
 
     @property
     def submissions(self) -> list[DocumentSubmissionRecord]:
@@ -404,6 +398,10 @@ class DocumentSufficiencyLedger:
         now_utc = datetime.now(UTC)
         hmac_sig: str | None = None
         if override_rationale_code is not None:
+            if self._override_secret is None:
+                raise RuntimeError(
+                    "POLICY_OVERRIDE_HMAC_SECRET is not configured; override attestations are disabled."
+                )
             sub_tag = principal_sub or f"staff:{reviewer_role}"
             canonical = f"{record_id}|{sub_tag}|{reviewer_role}|{override_rationale_code}|{now_utc.date().isoformat()}"
             hmac_sig = hmac.new(
