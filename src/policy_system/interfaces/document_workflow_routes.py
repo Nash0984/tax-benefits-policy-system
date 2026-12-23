@@ -8,6 +8,7 @@ from typing import Any, Literal
 
 from fastapi import APIRouter, Depends, File, Form, HTTPException, UploadFile
 
+from policy_system.intake.document_models import EXTERNAL_AI_CONSENT_DISCLOSURE
 from policy_system.intake.documents import (
     DocumentSubmissionEvaluationResponse,
     MappedCaseEvaluationResponse,
@@ -41,6 +42,10 @@ def create_document_workflow_router(
         document_type: str = Form("paystub"),
         application_stage: Literal["initial", "renewal", "change", "expedited"] = Form("initial"),
         extraction_mode: Literal["multimodal_zero_ocr", "pre_classified"] = Form("pre_classified"),
+        external_ai_consent: bool = Form(
+            False,
+            description=EXTERNAL_AI_CONSENT_DISCLOSURE,
+        ),
         confidence_bps: int = Form(9600),
         human_confirmed: bool = Form(False),
         document_effective_date: date | None = Form(None),
@@ -50,6 +55,11 @@ def create_document_workflow_router(
         irc_7216_consent_signed: bool = Form(False),
         svc: PolicyService = Depends(service_provider),
     ) -> DocumentSubmissionEvaluationResponse:
+        if extraction_mode == "multimodal_zero_ocr" and not external_ai_consent:
+            raise HTTPException(
+                status_code=400,
+                detail="External-model extraction requires explicit external_ai_consent=true.",
+            )
         raw_bytes = await file.read()
         mime = (file.content_type or "application/pdf").strip()
         doc = PreClassifiedDocument(
@@ -58,6 +68,7 @@ def create_document_workflow_router(
             document_type=document_type,
             application_stage=application_stage,
             extraction_mode=extraction_mode,
+            external_ai_consent=external_ai_consent,
             confidence_bps=confidence_bps,
             human_confirmed=human_confirmed,
             document_effective_date=document_effective_date,

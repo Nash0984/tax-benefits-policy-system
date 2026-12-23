@@ -614,6 +614,147 @@ class TestUnifiedDocumentIntelligence(unittest.TestCase):
                     f"Excluded state reference found in {fp}",
                 )
 
+    def test_external_model_upload_requires_consent_and_records_authorization(self) -> None:
+        repo = SeedSqlMemoryRepository()
+        svc = PolicyService(repo)
+        app, _ = create_app_and_mcp(lambda: svc)
+        client = TestClient(app)
+        self.assertIn("document owner explicitly agreed", client.get("/openapi.json").text)
+        candidate = {
+            "document_type": "paystub",
+            "confidence_bps": 9300,
+            "grounded_fields": [
+                {
+                    "field_name": "document_effective_date",
+                    "raw_display_text": "2026-11-20",
+                    "normalized_int_or_iso": "2026-11-20",
+                    "confidence_bps": 9200,
+                    "box_2d": [90, 75, 160, 540],
+                }
+            ],
+        }
+        upload = {
+            "file": ("paystub.png", _make_sharp_document_png(), "image/png"),
+        }
+        base_data = {
+            "jurisdiction": "pa",
+            "as_of_date": "2026-11-29",
+            "document_type": "paystub",
+            "extraction_mode": "multimodal_zero_ocr",
+            "human_confirmed": "true",
+        }
+        with patch.object(
+            svc.documents._extractor,
+            "extract_candidate",
+            side_effect=AssertionError("Extraction must stop before an external call."),
+        ) as service_extractor:
+            with self.assertRaisesRegex(ValueError, "explicit external_ai_consent"):
+                svc.evaluate_document(
+                    PreClassifiedDocument(
+                        jurisdiction="pa",
+                        document_type="paystub",
+                        extraction_mode="multimodal_zero_ocr",
+                    ),
+                    raw_bytes=_make_sharp_document_png(),
+                    mime_type="image/png",
+                )
+        service_extractor.assert_not_called()
+
+        with patch.object(
+            svc.documents._extractor,
+            "extract_candidate",
+            return_value=candidate,
+        ) as extractor:
+            denied = client.post(
+                "/api/v1/documents/upload",
+                data=base_data,
+                files=upload,
+            )
+            self.assertEqual(denied.status_code, 400)
+            extractor.assert_not_called()
+            self.assertEqual(svc.documents.submissions, [])
+
+            intent = client.post(
+                "/api/v1/documents/upload-intent",
+                json={
+                    "document": {
+                        "jurisdiction": "pa",
+                        "extraction_mode": "multimodal_zero_ocr",
+                        "external_ai_consent": False,
+                    },
+                    "expected_mime_type": "image/png",
+                    "expected_sha256": "b" * 64,
+                },
+            )
+            self.assertEqual(intent.status_code, 400)
+            self.assertEqual(svc.ingestion_queue.list_jobs(), [])
+
+            with patch.dict(os.environ, {"POLICY_SYSTEM_AUDIT_LOGGING": "1"}):
+                approved = client.post(
+                    "/api/v1/documents/upload",
+                    data={**base_data, "external_ai_consent": "true"},
+                    files=upload,
+                )
+        self.assertEqual(approved.status_code, 200)
+        extractor.assert_called_once()
+        record = next(
+            entry for entry in svc.documents.submissions
+            if entry.submission_id == approved.json()["record_id"]
+        )
+        self.assertTrue(record.external_ai_consent)
+        self.assertIsNotNone(record.external_ai_authorization_checked_at)
+        self.assertIsNotNone(record.external_ai_consent_event_id)
+        self.assertFalse(record.human_confirmed)
+        consent_events = [
+            event for event in repo.list_operational_audit_events()
+            if event["operational_payload"].get("event_type")
+            == "EXTERNAL_DOCUMENT_EXTRACTION_CONSENT"
+        ]
+        self.assertEqual(len(consent_events), 1)
+
+        with (
+            patch.object(
+                svc.documents._extractor,
+                "extract_candidate",
+                return_value={"document_type": "W-2", "confidence_bps": 9300, "grounded_fields": []},
+            ),
+            patch.dict(os.environ, {"POLICY_SYSTEM_AUDIT_LOGGING": "1"}),
+        ):
+            approved_fti = client.post(
+                "/api/v1/documents/upload",
+                data={
+                    **base_data,
+                    "document_type": "W-2",
+                    "external_ai_consent": "true",
+                },
+                files=upload,
+            )
+        self.assertEqual(approved_fti.status_code, 200)
+        fti_record = next(
+            entry for entry in svc.documents.fti_extractions
+            if entry.fti_extraction_id == approved_fti.json()["record_id"]
+        )
+        self.assertTrue(fti_record.external_ai_consent)
+        self.assertIsNotNone(fti_record.external_ai_authorization_checked_at)
+        self.assertIsNotNone(fti_record.external_ai_consent_event_id)
+        self.assertFalse(fti_record.human_confirmed)
+        self.assertTrue(repo.verify_audit_chain().valid)
+
+    def test_external_document_extraction_fails_without_a_provider(self) -> None:
+        from policy_system.intake.document_extraction import NativeZeroOcrMultimodalAdapter
+
+        with patch.dict(
+            os.environ,
+            {"ANTHROPIC_API_KEY": "", "GEMINI_API_KEY": ""},
+        ):
+            extractor = NativeZeroOcrMultimodalAdapter()
+            self.assertIsNone(extractor.configured_provider)
+            with self.assertRaisesRegex(RuntimeError, "No external AI provider is configured"):
+                extractor.extract_candidate(
+                    raw_bytes=_make_sharp_document_png(),
+                    mime_type="image/png",
+                )
+
 
 if __name__ == "__main__":
     unittest.main()

@@ -22,6 +22,7 @@ from policy_system.intake.document_extraction import (
 from policy_system.intake.document_models import (
     DOCTYPE_CROSS_PROGRAM_MAP,
     DOCTYPE_DEFAULT_PROOF_TYPE,
+    EXTERNAL_AI_CONSENT_DISCLOSURE,
     FTI_FORM_TYPES,
     DocumentSubmissionEvaluationResponse,
     DocumentSubmissionRecord,
@@ -99,6 +100,15 @@ class DocumentSufficiencyLedger:
         target_fields: list[str] | None = None,
         vita_preparer_sub: str | None = None,
     ) -> DocumentSubmissionEvaluationResponse:
+        external_model_requested = (
+            raw_bytes is not None
+            and mime_type != "application/json"
+            and doc.extraction_mode == "multimodal_zero_ocr"
+        )
+        if external_model_requested and not doc.external_ai_consent:
+            raise ValueError(
+                "External-model extraction requires explicit external_ai_consent=true."
+            )
         payload_bytes = (
             raw_bytes
             if raw_bytes is not None
@@ -107,12 +117,30 @@ class DocumentSufficiencyLedger:
         q_rep = inspect_upload_bytes_zero_ocr(payload_bytes, mime_type)
 
         eff_doc = doc
+        external_ai_authorization_checked_at: datetime | None = None
+        external_ai_consent_event_id: str | None = None
         if (
-            raw_bytes is not None
-            and mime_type != "application/json"
-            and doc.extraction_mode == "multimodal_zero_ocr"
+            external_model_requested
             and q_rep.passed
         ):
+            assert raw_bytes is not None
+            external_ai_authorization_checked_at = datetime.now(UTC)
+            external_ai_consent_event_id = self._repo.record_audit_event(
+                workflow_role=doc.confirmed_by_role,
+                jurisdiction=doc.jurisdiction,
+                as_of_date=doc.as_of_date,
+                as_of_recorded=external_ai_authorization_checked_at,
+                input_payload={
+                    "event_type": "EXTERNAL_DOCUMENT_EXTRACTION_CONSENT",
+                    "document_sha256": q_rep.sha256_digest,
+                    "mime_type": mime_type,
+                    "consent_notice_sha256": hashlib.sha256(
+                        EXTERNAL_AI_CONSENT_DISCLOSURE.encode("utf-8")
+                    ).hexdigest(),
+                },
+                decision_output={"status": "CONSENT_VERIFIED_BEFORE_EXTERNAL_CALL"},
+                citations_used=[],
+            ) or None
             cand = self._extractor.extract_candidate(
                 raw_bytes=raw_bytes,
                 mime_type=mime_type,
@@ -242,6 +270,9 @@ class DocumentSufficiencyLedger:
                 "case_id": eff_doc.case_id,
                 "person_id": eff_doc.person_id,
                 "fti_form_type": eff_doc.document_type,
+                "external_ai_consent": eff_doc.external_ai_consent,
+                "external_ai_authorization_checked_at": external_ai_authorization_checked_at,
+                "external_ai_consent_event_id": external_ai_consent_event_id,
                 "masked_tin_last4": last4,
                 "irc_7216_consent_signed": eff_doc.irc_7216_consent_signed,
                 "w2_box1_wages_cents": eff_doc.w2_box1_wages_cents,
@@ -276,6 +307,9 @@ class DocumentSufficiencyLedger:
                 masked_tin_display=masked_disp,
                 irc_authority_code=eff_doc.irc_authority_code,
                 irc_7216_consent_signed=eff_doc.irc_7216_consent_signed,
+                external_ai_consent=eff_doc.external_ai_consent,
+                external_ai_authorization_checked_at=external_ai_authorization_checked_at,
+                external_ai_consent_event_id=external_ai_consent_event_id,
                 confidence_bps=eff_conf_bps,
                 w2_box1_wages_cents=eff_doc.w2_box1_wages_cents,
                 w2_box2_fed_withheld_cents=eff_doc.w2_box2_fed_withheld_cents,
@@ -339,6 +373,9 @@ class DocumentSufficiencyLedger:
                 "person_id": eff_doc.person_id,
                 "document_type": eff_doc.document_type,
                 "proof_type": proof_cat,
+                "external_ai_consent": eff_doc.external_ai_consent,
+                "external_ai_authorization_checked_at": external_ai_authorization_checked_at,
+                "external_ai_consent_event_id": external_ai_consent_event_id,
                 "extracted_fields": op_fields,
             },
             decision_output=cast(dict[str, Any], jsonable_encoder(suff)),
@@ -357,6 +394,9 @@ class DocumentSufficiencyLedger:
             sha256_digest=q_rep.sha256_digest,
             mime_type=mime_type,
             extraction_mode=eff_doc.extraction_mode,
+            external_ai_consent=eff_doc.external_ai_consent,
+            external_ai_authorization_checked_at=external_ai_authorization_checked_at,
+            external_ai_consent_event_id=external_ai_consent_event_id,
             quality_report=q_rep,
             confidence_bps=eff_conf_bps,
             document_effective_date=eff_doc.document_effective_date,

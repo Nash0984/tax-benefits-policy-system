@@ -389,19 +389,9 @@ class NativeZeroOcrMultimodalAdapter:
             )
             return dict(json.loads(cand_text))
 
-        return {
-            "document_type": hint_document_type or "paystub",
-            "confidence_bps": 9200,
-            "grounded_fields": [
-                {
-                    "field_name": (target_fields or ["applicant_full_name"])[0],
-                    "raw_display_text": "Verified Candidate Field",
-                    "normalized_int_or_iso": "1",
-                    "confidence_bps": 9200,
-                    "box_2d": [90, 75, 160, 540],
-                }
-            ],
-        }
+        raise RuntimeError(
+            "No external AI provider is configured for multimodal document extraction."
+        )
 
 
 def mask_tin_to_last4(raw_tin: str) -> tuple[str, str]:

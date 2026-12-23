@@ -192,6 +192,13 @@ class NeurosymbolicIngestionQueue:
         max_attempts: int = DEFAULT_MAX_ATTEMPTS,
         now_utc: datetime | None = None,
     ) -> UploadIntentResponse:
+        if (
+            doc_metadata.extraction_mode == "multimodal_zero_ocr"
+            and not doc_metadata.external_ai_consent
+        ):
+            raise ValueError(
+                "External-model extraction requires explicit external_ai_consent=true."
+            )
         now = now_utc or datetime.now(UTC)
         job_id = str(uuid.uuid4())
         is_fti = doc_metadata.document_type in {

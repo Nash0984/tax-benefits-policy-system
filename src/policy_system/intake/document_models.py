@@ -19,6 +19,14 @@ from policy_system.verification.prover_models import (
     ProofRequirementCategory,
 )
 
+EXTERNAL_AI_CONSENT_DISCLOSURE = (
+    "By setting this to true, you attest that the document owner explicitly agreed, after being "
+    "told that the uploaded file may contain personal, tax, income, or identity information and "
+    "will be sent to the configured third-party AI provider (Anthropic or Gemini) for extraction. "
+    "Extracted values remain unconfirmed until a human reviews them. Required for "
+    "multimodal_zero_ocr."
+)
+
 FTI_FORM_TYPES: frozenset[str] = frozenset(
     {
         "W-2",
@@ -196,6 +204,10 @@ class PreClassifiedDocument(BaseModel):
     proof_type: ProofRequirementCategory | None = None
     target_programs: list[str] | None = None
     extraction_mode: Literal["multimodal_zero_ocr", "pre_classified"] = "pre_classified"
+    external_ai_consent: bool = Field(
+        default=False,
+        description=EXTERNAL_AI_CONSENT_DISCLOSURE,
+    )
     confidence_bps: int = Field(default=9600, ge=0, le=10_000)
     human_confirmed: bool = True
     confirmed_by_role: WorkflowRole = "caseworker"
@@ -253,6 +265,9 @@ class DocumentSubmissionRecord(BaseModel):
     sha256_digest: str
     mime_type: str
     extraction_mode: Literal["multimodal_zero_ocr", "pre_classified"]
+    external_ai_consent: bool = False
+    external_ai_authorization_checked_at: datetime | None = None
+    external_ai_consent_event_id: str | None = None
     quality_report: ZeroOcrQualityReport
     confidence_bps: int
     document_effective_date: date | None = None
@@ -288,6 +303,9 @@ class FTITaxExtractionRecord(BaseModel):
     masked_tin_display: str
     irc_authority_code: IRCAuthorityCode
     irc_7216_consent_signed: bool
+    external_ai_consent: bool = False
+    external_ai_authorization_checked_at: datetime | None = None
+    external_ai_consent_event_id: str | None = None
     confidence_bps: int
     w2_box1_wages_cents: int = 0
     w2_box2_fed_withheld_cents: int = 0

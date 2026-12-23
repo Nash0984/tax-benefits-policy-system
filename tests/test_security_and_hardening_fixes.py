@@ -493,6 +493,7 @@ class TestSecurityAtomicityAuditAndCacheFixes(unittest.TestCase):
             application_stage="renewal",
             target_programs=["SNAP"],
             extraction_mode="multimodal_zero_ocr",
+            external_ai_consent=True,
             confidence_bps=8250,
             human_confirmed=False,
             tin_or_last4="4872",
@@ -512,6 +513,7 @@ class TestSecurityAtomicityAuditAndCacheFixes(unittest.TestCase):
         self.assertEqual(loaded.agency_id, "pa_dhs")
         self.assertEqual(loaded.as_of_date, date(2026, 11, 27))
         self.assertTrue(loaded.irc_7216_consent_signed)
+        self.assertTrue(loaded.document_metadata["external_ai_consent"])
         self.assertEqual(worker_b._resolve_doc_template(loaded), metadata)
         self.assertFalse(hasattr(worker_a, "_jobs"))
 
