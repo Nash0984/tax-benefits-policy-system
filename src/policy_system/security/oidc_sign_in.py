@@ -352,10 +352,13 @@ def create_oidc_router(runtime: OIDCRuntime | None) -> APIRouter:
             principal = await run_in_threadpool(
                 verified.verify_token, id_token, enforce_nonce_single_use=True,
             )
-            from policy_system.security.staff_principal import staff_principal_from_oidc
+            from policy_system.security.staff_access import (
+                document_uploader_principal_from_oidc,
+            )
 
-            staff = staff_principal_from_oidc(
-                principal, owner_organization_id=runtime.owner_organization_id,
+            uploader = document_uploader_principal_from_oidc(
+                principal,
+                owner_organization_id=runtime.owner_organization_id,
             )
             now = int(time.time())
             max_age = (
@@ -372,15 +375,25 @@ def create_oidc_router(runtime: OIDCRuntime | None) -> APIRouter:
                 principal.auth_time + max_age,
             )
             request.session.clear()
-            request.session["staff"] = {
-                "subject": staff.subject,
-                "role": staff.role,
-                "organization_id": staff.organization_id,
-                "aal_level": principal.aal_level,
-                "amr": principal.amr,
-                "auth_time": principal.auth_time,
+            session_identity = {
+                "subject": uploader.subject,
+                "aal_level": uploader.aal_level,
+                "amr": uploader.amr,
+                "auth_time": uploader.auth_time,
                 "expires_at": session_expiry,
             }
+            if uploader.actor_type == "resident":
+                request.session["uploader"] = {
+                    **session_identity,
+                    "actor_type": "resident",
+                    "organization_id": uploader.organization_id,
+                }
+            else:
+                request.session["staff"] = {
+                    **session_identity,
+                    "role": uploader.staff_role,
+                    "organization_id": uploader.organization_id,
+                }
             return RedirectResponse(url=_safe_return_to(str(return_to)), status_code=303)
         except Exception as exc:
             request.session.clear()

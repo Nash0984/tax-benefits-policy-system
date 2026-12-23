@@ -29,18 +29,25 @@
     </p>
     <div class="usa-alert usa-alert--info usa-alert--slim margin-bottom-2" id="document-reader-notice">
       <div class="usa-alert__body">
-        <p class="usa-alert__text"><strong>This page does not send files to outside AI.</strong> Uploaded files are checked on this service; program checks use the values you enter below.</p>
+        <p class="usa-alert__text"><strong>This page does not send files to outside AI.</strong> File uploads require sign-in. Sample documents and program checks using the values below remain available without sign-in.</p>
       </div>
     </div>
     <form method="post" action="/documents?{{ ctx_qs }}" enctype="multipart/form-data">
       <input type="hidden" name="scenario" value="{{ selected_scenario }}" />
       <div class="form-row">
+        {% if document_upload_signed_in %}
         <div class="form-group">
           <label class="usa-label" for="doc-file">PDF or Camera Photo (Optional)</label>
           <input type="file" id="doc-file" name="upload_file"
                  accept="application/pdf,image/png,image/jpeg,image/webp"
                  capture="environment" />
         </div>
+        {% else %}
+        <div class="form-group">
+          <p id="document-sign-in-required">Sign in to upload a file. You can still select a sample or enter document details without signing in.</p>
+          <a class="usa-button usa-button--outline" href="/sign-in?next=%2Fdocuments">Sign in to upload</a>
+        </div>
+        {% endif %}
         <div class="form-group">
           <label class="usa-label" for="doc-type">Document Type ({{ doc_types | length }} supported types)</label>
           <select class="usa-select" id="doc-type" name="document_type">

@@ -45,6 +45,11 @@ Set these in the host's secret store. Never commit them.
 
 Google does not send `agency_id` or `role_code`. The product maps them on the server. A binding applies only when the email is verified and the token's hosted domain (`hd`) matches the bound organization.
 
+This Workspace setup covers organization accounts; it does not create public resident accounts.
+For resident uploads, the configured issuer must separately verify an account and provide its
+`agency_id` with `role_code=applicant`. Applicant identities can upload and complete only their
+own documents and cannot use staff routes.
+
 ## Roles and assurance levels
 
 - Approved roles: owner, caseworker, reviewer, supervisor, partner. Each maps to one policy role such as `eligibility_worker` or `qc_reviewer`.

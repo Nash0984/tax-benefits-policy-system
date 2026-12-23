@@ -11,4 +11,8 @@ Authenticated document uploads may be made by residents and staff; anonymous pub
 
 **Why:** The user chose residents and staff as uploaders after sign-in.
 
-**How to apply:** Require verified resident or staff identity before accepting or externally processing uploaded documents. Show the disclosure to the person whose document is being processed and retain a minimal consent receipt. Keep local pre-classified public checks independent.
+Residents and staff use the existing OIDC sign-in, with the applicant identity kept distinct from staff roles.
+
+**Why:** The user chose to reuse the current sign-in provider rather than add a second login system.
+
+**How to apply:** Require a verified resident or staff identity before accepting or externally processing uploaded documents. Keep resident access limited to the resident's own uploads and do not grant applicant identities staff permissions. Show the disclosure to the person whose document is being processed and retain a minimal consent receipt. Keep public checks that do not upload a file independent.

@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import os
+import json
 import unittest
 from contextlib import contextmanager
 from datetime import UTC, date, datetime
@@ -374,8 +375,6 @@ class TestSecurityAtomicityAuditAndCacheFixes(unittest.TestCase):
             self.priv, self.svc, sub="worker-tx", role_code="eligibility_worker", agency_id="tx_hhsc"
         )
         intent_req = CreateUploadIntentRequest(
-            agency_id="pa_dhs",
-            owner_sub="worker-pa",
             document=PreClassifiedDocument(
                 document_type="pay_stub",
                 jurisdiction_code="pa",
@@ -457,6 +456,153 @@ class TestSecurityAtomicityAuditAndCacheFixes(unittest.TestCase):
             self.assertEqual(self.client.post("/api/v1/documents/worker/drain").status_code, 403)
         finally:
             self.app.dependency_overrides.pop(require_staff_principal, None)
+
+    def test_07a_applicant_uploads_are_identity_bound_and_not_staff_access(self) -> None:
+        applicant_a = _mint_token(
+            self.priv, self.svc, sub="resident-a", role_code="applicant", agency_id="pa_dhs",
+        )
+        applicant_b = _mint_token(
+            self.priv, self.svc, sub="resident-b", role_code="applicant", agency_id="pa_dhs",
+        )
+        request = CreateUploadIntentRequest(
+            document=PreClassifiedDocument(
+                document_type="pay_stub",
+                jurisdiction_code="pa",
+                as_of_date=date(2026, 11, 27),
+            ),
+            expected_mime_type="application/pdf",
+            expected_sha256="c" * 64,
+        )
+        headers_a = {"Authorization": f"Bearer {applicant_a}"}
+        headers_b = {"Authorization": f"Bearer {applicant_b}"}
+
+        # No identity means no raw-file analysis or upload ticket.
+        self.assertEqual(
+            self.client.post(
+                "/api/v1/documents/analyze",
+                content=b"not read",
+                headers={"Content-Type": "image/png"},
+            ).status_code,
+            401,
+        )
+        self.assertEqual(
+            self.client.post(
+                "/api/v1/documents/upload-intent",
+                json=jsonable_encoder(request),
+            ).status_code,
+            401,
+        )
+
+        intent_a = self.client.post(
+            "/api/v1/documents/upload-intent",
+            headers=headers_a,
+            json=jsonable_encoder(request),
+        )
+        intent_b = self.client.post(
+            "/api/v1/documents/upload-intent",
+            headers=headers_b,
+            json=jsonable_encoder(request),
+        )
+        self.assertEqual(intent_a.status_code, 200, intent_a.text)
+        self.assertEqual(intent_b.status_code, 200, intent_b.text)
+        job_a = intent_a.json()["job"]
+        job_b = intent_b.json()["job"]
+        self.assertEqual(job_a["agency_id"], "pa_dhs")
+        self.assertEqual(job_a["owner_sub"], "resident-a")
+        before_link_attempt = len(self.svc.ingestion_queue.list_jobs())
+        linked_request = CreateUploadIntentRequest(
+            document=PreClassifiedDocument(
+                document_type="pay_stub",
+                jurisdiction_code="pa",
+                as_of_date=date(2026, 11, 27),
+                case_id="another-person-case",
+            ),
+            expected_mime_type="application/pdf",
+            expected_sha256="e" * 64,
+        )
+        rejected_link = self.client.post(
+            "/api/v1/documents/upload-intent",
+            headers=headers_a,
+            json=jsonable_encoder(linked_request),
+        )
+        self.assertEqual(rejected_link.status_code, 400)
+        self.assertEqual(len(self.svc.ingestion_queue.list_jobs()), before_link_attempt)
+
+        with patch.object(
+            self.svc.ingestion_queue,
+            "commit_upload_and_enqueue",
+            side_effect=lambda job_id: self.svc.ingestion_queue.get_job(job_id),
+        ) as commit:
+            own_upload = self.client.post(
+                f"/api/v1/documents/upload-complete/{job_a['job_id']}",
+                headers=headers_a,
+            )
+            other_upload = self.client.post(
+                f"/api/v1/documents/upload-complete/{job_b['job_id']}",
+                headers=headers_a,
+            )
+        self.assertEqual(own_upload.status_code, 200, own_upload.text)
+        self.assertEqual(other_upload.status_code, 403)
+        commit.assert_called_once_with(job_a["job_id"])
+
+        # Applicant accounts can upload their own files but cannot access staff-only queue work.
+        self.assertEqual(
+            self.client.post("/api/v1/documents/worker/drain", headers=headers_a).status_code,
+            403,
+        )
+
+    def test_07b_resident_browser_session_uses_same_oidc_cookie_and_origin_guard(self) -> None:
+        from policy_system.security.oidc_sign_in import OIDCSessionMiddleware, SESSION_COOKIE
+
+        now = int(datetime.now(UTC).timestamp())
+        middleware = OIDCSessionMiddleware(
+            lambda _scope, _receive, _send: None,
+            secret="test-session-secret-not-for-deployment",
+        )
+        cookie_value = middleware.fernet.encrypt(json.dumps({
+            "uploader": {
+                "subject": "resident-cookie",
+                "actor_type": "resident",
+                "organization_id": "pa_dhs",
+                "aal_level": "AAL1",
+                "amr": ["pwd"],
+                "auth_time": now,
+                "expires_at": now + 600,
+            },
+        }).encode("utf-8")).decode("ascii")
+        self.client.cookies.set(SESSION_COOKIE, cookie_value)
+        request = CreateUploadIntentRequest(
+            document=PreClassifiedDocument(
+                document_type="pay_stub",
+                jurisdiction_code="pa",
+                as_of_date=date(2026, 11, 27),
+            ),
+            expected_mime_type="application/pdf",
+            expected_sha256="d" * 64,
+        )
+
+        created = self.client.post(
+            "/api/v1/documents/upload-intent",
+            headers={"Origin": "https://testserver"},
+            json=jsonable_encoder(request),
+        )
+        self.assertEqual(created.status_code, 200, created.text)
+        self.assertEqual(created.json()["job"]["owner_sub"], "resident-cookie")
+
+        foreign_origin = self.client.post(
+            "/api/v1/documents/upload-intent",
+            headers={"Origin": "https://attacker.example"},
+            json=jsonable_encoder(request),
+        )
+        self.assertEqual(foreign_origin.status_code, 403)
+        self.assertEqual(
+            self.client.post(
+                "/api/v1/documents/worker/drain",
+                headers={"Origin": "https://testserver"},
+            ).status_code,
+            401,
+        )
+        self.client.cookies.clear()
 
     def test_08_chunked_upload_over_limit_rejected_with_413(self) -> None:
         def _chunks() -> Any:

@@ -3,7 +3,7 @@ from __future__ import annotations
 from datetime import date
 from typing import Any, Literal
 
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, ConfigDict, Field
 
 from policy_system.intake.documents import (
     OverrideRationaleCode,
@@ -327,8 +327,8 @@ class AbductiveRecourseRequest(BaseModel):
 
 
 class CreateUploadIntentRequest(BaseModel):
-    agency_id: str = "pa_dhs"
-    owner_sub: str = "applicant-demo"
+    model_config = ConfigDict(extra="forbid")
+
     document: PreClassifiedDocument
     expected_mime_type: AllowedUploadMime = "application/pdf"
     expected_sha256: str

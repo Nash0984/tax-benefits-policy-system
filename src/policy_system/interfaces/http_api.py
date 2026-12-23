@@ -762,22 +762,6 @@ def create_app_and_mcp(
         )
         return cast(dict[str, Any], jsonable_encoder(plan))
 
-    @mcp.tool()
-    def create_presigned_upload_intent(payload: CreateUploadIntentRequest) -> dict[str, Any]:
-        """Issues a segregated operational/FTI SSE-KMS WORM presigned upload ticket and outbox job."""
-        svc = service_provider()
-        res = svc.ingestion_queue.create_upload_intent(
-            agency_id=payload.agency_id,
-            owner_sub=payload.owner_sub,
-            doc_metadata=payload.document,
-            expected_mime_type=payload.expected_mime_type,
-            expected_sha256=payload.expected_sha256,
-            members=payload.members,
-            case=payload.case,
-        )
-        return cast(dict[str, Any], jsonable_encoder(res))
-
-
     app.include_router(create_public_directory_router(service_provider, mcp, mcp_http_config))
     register_extended_api_and_mcp_routes(app, mcp, service_provider)
     register_engine_mcp_tools(mcp, service_provider)

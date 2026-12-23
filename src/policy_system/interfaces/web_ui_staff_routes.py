@@ -37,9 +37,13 @@ from policy_system.interfaces.web_ui_helpers import (
 )
 from policy_system.rules.work_requirement_hours import check_form_entry
 from policy_system.security.staff_access import (
+    DocumentUploaderPrincipal,
     StaffPrincipal,
+    can_publish_policy,
     oidc_browser_config,
+    optional_document_uploader,
     optional_oidc_staff_principal,
+    require_document_review_staff,
 )
 from policy_system.security.tax_consent import (
     DEFAULT_DISCLOSURE_PURPOSE,
@@ -61,6 +65,7 @@ def register_web_intake_and_staff_routes(
         as_of: date = Depends(as_of_or_today),
         audience: str = Query("caseworker"),
         scenario: str = Query("phl_w2_wage_tax_refund"),
+        uploader: DocumentUploaderPrincipal | None = Depends(optional_document_uploader),
         svc: PolicyService = Depends(service_provider),
     ) -> HTMLResponse:
         aud = _normalize_audience(audience)
@@ -82,6 +87,7 @@ def register_web_intake_and_staff_routes(
                 "eval_result": eval_res,
                 "mapped_case": mapped,
                 "checklist": checklist,
+                "document_upload_signed_in": uploader is not None,
             }
         )
         return _render("documents.html", base)
@@ -108,8 +114,15 @@ def register_web_intake_and_staff_routes(
         human_confirmed: str | None = Form(None),
         irc_7216_consent_signed: str | None = Form(None),
         upload_file: UploadFile | None = File(None),
+        uploader: DocumentUploaderPrincipal | None = Depends(optional_document_uploader),
         svc: PolicyService = Depends(service_provider),
     ) -> HTMLResponse:
+        has_uploaded_file = upload_file is not None and bool(upload_file.filename)
+        if has_uploaded_file and uploader is None:
+            raise HTTPException(
+                status_code=401,
+                detail="Sign in before uploading a document. Open /sign-in?next=%2Fdocuments.",
+            )
         aud = _normalize_audience(audience)
         base = _base_template_context(svc, "documents", jurisdiction, as_of, aud)
         jur = str(base["ctx_jurisdiction"])
@@ -168,11 +181,17 @@ def register_web_intake_and_staff_routes(
         )
         raw_bytes: bytes | None = None
         mime = "application/json"
-        if upload_file is not None and upload_file.filename:
+        if has_uploaded_file and upload_file is not None:
             raw_bytes = await upload_file.read()
             mime = (upload_file.content_type or "application/pdf").strip()
 
-        eval_res = svc.evaluate_document(doc=submitted_doc, raw_bytes=raw_bytes, mime_type=mime)
+        eval_res = svc.evaluate_document(
+            doc=submitted_doc,
+            raw_bytes=raw_bytes,
+            mime_type=mime,
+            agency_id=uploader.organization_id if uploader else None,
+            owner_sub=uploader.subject if uploader else None,
+        )
         case_updated = clone_case_with_updates(
             case,
             application_stage=stage_val,
@@ -197,6 +216,7 @@ def register_web_intake_and_staff_routes(
                 "eval_result": eval_res,
                 "mapped_case": mapped,
                 "checklist": checklist,
+                "document_upload_signed_in": uploader is not None,
             }
         )
         return _render("documents.html", base)
@@ -209,20 +229,37 @@ def register_web_intake_and_staff_routes(
         audience: str = Query("caseworker"),
         verdict: str = Query("ALL"),
         inspect_id: str = Query(""),
-        oidc_staff: StaffPrincipal | None = Depends(optional_oidc_staff_principal),
+        oidc_staff: StaffPrincipal = Depends(require_document_review_staff),
         svc: PolicyService = Depends(service_provider),
     ) -> HTMLResponse:
         aud = _normalize_audience(audience)
         base = _base_template_context(svc, "review_queue", jurisdiction, as_of, aud)
         flt = verdict.upper() if verdict.upper() in {"ALL", "NEEDS_REVIEW", "UNSAT", "SAT"} else "ALL"
+        if can_publish_policy(oidc_staff):
+            agency_submissions = svc.documents.submissions
+            agency_fti = svc.documents.fti_extractions
+        else:
+            if not oidc_staff.organization_id:
+                raise HTTPException(
+                    status_code=403,
+                    detail="An organization-bound account is required to open the review queue.",
+                )
+            agency_submissions = [
+                item for item in svc.documents.submissions
+                if item.agency_id == oidc_staff.organization_id
+            ]
+            agency_fti = [
+                item for item in svc.documents.fti_extractions
+                if item.agency_id == oidc_staff.organization_id
+            ]
         subs = [
             s
-            for s in svc.documents.submissions
+            for s in agency_submissions
             if flt == "ALL" or s.sufficiency.overall_verdict == flt
         ]
         ftis = [
             f
-            for f in svc.documents.fti_extractions
+            for f in agency_fti
             if flt == "ALL" or f.sufficiency.overall_verdict == flt
         ]
         inspected: Any = None
@@ -268,19 +305,33 @@ def register_web_intake_and_staff_routes(
         record_id: str = Form(...),
         action: ReviewAction = Form("approve"),
         override_rationale_code: str = Form(""),
-        oidc_staff: StaffPrincipal | None = Depends(optional_oidc_staff_principal),
+        oidc_staff: StaffPrincipal = Depends(require_document_review_staff),
         svc: PolicyService = Depends(service_provider),
     ) -> HTMLResponse:
-        principal_sub = oidc_staff.subject if oidc_staff is not None else None
+        record = next(
+            (item for item in svc.documents.submissions if item.submission_id == record_id),
+            None,
+        ) or next(
+            (item for item in svc.documents.fti_extractions if item.fti_extraction_id == record_id),
+            None,
+        )
+        if record is not None and not can_publish_policy(oidc_staff):
+            if (
+                not oidc_staff.organization_id
+                or record.agency_id != oidc_staff.organization_id
+            ):
+                raise HTTPException(
+                    status_code=403,
+                    detail="This document belongs to another agency.",
+                )
         aud = _normalize_audience(audience)
-        role_val: Any = aud if aud in {"caseworker", "vita_preparer", "policy_editor"} else "caseworker"
         rat_val: Any = override_rationale_code.strip() or None
         svc.review_document_submission(
             DocumentReviewDecisionRequest(
                 record_id=record_id,
                 action=action,
-                reviewer_role=role_val,
-                principal_sub=principal_sub,
+                reviewer_role="caseworker",
+                principal_sub=oidc_staff.subject,
                 override_rationale_code=rat_val,
             )
         )

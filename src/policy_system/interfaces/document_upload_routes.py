@@ -11,9 +11,10 @@ from policy_system.intake.ingestion_worker import (
 from policy_system.interfaces.api_models import CreateUploadIntentRequest
 from policy_system.interfaces.policy_service import PolicyService
 from policy_system.security.staff_access import (
+    DocumentUploaderPrincipal,
     StaffPrincipal,
     can_publish_policy,
-    optional_oidc_staff_principal,
+    require_document_uploader,
     require_staff_principal,
 )
 
@@ -27,20 +28,28 @@ def include_document_upload_routes(
     @app.post("/api/v1/documents/upload-intent", response_model=UploadIntentResponse)
     def api_create_upload_intent(
         req: CreateUploadIntentRequest,
-        oidc_staff: StaffPrincipal | None = Depends(optional_oidc_staff_principal),
+        uploader: DocumentUploaderPrincipal = Depends(require_document_uploader),
         svc: PolicyService = Depends(service_provider),
     ) -> UploadIntentResponse:
-        if oidc_staff is not None:
-            eff_agency = oidc_staff.organization_id or req.agency_id
-            eff_owner = oidc_staff.subject
-        else:
-            eff_agency = req.agency_id
-            eff_owner = req.owner_sub
+        if (
+            uploader.actor_type == "resident"
+            and (req.document.case_id is not None or req.document.person_id is not None)
+        ):
+            raise HTTPException(
+                status_code=400,
+                detail="Resident uploads cannot be attached to a case until ownership is verified.",
+            )
+        doc_metadata = req.document.model_copy(
+            update={
+                "agency_id": uploader.organization_id,
+                "owner_sub": uploader.subject,
+            }
+        )
         try:
             return svc.ingestion_queue.create_upload_intent(
-                agency_id=eff_agency,
-                owner_sub=eff_owner,
-                doc_metadata=req.document,
+                agency_id=uploader.organization_id,
+                owner_sub=uploader.subject,
+                doc_metadata=doc_metadata,
                 expected_mime_type=req.expected_mime_type,
                 expected_sha256=req.expected_sha256,
                 members=req.members,
@@ -55,21 +64,24 @@ def include_document_upload_routes(
     )
     def api_commit_upload_complete(
         job_id: str,
-        oidc_staff: StaffPrincipal = Depends(require_staff_principal),
+        uploader: DocumentUploaderPrincipal = Depends(require_document_uploader),
         svc: PolicyService = Depends(service_provider),
     ) -> DocumentIngestionJob:
         try:
             job = svc.ingestion_queue.get_job(job_id)
         except KeyError as exc:
             raise HTTPException(status_code=404, detail=str(exc)) from exc
-        if (
-            oidc_staff.role != "owner"
-            and oidc_staff.organization_id
-            and job.agency_id != oidc_staff.organization_id
-        ):
+        has_access = (
+            job.owner_sub == uploader.subject
+            and job.agency_id == uploader.organization_id
+            if uploader.actor_type == "resident"
+            else uploader.staff_role == "owner"
+            or job.agency_id == uploader.organization_id
+        )
+        if not has_access:
             raise HTTPException(
                 status_code=403,
-                detail="Cannot commit a document upload belonging to another agency.",
+                detail="Cannot commit a document upload outside your access boundary.",
             )
         try:
             return svc.ingestion_queue.commit_upload_and_enqueue(job_id)

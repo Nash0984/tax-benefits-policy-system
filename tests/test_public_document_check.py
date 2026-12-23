@@ -21,12 +21,26 @@ from policy_system.interfaces.http_document_check_routes import _scan_slot
 from policy_system.persistence.seed_repository import SeedSqlMemoryRepository
 from policy_system.rules.evaluator import DwellingAndCaseFacts
 from policy_system.rules.household_units import PersonFact
+from policy_system.security.staff_access import (
+    DocumentUploaderPrincipal,
+    require_document_uploader,
+)
 from policy_system.settings import PolicySystemSettings
 
 
-def client(repo: SeedSqlMemoryRepository | None = None) -> TestClient:
+def client(
+    repo: SeedSqlMemoryRepository | None = None,
+    *,
+    authenticated: bool = True,
+) -> TestClient:
     service = PolicyService(repo or SeedSqlMemoryRepository(), settings=PolicySystemSettings())
     app, _ = create_app_and_mcp(lambda: service)
+    if authenticated:
+        app.dependency_overrides[require_document_uploader] = lambda: DocumentUploaderPrincipal(
+            subject="resident-test",
+            actor_type="resident",
+            organization_id="pa_dhs",
+        )
     return TestClient(app)
 
 
@@ -116,6 +130,17 @@ def test_public_scan_rejects_invalid_oversized_and_busy_requests_without_caching
             {"raw_pay_cents": 100, "frequency": "daily"},
         ):
             assert http.post("/api/v1/qc/convert-pay", json=invalid).status_code == 422
+
+
+def test_public_scan_requires_configured_sign_in() -> None:
+    with client(authenticated=False) as http:
+        response = http.post(
+            "/api/v1/documents/analyze",
+            content=b"not read",
+            headers={"Content-Type": "image/png"},
+        )
+        assert response.status_code == 503
+        assert response.json()["detail"] == "Sign-in is not configured."
 
 
 def test_ephemeral_evaluation_and_notice_draft_do_not_add_audit_rows() -> None:

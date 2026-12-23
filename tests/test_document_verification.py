@@ -20,6 +20,10 @@ from policy_system.intake.local_document_reading import (
 from policy_system.interfaces.http_api import PolicyService, create_app_and_mcp
 from policy_system.persistence.repository_models import compute_sha256_hex
 from policy_system.persistence.seed_repository import SeedSqlMemoryRepository
+from policy_system.security.staff_access import (
+    DocumentUploaderPrincipal,
+    require_document_uploader,
+)
 from policy_system.settings import PolicySystemSettings
 
 
@@ -27,6 +31,11 @@ def service_and_client() -> tuple[PolicyService, TestClient]:
     repository = SeedSqlMemoryRepository()
     service = PolicyService(repository, settings=PolicySystemSettings())
     app, _ = create_app_and_mcp(lambda: service)
+    app.dependency_overrides[require_document_uploader] = lambda: DocumentUploaderPrincipal(
+        subject="resident-test",
+        actor_type="resident",
+        organization_id="pa_dhs",
+    )
     return service, TestClient(app)
 
 

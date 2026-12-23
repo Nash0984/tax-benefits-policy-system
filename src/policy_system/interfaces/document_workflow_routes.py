@@ -24,6 +24,13 @@ from policy_system.interfaces.api_models import (
 from policy_system.interfaces.policy_service import PolicyService
 from policy_system.quality_control.pre_issuance import PayFrequency
 from policy_system.rules.jurisdiction_calendar import today_in
+from policy_system.security.staff_access import (
+    DocumentUploaderPrincipal,
+    StaffPrincipal,
+    can_publish_policy,
+    require_document_review_staff,
+    require_document_uploader,
+)
 
 
 def create_document_workflow_router(
@@ -53,6 +60,7 @@ def create_document_workflow_router(
         gross_pay_cents: int | None = Form(None),
         pay_frequency: PayFrequency = Form("biweekly"),
         irc_7216_consent_signed: bool = Form(False),
+        _uploader: DocumentUploaderPrincipal = Depends(require_document_uploader),
         svc: PolicyService = Depends(service_provider),
     ) -> DocumentSubmissionEvaluationResponse:
         if extraction_mode == "multimodal_zero_ocr" and not external_ai_consent:
@@ -78,7 +86,13 @@ def create_document_workflow_router(
             irc_7216_consent_signed=irc_7216_consent_signed,
         )
         try:
-            return svc.evaluate_document(doc=doc, raw_bytes=raw_bytes, mime_type=mime)
+            return svc.evaluate_document(
+                doc=doc,
+                raw_bytes=raw_bytes,
+                mime_type=mime,
+                agency_id=_uploader.organization_id,
+                owner_sub=_uploader.subject,
+            )
         except ValueError as exc:
             raise HTTPException(status_code=400, detail=str(exc)) from exc
 
@@ -111,10 +125,35 @@ def create_document_workflow_router(
     @router.post("/api/v1/documents/review-decision")
     def api_review_document_submission(
         req: DocumentReviewDecisionRequest,
+        reviewer: StaffPrincipal = Depends(require_document_review_staff),
         svc: PolicyService = Depends(service_provider),
     ) -> dict[str, Any]:
+        if req.is_vita_quality_review:
+            raise HTTPException(
+                status_code=403,
+                detail="VITA quality review requires a separately authorized reviewer identity.",
+            )
+        record = next(
+            (item for item in svc.documents.submissions if item.submission_id == req.record_id),
+            None,
+        ) or next(
+            (item for item in svc.documents.fti_extractions if item.fti_extraction_id == req.record_id),
+            None,
+        )
+        if record is not None and not can_publish_policy(reviewer):
+            if not reviewer.organization_id or record.agency_id != reviewer.organization_id:
+                raise HTTPException(
+                    status_code=403,
+                    detail="This document belongs to another agency.",
+                )
         try:
-            return svc.review_document_submission(req)
+            authorized_request = req.model_copy(
+                update={
+                    "reviewer_role": "caseworker",
+                    "principal_sub": reviewer.subject,
+                }
+            )
+            return svc.review_document_submission(authorized_request)
         except KeyError as exc:
             raise HTTPException(status_code=404, detail=str(exc)) from exc
         except PermissionError as exc:

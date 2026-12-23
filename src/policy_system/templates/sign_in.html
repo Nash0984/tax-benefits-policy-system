@@ -2,8 +2,8 @@
 {% block title %}Sign in{% endblock %}
 {% block page_header %}
 <div class="page-intro page-header">
-  <h1>Staff and partner sign-in</h1>
-  <p class="usa-intro">Use the organization account assigned to you. Access depends on your assigned role and agency.</p>
+  <h1>Sign in</h1>
+  <p class="usa-intro">Residents, staff, and partners use the configured identity provider. Your verified role and agency control what you can do.</p>
 </div>
 {% endblock %}
 {% block content %}
@@ -14,10 +14,10 @@
 {% endif %}
 
 {% if oidc_configured %}
-<section class="card stack" aria-labelledby="organization-sign-in-heading">
+<section class="card stack" aria-labelledby="secure-sign-in-heading">
   <div>
-    <h2 id="organization-sign-in-heading" style="margin:0; font-size:1.12rem;">Sign in with your organization account</h2>
-    <p class="muted" style="margin:0.35rem 0 0 0;">Continue to the organization's secure sign-in page. You will return to the page you requested.</p>
+    <h2 id="secure-sign-in-heading" style="margin:0; font-size:1.12rem;">Continue to secure sign-in</h2>
+    <p class="muted" style="margin:0.35rem 0 0 0;">Use the account assigned for your role. You will return to the page you requested.</p>
   </div>
   <div>
     <a class="usa-button" href="{{ oidc_login_url }}?returnTo={{ next_path | urlencode }}">Continue to sign in</a>
@@ -25,8 +25,8 @@
 </section>
 {% else %}
 <section class="notice-bar" role="status" aria-live="polite">
-  <strong>Organization sign-in is not set up for this environment.</strong>
-  <p style="margin:0.35rem 0 0 0;">Staff and partner pages remain unavailable until the project owner configures an identity provider.</p>
+  <strong>Sign-in is not set up for this environment.</strong>
+  <p style="margin:0.35rem 0 0 0;">Resident, staff, and partner accounts remain unavailable until the project owner configures an identity provider.</p>
   <p style="margin:0.35rem 0 0 0;"><a href="/developer#staff-setup-heading">View the sign-in setup steps</a></p>
 </section>
 {% endif %}

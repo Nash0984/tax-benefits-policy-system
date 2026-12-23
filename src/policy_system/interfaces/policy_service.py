@@ -196,11 +196,16 @@ class PolicyService:
         doc: PreClassifiedDocument,
         raw_bytes: bytes | None = None,
         mime_type: str = "application/json",
+        *,
+        agency_id: str | None = None,
+        owner_sub: str | None = None,
     ) -> DocumentSubmissionEvaluationResponse:
         return self.documents.evaluate_and_record(
             doc=doc,
             raw_bytes=raw_bytes,
             mime_type=mime_type,
+            agency_id=agency_id,
+            owner_sub=owner_sub,
         )
 
     def build_document_checklist(

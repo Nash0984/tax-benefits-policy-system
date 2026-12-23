@@ -476,7 +476,8 @@ class TestUnifiedDocumentIntelligence(unittest.TestCase):
         # Verify /documents and /review-queue server-rendered HTML workspaces
         doc_page = client.get("/documents", params={"jurisdiction": "phl", "as_of": "2026-11-29"})
         self.assertEqual(doc_page.status_code, 200)
-        self.assertIn('capture="environment"', doc_page.text)
+        self.assertNotIn('capture="environment"', doc_page.text)
+        self.assertIn("Sign in to upload", doc_page.text)
         self.assertIn("This page does not send files to outside AI.", doc_page.text)
         self.assertNotIn("Outside AI model in use.", doc_page.text)
         self.assertIn("Plain-language glossary check passed", doc_page.text)
@@ -484,6 +485,24 @@ class TestUnifiedDocumentIntelligence(unittest.TestCase):
         ui_svc = PolicyService(SeedSqlMemoryRepository())
         ui_app, _ = create_app_and_mcp(lambda: ui_svc)
         ui_client = TestClient(ui_app)
+        unauthorized_form_upload = ui_client.post(
+            "/documents?jurisdiction=phl&as_of=2026-11-29",
+            data={"scenario": "phl_w2_wage_tax_refund", "document_type": "paystub"},
+            files={"upload_file": ("paystub.png", _make_sharp_document_png(), "image/png")},
+        )
+        self.assertEqual(unauthorized_form_upload.status_code, 401)
+        from policy_system.security.staff_access import (
+            DocumentUploaderPrincipal,
+            optional_document_uploader,
+            require_document_uploader,
+        )
+
+        uploader = DocumentUploaderPrincipal(
+            subject="resident-test",
+            actor_type="resident",
+            organization_id="pa_dhs",
+        )
+        ui_app.dependency_overrides[optional_document_uploader] = lambda: uploader
         with patch.object(
             ui_svc.documents._extractor,
             "extract_candidate",
@@ -497,8 +516,10 @@ class TestUnifiedDocumentIntelligence(unittest.TestCase):
         self.assertEqual(form_upload.status_code, 200)
         external_extractor.assert_not_called()
         self.assertIn("This page does not send files to outside AI.", form_upload.text)
+        self.assertIn('capture="environment"', ui_client.get("/documents").text)
 
         # Multipart upload with DOC-011 (< 70% confidence -> NEEDS_REVIEW)
+        app.dependency_overrides[require_document_uploader] = lambda: uploader
         up_res = client.post(
             "/api/v1/documents/upload",
             data={
@@ -518,8 +539,27 @@ class TestUnifiedDocumentIntelligence(unittest.TestCase):
         self.assertEqual(up_json["sufficiency"]["overall_verdict"], "NEEDS_REVIEW")
         self.assertEqual(up_json["sufficiency"]["gate_code"], "DOC-011")
         rec_id = up_json["record_id"]
+        uploaded_record = next(
+            entry for entry in self.svc.documents.submissions
+            if entry.submission_id == rec_id
+        )
+        self.assertEqual(uploaded_record.owner_sub, "resident-test")
+        self.assertEqual(uploaded_record.agency_id, "pa_dhs")
 
         # Worker approves in /review-queue POST -> transitions to SAT and updates telemetry!
+        from policy_system.security.staff_access import (
+            StaffPrincipal,
+            require_document_review_staff,
+        )
+
+        self.assertEqual(client.get("/review-queue").status_code, 503)
+        reviewer = StaffPrincipal(
+            subject="caseworker-test",
+            role="caseworker",
+            organization_id="pa_dhs",
+            aal_level="AAL2",
+        )
+        app.dependency_overrides[require_document_review_staff] = lambda: reviewer
         rq_get = client.get("/review-queue", params={"verdict": "NEEDS_REVIEW"})
         self.assertEqual(rq_get.status_code, 200)
         self.assertIn(rec_id, rq_get.text)
@@ -618,6 +658,16 @@ class TestUnifiedDocumentIntelligence(unittest.TestCase):
         repo = SeedSqlMemoryRepository()
         svc = PolicyService(repo)
         app, _ = create_app_and_mcp(lambda: svc)
+        from policy_system.security.staff_access import (
+            DocumentUploaderPrincipal,
+            require_document_uploader,
+        )
+
+        app.dependency_overrides[require_document_uploader] = lambda: DocumentUploaderPrincipal(
+            subject="resident-consent-test",
+            actor_type="resident",
+            organization_id="pa_dhs",
+        )
         client = TestClient(app)
         self.assertIn("document owner explicitly agreed", client.get("/openapi.json").text)
         candidate = {

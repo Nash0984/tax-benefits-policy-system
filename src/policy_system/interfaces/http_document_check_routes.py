@@ -54,6 +54,10 @@ from policy_system.notices.notice_drafts import (
     NoticeDraft,
     NoticeDraftRequest,
 )
+from policy_system.security.staff_access import (
+    DocumentUploaderPrincipal,
+    require_document_uploader,
+)
 from policy_system.notices.notice_drafts import generate_notice_draft as build_notice_draft
 from policy_system.persistence.repository_document_rules import (
     DocumentRuleRepositoryProtocol,
@@ -246,6 +250,7 @@ def create_document_check_router(
         as_of_date: date | None = None,
         verification_purpose: Annotated[str | None, Query(max_length=100)] = None,
         case_stage: Annotated[str | None, Query(max_length=60)] = None,
+        _uploader: DocumentUploaderPrincipal = Depends(require_document_uploader),
         svc: PolicyService = Depends(service_provider),
     ) -> PublicDocumentAnalysis:
         """Read the document in memory; never create a case, audit event or stored file."""
