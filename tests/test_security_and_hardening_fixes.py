@@ -2,8 +2,8 @@
 
 from __future__ import annotations
 
-import os
 import json
+import os
 import unittest
 from contextlib import contextmanager
 from datetime import UTC, date, datetime
@@ -509,24 +509,27 @@ class TestSecurityAtomicityAuditAndCacheFixes(unittest.TestCase):
         job_b = intent_b.json()["job"]
         self.assertEqual(job_a["agency_id"], "pa_dhs")
         self.assertEqual(job_a["owner_sub"], "resident-a")
-        before_link_attempt = len(self.svc.ingestion_queue.list_jobs())
+        self.assertTrue(job_a["case_id"].startswith("unlinked-case-"))
+        self.assertTrue(job_a["person_id"].startswith("unlinked-person-"))
         linked_request = CreateUploadIntentRequest(
             document=PreClassifiedDocument(
                 document_type="pay_stub",
-                jurisdiction_code="pa",
+                jurisdiction="pa",
                 as_of_date=date(2026, 11, 27),
                 case_id="another-person-case",
             ),
             expected_mime_type="application/pdf",
             expected_sha256="e" * 64,
         )
-        rejected_link = self.client.post(
+        unlinked_upload = self.client.post(
             "/api/v1/documents/upload-intent",
             headers=headers_a,
             json=jsonable_encoder(linked_request),
         )
-        self.assertEqual(rejected_link.status_code, 400)
-        self.assertEqual(len(self.svc.ingestion_queue.list_jobs()), before_link_attempt)
+        self.assertEqual(unlinked_upload.status_code, 200, unlinked_upload.text)
+        unlinked_job = unlinked_upload.json()["job"]
+        self.assertNotEqual(unlinked_job["case_id"], "another-person-case")
+        self.assertTrue(unlinked_job["case_id"].startswith("unlinked-case-"))
 
         with patch.object(
             self.svc.ingestion_queue,
@@ -550,9 +553,34 @@ class TestSecurityAtomicityAuditAndCacheFixes(unittest.TestCase):
             self.client.post("/api/v1/documents/worker/drain", headers=headers_a).status_code,
             403,
         )
+        self.assertEqual(
+            self.client.post(
+                "/api/v1/documents/review-decision",
+                headers=headers_a,
+                json={"record_id": "not-a-record", "action": "approve"},
+            ).status_code,
+            403,
+        )
+        self.assertEqual(self.client.get("/api/v1/documents/telemetry").status_code, 401)
+
+        partner_token = _mint_token(
+            self.priv,
+            self.svc,
+            sub="partner-upload-denied",
+            role_code="community_navigator",
+            agency_id="pa_dhs",
+        )
+        self.assertEqual(
+            self.client.post(
+                "/api/v1/documents/upload-intent",
+                headers={"Authorization": f"Bearer {partner_token}"},
+                json=jsonable_encoder(request),
+            ).status_code,
+            403,
+        )
 
     def test_07b_resident_browser_session_uses_same_oidc_cookie_and_origin_guard(self) -> None:
-        from policy_system.security.oidc_sign_in import OIDCSessionMiddleware, SESSION_COOKIE
+        from policy_system.security.oidc_sign_in import SESSION_COOKIE, OIDCSessionMiddleware
 
         now = int(datetime.now(UTC).timestamp())
         middleware = OIDCSessionMiddleware(

@@ -35,7 +35,7 @@ memos. The homeless shelter deduction was $143 and is now corrected by migration
 - `quality_control/` (`pre_issuance.py`, `fns380_models.py`, `fns380_review_engine.py`, `statutory_diff.py`): Periodic pay conversion, initial SNAP proration, `P.L. 119-21 sec. 10104` internet shelter fee stripping, FNS-380-1 supervisory sampling and review queue, and AAL3 dual-custody statutory diff simulation.
 - `persistence/` (`repository.py`, `seed_repository.py`, `blob_storage.py`): Bi-temporal PostgreSQL repository (`psycopg_pool` connection pooling, DB-backed `document_submissions` / `fti_tax_extractions` / `qc_case_reviews` queues), versioned SQL schema and seed migrations, `26 U.S.C. secs. 6103 & 7216` FTI segregation, SHA-256 hash-chained audit ledger, and S3-compatible + GCS document storage. S3 providers must support customer-managed KMS encryption and Object Lock COMPLIANCE retention.
 - `security/` (`authentication.py`, `authorization.py`): OIDC JWT verification with HTTP JWKS discovery (`kid`-miss refresh), conditional walkthrough signer (`POLICY_SYSTEM_ENABLE_WALKTHROUGH_AUTH=1`), AAL1-AAL3 assurance enforcement, Fetch Metadata (`Sec-Fetch-Site` + `Origin`) CSRF protection, and agency-isolated RBAC (`app.agency_id` `ENABLE + FORCE ROW LEVEL SECURITY` across all 13 protected tables).
-- `interfaces/` (`http_api.py`, `web_ui.py`, `mcp_protocol.py`, `policy_chat.py`, `cli.py`, `workspace_catalog.py`): FastAPI REST/SSE API (`/healthz`, `/readyz`), server-rendered Jinja2 workspaces (`/screener`, `/staff`, `/partners`, `/sign-in`), 45-tool JSON-RPC 2.0 MCP server, quote-entailed policy Q&A, and `policy-system` CLI (`db-sync`, `check-windows`, `info`).
+- `interfaces/` (`http_api.py`, `web_ui.py`, `mcp_protocol.py`, `policy_chat.py`, `cli.py`, `workspace_catalog.py`): FastAPI REST/SSE API (`/healthz`, `/readyz`), server-rendered Jinja2 workspaces (`/screener`, `/staff`, `/partners`, `/sign-in`), 44-tool JSON-RPC 2.0 MCP server, quote-entailed policy Q&A, and `policy-system` CLI (`db-sync`, `check-windows`, `info`).
 
 ## Quick Verification
 
@@ -66,8 +66,10 @@ Staff sign-in uses standard OIDC variables: `OIDC_ISSUER_URL`, `OIDC_CLIENT_ID`,
 `PLATFORM_OWNER_ORGANIZATION_ID`. Signed-in browser checks need real OIDC identities and
 server-created sessions, never forged claims, real household records or committed fixtures.
 Resident document uploads use this same issuer only when it supplies a verified `agency_id`
-and the `applicant` role. Applicants can upload and complete only their own documents; this
-application does not create resident accounts, and applicant identities cannot use staff routes.
+and the `applicant` role. Applicants can upload and complete only their own upload jobs. Uploads
+receive server-generated unlinked staging identifiers and are not attached to applications
+automatically; staff review remains limited by role and agency. This application does not create
+resident accounts, and applicant identities cannot use staff routes.
 Browser checks of page layout, keyboard access, forced colors and brand tokens run against a
 running app: `python tests/browser_brand_layouts.py APP_ORIGIN` and
 `python tests/browser_brand_explanation.py APP_ORIGIN`. Chromium comes from

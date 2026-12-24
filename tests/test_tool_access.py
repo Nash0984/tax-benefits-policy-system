@@ -75,6 +75,16 @@ class PageElements(HTMLParser):
 def client() -> TestClient:
     service = PolicyService(SeedSqlMemoryRepository(), settings=PolicySystemSettings())
     app, _ = create_app_and_mcp(lambda: service)
+    from policy_system.security.staff_access import (
+        StaffPrincipal,
+        require_document_review_staff,
+    )
+
+    app.dependency_overrides[require_document_review_staff] = lambda: StaffPrincipal(
+        subject="test-caseworker",
+        role="caseworker",
+        organization_id="test-agency",
+    )
     return TestClient(app)
 
 

@@ -276,8 +276,12 @@ class PolicyService:
             key_manager=self.oracle_keys,
         )
 
-    def document_telemetry(self) -> SufficiencyTelemetryReport:
-        return self.documents.compute_telemetry()
+    def document_telemetry(
+        self,
+        *,
+        agency_id: str | None = None,
+    ) -> SufficiencyTelemetryReport:
+        return self.documents.compute_telemetry(agency_id=agency_id)
 
     def chat_status(self) -> ChatProviderStatus:
         return self._chat.provider_status()

@@ -15,4 +15,8 @@ Residents and staff use the existing OIDC sign-in, with the applicant identity k
 
 **Why:** The user chose to reuse the current sign-in provider rather than add a second login system.
 
-**How to apply:** Require a verified resident or staff identity before accepting or externally processing uploaded documents. Keep resident access limited to the resident's own uploads and do not grant applicant identities staff permissions. Show the disclosure to the person whose document is being processed and retain a minimal consent receipt. Keep public checks that do not upload a file independent.
+Uploads without independently verified case ownership remain unlinked, and review access stays limited by staff role and agency.
+
+**Why:** The application cannot establish case ownership from client-supplied case or person identifiers.
+
+**How to apply:** Require a verified resident or staff identity before accepting or externally processing uploaded documents. Keep resident access limited to the resident's own uploads and do not grant applicant identities staff permissions. Never attach a resident upload to a case using only client-supplied identifiers. Show the disclosure to the person whose document is being processed and retain a minimal consent receipt. Keep public checks that do not upload a file independent.

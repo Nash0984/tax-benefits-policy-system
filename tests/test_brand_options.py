@@ -42,6 +42,7 @@ from policy_system.interfaces.tool_directory import load_tool_directory
 from policy_system.persistence.repository import PolicyRepository
 from policy_system.persistence.seed_repository import SeedSqlMemoryRepository
 from policy_system.persistence.site_navigation_store import parse_site_navigation_sql
+from policy_system.security.staff_access import require_document_review_staff
 from policy_system.security.staff_principal import StaffPrincipal, require_staff_principal
 
 TOOL_CARDS = list(load_tool_directory(SeedSqlMemoryRepository()).cards)
@@ -49,6 +50,7 @@ TOOL_CARDS = list(load_tool_directory(SeedSqlMemoryRepository()).cards)
 ROOT = Path(__file__).resolve().parents[1]
 MIGRATION = ROOT / "migrations" / "014_brand_settings_and_site_navigation.sql"
 PRODUCT_JOURNEY_MIGRATION = ROOT / "migrations" / "024_product_journeys.sql"
+REVIEW_QUEUE_ACCESS_MIGRATION = ROOT / "migrations" / "025_review_queue_access.sql"
 NAVIGATOR_RENAME_MIGRATION = (
     ROOT / "migrations" / "015_rename_saved_brand_to_tax_and_benefits_policy_navigator.sql"
 )
@@ -90,6 +92,7 @@ def connection(postgres_socket: str) -> Iterator[psycopg.Connection]:
     ) as conn:
         conn.execute(MIGRATION.read_text())
         conn.execute(PRODUCT_JOURNEY_MIGRATION.read_text())
+        conn.execute(REVIEW_QUEUE_ACCESS_MIGRATION.read_text())
         conn.execute("TRUNCATE product_brand_settings")
         yield conn
 
@@ -104,7 +107,13 @@ class BrandRepository(SeedSqlMemoryRepository):
 
 
 def client_for(repo: SeedSqlMemoryRepository):
-    return create_app_and_mcp(lambda: PolicyService(repo))[0]
+    app, _ = create_app_and_mcp(lambda: PolicyService(repo))
+    app.dependency_overrides[require_document_review_staff] = lambda: StaffPrincipal(
+        subject="test-reviewer",
+        role="caseworker",
+        organization_id="test-agency",
+    )
+    return app
 
 
 def test_saved_directions_and_shared_composition_survive_reconnect(connection, postgres_socket):
@@ -372,7 +381,11 @@ def test_every_palette_meets_text_and_control_contrast():
 def test_postgres_and_seed_repositories_read_the_same_site_navigation(connection):
     """Database-backed product journeys and task links match the development seed."""
     from_seed = parse_site_navigation_sql(
-        "\n".join((MIGRATION.read_text(), PRODUCT_JOURNEY_MIGRATION.read_text()))
+        "\n".join((
+            MIGRATION.read_text(),
+            PRODUCT_JOURNEY_MIGRATION.read_text(),
+            REVIEW_QUEUE_ACCESS_MIGRATION.read_text(),
+        ))
     )
     from_tables = PolicyRepository(connection).read_site_navigation()
     assert from_tables == from_seed
@@ -384,4 +397,5 @@ def test_postgres_and_seed_repositories_read_the_same_site_navigation(connection
     # Running the migration again refreshes the rows without duplicating them.
     connection.execute(MIGRATION.read_text())
     connection.execute(PRODUCT_JOURNEY_MIGRATION.read_text())
+    connection.execute(REVIEW_QUEUE_ACCESS_MIGRATION.read_text())
     assert PolicyRepository(connection).read_site_navigation() == from_seed

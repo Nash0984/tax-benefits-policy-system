@@ -1539,7 +1539,7 @@ class TestPrimarySourcePolicySystem(unittest.TestCase):
 
         # 4. Verify JSON-RPC 2.0 MCP Server reports version 3.0.0 and exposes all 8 tools
         self.assertEqual(mcp_server_version(mcp_srv), __version__)
-        self.assertEqual(len(list_mcp_tool_names(mcp_srv)), 45)
+        self.assertEqual(len(list_mcp_tool_names(mcp_srv)), 44)
 
         # 5. Verify Policy Chat quote-attestation blocks value_int vs source_quote tampering & SSNs
         self.assertEqual(DEFAULT_CLAUDE_MODEL, "claude-sonnet-5-5")

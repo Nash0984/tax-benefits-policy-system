@@ -48,7 +48,9 @@ Google does not send `agency_id` or `role_code`. The product maps them on the se
 This Workspace setup covers organization accounts; it does not create public resident accounts.
 For resident uploads, the configured issuer must separately verify an account and provide its
 `agency_id` with `role_code=applicant`. Applicant identities can upload and complete only their
-own documents and cannot use staff routes.
+own upload jobs and cannot use staff routes. Uploads receive server-generated unlinked staging
+identifiers; the application does not attach them to a case based only on client-provided IDs.
+The staff review queue is role-restricted and shows records only for the staff member's agency.
 
 ## Roles and assurance levels
 

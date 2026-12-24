@@ -2,6 +2,7 @@ from __future__ import annotations
 
 from datetime import date, datetime
 from typing import Any, Literal
+from uuid import uuid4
 
 from pydantic import BaseModel, Field, model_validator
 
@@ -26,6 +27,15 @@ EXTERNAL_AI_CONSENT_DISCLOSURE = (
     "Extracted values remain unconfirmed until a human reviews them. Required for "
     "multimodal_zero_ocr."
 )
+
+
+def new_unlinked_upload_identifiers() -> tuple[str, str]:
+    """Create opaque staging identifiers without linking an upload to a case."""
+    return (
+        f"unlinked-case-{uuid4().hex}",
+        f"unlinked-person-{uuid4().hex}",
+    )
+
 
 FTI_FORM_TYPES: frozenset[str] = frozenset(
     {

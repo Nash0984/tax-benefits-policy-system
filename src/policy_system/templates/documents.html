@@ -29,7 +29,7 @@
     </p>
     <div class="usa-alert usa-alert--info usa-alert--slim margin-bottom-2" id="document-reader-notice">
       <div class="usa-alert__body">
-        <p class="usa-alert__text"><strong>This page does not send files to outside AI.</strong> File uploads require sign-in. Sample documents and program checks using the values below remain available without sign-in.</p>
+        <p class="usa-alert__text"><strong>This page does not send files to outside AI.</strong> File uploads require sign-in and are saved without an application link. Sample documents and program checks using the values below remain available without sign-in.</p>
       </div>
     </div>
     <form method="post" action="/documents?{{ ctx_qs }}" enctype="multipart/form-data">
@@ -171,7 +171,9 @@
 
       <div style="display:flex; gap:0.6rem; flex-wrap:wrap; margin-top:0.5rem;">
         <button class="usa-button" type="submit">Check Document &amp; Update Case Impact</button>
+        {% if document_review_available %}
         <a class="usa-button usa-button--outline" href="/review-queue?{{ ctx_qs }}">View Review Queue</a>
+        {% endif %}
       </div>
     </form>
   </div>

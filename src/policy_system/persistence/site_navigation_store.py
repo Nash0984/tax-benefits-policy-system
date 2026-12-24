@@ -1,7 +1,7 @@
 """Read the shared product journeys and task catalog from PostgreSQL or SQL seeds.
 
-Migration 014 supplies the task catalog and legacy URLs. Migration 024 supplies the connected
-journeys and redirects. Both repository types read the same seed data.
+Migrations 014, 024 and 025 supply the task catalog, connected journeys, redirects and current
+access labels. Both repository types read the same seed data.
 """
 
 from __future__ import annotations
@@ -97,7 +97,7 @@ _SEED_LOCK = threading.Lock()
 
 
 def parse_site_navigation_sql(sql_text: str) -> SiteNavigationData:
-    """Reads the INSERT rows of migration 014 with the seed repository's SQL reader."""
+    """Read navigation rows and later seed overrides with the repository's SQL reader."""
     from policy_system.persistence.seed_repository import (
         _split_sql_statements,
         _split_sql_tuples,
@@ -106,7 +106,7 @@ def parse_site_navigation_sql(sql_text: str) -> SiteNavigationData:
 
     goals: list[tuple[int, dict[str, Any]]] = []
     staff: list[dict[str, str]] = []
-    cards: list[tuple[int, dict[str, Any]]] = []
+    cards: dict[str, tuple[int, dict[str, Any]]] = {}
     nav: list[tuple[int, dict[str, str]]] = []
     journeys: list[tuple[int, dict[str, Any]]] = []
     journey_steps: list[dict[str, Any]] = []
@@ -130,13 +130,15 @@ def parse_site_navigation_sql(sql_text: str) -> SiteNavigationData:
                 "view": _unquote_sql_str(row[2]),
             } for row in rows)
         elif table == "ui_capability_cards":
-            cards.extend((int(row[8]), {
-                "href": _unquote_sql_str(row[0]), "title": _unquote_sql_str(row[1]),
-                "group": _unquote_sql_str(row[2]), "audience": _unquote_sql_str(row[3]),
-                "access": _unquote_sql_str(row[4]), "access_type": _unquote_sql_str(row[5]),
-                "description": _unquote_sql_str(row[6]),
-                "shared_into": json.loads(_unquote_sql_str(row[7])),
-            }) for row in rows)
+            for row in rows:
+                card = {
+                    "href": _unquote_sql_str(row[0]), "title": _unquote_sql_str(row[1]),
+                    "group": _unquote_sql_str(row[2]), "audience": _unquote_sql_str(row[3]),
+                    "access": _unquote_sql_str(row[4]), "access_type": _unquote_sql_str(row[5]),
+                    "description": _unquote_sql_str(row[6]),
+                    "shared_into": json.loads(_unquote_sql_str(row[7])),
+                }
+                cards[card["href"]] = (int(row[8]), card)
         elif table == "ui_workspace_nav":
             nav.extend((int(row[2]), {
                 "path": _unquote_sql_str(row[0]), "label": _unquote_sql_str(row[1]),
@@ -174,7 +176,9 @@ def parse_site_navigation_sql(sql_text: str) -> SiteNavigationData:
     return SiteNavigationData(
         goal_sections=[row for _, row in sorted(goals, key=lambda item: item[0])],
         staff_pages=sorted(staff, key=lambda row: row["path"]),
-        capability_cards=[row for _, row in sorted(cards, key=lambda item: item[0])],
+        capability_cards=[
+            row for _, row in sorted(cards.values(), key=lambda item: item[0])
+        ],
         workspace_nav=[
             row for _, row in sorted(nav_by_path.values(), key=lambda item: (item[0], item[1]["path"]))
         ],
@@ -207,6 +211,7 @@ class SeedSiteNavigationMixin:
             migrations = (
                 REPO_ROOT_DIR / "migrations" / SITE_NAVIGATION_MIGRATION,
                 REPO_ROOT_DIR / "migrations" / "024_product_journeys.sql",
+                REPO_ROOT_DIR / "migrations" / "025_review_queue_access.sql",
             )
             with _SEED_LOCK:
                 if self._site_navigation is None:

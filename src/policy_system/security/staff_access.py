@@ -187,6 +187,11 @@ def document_uploader_principal_from_oidc(
     staff = staff_principal_from_oidc(
         principal, owner_organization_id=owner_organization_id,
     )
+    if staff.role == "partner":
+        raise HTTPException(
+            status_code=403,
+            detail="Partner accounts cannot upload resident or staff documents.",
+        )
     if not staff.organization_id:
         raise HTTPException(status_code=403, detail="An organization-bound account is required.")
     return DocumentUploaderPrincipal(
@@ -207,6 +212,11 @@ def _session_document_uploader(
     session = request.scope.get("session")
     if isinstance(session, dict) and isinstance(session.get("staff"), dict):
         staff = _session_principal(request, runtime)
+        if staff.role == "partner":
+            raise HTTPException(
+                status_code=403,
+                detail="Partner accounts cannot upload resident or staff documents.",
+            )
         if not staff.organization_id:
             raise HTTPException(status_code=403, detail="An organization-bound account is required.")
         return DocumentUploaderPrincipal(

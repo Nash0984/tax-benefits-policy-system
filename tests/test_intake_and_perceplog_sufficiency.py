@@ -478,6 +478,7 @@ class TestUnifiedDocumentIntelligence(unittest.TestCase):
         self.assertEqual(doc_page.status_code, 200)
         self.assertNotIn('capture="environment"', doc_page.text)
         self.assertIn("Sign in to upload", doc_page.text)
+        self.assertNotIn("View Review Queue", doc_page.text)
         self.assertIn("This page does not send files to outside AI.", doc_page.text)
         self.assertNotIn("Outside AI model in use.", doc_page.text)
         self.assertIn("Plain-language glossary check passed", doc_page.text)
@@ -517,6 +518,7 @@ class TestUnifiedDocumentIntelligence(unittest.TestCase):
         external_extractor.assert_not_called()
         self.assertIn("This page does not send files to outside AI.", form_upload.text)
         self.assertIn('capture="environment"', ui_client.get("/documents").text)
+        self.assertNotIn("View Review Queue", ui_client.get("/documents").text)
 
         # Multipart upload with DOC-011 (< 70% confidence -> NEEDS_REVIEW)
         app.dependency_overrides[require_document_uploader] = lambda: uploader
@@ -545,6 +547,8 @@ class TestUnifiedDocumentIntelligence(unittest.TestCase):
         )
         self.assertEqual(uploaded_record.owner_sub, "resident-test")
         self.assertEqual(uploaded_record.agency_id, "pa_dhs")
+        self.assertTrue(uploaded_record.case_id.startswith("unlinked-case-"))
+        self.assertTrue(uploaded_record.person_id.startswith("unlinked-person-"))
 
         # Worker approves in /review-queue POST -> transitions to SAT and updates telemetry!
         from policy_system.security.staff_access import (
@@ -570,6 +574,38 @@ class TestUnifiedDocumentIntelligence(unittest.TestCase):
         )
         self.assertEqual(rq_post.status_code, 200)
         self.assertIn("100.0%", rq_post.text)
+        telemetry_before_foreign_record = client.get("/api/v1/documents/telemetry")
+        self.assertEqual(telemetry_before_foreign_record.status_code, 200)
+
+        foreign_record = uploaded_record.model_copy(
+            update={
+                "submission_id": "cross-agency-review-record",
+                "agency_id": "tx_hhsc",
+            }
+        )
+        self.repo.upsert_document_submission(
+            submission_id=foreign_record.submission_id,
+            agency_id=foreign_record.agency_id,
+            owner_sub=foreign_record.owner_sub,
+            jurisdiction_code=foreign_record.jurisdiction_code,
+            record_payload=jsonable_encoder(foreign_record),
+        )
+        scoped_queue = client.get("/review-queue")
+        self.assertEqual(scoped_queue.status_code, 200)
+        self.assertNotIn("cross-agency-review-record", scoped_queue.text)
+        scoped_telemetry = client.get("/api/v1/documents/telemetry")
+        self.assertEqual(scoped_telemetry.json(), telemetry_before_foreign_record.json())
+        cross_agency_review = client.post(
+            "/api/v1/documents/review-decision",
+            json={
+                "record_id": "cross-agency-review-record",
+                "action": "approve",
+                "reviewer_role": "policy_editor",
+                "principal_sub": "untrusted-client-subject",
+            },
+        )
+        self.assertEqual(cross_agency_review.status_code, 403)
+        self.repo.document_submissions.pop(foreign_record.submission_id)
 
         # Checklist Grade <= 6.0 lint check
         chk = build_required_documents_checklist(

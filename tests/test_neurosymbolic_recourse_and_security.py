@@ -200,6 +200,16 @@ class TestNeurosymbolicRecourseAndSecurity(unittest.TestCase):
         self.assertIn('stroke-dasharray="12,7"', res_011.submission.overlay_svg)
 
         app, mcp_srv = create_app_and_mcp(lambda: self.svc)
+        from policy_system.security.staff_access import (
+            StaffPrincipal,
+            require_document_review_staff,
+        )
+
+        app.dependency_overrides[require_document_review_staff] = lambda: StaffPrincipal(
+            subject="reviewer-test",
+            role="caseworker",
+            organization_id="pa_dhs",
+        )
         client = TestClient(app)
         rq_html = client.get(
             "/review-queue",

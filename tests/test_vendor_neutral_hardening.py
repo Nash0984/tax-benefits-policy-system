@@ -425,9 +425,13 @@ class VendorNeutralHardeningTests(unittest.TestCase):
         from policy_system.security.staff_access import (
             StaffPrincipal,
             optional_oidc_staff_principal,
+            require_document_review_staff,
         )
 
         app.dependency_overrides[optional_oidc_staff_principal] = lambda: StaffPrincipal(
+            "render-test-user", "caseworker", "render-test-organization",
+        )
+        app.dependency_overrides[require_document_review_staff] = lambda: StaffPrincipal(
             "render-test-user", "caseworker", "render-test-organization",
         )
         script_rx = re.compile(r"<script(?![^>]*type=['\"]application/json['\"])[^>]*>(.*?)</script>", re.DOTALL | re.IGNORECASE)
@@ -481,8 +485,8 @@ class VendorNeutralHardeningTests(unittest.TestCase):
         svc = PolicyService(repo)
         _, jrpc_mcp = create_app_and_mcp(lambda: svc)
 
-        # 4.4.0's 38 tools, 4 engine tools under GitHub main's names (mcp_engine_tools.py)
-        # and GitHub main's 3 document tools.
+        # 4.4.0's 38 tools, 4 engine tools and 3 document tools, less the
+        # upload-intent tool because generic MCP calls cannot establish upload identity.
         tool_names = list_mcp_tool_names(jrpc_mcp)
         document_tools = {
             "assess_document_evidence_candidate",
@@ -490,7 +494,7 @@ class VendorNeutralHardeningTests(unittest.TestCase):
             "generate_notice_draft",
         }
         self.assertTrue(document_tools.issubset(set(tool_names)))
-        self.assertEqual(len(tool_names), 45)
+        self.assertEqual(len(tool_names), 44)
 
         expected_new = {
             "search_glossary_terms_mcp",

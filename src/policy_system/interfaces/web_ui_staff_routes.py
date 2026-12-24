@@ -9,6 +9,7 @@ from fastapi import APIRouter, Depends, File, Form, HTTPException, Query, Reques
 from fastapi.responses import HTMLResponse, RedirectResponse
 
 from policy_system.intake.agency_submission import list_agency_submission_adapters
+from policy_system.intake.document_models import new_unlinked_upload_identifiers
 from policy_system.intake.documents import (
     DOCTYPE_CROSS_PROGRAM_MAP,
     PreClassifiedDocument,
@@ -53,6 +54,14 @@ from policy_system.security.tax_consent import (
 from policy_system.verification.prover_denial import clone_case_with_updates
 
 
+def _document_review_available(uploader: DocumentUploaderPrincipal | None) -> bool:
+    return bool(
+        uploader is not None
+        and uploader.actor_type == "staff"
+        and uploader.staff_role in {"caseworker", "reviewer", "supervisor", "owner"}
+    )
+
+
 def register_web_intake_and_staff_routes(
     router: APIRouter,
     service_provider: Callable[[], PolicyService],
@@ -88,6 +97,7 @@ def register_web_intake_and_staff_routes(
                 "mapped_case": mapped,
                 "checklist": checklist,
                 "document_upload_signed_in": uploader is not None,
+                "document_review_available": _document_review_available(uploader),
             }
         )
         return _render("documents.html", base)
@@ -184,6 +194,10 @@ def register_web_intake_and_staff_routes(
         if has_uploaded_file and upload_file is not None:
             raw_bytes = await upload_file.read()
             mime = (upload_file.content_type or "application/pdf").strip()
+            case_id, person_id = new_unlinked_upload_identifiers()
+            submitted_doc = submitted_doc.model_copy(
+                update={"case_id": case_id, "person_id": person_id}
+            )
 
         eval_res = svc.evaluate_document(
             doc=submitted_doc,
@@ -217,6 +231,7 @@ def register_web_intake_and_staff_routes(
                 "mapped_case": mapped,
                 "checklist": checklist,
                 "document_upload_signed_in": uploader is not None,
+                "document_review_available": _document_review_available(uploader),
             }
         )
         return _render("documents.html", base)
@@ -238,6 +253,7 @@ def register_web_intake_and_staff_routes(
         if can_publish_policy(oidc_staff):
             agency_submissions = svc.documents.submissions
             agency_fti = svc.documents.fti_extractions
+            telemetry = svc.document_telemetry()
         else:
             if not oidc_staff.organization_id:
                 raise HTTPException(
@@ -252,6 +268,7 @@ def register_web_intake_and_staff_routes(
                 item for item in svc.documents.fti_extractions
                 if item.agency_id == oidc_staff.organization_id
             ]
+            telemetry = svc.document_telemetry(agency_id=oidc_staff.organization_id)
         subs = [
             s
             for s in agency_submissions
@@ -285,7 +302,7 @@ def register_web_intake_and_staff_routes(
         base.update(
             {
                 "verdict_filter": flt,
-                "telemetry": svc.document_telemetry(),
+                "telemetry": telemetry,
                 "solver_telemetry": svc.solver_pool.telemetry(),
                 "filtered_submissions": subs,
                 "filtered_fti": ftis,
@@ -324,7 +341,6 @@ def register_web_intake_and_staff_routes(
                     status_code=403,
                     detail="This document belongs to another agency.",
                 )
-        aud = _normalize_audience(audience)
         rat_val: Any = override_rationale_code.strip() or None
         svc.review_document_submission(
             DocumentReviewDecisionRequest(
@@ -505,11 +521,23 @@ def register_web_intake_and_staff_routes(
                 },
                 repo=svc._repo, active_path="/staff", status_code=503,
             )
+        if oidc_staff.role == "partner":
+            raise HTTPException(status_code=403, detail="Partner accounts cannot open the staff workspace.")
+        if not can_publish_policy(oidc_staff) and not oidc_staff.organization_id:
+            raise HTTPException(
+                status_code=403,
+                detail="An organization-bound account is required to open the staff workspace.",
+            )
 
         aud = _normalize_audience(audience)
         base = _base_template_context(svc, "staff", jurisdiction, as_of, aud, request=request)
         pending_docs: list[dict[str, Any]] = []
         for sub in svc.documents.submissions:
+            if (
+                not can_publish_policy(oidc_staff)
+                and sub.agency_id != oidc_staff.organization_id
+            ):
+                continue
             if not sub.human_confirmed or sub.sufficiency.overall_verdict == "NEEDS_REVIEW":
                 pending_docs.append(
                     {
@@ -533,7 +561,11 @@ def register_web_intake_and_staff_routes(
                 "staff_operator_sub": staff_operator_sub,
                 "staff_role_code": staff_role_code,
                 "pending_docs": pending_docs,
-                "doc_telemetry": svc.document_telemetry(),
+                "doc_telemetry": (
+                    svc.document_telemetry()
+                    if can_publish_policy(oidc_staff)
+                    else svc.document_telemetry(agency_id=oidc_staff.organization_id)
+                ),
                 "window_report": svc.audit_windows(as_of_date=as_of),
                 "audit_status": svc.verify_audit_chain(),
             }

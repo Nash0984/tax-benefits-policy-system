@@ -4,6 +4,7 @@ from collections.abc import Callable
 
 from fastapi import Depends, FastAPI, HTTPException, Query
 
+from policy_system.intake.document_models import new_unlinked_upload_identifiers
 from policy_system.intake.ingestion_worker import (
     DocumentIngestionJob,
     UploadIntentResponse,
@@ -31,18 +32,17 @@ def include_document_upload_routes(
         uploader: DocumentUploaderPrincipal = Depends(require_document_uploader),
         svc: PolicyService = Depends(service_provider),
     ) -> UploadIntentResponse:
-        if (
-            uploader.actor_type == "resident"
-            and (req.document.case_id is not None or req.document.person_id is not None)
-        ):
-            raise HTTPException(
-                status_code=400,
-                detail="Resident uploads cannot be attached to a case until ownership is verified.",
-            )
+        identifiers = (
+            new_unlinked_upload_identifiers()
+            if uploader.actor_type == "resident"
+            else (req.document.case_id, req.document.person_id)
+        )
         doc_metadata = req.document.model_copy(
             update={
                 "agency_id": uploader.organization_id,
                 "owner_sub": uploader.subject,
+                "case_id": identifiers[0],
+                "person_id": identifiers[1],
             }
         )
         try:

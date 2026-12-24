@@ -533,11 +533,19 @@ class DocumentSufficiencyLedger:
 
         raise KeyError(f"Unknown document or FTI record ID '{record_id}'.")
 
-    def compute_telemetry(self) -> SufficiencyTelemetryReport:
+    def compute_telemetry(
+        self,
+        *,
+        agency_id: str | None = None,
+    ) -> SufficiencyTelemetryReport:
         all_items: list[tuple[str, str, DocumentSufficiencyProof, bool]] = [
-            (s.document_type, s.jurisdiction_code, s.sufficiency, False) for s in self.submissions
+            (s.document_type, s.jurisdiction_code, s.sufficiency, False)
+            for s in self.submissions
+            if agency_id is None or s.agency_id == agency_id
         ] + [
-            (f.form_type, f.jurisdiction_code, f.sufficiency, True) for f in self.fti_extractions
+            (f.form_type, f.jurisdiction_code, f.sufficiency, True)
+            for f in self.fti_extractions
+            if agency_id is None or f.agency_id == agency_id
         ]
         total = len(all_items)
         sat_cnt = sum(1 for _, _, p, _ in all_items if p.overall_verdict == "SAT")

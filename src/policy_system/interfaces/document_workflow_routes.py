@@ -8,7 +8,10 @@ from typing import Any, Literal
 
 from fastapi import APIRouter, Depends, File, Form, HTTPException, UploadFile
 
-from policy_system.intake.document_models import EXTERNAL_AI_CONSENT_DISCLOSURE
+from policy_system.intake.document_models import (
+    EXTERNAL_AI_CONSENT_DISCLOSURE,
+    new_unlinked_upload_identifiers,
+)
 from policy_system.intake.documents import (
     DocumentSubmissionEvaluationResponse,
     MappedCaseEvaluationResponse,
@@ -85,6 +88,8 @@ def create_document_workflow_router(
             pay_frequency=pay_frequency,
             irc_7216_consent_signed=irc_7216_consent_signed,
         )
+        case_id, person_id = new_unlinked_upload_identifiers()
+        doc = doc.model_copy(update={"case_id": case_id, "person_id": person_id})
         try:
             return svc.evaluate_document(
                 doc=doc,
@@ -163,8 +168,16 @@ def create_document_workflow_router(
 
     @router.get("/api/v1/documents/telemetry", response_model=SufficiencyTelemetryReport)
     def api_document_telemetry(
+        reviewer: StaffPrincipal = Depends(require_document_review_staff),
         svc: PolicyService = Depends(service_provider),
     ) -> SufficiencyTelemetryReport:
-        return svc.document_telemetry()
+        if can_publish_policy(reviewer):
+            return svc.document_telemetry()
+        if not reviewer.organization_id:
+            raise HTTPException(
+                status_code=403,
+                detail="An organization-bound account is required to view document telemetry.",
+            )
+        return svc.document_telemetry(agency_id=reviewer.organization_id)
 
     return router
