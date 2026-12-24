@@ -350,7 +350,9 @@
         invitations.forEach(function(invitation) {
           var item = document.createElement("li");
           var details = document.createElement("span");
-          details.textContent = "Expires " + new Date(invitation.expires_at).toLocaleString();
+          details.textContent =
+            "Invitation " + invitation.invitation_id.slice(0, 8) +
+            " expires " + new Date(invitation.expires_at).toLocaleString();
           var revoke = document.createElement("button");
           revoke.className = "usa-button usa-button--outline btn-sm";
           revoke.type = "button";

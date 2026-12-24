@@ -12,12 +12,8 @@ CREATE TABLE IF NOT EXISTS resident_upload_invitations (
         CHECK (length(created_by_subject) BETWEEN 1 AND 255),
     created_at TIMESTAMPTZ NOT NULL DEFAULT now(),
     expires_at TIMESTAMPTZ NOT NULL,
-    redeemed_at TIMESTAMPTZ,
-    redeemed_by_subject TEXT,
     revoked_at TIMESTAMPTZ,
     CHECK (expires_at > created_at),
-    CHECK ((redeemed_at IS NULL) = (redeemed_by_subject IS NULL)),
-    CHECK (redeemed_at IS NULL OR revoked_at IS NULL),
     CHECK ((token_sha256 IS NULL) = (recipient_email_hmac IS NULL))
 );
 
@@ -26,7 +22,7 @@ CREATE INDEX IF NOT EXISTS resident_upload_invitations_agency_created_idx
 
 CREATE INDEX IF NOT EXISTS resident_upload_invitations_active_expiry_idx
     ON resident_upload_invitations (agency_id, expires_at)
-    WHERE redeemed_at IS NULL AND revoked_at IS NULL;
+    WHERE revoked_at IS NULL;
 
 ALTER TABLE resident_upload_invitations ENABLE ROW LEVEL SECURITY;
 ALTER TABLE resident_upload_invitations FORCE ROW LEVEL SECURITY;
@@ -54,6 +50,8 @@ CREATE POLICY resident_upload_invitations_access
             current_setting('app.role_code', true) = 'applicant'
             AND token_sha256 = current_setting('app.invitation_token_sha256', true)
             AND recipient_email_hmac = current_setting('app.invitation_email_hmac', true)
+            AND revoked_at IS NULL
+            AND expires_at > now()
         )
     )
     WITH CHECK (
@@ -61,11 +59,6 @@ CREATE POLICY resident_upload_invitations_access
             current_setting('app.role_code', true) IN ('supervisor', 'platform_admin')
             AND current_setting('app.aal_level', true) IN ('AAL2', 'AAL3')
             AND agency_id = current_setting('app.agency_id', true)
-        )
-        OR (
-            current_setting('app.role_code', true) = 'applicant'
-            AND token_sha256 = current_setting('app.invitation_token_sha256', true)
-            AND recipient_email_hmac = current_setting('app.invitation_email_hmac', true)
         )
     );
 

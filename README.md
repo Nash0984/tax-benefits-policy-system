@@ -65,11 +65,12 @@ Staff sign-in uses standard OIDC variables: `OIDC_ISSUER_URL`, `OIDC_CLIENT_ID`,
 `OIDC_CLIENT_SECRET`, `OIDC_AUDIENCE`, `APP_BASE_URL`, `SESSION_SECRET` and
 `PLATFORM_OWNER_ORGANIZATION_ID`. Signed-in browser checks need real OIDC identities and
 server-created sessions, never forged claims, real household records or committed fixtures.
-Resident document uploads use this same issuer only when it supplies a verified `agency_id`
-and the `applicant` role. Applicants can upload and complete only their own upload jobs. Uploads
-receive server-generated unlinked staging identifiers and are not attached to applications
-automatically; staff review remains limited by role and agency. This application does not create
-resident accounts, and applicant identities cannot use staff routes.
+Residents use this same issuer through a single-use invitation tied to one agency. The verified
+Google email must match the invitation before the server assigns the agency; the app stores neither
+the raw email nor the invitation token. Applicants can upload and complete only their own upload
+jobs. Uploads receive server-generated unlinked staging identifiers and are not attached to
+applications automatically; staff review remains limited by role and agency. Applicant identities
+cannot use staff routes.
 Browser checks of page layout, keyboard access, forced colors and brand tokens run against a
 running app: `python tests/browser_brand_layouts.py APP_ORIGIN` and
 `python tests/browser_brand_explanation.py APP_ORIGIN`. Chromium comes from

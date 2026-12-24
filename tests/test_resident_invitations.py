@@ -130,13 +130,13 @@ def test_resident_invitation_is_hashed_single_use_and_agency_scoped() -> None:
         ) is None
         redeemed = admin.execute(
             """
-            SELECT token_sha256, recipient_email_hmac
+            SELECT invitation_id
             FROM resident_upload_invitations
             WHERE invitation_id = %s;
             """,
             (invitation_id,),
         ).fetchone()
-        assert redeemed == stored
+        assert redeemed is None
         assert store.list_active(
             agency_id="pa_dhs",
             role="supervisor",

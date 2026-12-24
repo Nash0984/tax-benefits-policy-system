@@ -174,10 +174,16 @@ class ResidentInvitationStore:
                 )
                 cursor.execute(
                     """
+                    DELETE FROM resident_upload_invitations
+                    WHERE agency_id = %s AND expires_at <= now();
+                    """,
+                    (agency,),
+                )
+                cursor.execute(
+                    """
                     SELECT count(*)
                     FROM resident_upload_invitations
                     WHERE agency_id = %s
-                      AND redeemed_at IS NULL
                       AND revoked_at IS NULL
                       AND expires_at > now();
                     """,
@@ -225,10 +231,16 @@ class ResidentInvitationStore:
                 )
                 cursor.execute(
                     """
+                    DELETE FROM resident_upload_invitations
+                    WHERE agency_id = %s AND expires_at <= now();
+                    """,
+                    (agency,),
+                )
+                cursor.execute(
+                    """
                     SELECT invitation_id, created_at, expires_at
                     FROM resident_upload_invitations
                     WHERE agency_id = %s
-                      AND redeemed_at IS NULL
                       AND revoked_at IS NULL
                       AND expires_at > now()
                     ORDER BY created_at DESC
@@ -272,7 +284,6 @@ class ResidentInvitationStore:
                         recipient_email_hmac = NULL
                     WHERE invitation_id = %s
                       AND agency_id = %s
-                      AND redeemed_at IS NULL
                       AND revoked_at IS NULL
                       AND expires_at > now()
                     RETURNING invitation_id;
@@ -304,16 +315,14 @@ class ResidentInvitationStore:
                 )
                 cursor.execute(
                     """
-                    UPDATE resident_upload_invitations
-                    SET redeemed_at = now(), redeemed_by_subject = %s
+                    DELETE FROM resident_upload_invitations
                     WHERE token_sha256 = %s
                       AND recipient_email_hmac = %s
-                      AND redeemed_at IS NULL
                       AND revoked_at IS NULL
                       AND expires_at > now()
                     RETURNING agency_id;
                     """,
-                    (clean_subject, token_digest, email_digest),
+                    (token_digest, email_digest),
                 )
                 row = cursor.fetchone()
                 return str(row[0]) if row is not None else None

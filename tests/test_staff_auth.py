@@ -442,48 +442,43 @@ def test_oidc_callback_accepts_google_redirect_params_and_rejects_unknown_params
         assert injected.status_code == 400
 
 
-def test_workspace_policy_assurance_rates_google_sign_in_aal2_only_when_declared() -> None:
+def test_google_workspace_domain_does_not_replace_signed_mfa_claims() -> None:
     import pytest
+    from fastapi import HTTPException
 
-    from policy_system.security.claim_bindings import workspace_2sv_enforced
     from policy_system.security.staff_principal import staff_principal_from_oidc
 
     verifier, _mint = _google_token_minter()
-    issuer = "https://accounts.google.com"
-    google_identity = {"email": "owner@example.org", "email_verified": True, "hd": "example.org"}
-
-    def mint(**extra: object) -> str:
-        return _mint(**{**google_identity, **extra})
-
     base_env = {
         "PLATFORM_OWNER_ORGANIZATION_ID": "example.org",
         "PLATFORM_OWNER_EMAIL": "owner@example.org",
+        "OIDC_WORKSPACE_2SV_DOMAINS": "example.org",
     }
-    # Google sends no amr, acr or auth_time. Without the policy setting, sign-in stays AAL1.
+    now = int(time.time())
+    identity = {
+        "email": "owner@example.org",
+        "email_verified": True,
+        "hd": "example.org",
+    }
     with patch.dict(os.environ, base_env, clear=False):
-        os.environ.pop("OIDC_WORKSPACE_2SV_DOMAINS", None)
-        assert verifier.verify_token(mint()).aal_level == "AAL1"
+        # Domain membership alone stays AAL1 and cannot grant Owner access.
+        domain_only = verifier.verify_token(_mint(**identity))
+        assert domain_only.aal_level == "AAL1"
+        with pytest.raises(HTTPException, match="multi-factor"):
+            staff_principal_from_oidc(domain_only)
 
-    declared = {**base_env, "OIDC_WORKSPACE_2SV_DOMAINS": "Example.org, other.org"}
-    with patch.dict(os.environ, declared, clear=False):
-        policy_oidc = verifier.verify_token(mint())
-        assert policy_oidc.aal_level == "AAL2"
-        assert policy_oidc.amr == ["mfa", "workspace_policy"]
-        assert staff_principal_from_oidc(policy_oidc).role == "owner"
+        signed_mfa = verifier.verify_token(
+            _mint(**identity, amr=["mfa", "pwd", "swk"], auth_time=now - 10),
+        )
+        assert signed_mfa.aal_level == "AAL2"
+        assert staff_principal_from_oidc(signed_mfa).role == "owner"
 
-        # Real token evidence always wins over the declared policy.
-        assert verifier.verify_token(mint(amr=["pwd"])).aal_level == "AAL1"
+        # The MFA marker and signed authentication time are both required.
+        with pytest.raises(PermissionError, match="auth_time"):
+            verifier.verify_token(_mint(**identity, amr=["mfa", "pwd", "swk"]))
+        with pytest.raises(PermissionError, match="did not confirm multi-factor"):
+            verifier.verify_token(
+                _mint(**identity, amr=["pwd", "swk"], auth_time=now - 10),
+            )
         with pytest.raises(PermissionError, match="AAL"):
-            verifier.verify_token(mint(acr="AAL9"))
-
-    with patch.dict(os.environ, declared, clear=False):
-        google = {"iss": issuer, "email_verified": True, "hd": "example.org"}
-        assert workspace_2sv_enforced(google) is True
-        # Unverified email, an unlisted or missing hosted domain, or a non-Google issuer: no uplift.
-        for weaker in (
-            {"email_verified": False},
-            {"hd": "unlisted.org"},
-            {"hd": ""},
-            {"iss": "https://idp.example.com"},
-        ):
-            assert workspace_2sv_enforced({**google, **weaker}) is False
+            verifier.verify_token(_mint(**identity, acr="AAL9"))

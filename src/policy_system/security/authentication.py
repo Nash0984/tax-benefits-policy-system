@@ -16,18 +16,14 @@ from cryptography.hazmat.primitives.asymmetric import ec, padding, rsa, utils
 from pydantic import BaseModel, Field
 
 from policy_system.security.claim_bindings import (
-    HARDWARE_AMR_VALUES as HARDWARE_AMR_VALUES,
-)
-from policy_system.security.claim_bindings import (
-    PROHIBITED_AAL3_SYNC_AMR as PROHIBITED_AAL3_SYNC_AMR,
-)
-from policy_system.security.claim_bindings import (
     AALLevel as AALLevel,
-)
-from policy_system.security.claim_bindings import (
+    GOOGLE_ISSUER,
     resolve_assurance_claims,
     resolve_identity_claims,
-    workspace_2sv_enforced,
+)
+from policy_system.security.claim_bindings import HARDWARE_AMR_VALUES as HARDWARE_AMR_VALUES
+from policy_system.security.claim_bindings import (
+    PROHIBITED_AAL3_SYNC_AMR as PROHIBITED_AAL3_SYNC_AMR,
 )
 
 PKCEMethod = Literal["S256"]
@@ -354,9 +350,15 @@ class OIDCTokenVerifier:
         if not agency_id and not invitation_eligible:
             raise PermissionError("OIDC token missing required multi-agency 'agency_id' claim.")
         aal, amr_list = resolve_assurance_claims(claims)
-        policy_assurance = raw_auth_time is None and workspace_2sv_enforced(claims)
-        if aal in {"AAL2", "AAL3"} and raw_auth_time is None and not policy_assurance:
+        if aal in {"AAL2", "AAL3"} and raw_auth_time is None:
             raise PermissionError("OIDC token missing required 'auth_time' claim for MFA.")
+        if (
+            self.expected_issuer == GOOGLE_ISSUER
+            and role_code != "applicant"
+            and aal in {"AAL2", "AAL3"}
+            and "mfa" not in amr_list
+        ):
+            raise PermissionError("Google did not confirm multi-factor authentication for this sign-in.")
 
         # Enforce NIST SP 800-63B-4 AAL factor & session duration gates
         session_age = max(0, now - auth_time)

@@ -41,16 +41,21 @@ Set these in the host's secret store. Never commit them.
 | `PLATFORM_OWNER_ORGANIZATION_ID` | The Workspace domain of the owner organization |
 | `PLATFORM_OWNER_EMAIL` | The one account that becomes platform owner |
 | `OIDC_STAFF_ROLE_BINDINGS` | JSON map of verified email or subject to `agency_id` and `role_code` |
-| `OIDC_WORKSPACE_2SV_DOMAINS` | Comma separated Workspace domains whose admins enforce 2-Step Verification. Needed for AAL2, see below |
 
 Google does not send `agency_id` or `role_code`. The product maps them on the server. A binding applies only when the email is verified and the token's hosted domain (`hd`) matches the bound organization.
 
-This Workspace setup covers organization accounts; it does not create public resident accounts.
-For resident uploads, the configured issuer must separately verify an account and provide its
-`agency_id` with `role_code=applicant`. Applicant identities can upload and complete only their
-own upload jobs and cannot use staff routes. Uploads receive server-generated unlinked staging
-identifiers; the application does not attach them to a case based only on client-provided IDs.
-The staff review queue is role-restricted and shows records only for the staff member's agency.
+Google Workspace staff bindings cover organization accounts; they do not assign resident agencies.
+Residents use a single-use, agency-bound invitation. The callback requires Google's verified email
+to match the invitation before it assigns the agency and creates a resident-only session. The raw
+email and invitation token are not stored; the invitation is not emailed automatically. Residents
+can upload and complete only their own upload jobs and cannot use staff routes. Uploads receive
+server-generated unlinked staging identifiers; the application does not attach them to a case based
+only on client-provided IDs. The staff review queue is role-restricted and shows records only for
+the staff member's agency.
+
+The database stores an HMAC of the invited email and a SHA-256 digest of the link token while an
+invitation is active. Successful redemption deletes that invitation row; revocation clears both
+digests, and expired rows are purged when staff open or create invitations.
 
 ## Roles and assurance levels
 
@@ -61,15 +66,21 @@ The staff review queue is role-restricted and shows records only for the staff m
 
 ## Assurance from Google
 
-Google's published sign-in metadata lists no `amr`, `acr` or `auth_time` claim, and Google ignores the `claims` request parameter. Without more, every Google sign-in rates AAL1 and every staff role is refused.
+Google's Security Bundle can provide signed `amr` and `auth_time` ID-token claims. Google requires
+the OAuth app to be published and verified before enabling these signals. Enable **Session age
+claims** and **Authentication strength claims** in Google Auth Platform settings, and request both
+as essential ID-token claims.
 
-The owner chose to trust Workspace policy. When a token comes from `https://accounts.google.com` with a verified email and a signed `hd` claim listed in `OIDC_WORKSPACE_2SV_DOMAINS`, the product rates it AAL2 with `amr` of `mfa` and `workspace_policy`. Rules:
+The application grants staff AAL2 only when the verified token contains Google's signed `mfa`
+authentication-method claim and `auth_time`. A Workspace domain setting is not a substitute for
+proof of the individual sign-in. Google may omit these claims; in that case, staff sign-in fails
+closed. Invited residents may sign in at AAL1 because their session grants access only to their own
+unlinked upload.
 
-- Real `amr` or `acr` evidence in the token always wins over this policy.
-- Personal Gmail accounts have no `hd` and stay AAL1.
-- The setting is a promise by the owner. Only list a domain after the Admin console enforces 2-Step Verification for every user in it.
-- Google does not report when the person last signed in, so session age counts from the ID token's issue time, not the original Google sign-in.
-- `program_admin` still needs AAL3, which Google sign-in cannot show.
+Google documents `amr` and `auth_time` in its [Security Bundle guide](https://developers.google.com/identity/siwg/security-bundle).
+The guide states that the claims may be absent even when requested, so a successful metadata
+request or unit test does not prove staff MFA works. Google also requires an app published and
+verified before the Security Bundle signals can be enabled.
 
 ## Passwords
 
@@ -91,4 +102,5 @@ NIST SP 800-63B-4 sets 15 characters for password-only sign-in and 8 with a seco
 ## Open items
 
 - Live Google sign-in in production is not yet configured or verified (see `docs/agent-memory/staff-access-and-case-data.md`).
-- Test a real Workspace sign-in with `OIDC_WORKSPACE_2SV_DOMAINS` set. Metadata and unit tests do not replace it.
+- Publish and verify the Google OAuth app, enable both Security Bundle claims, then test a real
+  Workspace sign-in. Metadata and unit tests do not replace that check.
