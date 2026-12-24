@@ -44,8 +44,12 @@
         </div>
         {% else %}
         <div class="form-group">
-          <p id="document-sign-in-required">Sign in to upload a file. You can still select a sample or enter document details without signing in.</p>
-          <a class="usa-button usa-button--outline" href="/sign-in?next=%2Fdocuments">Sign in to upload</a>
+          <p id="document-sign-in-required">
+            Staff can sign in here. Residents must use the one-time invitation link from their agency
+            so the upload is assigned to the right agency. Samples and manual checks remain available
+            without sign-in.
+          </p>
+          <a class="usa-button usa-button--outline" href="/sign-in?next=%2Fdocuments">Staff sign-in to upload</a>
         </div>
         {% endif %}
         <div class="form-group">

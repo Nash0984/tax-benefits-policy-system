@@ -55,6 +55,8 @@ class OIDCPrincipal(BaseModel):
     iss: str
     sub: str
     aud: str
+    email: str | None = Field(default=None, max_length=254)
+    email_verified: bool = False
     agency_id: str
     role_code: str
     aal_level: AALLevel
@@ -297,6 +299,7 @@ class OIDCTokenVerifier:
         last_activity_epoch: int | None = None,
         enforce_nonce_single_use: bool = False,
         require_nonce: bool = True,
+        allow_unbound_applicant: bool = False,
     ) -> OIDCPrincipal:
         parts = raw_jwt.strip().split(".")
         if len(parts) != 3:
@@ -339,7 +342,16 @@ class OIDCTokenVerifier:
                 self._consumed_nonces.popitem(last=False)
 
         agency_id, role_code = resolve_identity_claims(claims)
-        if not agency_id:
+        verified_email = claims.get("email")
+        email_verified = claims.get("email_verified") is True
+        invitation_eligible = bool(
+            allow_unbound_applicant
+            and role_code == "applicant"
+            and email_verified
+            and isinstance(verified_email, str)
+            and verified_email.strip()
+        )
+        if not agency_id and not invitation_eligible:
             raise PermissionError("OIDC token missing required multi-agency 'agency_id' claim.")
         aal, amr_list = resolve_assurance_claims(claims)
         policy_assurance = raw_auth_time is None and workspace_2sv_enforced(claims)
@@ -391,6 +403,8 @@ class OIDCTokenVerifier:
             iss=str(claims["iss"]),
             sub=str(claims["sub"]),
             aud=self.expected_audience,
+            email=verified_email if isinstance(verified_email, str) else None,
+            email_verified=email_verified,
             agency_id=agency_id,
             role_code=role_code,
             aal_level=aal,

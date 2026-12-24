@@ -9,9 +9,12 @@ from __future__ import annotations
 import contextlib
 import secrets
 from collections.abc import Awaitable, Callable, Iterator
-from datetime import date
+from datetime import date, datetime
 from typing import Annotated, Any, Literal, Protocol, cast
+from urllib.parse import urlencode
+from uuid import UUID
 
+import psycopg
 from fastapi import APIRouter, Depends, FastAPI, Header, HTTPException, Query, Request, Response
 from fastapi.concurrency import run_in_threadpool
 from fastapi.encoders import jsonable_encoder
@@ -30,6 +33,7 @@ from policy_system.intake.local_document_reading import (
 )
 from policy_system.interfaces.api_models import EvaluationRequest, HumanCenteredEvaluationResponse
 from policy_system.interfaces.policy_service import PolicyService
+from policy_system.persistence.resident_invitations import ResidentInvitationStore
 from policy_system.quality_control.pre_issuance import PayFrequency
 from policy_system.quality_control.snap_qcs_upload_file import (
     MAX_EXPORT_REQUEST_BYTES,
@@ -121,6 +125,20 @@ class CorrectiveActionUpdateRequest(BaseModel):
     status: Literal["open", "resolved"]
 
 
+class ResidentUploadInvitationCreateRequest(BaseModel):
+    email: str = Field(min_length=3, max_length=254)
+
+
+class ResidentUploadInvitationSummary(BaseModel):
+    invitation_id: UUID
+    created_at: datetime
+    expires_at: datetime
+
+
+class ResidentUploadInvitationCreated(ResidentUploadInvitationSummary):
+    invitation_url: str = Field(min_length=1, max_length=2048)
+
+
 StaffAny = Annotated[StaffPrincipal, Depends(require_staff_principal)]
 CaseworkerOrSupervisor = Annotated[
     StaffPrincipal, Depends(require_roles("caseworker", "supervisor"))
@@ -149,10 +167,119 @@ def _visible_record(
 def create_staff_workspace_router(
     service_provider: Callable[[], PolicyService],
     staff_store: StaffWorkspaceStore | None = None,
+    invitation_store: ResidentInvitationStore | None = None,
 ) -> APIRouter:
     """Builds the /api/v1/staff routes backed by PostgreSQL workspace persistence."""
     store = staff_store or StaffWorkspaceStore()
     router = APIRouter()
+
+    def require_invitation_store() -> ResidentInvitationStore:
+        if invitation_store is None:
+            raise HTTPException(
+                status_code=503,
+                detail="Resident invitations are not configured for this environment.",
+            )
+        return invitation_store
+
+    def invitation_agency(principal: StaffPrincipal) -> str:
+        if not principal.organization_id:
+            raise HTTPException(
+                status_code=403,
+                detail="An agency-bound staff account is required to issue invitations.",
+            )
+        return principal.organization_id
+
+    @router.get(
+        f"{STAFF_API_PREFIX}/resident-upload-invitations",
+        response_model=list[ResidentUploadInvitationSummary],
+    )
+    def api_list_resident_upload_invitations(
+        principal: SupervisorOnly,
+        invite_store: ResidentInvitationStore = Depends(require_invitation_store),
+    ) -> list[dict[str, object]]:
+        try:
+            return invite_store.list_active(
+                agency_id=invitation_agency(principal),
+                role=principal.role,
+                aal_level=principal.aal_level,
+                subject=principal.subject,
+            )
+        except psycopg.Error as exc:
+            raise HTTPException(
+                status_code=503,
+                detail="Resident invitations are temporarily unavailable.",
+            ) from exc
+
+    @router.post(
+        f"{STAFF_API_PREFIX}/resident-upload-invitations",
+        response_model=ResidentUploadInvitationCreated,
+        status_code=201,
+    )
+    def api_create_resident_upload_invitation(
+        body: ResidentUploadInvitationCreateRequest,
+        request: Request,
+        principal: SupervisorOnly,
+        invite_store: ResidentInvitationStore = Depends(require_invitation_store),
+    ) -> dict[str, object]:
+        runtime = getattr(request.app.state, "oidc_runtime", None)
+        if runtime is None:
+            raise HTTPException(status_code=503, detail="Sign-in is not configured.")
+        try:
+            invitation = invite_store.create(
+                email=body.email,
+                agency_id=invitation_agency(principal),
+                created_by_subject=principal.subject,
+                created_by_role=principal.role,
+                aal_level=principal.aal_level,
+            )
+        except ValueError as exc:
+            raise HTTPException(status_code=422, detail=str(exc)) from exc
+        except PermissionError as exc:
+            raise HTTPException(status_code=403, detail=str(exc)) from exc
+        except psycopg.Error as exc:
+            raise HTTPException(
+                status_code=503,
+                detail="Resident invitations are temporarily unavailable.",
+            ) from exc
+
+        invitation_url = (
+            f"{runtime.app_base_url}/auth/login?"
+            f"{urlencode({'invite': invitation['token'], 'returnTo': '/documents'})}"
+        )
+        return {
+            "invitation_id": invitation["invitation_id"],
+            "created_at": invitation["created_at"],
+            "expires_at": invitation["expires_at"],
+            "invitation_url": invitation_url,
+        }
+
+    @router.delete(
+        f"{STAFF_API_PREFIX}/resident-upload-invitations/{{invitation_id}}",
+        status_code=204,
+    )
+    def api_revoke_resident_upload_invitation(
+        invitation_id: UUID,
+        principal: SupervisorOnly,
+        invite_store: ResidentInvitationStore = Depends(require_invitation_store),
+    ) -> Response:
+        try:
+            revoked = invite_store.revoke(
+                invitation_id=invitation_id,
+                agency_id=invitation_agency(principal),
+                role=principal.role,
+                aal_level=principal.aal_level,
+                subject=principal.subject,
+            )
+        except PermissionError as exc:
+            raise HTTPException(status_code=403, detail=str(exc)) from exc
+        except psycopg.Error as exc:
+            raise HTTPException(
+                status_code=503,
+                detail="Resident invitations are temporarily unavailable.",
+            ) from exc
+        if not revoked:
+            raise HTTPException(status_code=404, detail="The active invitation was not found.")
+        return Response(status_code=204)
 
     @contextlib.contextmanager
     def open_workspace(
@@ -769,10 +896,14 @@ def install_staff_workspace(
     service_provider: Callable[[], PolicyService],
 ) -> StaffWorkspaceStore:
     """Adds OIDC sign-in and PostgreSQL-backed /api/v1/staff routes to the app."""
-    install_oidc_sign_in(app)
+    invitation_store = ResidentInvitationStore.from_environment()
+    app.state.resident_invitation_store = invitation_store
+    install_oidc_sign_in(app, invitation_store)
     store = StaffWorkspaceStore()
     app.state.staff_workspace_store = store
-    app.include_router(create_staff_workspace_router(service_provider, store))
+    app.include_router(
+        create_staff_workspace_router(service_provider, store, invitation_store),
+    )
     app.middleware("http")(keep_staff_responses_private)
     return store
 
@@ -784,6 +915,9 @@ __all__ = [
     "NewCorrectiveActionRequest",
     "ReviewDecisionRequest",
     "ReviewSampleRequest",
+    "ResidentUploadInvitationCreateRequest",
+    "ResidentUploadInvitationCreated",
+    "ResidentUploadInvitationSummary",
     "StaffDocumentAssessor",
     "create_staff_workspace_router",
     "install_staff_workspace",

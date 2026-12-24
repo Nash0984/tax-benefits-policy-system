@@ -1,4 +1,4 @@
-modules = ["python-base-3.12", "nodejs-26"]
+modules = ["python-base-3.12", "nodejs-26", "postgresql-16"]
 
 [[ports]]
 localPort = 5000
@@ -24,10 +24,10 @@ args = "Start application"
 name = "Start application"
 author = "agent"
 
-[[workflows.workflow.tasks]]
-task = "shell.exec"
-args = "env -u DATABASE_URL -u POLICY_SYSTEM_DATABASE_URL policy-system serve --seed-sql-dev --host 0.0.0.0 --port 5000"
-waitForPort = 5000
-
 [workflows.workflow.metadata]
 outputType = "webview"
+
+[[workflows.workflow.tasks]]
+task = "shell.exec"
+args = "env -u POLICY_SYSTEM_DATABASE_URL policy-system serve --seed-sql-dev --host 0.0.0.0 --port 5000"
+waitForPort = 5000

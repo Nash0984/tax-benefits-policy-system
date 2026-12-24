@@ -25,6 +25,7 @@ from starlette.datastructures import Headers, MutableHeaders
 from starlette.responses import Response
 from starlette.types import ASGIApp, Message, Receive, Scope, Send
 
+from policy_system.persistence.resident_invitations import ResidentInvitationStore
 from policy_system.security.authentication import (
     AAL1_MAX_SESSION_SECONDS,
     AAL2_ADMIN_MAX_SESSION_SECONDS,
@@ -37,6 +38,7 @@ SESSION_COOKIE = "policy_oidc_auth_session"
 SESSION_COOKIE_MAX_AGE = 8 * 60 * 60
 MAX_SESSION_COOKIE_BYTES = 12_000
 _ALLOWED_ID_TOKEN_ALGORITHMS = frozenset({"RS256", "ES256"})
+_INVITATION_TOKEN_PATTERN = re.compile(r"[A-Za-z0-9_-]{43}")
 _LOGGER = logging.getLogger(__name__)
 
 # Authlib logs the PKCE verifier at DEBUG in one helper; never allow that secret into logs.
@@ -214,8 +216,10 @@ class OIDCSessionMiddleware:
 
 _SAFE_AUTH_MESSAGES = frozenset({
     "Sign-in is not configured.",
+    "Resident invitations are not available.",
     "Unsupported sign-in parameter.",
     "Duplicate sign-in parameter.",
+    "This invitation link is not valid.",
     "Return address must be an application path.",
     "Unsupported sign-in prompt.",
 })
@@ -288,21 +292,34 @@ def _classify_callback_failure(exc: Exception) -> str:
     return type(exc).__name__
 
 
-def create_oidc_router(runtime: OIDCRuntime | None) -> APIRouter:
+def create_oidc_router(
+    runtime: OIDCRuntime | None,
+    invitation_store: ResidentInvitationStore | None = None,
+) -> APIRouter:
     router = APIRouter()
 
     @router.get("/auth/login")
     async def login(request: Request) -> Response:
         if runtime is None:
             raise HTTPException(status_code=503, detail="Sign-in is not configured.")
-        _validate_query(request, {"returnTo", "prompt"})
+        _validate_query(request, {"returnTo", "prompt", "invite"})
         return_to = _safe_return_to(request.query_params.get("returnTo", "/"))
         prompt = request.query_params.get("prompt")
+        invitation_token = request.query_params.get("invite")
+        if invitation_token is not None:
+            if not _INVITATION_TOKEN_PATTERN.fullmatch(invitation_token):
+                raise HTTPException(status_code=400, detail="This invitation link is not valid.")
+            if invitation_store is None:
+                raise HTTPException(status_code=503, detail="Resident invitations are not available.")
         if prompt and prompt not in {"login", "select_account"}:
             raise HTTPException(status_code=400, detail="Unsupported sign-in prompt.")
         try:
             await runtime.load_metadata()
             request.session["return_to"] = return_to
+            if invitation_token is not None:
+                request.session["resident_invitation"] = invitation_token
+            else:
+                request.session.pop("resident_invitation", None)
             redirect_params: dict[str, str] = {}
             if runtime.audience and runtime.audience != runtime.client_id:
                 redirect_params["resource"] = runtime.audience
@@ -338,6 +355,7 @@ def create_oidc_router(runtime: OIDCRuntime | None) -> APIRouter:
             raise HTTPException(status_code=503, detail="Sign-in is not configured.")
         _validate_query(request, set(_ALLOWED_CALLBACK_PARAMS))
         return_to = request.session.get("return_to", "/")
+        invitation_token = request.session.get("resident_invitation")
         try:
             if request.query_params.get("error"):
                 raise OAuthError(
@@ -350,8 +368,31 @@ def create_oidc_router(runtime: OIDCRuntime | None) -> APIRouter:
                 raise ValueError("OIDC response did not include an ID token.")
             verified = await runtime.token_verifier(runtime.client_id)
             principal = await run_in_threadpool(
-                verified.verify_token, id_token, enforce_nonce_single_use=True,
+                verified.verify_token,
+                id_token,
+                enforce_nonce_single_use=True,
+                allow_unbound_applicant=isinstance(invitation_token, str),
             )
+            if invitation_token is not None:
+                if (
+                    not isinstance(invitation_token, str)
+                    or invitation_store is None
+                    or principal.role_code != "applicant"
+                    or not principal.email_verified
+                    or not principal.email
+                ):
+                    raise PermissionError("A verified invited resident account is required.")
+                agency_id = await run_in_threadpool(
+                    invitation_store.redeem,
+                    token=invitation_token,
+                    verified_email=principal.email,
+                    subject=principal.sub,
+                )
+                if agency_id is None:
+                    raise PermissionError("The resident invitation is expired or cannot be used.")
+                principal = principal.model_copy(
+                    update={"agency_id": agency_id, "role_code": "applicant"},
+                )
             from policy_system.security.staff_access import (
                 document_uploader_principal_from_oidc,
             )
@@ -475,10 +516,13 @@ def oidc_browser_config(request: Request) -> dict[str, str | bool]:
     }
 
 
-def install_oidc_sign_in(app: FastAPI) -> OIDCRuntime | None:
+def install_oidc_sign_in(
+    app: FastAPI,
+    invitation_store: ResidentInvitationStore | None = None,
+) -> OIDCRuntime | None:
     runtime = create_oidc_runtime()
     app.state.oidc_runtime = runtime
-    app.include_router(create_oidc_router(runtime))
+    app.include_router(create_oidc_router(runtime, invitation_store))
     if runtime is not None:
         app.add_middleware(OIDCSessionMiddleware, secret=runtime.session_secret)
     app.middleware("http")(protect_auth_responses)

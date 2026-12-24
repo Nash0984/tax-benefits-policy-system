@@ -40,6 +40,41 @@
   </div>
 </div>
 
+{% if staff_role_code in ["supervisor", "owner"] %}
+<section class="card stack" id="resident-upload-invitations" aria-labelledby="resident-invitations-heading">
+  <h2 id="resident-invitations-heading">Invite a resident to upload documents</h2>
+  <p class="muted" style="margin:0;">
+    This creates a single-use link for a verified Google account in your agency. The link expires
+    after seven days. No email is sent automatically, and the uploaded documents stay unlinked
+    from an application.
+  </p>
+  <form id="resident-invitation-form" class="stack">
+    <div class="form-group">
+      <label class="usa-label" for="resident-invitation-email">Resident email address</label>
+      <input class="usa-input" id="resident-invitation-email" name="email" type="email"
+             autocomplete="email" required maxlength="254" />
+      <p class="muted" style="margin:0.25rem 0 0;">
+        The address is checked against the verified sign-in email and is not saved in the invitation record.
+      </p>
+    </div>
+    <button class="usa-button" type="submit">Create one-time invitation</button>
+  </form>
+  <p id="resident-invitation-status" class="muted" role="status" aria-live="polite"></p>
+  <div id="resident-invitation-link-panel" hidden>
+    <label class="usa-label" for="resident-invitation-link">Copy this private invitation link</label>
+    <input class="usa-input" id="resident-invitation-link" type="url" readonly />
+    <p class="muted" style="margin:0.25rem 0 0;">
+      Share it only with the intended resident. If it is lost or exposed, revoke it and create another.
+    </p>
+  </div>
+  <div>
+    <h3>Active invitations</h3>
+    <p id="resident-invitation-list-status" class="muted" role="status" aria-live="polite"></p>
+    <ul id="resident-invitation-list" class="usa-list"></ul>
+  </div>
+</section>
+{% endif %}
+
 <div class="grid-2" style="margin-bottom:1rem;">
   <div class="card stack" id="document-work">
     <div style="display:flex; justify-content:space-between; align-items:center;">
@@ -290,6 +325,89 @@
     document.querySelectorAll("[data-inspect-sub]").forEach(function(b) {
       b.addEventListener("click", function() { inspectSubmission(b.getAttribute("data-inspect-sub")); });
     });
+
+    var invitationForm = document.getElementById("resident-invitation-form");
+    var invitationStatus = document.getElementById("resident-invitation-status");
+    var invitationListStatus = document.getElementById("resident-invitation-list-status");
+    var invitationList = document.getElementById("resident-invitation-list");
+    var invitationLinkPanel = document.getElementById("resident-invitation-link-panel");
+    var invitationLink = document.getElementById("resident-invitation-link");
+    var invitationApi = "/api/v1/staff/resident-upload-invitations";
+
+    async function refreshResidentInvitations() {
+      if (!invitationList || !invitationListStatus) return;
+      invitationListStatus.textContent = "Loading active invitations...";
+      try {
+        var response = await fetch(invitationApi, { credentials: "same-origin" });
+        if (!response.ok) throw new Error("Active invitations could not be loaded.");
+        var invitations = await response.json();
+        invitationList.replaceChildren();
+        if (!invitations.length) {
+          invitationListStatus.textContent = "There are no active invitations for this agency.";
+          return;
+        }
+        invitationListStatus.textContent = "";
+        invitations.forEach(function(invitation) {
+          var item = document.createElement("li");
+          var details = document.createElement("span");
+          details.textContent = "Expires " + new Date(invitation.expires_at).toLocaleString();
+          var revoke = document.createElement("button");
+          revoke.className = "usa-button usa-button--outline btn-sm";
+          revoke.type = "button";
+          revoke.textContent = "Revoke invitation";
+          revoke.addEventListener("click", async function() {
+            revoke.disabled = true;
+            try {
+              var result = await fetch(
+                invitationApi + "/" + encodeURIComponent(invitation.invitation_id),
+                { method: "DELETE", credentials: "same-origin" }
+              );
+              if (!result.ok) throw new Error("The invitation could not be revoked.");
+              invitationListStatus.textContent = "Invitation revoked.";
+              await refreshResidentInvitations();
+            } catch (error) {
+              invitationListStatus.textContent = error.message;
+              revoke.disabled = false;
+            }
+          });
+          item.appendChild(details);
+          item.appendChild(document.createTextNode(" "));
+          item.appendChild(revoke);
+          invitationList.appendChild(item);
+        });
+      } catch (error) {
+        invitationList.replaceChildren();
+        invitationListStatus.textContent = error.message;
+      }
+    }
+
+    if (invitationForm && invitationStatus && invitationLink && invitationLinkPanel) {
+      invitationForm.addEventListener("submit", async function(event) {
+        event.preventDefault();
+        invitationStatus.textContent = "Creating invitation...";
+        invitationLinkPanel.hidden = true;
+        var email = document.getElementById("resident-invitation-email").value;
+        try {
+          var response = await fetch(invitationApi, {
+            method: "POST",
+            credentials: "same-origin",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ email: email })
+          });
+          var result = await response.json();
+          if (!response.ok) throw new Error(result.detail || "The invitation could not be created.");
+          invitationLink.value = result.invitation_url;
+          invitationLinkPanel.hidden = false;
+          invitationStatus.textContent =
+            "Invitation created. It expires " + new Date(result.expires_at).toLocaleString() + ".";
+          invitationForm.reset();
+          await refreshResidentInvitations();
+        } catch (error) {
+          invitationStatus.textContent = error.message;
+        }
+      });
+      refreshResidentInvitations();
+    }
 
     var refreshBtn = document.getElementById("btn-refresh-submissions");
     var ledgerBody = document.getElementById("staff-submissions-body");
