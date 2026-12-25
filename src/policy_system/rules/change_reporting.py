@@ -21,7 +21,10 @@ from typing import Literal
 
 from pydantic import BaseModel, Field
 
-from policy_system.persistence.repository import ParameterRecord, PolicyRepositoryProtocol
+from policy_system.persistence.repository import (
+    PolicyRepositoryProtocol,
+    ResolvedParameters,
+)
 from policy_system.rules.evaluator import (
     DwellingAndCaseFacts,
     MultiProgramEvaluation,
@@ -182,8 +185,10 @@ def _resolve_with_us(
     jurisdiction: str,
     as_of_date: date,
     specs: list[tuple[str, str]],
-) -> dict[tuple[str, str], ParameterRecord]:
-    res = dict(repo.resolve_parameters(jurisdiction, as_of_date, specs))
+) -> ResolvedParameters:
+    res = ResolvedParameters(
+        repo.resolve_parameters(jurisdiction, as_of_date, specs), jurisdiction=jurisdiction, as_of=as_of_date
+    )
     missing = [sp for sp in specs if sp not in res]
     if missing and jurisdiction != "us":
         res.update({k: v for k, v in repo.resolve_parameters("us", as_of_date, missing).items() if k not in res})

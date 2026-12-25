@@ -477,7 +477,7 @@ class TestUnifiedDocumentIntelligence(unittest.TestCase):
         doc_page = client.get("/documents", params={"jurisdiction": "phl", "as_of": "2026-11-29"})
         self.assertEqual(doc_page.status_code, 200)
         self.assertNotIn('capture="environment"', doc_page.text)
-        self.assertIn("Sign in to upload", doc_page.text)
+        self.assertIn("Staff sign-in to upload", doc_page.text)
         self.assertNotIn("View Review Queue", doc_page.text)
         self.assertIn("This page does not send files to outside AI.", doc_page.text)
         self.assertNotIn("Outside AI model in use.", doc_page.text)

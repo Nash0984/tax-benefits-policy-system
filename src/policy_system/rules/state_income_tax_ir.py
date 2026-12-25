@@ -13,7 +13,7 @@ from __future__ import annotations
 
 from datetime import date, datetime
 
-from policy_system.persistence.repository import PolicyRepositoryProtocol
+from policy_system.persistence.repository import PolicyRepositoryProtocol, ResolvedParameters
 from policy_system.rules.household_units import FilingStatus
 from policy_system.rules.ir_ast import (
     AndExpr,
@@ -95,7 +95,11 @@ def build_state_pit_steps_and_expr(
             ]
         )
 
-    res = dict(repo.resolve_parameters(state_jur, as_of_date, base_keys, as_of_recorded))
+    res = ResolvedParameters(
+        repo.resolve_parameters(state_jur, as_of_date, base_keys, as_of_recorded),
+        jurisdiction=state_jur,
+        as_of=as_of_date,
+    )
     act_rec = res.get(("state_pit_active_flag", "default"))
     act_flag = act_rec.value_int if act_rec is not None else 0
     brk_cnt = (
