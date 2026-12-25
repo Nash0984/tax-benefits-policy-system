@@ -43,6 +43,8 @@ POSTGRES_MIGRATIONS = (
     "006_maine_snap_chapter_correction.sql",
     # 027 adds 3 SSI exclusion rows for January to September 2025, which the seed repository also loads.
     "027_ssi_income_exclusions_from_january_2025.sql",
+    # 028 splits 152 SNAP rows for Alaska, Hawaii, Guam and the Virgin Islands into FY2026 and FY2027.
+    "028_snap_fy2026_amounts_alaska_hawaii_guam_virgin_islands.sql",
 )
 CAN_RUN_POSTGRES = shutil.which("initdb") is not None and os.geteuid() != 0
 
