@@ -985,7 +985,9 @@ class TestPrimarySourcePolicySystem(unittest.TestCase):
 
     # Suite 13: Generalized QF_LIA Denial Proofs Across 7 Rule Families & 1-Cent Joint Cliffs
     def test_13_generalized_qf_lia_denial_proofs_and_joint_cliff_schedule(self) -> None:
-        # 1. SNAP gross denial proof (TX) & PA 1-cent cliff ($3,824.59)
+        # 1. SNAP gross denial proof (TX) & PA 1-cent cliff ($4,168.76). Pennsylvania's household is
+        # categorically eligible (200% gross limit), so no net income limit applies; SNAP ends
+        # where 30% of net income reaches the $808 maximum allotment, not at 100% FPL net.
         members = [
             PersonFact(
                 person_id="p1",
@@ -1027,8 +1029,8 @@ class TestPrimarySourcePolicySystem(unittest.TestCase):
 
         pa_case = clone_case_with_updates(tx_case, jurisdiction="pa")
         cliff = solve_snap_gross_income_cliff(self.repo, members, pa_case)
-        self.assertEqual(cliff.max_safe_additional_wages_cents, 62458)
-        self.assertEqual(cliff.cliff_trigger_monthly_wages_cents, 382459)
+        self.assertEqual(cliff.max_safe_additional_wages_cents, 96875)
+        self.assertEqual(cliff.cliff_trigger_monthly_wages_cents, 416876)
 
         # 2. Prove denials across Medicaid, EITC, PA Schedule SP, PA-1000, and LOOP
         proof_med = prove_program_denial(self.repo, "Medicaid", members, pa_case)
@@ -1076,7 +1078,8 @@ class TestPrimarySourcePolicySystem(unittest.TestCase):
         snap_cliff_pts = [
             c for c in sched.cliffs if "SNAP" in c.lost_or_stepped_programs
         ]
-        self.assertEqual(snap_cliff_pts[0].cliff_monthly_wages_cents, 382_459)
+        # Categorically eligible in Pennsylvania: SNAP ends where no benefit is left, not at 100% FPL net.
+        self.assertEqual(snap_cliff_pts[0].cliff_monthly_wages_cents, 416_876)
 
         # 4. Fiscal-year FNS QC tolerance ($58 FY26 vs $59 FY27) & parameter consistency check
         ev_fy26 = self.evaluator.evaluate_all(
@@ -1311,7 +1314,8 @@ class TestPrimarySourcePolicySystem(unittest.TestCase):
         )
         self.assertEqual(cliffs_page.status_code, 200)
         self.assertIn("<svg", cliffs_page.text)
-        self.assertIn("$3,824.59", cliffs_page.text)
+        self.assertIn("$4,168.76", cliffs_page.text)
+        self.assertNotIn("$3,824.59", cliffs_page.text)
 
         notices_page = client.get(
             "/notices",

@@ -527,7 +527,10 @@ class RuleIRAnd53JurisdictionSnapTests(unittest.TestCase):
         for pvar in ("pretax_deductions_cents", "rent_cents", "countable_resources_cents"):
             self.assertIn(pvar, rep_med.pruned_irrelevant_unknowns)
 
-        # Theorem 5: Borderline 3p PA SNAP household at $3,300/mo wages with unknown rent ($0 SUA) -> CONTINGENT on rent_cents ONLY!
+        # Theorem 5: a 3p PA SNAP household at $3,300/mo wages with unknown rent ($0 SUA) is under
+        # Pennsylvania's 200% broad-based categorical eligibility limit, so no net income or
+        # resource limit applies (7 CFR 273.2(j)(2)(iii); PA SNAP Handbook 512.1). It is eligible
+        # whatever its rent: $81 with no rent, more as rent raises the shelter deduction.
         rep_cont = prune_household_program_unknowns(
             self.repo,
             "SNAP",
@@ -544,10 +547,34 @@ class RuleIRAnd53JurisdictionSnapTests(unittest.TestCase):
                 countable_resources_cents=None,
             ),
         )
-        self.assertEqual(rep_cont.eligibility_modality, "CONTINGENT")
-        self.assertEqual(rep_cont.min_possible_monthly_benefit_cents, 0)
-        self.assertGreater(rep_cont.max_possible_monthly_benefit_cents, 0)
+        self.assertEqual(rep_cont.eligibility_modality, "CERTAIN_ELIGIBLE")
+        self.assertEqual(rep_cont.min_possible_monthly_benefit_cents, 8_100)
+        self.assertGreater(rep_cont.max_possible_monthly_benefit_cents, 8_100)
         self.assertEqual(rep_cont.relevant_unknowns, ["rent_cents"])
+        self.assertIn("countable_resources_cents", rep_cont.pruned_irrelevant_unknowns)
+
+        # Theorem 6: in Kansas, which has no broad-based categorical eligibility, a 3p household
+        # at $2,300/mo meets the 130% gross limit but must still pass the net income and
+        # resource limits, so it stays CONTINGENT on rent and resources.
+        rep_ks = prune_household_program_unknowns(
+            self.repo,
+            "SNAP",
+            [
+                PersonFact(person_id="p1", age=34, is_primary_applicant=True, monthly_wages_cents=230_000, monthly_unearned_income_cents=0),
+                PersonFact(person_id="c1", age=8, parent_ids=["p1"], monthly_wages_cents=0, monthly_unearned_income_cents=0),
+                PersonFact(person_id="c2", age=5, parent_ids=["p1"], monthly_wages_cents=0, monthly_unearned_income_cents=0),
+            ],
+            DwellingAndCaseFacts(
+                jurisdiction="ks",
+                as_of_date=as_of,
+                monthly_rent_or_mortgage_cents=None,
+                has_heating_cooling_or_liheap_gt_20=False,
+                countable_resources_cents=None,
+            ),
+        )
+        self.assertEqual(rep_ks.eligibility_modality, "CONTINGENT")
+        self.assertEqual(rep_ks.min_possible_monthly_benefit_cents, 0)
+        self.assertEqual(rep_ks.relevant_unknowns, ["rent_cents", "countable_resources_cents"])
         self.assertIn("countable_resources_cents", rep_cont.pruned_irrelevant_unknowns)
         _ = prune_open_world_unknowns
 

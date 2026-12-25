@@ -10,6 +10,7 @@ from policy_system.rules.evaluator import (
     resolve_snap_gross_limit_param,
 )
 from policy_system.rules.ir_ast import (
+    AndExpr,
     CeilDivConst,
     CompareOp,
     ConstInt,
@@ -162,6 +163,7 @@ def build_snap_rule_ir(
         jurisdiction,
         as_of_date,
         [
+            ("bbce_active", "default"),
             ("bbce_asset_limit_eliminated", "default"),
             ("bbce_asset_limit_cents", "default"),
             ("snap_bbce_conditional_gross_limit_bps", "default"),
@@ -222,6 +224,14 @@ def build_snap_rule_ir(
         if ("bbce_asset_limit_eliminated", "default") in opt_res and not has_ipv_or_sanction
         else 0
     )
+    # Broad-based categorical eligibility (7 CFR 273.2(j)(2)): 1 where the jurisdiction runs it
+    # and no member is disqualified. A household within the gross limit then meets no net
+    # income or resource limit.
+    bbce_on = (
+        opt_res[("bbce_active", "default")].value_int
+        if ("bbce_active", "default") in opt_res and not has_ipv_or_sanction
+        else 0
+    )
     fed_asset_key = (
         "snap_asset_limit_cents",
         "elderly_or_disabled" if has_elderly_or_disabled else "general",
@@ -279,6 +289,7 @@ def build_snap_rule_ir(
         ("state_min_allotment_cents", "resolved"): state_min,
         ("bbce_asset_limit_eliminated", "default"): asset_elim,
         ("effective_asset_limit_cents", "resolved"): eff_asset_limit,
+        ("bbce_active", "resolved"): bbce_on,
     }
 
     # Declare bounded input variables
@@ -307,6 +318,7 @@ def build_snap_rule_ir(
     p_st_min = ParamRef("state_min_allotment_cents", "resolved")
     p_ass_elim = ParamRef("bbce_asset_limit_eliminated", "default")
     p_ass_lim = ParamRef("effective_asset_limit_cents", "resolved")
+    p_bbce = ParamRef("bbce_active", "resolved")
 
     eff_gb_expr: IntExpr = IteInt(
         CompareOp(">", v_dep, ConstInt(0)),
@@ -402,18 +414,31 @@ def build_snap_rule_ir(
     )
 
     guards_list: list[NamedRuleGuard] = []
-    # Asset guard: waived when bbce_asset_limit_eliminated == 1
+    # Within the broad-based categorical eligibility gross limit, the household is categorically
+    # eligible, 7 CFR 273.2(j)(2); above it, an elderly or disabled household is judged under
+    # the regular rules.
+    categorical = AndExpr(
+        (
+            CompareOp("==", p_bbce, ConstInt(1)),
+            CompareOp("<=", StepRef("gross_income"), StepRef("gross_limit")),
+        )
+    )
+    # Asset guard: waived for a categorically eligible household where the jurisdiction has no
+    # BBCE asset limit.
     guards_list.append(
         NamedRuleGuard(
             rule_id="SNAP_RESOURCE_LIMIT",
             citation="7 U.S.C. sec. 2014(g) & 7 CFR sec. 273.8",
             condition=OrExpr(
                 (
-                    CompareOp("==", p_ass_elim, ConstInt(1)),
+                    AndExpr((CompareOp("==", p_ass_elim, ConstInt(1)), categorical)),
                     CompareOp("<=", v_res, p_ass_lim),
                 )
             ),
-            description="Countable resources must not exceed statutory or BBCE asset limit unless waived.",
+            description=(
+                "Countable resources must not exceed the SNAP or BBCE asset limit, unless the "
+                "household is categorically eligible where there is no BBCE asset limit."
+            ),
         )
     )
     if not has_elderly_or_disabled:
@@ -428,9 +453,14 @@ def build_snap_rule_ir(
     guards_list.append(
         NamedRuleGuard(
             rule_id="SNAP_NET_INCOME_LIMIT",
-            citation=fpl_cite,
-            condition=CompareOp("<=", StepRef("net_income"), StepRef("net_limit")),
-            description="Countable net monthly income must not exceed 100% FPL.",
+            citation=f"{fpl_cite}; 7 CFR sec. 273.2(j)(2)(iii)(B)",
+            condition=OrExpr(
+                (categorical, CompareOp("<=", StepRef("net_income"), StepRef("net_limit")))
+            ),
+            description=(
+                "Countable net monthly income must not exceed 100% FPL, unless the household is "
+                "categorically eligible, for which no net income limit applies."
+            ),
         )
     )
     guards_list.append(
@@ -463,6 +493,7 @@ def build_snap_rule_ir(
             p_st_min,
             p_ass_elim,
             p_ass_lim,
+            p_bbce,
         ),
         steps=steps,
         guards=tuple(guards_list),

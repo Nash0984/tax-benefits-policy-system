@@ -26,6 +26,24 @@ REASONS: dict[str, str] = {
     "Countable gross monthly income exceeds the jurisdiction gross income limit.": (
         "Los ingresos brutos mensuales contables superan el l\u00edmite de la jurisdicci\u00f3n."
     ),
+    (
+        "Household is categorically eligible: its gross income is within the broad-based "
+        "categorical eligibility limit, so no net income or resource limit applies."
+    ): (
+        "El hogar es elegible por categor\u00eda: sus ingresos brutos est\u00e1n dentro "
+        "del l\u00edmite de elegibilidad categ\u00f3rica amplia, por lo que no se aplica "
+        "ning\u00fan l\u00edmite de ingresos netos ni de recursos."
+    ),
+    (
+        "The household is categorically eligible, but 30% of its net monthly income "
+        "equals or exceeds the maximum SNAP allotment, so no benefit can be issued; a "
+        "household of three or more gets no minimum benefit."
+    ): (
+        "El hogar es elegible por categor\u00eda, pero el 30% de sus ingresos netos "
+        "mensuales iguala o supera la asignaci\u00f3n m\u00e1xima de SNAP, por lo que no "
+        "se puede emitir un beneficio; un hogar de tres o m\u00e1s personas no recibe el "
+        "beneficio m\u00ednimo."
+    ),
     "Countable net monthly income exceeds 100% Federal Poverty Level.": (
         "Los ingresos netos mensuales contables superan el 100% del nivel federal de pobreza."
     ),

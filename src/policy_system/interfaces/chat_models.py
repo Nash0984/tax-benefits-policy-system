@@ -418,7 +418,8 @@ class CitedSourceItem(BaseModel):
     public_summary: str
     practitioner_guide: str | None = None
     source_url: str
-    quote_check_passed: bool
+    # True when every stored figure's quote holds its figure; None when there is no figure.
+    quote_check_passed: bool | None = None
     parameters: list[ParameterRecord] = Field(default_factory=list)
     prior_parameters: list[ParameterRecord] = Field(default_factory=list)
     is_background_only: bool = False
@@ -538,8 +539,10 @@ class RuleMapNode(BaseModel):
     coded_formula: str
     reads_from: str
     citation: str
-    verbatim_quote: str
-    quote_check_passed: bool
+    # The quote of the stored figure this step reads; None for a step that reads no figure.
+    verbatim_quote: str | None = None
+    # True when that quote holds the figure, False when it does not, None when there is none.
+    quote_check_passed: bool | None = None
     effective_dates: str
     source_url: str
     col: int

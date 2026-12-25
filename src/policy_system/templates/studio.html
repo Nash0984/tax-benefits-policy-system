@@ -183,7 +183,7 @@
             <td class="mono">{{ row.formatted_value }}</td>
             <td>
               <span class="badge {{ 'ok' if row.quote_verified else 'err' }}">
-                {{ 'SHA-256 OK' if row.quote_verified else 'MISMATCH' }}
+                {{ 'Quote shows this figure' if row.quote_verified else 'Quote does not show this figure' }}
               </span>
             </td>
           </tr>

@@ -28,6 +28,7 @@ from policy_system.interfaces.chat_models import (
     RuleMapResponse,
     _fmt_cents_two_dec,
 )
+from policy_system.persistence.repository_models import verify_parameter_against_quote
 
 
 class ChatRuleMapMixin:
@@ -74,7 +75,6 @@ class ChatRuleMapMixin:
 
         prog_chapters = [c for c in chapters_curr if c.program == req.program] or chapters_curr[:1]
         gov_ch = prog_chapters[0] if prog_chapters else None
-        default_quote = gov_ch.verbatim_authority if gov_ch else ""
         default_cite = gov_ch.citation if gov_ch else det_curr.program
         default_url = gov_ch.source_url if gov_ch else ""
         default_dates = (
@@ -235,13 +235,41 @@ class ChatRuleMapMixin:
                     1,
                 ),
             ]
+            # The stored figure each step reads, so a step shows that figure's own quote and
+            # source, checked by the figure-in-quote test. A step that works something out from
+            # other steps has no figure of its own, so it shows its citation and no quote.
+            figure_keys: dict[str, list[tuple[str, str]]] = {
+                "gross_limit": [
+                    ("snap_gross_limit_bps", "tier:aged_disabled_or_dep_care"),
+                    ("snap_gross_limit_bps", "tier:earned_income"),
+                    ("snap_gross_limit_bps", "tier:general"),
+                    ("snap_gross_limit_bps", "default"),
+                ],
+                "earned_income_deduction": [("earned_income_deduction_bps", "default")],
+                "standard_deduction": [("standard_deduction_cents", f"hh_size:{min(6, max(1, hh_size))}")],
+                "excess_shelter_deduction": [("excess_shelter_cap_cents", "default")],
+                "net_limit": [
+                    ("fpl_100_monthly_cents", f"snap_fy:hh_size:{min(8, max(1, hh_size))}"),
+                    ("fpl_100_monthly_cents", f"hh_size:{min(8, max(1, hh_size))}"),
+                ],
+                "expected_contribution": [("benefit_reduction_rate_bps", "default")],
+                "max_allotment": [("max_allotment_cents", f"hh_size:{min(8, max(1, hh_size))}")],
+            }
+            node_figures = self._repo.resolve_parameters(
+                jurisdiction=req.jurisdiction,
+                as_of=req.as_of_date,
+                keys_and_dimensions=[k for keys in figure_keys.values() for k in keys],
+            )
             for nid, short_l, title, v_curr, v_comp, formula, reads, col, row in snap_blueprint:
                 cite = ws_curr[nid].citation if nid in ws_curr else default_cite
-                ch_match = next(
-                    (c for c in prog_chapters if c.citation in cite or cite in c.citation),
-                    gov_ch,
+                candidates = [
+                    node_figures[k] for k in figure_keys.get(nid, []) if k in node_figures
+                ]
+                figure = next(
+                    (f for f in candidates if f.citation == cite),
+                    candidates[0] if candidates else None,
                 )
-                quote = ch_match.verbatim_authority if ch_match else default_quote
+                quote = figure.source_quote if figure is not None else None
                 diff_note = "Single effective date selected."
                 if v_comp is not None and req.compare_as_of_date is not None:
                     if v_curr == v_comp:
@@ -262,11 +290,18 @@ class ChatRuleMapMixin:
                         diff_note=diff_note,
                         coded_formula=formula,
                         reads_from=reads,
-                        citation=cite,
+                        citation=figure.citation if figure is not None else cite,
                         verbatim_quote=quote,
-                        quote_check_passed=bool(quote and len(quote) >= 20),
-                        effective_dates=default_dates,
-                        source_url=ch_match.source_url if ch_match else default_url,
+                        quote_check_passed=(
+                            verify_parameter_against_quote(figure)[0] if figure is not None else None
+                        ),
+                        effective_dates=(
+                            f"{figure.effective_from.isoformat()} to "
+                            f"{figure.effective_to.isoformat() if figure.effective_to else 'Open'}"
+                            if figure is not None
+                            else default_dates
+                        ),
+                        source_url=figure.source_url if figure is not None else default_url,
                         col=col,
                         row=row,
                     )
@@ -315,8 +350,10 @@ class ChatRuleMapMixin:
                         coded_formula=w.label,
                         reads_from=prev_id or "Household & tax unit facts",
                         citation=w.citation,
-                        verbatim_quote=default_quote,
-                        quote_check_passed=bool(default_quote and len(default_quote) >= 20),
+                        # A step of another program names no stored figure here, so it shows
+                        # its citation only, never a quote taken from another chapter.
+                        verbatim_quote=None,
+                        quote_check_passed=None,
                         effective_dates=default_dates,
                         source_url=default_url,
                         col=idx,

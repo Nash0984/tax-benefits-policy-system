@@ -79,7 +79,7 @@
         <td class="mono">
           <strong>{{ row.formatted_value }}</strong><br />
           <span class="badge {{ 'ok' if row.quote_verified else 'err' }}">
-            {{ 'QUOTE OK' if row.quote_verified else 'MISMATCH' }}
+            {{ 'Quote shows this figure' if row.quote_verified else 'Quote does not show this figure' }}
           </span>
         </td>
         <td>
