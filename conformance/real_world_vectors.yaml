@@ -154,8 +154,8 @@ vectors:
     program: Medicaid
     jurisdiction: pa
     as_of_date: 2026-11-27
-    citation: "42 CFR secs. 435.119 & 457.310; PA CHIP State Plan (319% FPL)"
-    description: "3-person Pennsylvania household at $3,500/mo MAGI exceeds 138% FPL adult Medicaid ($3,142.26) while children qualify under 319% FPL PA CHIP ($7,263.63)."
+    citation: "42 CFR secs. 435.119 & 457.310; PA CHIP low-cost income limit"
+    description: "3-person Pennsylvania household at $3,500/mo MAGI exceeds 138% FPL adult Medicaid ($3,142.26) while children qualify for PA CHIP."
     inputs:
       magi_household_size: 3
       monthly_magi_cents: 350000

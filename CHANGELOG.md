@@ -7,6 +7,11 @@ This file follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and
 
 ### Fixed
 
+- The Pennsylvania CHIP chapters take their percent, citation, quote and source link from the
+  figure the rules use. The titles, summaries and staff guidance held a typed 319 percent, which
+  would have stayed on the page after rules jawn corrected the limit to 314 percent.
+  `policy-system db-sync` rewrites the text right after it loads the figures, so both change in
+  the same step. The addresses are unchanged, and revisions published in Studio are not touched.
 - The chat page no longer fails for a date before one of a program's figures starts. On
   December 24 and 25, 2026 it returned an error about 350 times for dates before October 1, 2025,
   because the SSI $20 general income exclusion has figures only from that date. Every

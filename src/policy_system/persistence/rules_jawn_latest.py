@@ -16,6 +16,7 @@ import urllib.request
 from collections.abc import Callable, Collection, Iterable
 from typing import TYPE_CHECKING, Any
 
+from policy_system.persistence.chapter_text_from_figures import apply_to_postgres_chapters
 from policy_system.persistence.repository_models import (
     ParameterRecord,
     compute_sha256_hex,
@@ -183,7 +184,25 @@ def sync_rules_jawn_figures(
     base_url: str = RULES_BASE_URL,
     get: Getter = _http_get,
 ) -> list[str]:
-    """Load the rules jawn figures into one database and return the lines to print.
+    """Load the rules jawn figures, then the chapter text that quotes them, into one database.
+
+    Returns the lines to print. The text follows whichever figures were loaded.
+    """
+    lines = _sync_figures(connection, approved_hosts, pinned=pinned, base_url=base_url, get=get)
+    changed = apply_to_postgres_chapters(connection, current_rows(connection))
+    lines.append(f"Chapter text taken from its figure: {changed} chapters changed.")
+    return lines
+
+
+def _sync_figures(
+    connection: psycopg.Connection[Any],
+    approved_hosts: Collection[str],
+    *,
+    pinned: bool,
+    base_url: str,
+    get: Getter,
+) -> list[str]:
+    """Load the rules jawn figures and return the lines to print.
 
     Follows the latest release unless `pinned` is set. When the latest release cannot be read or
     does not match its manifest, the pinned commit applies instead, so a rules outage never stops

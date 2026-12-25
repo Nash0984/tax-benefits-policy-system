@@ -191,6 +191,44 @@ def test_db_sync_applies_a_passing_change_once_and_keeps_the_old_row_as_history(
         assert history is not None and history[0] >= 2
 
 
+def test_db_sync_moves_the_pennsylvania_chip_title_with_its_figure() -> None:
+    def chip_text(connection: Any) -> list[tuple[str, str, str]]:
+        rows = connection.execute(
+            "SELECT title, public_summary, practitioner_guide FROM policy_chapters"
+            " WHERE slug = 'pa-chip-magi-ceiling' ORDER BY lower(effective_period)"
+        ).fetchall()
+        return [(str(a), str(b), str(c)) for a, b, c in rows]
+
+    with isolated_postgres(
+        "rules-jawn-latest-chip-pg-",
+        "PostgreSQL server tools are required for the rules jawn latest-release check.",
+        port=55468,
+    ) as connection:
+        _migrated(connection)
+        chip = [
+            r for r in current_rows(connection)
+            if (r.jurisdiction_code, r.param_key) == ("pa", "chip_child_magi_limit_bps")
+        ]
+        assert len(chip) == 2
+        records = [_record(r, 314, "The limit is 314% FPL.") for r in chip]
+        record = {
+            **records[0], "unit": "percent", "versions": [r["versions"][0] for r in records],
+        }
+        url = "https://rules.example"
+        sync_rules_jawn_figures(connection, APPROVED, pinned=True)
+        assert all("319% FPL" in part for text in chip_text(connection) for part in text[:1])
+        lines = sync_rules_jawn_figures(connection, APPROVED, get=_fake_get(_pack(record)), base_url=url)
+        assert lines == [
+            f"Rules jawn release {COMMIT[:8]}: 2 rows replaced.",
+            "Chapter text taken from its figure: 2 chapters changed.",
+        ]
+        assert len(chip_text(connection)) == 2
+        for text in chip_text(connection):
+            assert all("314%" in part and "319" not in part for part in text)
+        again = sync_rules_jawn_figures(connection, APPROVED, get=_fake_get(_pack(record)), base_url=url)
+        assert again[-1] == "Chapter text taken from its figure: 0 chapters changed."
+
+
 def test_db_sync_holds_a_failing_change_and_changes_no_row() -> None:
     with isolated_postgres(
         "rules-jawn-latest-held-pg-",
