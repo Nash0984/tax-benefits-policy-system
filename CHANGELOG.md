@@ -5,6 +5,16 @@ This file follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and
 
 ## [Unreleased]
 
+### Changed
+
+- The Navigator is pinned to rules jawn a11ad5ae (2026-12-25), 447 figures. The pin step now runs
+  the same audit as `db-sync` (`audit_figure`): the Navigator has a row for the period, the source
+  is on an approved host, the unit converts and the quote holds the figure. A rules jawn figure
+  that differs from the Navigator's replaces it, as `db-sync` already did in the live database,
+  so the pin and the database can no longer hold different figures. Before, the pin left such a
+  record out while `db-sync` loaded it. The one figure this changes is Pennsylvania CHIP, 314% FPL
+  from the 2026 CHIP Enrollment and Benefits Handbook, where the Navigator held 319%.
+
 ### Added
 
 - `policy-system export-cms-tables` writes `exports/cms_policy_chapters.csv` and

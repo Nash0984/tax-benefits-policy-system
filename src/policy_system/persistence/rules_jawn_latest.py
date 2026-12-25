@@ -17,18 +17,14 @@ from collections.abc import Callable, Collection, Iterable
 from typing import TYPE_CHECKING, Any
 
 from policy_system.persistence.chapter_text_from_figures import apply_to_postgres_chapters
-from policy_system.persistence.repository_models import (
-    ParameterRecord,
-    compute_sha256_hex,
-    verify_parameter_against_quote,
-)
+from policy_system.persistence.repository_models import ParameterRecord
 from policy_system.persistence.rules_jawn_figures import (
     _REGISTER_ID,
     RulesJawnFigure,
     RulesJawnLockError,
     _figures_from_record,
     apply_to_postgres,
-    is_approved_source,
+    audit_figure,
     load_pinned_figures,
     register_id,
 )
@@ -87,31 +83,6 @@ def fetch_latest_release(base_url: str = RULES_BASE_URL, get: Getter = _http_get
     return pack  # type: ignore[no-any-return]
 
 
-def _audit(
-    figure: RulesJawnFigure,
-    row: ParameterRecord | None,
-    approved_hosts: Collection[str],
-) -> str | None:
-    """Why a figure must be held, or None when it passes."""
-    if row is None:
-        return f"{figure.effective_from}: the Navigator has no row for this period; review it"
-    if not is_approved_source(figure.source_url, approved_hosts):
-        return f"{figure.effective_from}: source not on the approved hosts: {figure.source_url}"
-    try:
-        value = figure.navigator_value(row.unit)
-    except RulesJawnLockError as exc:
-        return f"{figure.effective_from}: {exc}"
-    candidate = row.model_copy(
-        update={
-            "value_int": value,
-            "source_quote": figure.source_quote,
-            "quote_sha256": compute_sha256_hex(figure.source_quote),
-        }
-    )
-    ok, message = verify_parameter_against_quote(candidate)
-    return None if ok else f"{figure.effective_from}: the quote does not hold the figure ({message})"
-
-
 def figures_from_pack(
     pack: dict[str, Any], rows: Iterable[ParameterRecord], approved_hosts: Collection[str]
 ) -> tuple[list[RulesJawnFigure], list[str]]:
@@ -141,7 +112,7 @@ def figures_from_pack(
             reason
             for figure in figures
             if (
-                reason := _audit(
+                reason := audit_figure(
                     figure, by_period.get((figure.effective_from, figure.effective_to)), approved_hosts
                 )
             )
