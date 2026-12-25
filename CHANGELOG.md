@@ -5,7 +5,20 @@ This file follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and
 
 ## [Unreleased]
 
+### Added
+
+- SSI income exclusions for January to September 2025 (migration 027): the $20 general income
+  exclusion (20 CFR 416.1124(c)(12)), the $65 earned income exclusion (20 CFR 416.1112(c)(5)) and
+  the one-half remainder exclusion (20 CFR 416.1112(c)(7)), for [2025-01-01, 2025-10-01). They held
+  figures only from October 1, 2025, while the SSI federal benefit rate and resource limit start
+  January 1, 2025, so SSI had no answer for those months. The amounts have been in force since SSI
+  began in 1974; January 1, 2025 is the earliest SSI period the Navigator holds.
+
 ### Fixed
+
+- The three SSI exclusions quote the regulation's own words from the eCFR text, in place of
+  summaries, for both periods. The figure-in-quote check now reads "one-half" as 50%, and the seed
+  repository reads E'...' strings in plain INSERT statements.
 
 - The Pennsylvania CHIP chapters take their percent, citation, quote and source link from the
   figure the rules use. The titles, summaries and staff guidance held a typed 319 percent, which

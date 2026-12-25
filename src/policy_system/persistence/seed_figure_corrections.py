@@ -1,4 +1,4 @@
-"""Applies the engine's correction migrations (016, 017, 018, 021, 022, 023) to the in-memory seed repository.
+"""Applies the engine's correction migrations (016, 017, 018, 021, 022, 023, 027) to the in-memory seed repository.
 
 PostgreSQL runs the migration files directly. The seed repository reads the same files, so both
 stores hold the same corrected figures, quotes and links. Each corrected chapter is a new
@@ -24,10 +24,10 @@ ENGINE_CORRECTION_FILES = (
     "021_navigator_quotes_match_rules_jawn.sql",
     "022_vita_photo_id_quote_matches_rules_jawn.sql",
     "023_actc_floor_and_chip_quotes_match_rules_jawn.sql",
+    "027_ssi_income_exclusions_from_january_2025.sql",
 )
 CORRECTION_RECORDED_AT = datetime(2026, 12, 12, tzinfo=UTC)
 QUOTE_REPLACEMENT_RECORDED_AT = datetime(2026, 12, 19, tzinfo=UTC)
-_UNICODE_ESCAPE = re.compile(r"\\u([0-9a-fA-F]{4})")
 _QUOTE_REPLACEMENTS = re.compile(
     r"^\s*WITH\s+corrected\s*\([^)]*\)\s*AS\s*\(VALUES\s+(.*?)\)\s*,\s*closed\s+AS\b",
     re.IGNORECASE | re.DOTALL,
@@ -43,10 +43,7 @@ def unquote_sql_literal(token: str) -> str:
     """A SQL string token without its quotes; an E'...' token also has its \\uXXXX escapes decoded."""
     from policy_system.persistence.seed_repository import _unquote_sql_str
 
-    stripped = token.strip()
-    if stripped[:2] in ("E'", "e'") and stripped.endswith("'"):
-        return _UNICODE_ESCAPE.sub(lambda m: chr(int(m.group(1), 16)), stripped[2:-1])
-    return _unquote_sql_str(stripped)
+    return _unquote_sql_str(token)
 
 
 class SeedFigureCorrectionsMixin:
