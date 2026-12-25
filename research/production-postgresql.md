@@ -6,9 +6,9 @@
 
 ## Executive Summary
 
-**Recommendation: make Railway PostgreSQL the first replacement candidate, but do not move production yet.** It keeps the app and database with one provider, gives the app a private connection path, and has the lowest-friction migration path for this Railway-hosted application. The Pro plan is $20 per Railway workspace per month and includes $20 in combined usage credits; the database is not necessarily an extra $20, but the app and database together may exceed those credits. Actual total cost cannot be established without the workspace's current usage.
+**Recommendation: make Supabase Pro the leading database replacement candidate, but do not move production yet.** The owner wants lower cost, easy database access, and service continuity for users. Supabase Pro has a published $25/month starting price for a database-only project and does not pause; it offers a database dashboard and standard PostgreSQL access. That is a clearer continuity fit than relying on a free tier or a hard spend ceiling. It is not the lowest possible starting price, and its actual cost can rise with compute, storage, recovery, or usage.
 
-There is an important counter-risk: Railway can take all workspace services offline when a hard usage limit is reached. Moving away from Neon's quota error does not remove quota risk. If predictable, non-pausing database operation matters more than the lowest possible bill, Supabase Pro is the alternative to compare next: it starts at $25 per database-only project, includes daily backups, and does not pause. AWS RDS and Google Cloud SQL introduce extra cross-provider networking for an app hosted on Railway, so neither is the best first fit for the stated cost-and-access priorities.
+Railway PostgreSQL remains the simpler, potentially lower-cost alternative because the app already runs there and can use private networking. But Railway's hard workspace spend limit can take services offline, so the database's failure could affect public users. Supabase Pro reduces dependence on that particular database quota, but the application itself still runs on Railway; this does not guarantee end-to-end uptime. Neither database choice makes the application's screens accessible to people with disabilities. AWS RDS and Google Cloud SQL add cross-provider networking and do not improve the fit for the stated priorities.
 
 Neon remains the production database today. Its SQL service and the app's direct production connection both returned HTTP 402 for an exceeded quota, so production could not be inspected or changed. The approved migration ran only in development. A production data move needs a separate backup, compatibility check, rehearsal, and cutover approval.
 
@@ -16,7 +16,7 @@ Neon remains the production database today. Its SQL service and the app's direct
 
 The app runs on Railway and currently connects to external Neon PostgreSQL. The app uses ordinary PostgreSQL connections and the repository has an existing database-sync command, so a move does not require adopting a provider-specific database API. Railway's documentation supports placing the database beside the app and using private service networking; its migration guidance also covers dump-and-restore and logical replication.[1](https://docs.railway.com/guides/migrate-database-minimal-downtime)
 
-For this comparison, “accessibility” means that the app and authorized administrators can reach and manage the database easily and securely. It does not mean public access or disability access. Prices below are current provider-published figures as checked December 25, 2026. Provider documentation is authoritative for its own prices and feature terms, but it is not independent evidence of actual availability or performance.
+The owner clarified that “accessibility” includes straightforward database access, service continuity for users, and accessibility of the public-facing application. Database-provider choice affects the first two only in part. It cannot ensure the app stays online because the app remains hosted on Railway, and it cannot make the user interface accessible to people with disabilities. Provider documentation is authoritative for its own prices and feature terms, but it is not independent evidence of actual availability or performance.
 
 ## Key Findings
 
@@ -31,9 +31,9 @@ For this comparison, “accessibility” means that the app and authorized admin
 
 Railway is the likely low-cost fit **only if** the shared app-and-database usage stays within the owner's acceptable budget. Its $20 plan credit is not a $20 database allowance. Railway also documents an email alert separate from its hard usage limit; using alerts before a carefully chosen limit can reduce surprise, but a hard cap still trades uptime for a spending ceiling.[2](https://railway.com/pricing)
 
-Supabase has a higher, clearer database-only starting price and a dedicated small compute size. Its Free tier is not suitable for a continuously available production database because it can pause, and its Pro plan costs more than Railway's Pro base commitment before comparing actual combined Railway usage.[3](https://supabase.com/kb/faqs/platform/database-only-cost) [4](https://supabase.com/docs/guides/platform/backups)
+Supabase Pro has a higher database-only starting price and a dedicated small compute size. The Free tier can pause; Pro does not. That makes Pro the better database choice when continuity is weighted with cost and access, but the published plan terms do not prove better measured uptime, and the Railway-hosted app remains a separate dependency.[3](https://supabase.com/kb/faqs/platform/database-only-cost) [4](https://supabase.com/docs/guides/platform/backups)
 
-### Access, recovery, and operational burden
+### Access, continuity, recovery, and operational burden
 
 Railway's main advantage is that the app can reach its database over Railway's private network rather than through an internet-facing connection. Its database guide documents scheduled volume snapshots, point-in-time recovery, and portable PostgreSQL dumps. It recommends keeping a portable dump and testing a restore because in-platform volume backups do not survive deleting the project or volume.[1](https://docs.railway.com/guides/migrate-database-minimal-downtime) [11](https://docs.railway.com/guides/postgres-backups-restores)
 
@@ -51,11 +51,11 @@ The development database is not a safe substitute for production data. Since Neo
 
 ## Analysis
 
-Railway best matches the requested combination of lower cost and easier access because the app already runs there. It removes one provider from the runtime path and avoids building a private bridge between cloud vendors. The standard PostgreSQL interface also keeps the application portable if the database needs to move again later.
+Supabase Pro is the better database candidate after weighing all three meanings the owner gave for accessibility. Its paid plan does not pause, and it has a published database-only starting price and direct administrative dashboard. It also avoids keeping production data dependent on the Neon quota that is currently rejecting connections. It costs more than Railway's base plan and puts the database in a separate provider, so the app needs a secure cross-provider connection. Standard PostgreSQL keeps the application portable.
 
-The selection is conditional, not a claim that Railway is always cheaper or more reliable. Railway's plan credit covers the whole workspace, and its hard cap can stop the app as well as the database. That risk matters because the current problem is a provider quota rejection. The replacement should not repeat the same failure under a different provider. Before choosing Railway, check actual current workspace usage and whether the owner's budget requires a hard stop. If the spending ceiling must be strict, the owner must knowingly accept the chance of the production app going offline at that ceiling.
+This does not establish that Supabase has better measured uptime. It also does not make the full application continuously available: the app still runs on Railway and can be affected by Railway outages or spending limits. For public-user accessibility in the disability-access sense, the application interface needs separate evaluation and changes; changing the database provider cannot address that.
 
-Supabase Pro is the fallback if paid, non-pausing operation and a database-focused dashboard matter more than the lowest possible base cost. RDS and Cloud SQL may make sense under an organization that already operates those cloud networks, but that is not the setup evidenced here. Their extra bridge services make them weaker fits for this app's current host.
+Railway remains the alternative if minimizing incremental cost and keeping the app/database on one provider outweigh the hard-cap risk. The exact cheaper option cannot be proven without current Railway workspace usage and the owner's acceptable monthly budget. RDS and Cloud SQL may make sense under an organization that already operates those cloud networks, but that is not the setup evidenced here. Their extra bridge services make them weaker fits for this app's current host.
 
 ## Limitations
 
@@ -63,11 +63,11 @@ No exact monthly total can be calculated because the current Railway workspace u
 
 ## Recommendations
 
-1. **Use Railway PostgreSQL as the leading replacement candidate**, subject to a current usage estimate and confirmation that its spending-limit behavior fits the owner's uptime and budget needs.
+1. **Use Supabase Pro as the leading database replacement candidate**, subject to confirming that its $25/month starting price and possible usage add-ons fit the budget.
 2. **Keep Neon as the source of production data until a safe copy exists.** Restore Neon access or retrieve a verified production backup before any move; the development database is not the production source.
-3. **Rehearse the migration before cutover.** Confirm required PostgreSQL extensions, roles, grants, row-level security, sequences, and data counts; restore into a separate Railway database and run the application checks there.
-4. **Set up recovery before go-live.** Configure scheduled backups, keep an independent portable dump outside the Railway project, and run a restore drill. Do not treat a successful database deployment as proof that recovery works.
-5. **Compare Supabase Pro only if Railway's shared hard cap is unacceptable.** Its $25/month base includes seven-day daily backups and does not pause, but it costs more and leaves the database with a separate provider.
+3. **Rehearse the migration before cutover.** Confirm required PostgreSQL extensions, roles, grants, row-level security, sequences, and data counts; restore into a separate Supabase project and run the application checks there.
+4. **Set up recovery before go-live.** Keep a verified portable backup outside the database provider and run a restore drill. Supabase Pro's included daily backups last seven days; point-in-time recovery costs extra.
+5. **Treat end-to-end uptime and interface accessibility as separate work.** Review Railway app hosting/spend limits for service continuity, and assess the public-facing interface against accessibility standards; a database move alone does neither.
 
 **Research completeness:** 8/10. Current provider pricing and operational documentation were checked; an exact total-cost model and production rehearsal remain open.
 

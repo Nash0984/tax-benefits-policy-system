@@ -5,8 +5,8 @@
 
 ## Plan
 
-- **Question:** Which production PostgreSQL target best balances low cost and easy access for this Railway-hosted app?
-- **Scope:** Compare Railway PostgreSQL, Supabase, AWS RDS, and Google Cloud SQL using current official pricing and operations documentation. Exclude signup, migration, and production changes.
+- **Question:** Which production PostgreSQL target best balances cost, easy access, and continuity for this Railway-hosted app?
+- **Scope:** Compare Railway PostgreSQL, Supabase, AWS RDS, and Google Cloud SQL using current official pricing and operations documentation. Exclude signup, migration, and production changes. Treat public-user availability and user-interface accessibility as separate concerns.
 - **Audience:** The product owner; explain operational trade-offs in plain language.
 - **Deliverable:** A concise sourced comparison and recommendation; no provider or database changes.
 
@@ -48,15 +48,16 @@
 - Railway provides private service networking for an app and database in the same environment, avoiding public egress for the app connection; its migration guide covers dump/restore and logical replication. [@railway-migration]
 - Supabase is standard PostgreSQL, but its migration guidance calls out manual recreation of roles, grants, row-level security status, and sequence state. [@supabase-migration]
 - Connecting Railway to AWS RDS privately requires extra network services in Railway's documented approach. Connecting an app outside Google Cloud SQL's VPC requires an intermediary or VPN/Interconnect path, which adds operations. [@railway-rds-bridge] [@cloudsql-external-network]
-- The strongest current fit for the stated cost and access criteria is Railway PostgreSQL, with the warning that a hard spend ceiling can stop both app and database. Supabase Pro is the next candidate if non-pausing managed operation is worth the higher base price.
+- Railway is potentially lower cost and easiest to connect privately, but its hard spend ceiling can stop the app and database together. Given the owner's three criteria, Supabase Pro is the leading database candidate because its paid database does not pause and has a public starting price; it still does not establish better measured uptime.
+- The owner clarified that “accessibility” includes straightforward database access, service continuity for users, and public-user accessibility. The database choice cannot ensure app uptime because the app remains on Railway, and it cannot make the public interface accessible to people with disabilities.
 
 ## Conflicts & Open Questions
 
-- “Accessibility” is interpreted as straightforward app and administrator access, not a statutory or user-interface accessibility requirement.
+- “Accessibility” includes app/administrator access, continuity for public users, and public-user accessibility. Database-provider choice affects connection and database pause behavior; it does not make the application interface accessible to people with disabilities.
 - The lowest total bill cannot be proven without current Railway workspace usage and the owner's maximum acceptable monthly spend.
 - The Neon project and direct production connection both returned HTTP 402 for exceeded account/project quota. Production schema state could not be queried; no production migration ran.
 
 ## Gaps
 
-- No independent uptime or recovery benchmark was found; provider availability statements are not an independent service-quality comparison.
+- No independent uptime or recovery benchmark was found; provider availability statements are not an independent service-quality comparison. The application remains hosted on Railway, so database-provider selection alone cannot ensure the full application stays online.
 - No live workload cost model or migration rehearsal was run.
