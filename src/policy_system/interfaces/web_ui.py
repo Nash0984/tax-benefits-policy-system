@@ -1,5 +1,7 @@
 from __future__ import annotations
 
+import threading
+from collections import OrderedDict
 from collections.abc import Callable
 from datetime import date
 from typing import Any
@@ -8,6 +10,7 @@ from fastapi import APIRouter, Depends, HTTPException, Query, Request
 from fastapi.responses import HTMLResponse
 
 from policy_system.interfaces.chapter_addresses import DEFAULT_AUDIENCE, chapter_path
+from policy_system.interfaces.chat_models import ChatTurnResponse
 from policy_system.interfaces.http_api import (
     EvaluationRequest,
     JointCliffRequest,
@@ -56,6 +59,44 @@ from policy_system.verification.prover_denial import clone_case_with_updates
 
 # The rule map builds one parent and up to seven children from the household size.
 RULE_MAP_MAX_HOUSEHOLD_SIZE = 8
+
+
+_FIRST_TURNS: OrderedDict[tuple[int, str], ChatTurnResponse] = OrderedDict()
+_FIRST_TURNS_LOCK = threading.Lock()
+_FIRST_TURNS_KEPT = 128
+_FIRST_TURN_LOCKS: dict[tuple[int, str], threading.Lock] = {}
+
+
+def _first_chat_turn(svc: PolicyService, chat_req: ChatRequest) -> ChatTurnResponse:
+    """The answer the chat page opens with, kept while the rules are unchanged.
+
+    The page opens with the same sample question for each jurisdiction and date, and working it
+    out takes about two seconds, so a repeat view reuses the answer until the chapters or figures
+    change. Views that arrive together for the same answer wait for the first one to finish
+    rather than each working it out. Questions asked on the page are always answered fresh.
+    """
+    version_of = getattr(svc._repo, "current_data_version", None)
+    if version_of is None:
+        return svc.run_grounded_chat(chat_req)
+    key = (int(version_of()), chat_req.model_dump_json())
+    with _FIRST_TURNS_LOCK:
+        cached = _FIRST_TURNS.get(key)
+        if cached is not None:
+            _FIRST_TURNS.move_to_end(key)
+            return cached
+        key_lock = _FIRST_TURN_LOCKS.setdefault(key, threading.Lock())
+    with key_lock:
+        with _FIRST_TURNS_LOCK:
+            cached = _FIRST_TURNS.get(key)
+        if cached is not None:
+            return cached
+        turn = svc.run_grounded_chat(chat_req)
+        with _FIRST_TURNS_LOCK:
+            _FIRST_TURNS[key] = turn
+            while len(_FIRST_TURNS) > _FIRST_TURNS_KEPT:
+                _FIRST_TURNS.popitem(last=False)
+            _FIRST_TURN_LOCKS.pop(key, None)
+    return turn
 
 
 def create_web_router(service_provider: Callable[[], PolicyService]) -> APIRouter:
@@ -303,7 +344,7 @@ def create_web_router(service_provider: Callable[[], PolicyService]) -> APIRoute
             members=attached_members if attach_case else None,
             case=attached_case if attach_case else None,
         )
-        initial_turn = svc.run_grounded_chat(chat_req)
+        initial_turn = _first_chat_turn(svc, chat_req)
         base.update(
             {
                 "suggestions": suggestions,

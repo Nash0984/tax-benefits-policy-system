@@ -5,40 +5,6 @@ This file follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and
 
 ## [Unreleased]
 
-### Fixed
-
-- Each SNAP categorical eligibility chapter now states the gross income limit the rules use.
-  Thirty-three of these chapters said 130% of poverty while their figure said 160%, 165%, 185% or
-  200%; Alaska, Hawaii and Guam among them. The chapter text now takes its number from the figure
-  (`chapter_text_from_figures`), so the two cannot drift apart. The 51 quotes behind these figures
-  are now the words of their source, as rules jawn records them: the jurisdiction's row of the USDA
-  broad-based categorical eligibility chart (November 18, 2026), or 7 CFR 273.9(a)(1)(i) where there
-  is no such row (migration 030). Nebraska's chapter also names its 165% limit with liquid assets up
-  to $25,000.
-- The Virgin Islands SNAP gross income limit is 175% of poverty for FY2026, from the Virgin Islands
-  Department of Human Services' own FY2026 table, and 200% for FY2027 from the USDA chart. Ohio's is
-  200% from November 1, 2026 under Ohio Administrative Code 5101:4-2-02, as rules jawn records, and
-  130% before that (migration 029).
-- The District of Columbia Medicaid limit for parents and caretaker relatives is 138% of poverty from
-  January 1, 2026 (DC DHCF Medicaid Director Letter MDL 25-02); it was 221% for every date (migration 031).
-
-- SNAP for Alaska, Hawaii, Guam and the U.S. Virgin Islands now uses FY2026 amounts for dates from
-  October 1, 2025 to September 30, 2026 (migration 028). Each of the 152 figures (maximum
-  allotments, minimum allotment, standard deduction, excess shelter cap, and Alaska and Hawaii net
-  income limits) had one row for both years with the FY2027 amount. FY2026 now takes the amount
-  and quote in the signed FNS FY 2026 cost-of-living memo; FY2027 keeps its row. For example, the
-  Hawaii excess shelter cap is $1,003 in FY2026 and $1,036 in FY2027. The 18-or-more member cap,
-  utility allowances and percent settings are unchanged.
-
-### Changed
-
-- The Navigator is pinned to rules jawn a11ad5ae (2026-12-25), 447 figures. The pin step now runs
-  the same audit as `db-sync` (`audit_figure`): the Navigator has a row for the period, the source
-  is on an approved host, the unit converts and the quote holds the figure. A rules jawn figure
-  that differs from the Navigator's replaces it, as `db-sync` already did in the live database,
-  so the pin and the database can no longer hold different figures. Before, the pin left such a
-  record out while `db-sync` loaded it. The one figure this changes is Pennsylvania CHIP, 314% FPL
-  from the 2026 CHIP Enrollment and Benefits Handbook, where the Navigator held 319%.
 
 ### Added
 
@@ -56,32 +22,27 @@ This file follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and
   January 1, 2025, so SSI had no answer for those months. The amounts have been in force since SSI
   began in 1974; January 1, 2025 is the earliest SSI period the Navigator holds.
 
-### Fixed
-
-- The three SSI exclusions quote the regulation's own words from the eCFR text, in place of
-  summaries, for both periods. The figure-in-quote check now reads "one-half" as 50%, and the seed
-  repository reads E'...' strings in plain INSERT statements.
-
-- The Pennsylvania CHIP chapters take their percent, citation, quote and source link from the
-  figure the rules use. The titles, summaries and staff guidance held a typed 319 percent, which
-  would have stayed on the page after rules jawn corrected the limit to 314 percent.
-  `policy-system db-sync` rewrites the text right after it loads the figures, so both change in
-  the same step. The addresses are unchanged, and revisions published in Studio are not touched.
-- The chat page no longer fails for a date before one of a program's figures starts. On
-  December 24 and 25, 2026 it returned an error about 350 times for dates before October 1, 2025,
-  because the SSI $20 general income exclusion has figures only from that date. Every
-  repository now returns its figures as `ResolvedParameters`, and reading a figure that is not
-  there raises `MissingParameterError`, which names the figure, the jurisdiction and the date.
-  It is a `ValueError`, so the session check skips that one program, as it already did for a
-  missing benefit rate, and the rest of the answer still shows.
-- `ruff check` and `mypy --strict` pass again: an import order in the document check routes and
-  two unchecked database reads in resident invitations.
-- Four tests now match the current pages and tools: the sign-in notice, the document scan
-  instructions, the documents page sign-in button, and the 44 MCP tools after
-  `create_presigned_upload_intent` was removed. The scan instructions stay under 100 words; the
-  link to the sample document checks moved into "How to use scan results".
-
 ### Changed
+
+- Public pages answer from memory instead of reading whole tables. The current chapters, figures and
+  jurisdictions are kept in memory and read again only when a small fingerprint query, run at most
+  once a minute, says they changed, or when an Owner publishes a revision; reads of an earlier
+  recorded time still go to the database. The site menus are kept for five minutes. Measured on a
+  copy of the database: a repeat view of the chat page read 7.15 MB from the database and now reads
+  under 100 bytes; the studio page 3.45 MB and now 1 byte; a chapter page about 88 KB and now 1 byte.
+- The chat page reuses its opening answer for the same jurisdiction, date and sample until the rules
+  change, and views that arrive together wait for one answer. A burst of 320 mixed page views took
+  200 seconds and now 18.
+- The container runs with two glibc memory arenas (`MALLOC_ARENA_MAX=2`), and at most two chat
+  answers are worked out at once. Peak memory for the same burst fell from 502 MB to 321 MB.
+
+- The Navigator is pinned to rules jawn a11ad5ae (2026-12-25), 447 figures. The pin step now runs
+  the same audit as `db-sync` (`audit_figure`): the Navigator has a row for the period, the source
+  is on an approved host, the unit converts and the quote holds the figure. A rules jawn figure
+  that differs from the Navigator's replaces it, as `db-sync` already did in the live database,
+  so the pin and the database can no longer hold different figures. Before, the pin left such a
+  record out while `db-sync` loaded it. The one figure this changes is Pennsylvania CHIP, 314% FPL
+  from the 2026 CHIP Enrollment and Benefits Handbook, where the Navigator held 319%.
 
 - `railway.json` now runs `policy-system db-sync` as Railway's pre-deploy command, so every
   deploy applies the schema, migrations and rules jawn figures before the new release starts.
@@ -170,6 +131,54 @@ This file follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and
   them up to three times), PostgreSQL finds one chapter by slug with one row instead of reading
   every chapter in the jurisdiction, and the chat asks for one program's chapters in the query.
 - CI installs dependencies from wheels only (`--no-build`), then builds only this project.
+
+### Fixed
+
+- Each SNAP categorical eligibility chapter now states the gross income limit the rules use.
+  Thirty-three of these chapters said 130% of poverty while their figure said 160%, 165%, 185% or
+  200%; Alaska, Hawaii and Guam among them. The chapter text now takes its number from the figure
+  (`chapter_text_from_figures`), so the two cannot drift apart. The 51 quotes behind these figures
+  are now the words of their source, as rules jawn records them: the jurisdiction's row of the USDA
+  broad-based categorical eligibility chart (November 18, 2026), or 7 CFR 273.9(a)(1)(i) where there
+  is no such row (migration 030). Nebraska's chapter also names its 165% limit with liquid assets up
+  to $25,000.
+- The Virgin Islands SNAP gross income limit is 175% of poverty for FY2026, from the Virgin Islands
+  Department of Human Services' own FY2026 table, and 200% for FY2027 from the USDA chart. Ohio's is
+  200% from November 1, 2026 under Ohio Administrative Code 5101:4-2-02, as rules jawn records, and
+  130% before that (migration 029).
+- The District of Columbia Medicaid limit for parents and caretaker relatives is 138% of poverty from
+  January 1, 2026 (DC DHCF Medicaid Director Letter MDL 25-02); it was 221% for every date (migration 031).
+
+- SNAP for Alaska, Hawaii, Guam and the U.S. Virgin Islands now uses FY2026 amounts for dates from
+  October 1, 2025 to September 30, 2026 (migration 028). Each of the 152 figures (maximum
+  allotments, minimum allotment, standard deduction, excess shelter cap, and Alaska and Hawaii net
+  income limits) had one row for both years with the FY2027 amount. FY2026 now takes the amount
+  and quote in the signed FNS FY 2026 cost-of-living memo; FY2027 keeps its row. For example, the
+  Hawaii excess shelter cap is $1,003 in FY2026 and $1,036 in FY2027. The 18-or-more member cap,
+  utility allowances and percent settings are unchanged.
+
+- The three SSI exclusions quote the regulation's own words from the eCFR text, in place of
+  summaries, for both periods. The figure-in-quote check now reads "one-half" as 50%, and the seed
+  repository reads E'...' strings in plain INSERT statements.
+
+- The Pennsylvania CHIP chapters take their percent, citation, quote and source link from the
+  figure the rules use. The titles, summaries and staff guidance held a typed 319 percent, which
+  would have stayed on the page after rules jawn corrected the limit to 314 percent.
+  `policy-system db-sync` rewrites the text right after it loads the figures, so both change in
+  the same step. The addresses are unchanged, and revisions published in Studio are not touched.
+- The chat page no longer fails for a date before one of a program's figures starts. On
+  December 24 and 25, 2026 it returned an error about 350 times for dates before October 1, 2025,
+  because the SSI $20 general income exclusion has figures only from that date. Every
+  repository now returns its figures as `ResolvedParameters`, and reading a figure that is not
+  there raises `MissingParameterError`, which names the figure, the jurisdiction and the date.
+  It is a `ValueError`, so the session check skips that one program, as it already did for a
+  missing benefit rate, and the rest of the answer still shows.
+- `ruff check` and `mypy --strict` pass again: an import order in the document check routes and
+  two unchecked database reads in resident invitations.
+- Four tests now match the current pages and tools: the sign-in notice, the document scan
+  instructions, the documents page sign-in button, and the 44 MCP tools after
+  `create_presigned_upload_intent` was removed. The scan instructions stay under 100 words; the
+  link to the sample document checks moved into "How to use scan results".
 
 ## [5.0.1] - 2026-12-12
 

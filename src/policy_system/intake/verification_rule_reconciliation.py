@@ -301,7 +301,9 @@ def run_verification_rule_check(as_of: date, jurisdiction: str | None = None) ->
                 # This setting does not bypass RLS or change any policy.
                 connection.execute("SET LOCAL row_security = off")
                 report, code = reconcile_verification_rules(
-                    PolicyRepository(connection), as_of, jurisdiction,
+                    # The check compares what is stored at this moment, so it reads no snapshot
+                    # kept from earlier.
+                    PolicyRepository(connection, snapshot_check_seconds=0), as_of, jurisdiction,
                 )
         print(report)
         return code

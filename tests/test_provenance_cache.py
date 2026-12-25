@@ -1,4 +1,8 @@
-"""The provenance snapshot is read once, then reused until the rows change."""
+"""The provenance snapshot is read once, then reused until the rows change.
+
+It comes from the snapshot of current rows (current_rows_snapshot), which a small fingerprint
+query checks; here it is checked on every read, so an edit is seen at once.
+"""
 
 from __future__ import annotations
 
@@ -45,7 +49,7 @@ def test_provenance_snapshot_is_reused_until_a_parameter_changes(monkeypatch) ->
     ) as connection:
         for name in ("001_schema.sql", "002_seed_programs.sql"):
             connection.execute((MIGRATIONS / name).read_text(), prepare=False)
-        repo = PolicyRepository(connection)
+        repo = PolicyRepository(connection, snapshot_check_seconds=0)
 
         statements: list[str] = []
         real_execute = psycopg.Cursor.execute
@@ -58,7 +62,8 @@ def test_provenance_snapshot_is_reused_until_a_parameter_changes(monkeypatch) ->
 
         first = repo.active_provenance_snapshot(AS_OF)
         assert len(first[2]) > 1000, "the seed carries thousands of active parameters"
-        assert len(statements) == 3, statements  # fingerprint, chapter summary, parameters
+        # Fingerprint, then the snapshot: the time, jurisdictions, chapters and parameters.
+        assert len(statements) == 5, statements
 
         statements.clear()
         second = repo.active_provenance_snapshot(AS_OF)
@@ -75,7 +80,7 @@ def test_provenance_snapshot_is_reused_until_a_parameter_changes(monkeypatch) ->
         )
         statements.clear()
         third = repo.active_provenance_snapshot(AS_OF)
-        assert len(statements) == 3, statements
+        assert len(statements) == 5, statements
         refreshed = next(p for p in third[2] if p.param_id == target.param_id)
         assert refreshed.value_int == target.value_int + 1
 
