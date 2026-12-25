@@ -94,17 +94,21 @@
     <h3 style="margin-bottom:0.1rem;">{{ active_node.title }}</h3>
     <div class="stat-value">{{ active_node.value_display }}</div>
     <div class="muted">{{ active_node.diff_note }}</div>
-    <div><strong>Effective Window:</strong> <span class="mono">{{ active_node.effective_dates }}</span> | <span class="badge {{ 'ok' if active_node.quote_check_passed else 'err' }}">{{ 'QUOTE OK' if active_node.quote_check_passed else 'MISMATCH' }}</span></div>
+    <div><strong>Effective Window:</strong> <span class="mono">{{ active_node.effective_dates }}</span>{% if active_node.quote_check_passed is not none %} | <span class="badge {{ 'ok' if active_node.quote_check_passed else 'err' }}">{{ 'Quote shows this figure' if active_node.quote_check_passed else 'Quote does not show this figure' }}</span>{% endif %}</div>
     <div><strong>Coded Formula:</strong> <span class="mono">{{ active_node.coded_formula }}</span></div>
     <div><strong>Reads From:</strong> <span class="mono">{{ active_node.reads_from }}</span></div>
     <div>
       <strong>Upstream Inputs:</strong> <span class="mono">{{ incoming_ids | join(", ") if incoming_ids else "Household / Statutory Root" }}</span><br />
       <strong>Downstream Dependents:</strong> <span class="mono">{{ outgoing_ids | join(", ") if outgoing_ids else "Terminal Determination" }}</span>
     </div>
+    {% if active_node.verbatim_quote %}
     <div class="quote-box">
       <strong>{{ active_node.citation }}:</strong><br />
       "{{ active_node.verbatim_quote }}"
     </div>
+    {% else %}
+    <div><strong>Source:</strong> {{ active_node.citation }}</div>
+    {% endif %}
     <div style="display:flex; gap:0.5rem; flex-wrap:wrap;">
       <a class="usa-button usa-button--outline btn-sm" href="{{ active_node.source_url }}" target="_blank" rel="noopener">Official Source</a>
       <a class="usa-button usa-button--outline btn-sm" href="/navigator?{{ ctx_qs }}&amp;q={{ active_node.citation | urlencode }}">
@@ -135,12 +139,17 @@
         '<h3 style="margin-bottom:0.1rem;">' + PolicyApp.escapeHtml(node.title) + '</h3>' +
         '<div class="stat-value">' + PolicyApp.escapeHtml(node.value_display) + '</div>' +
         '<div class="muted">' + PolicyApp.escapeHtml(node.diff_note) + '</div>' +
-        '<div><strong>Effective Window:</strong> <span class="mono">' + PolicyApp.escapeHtml(node.effective_dates) + '</span></div>' +
+        '<div><strong>Effective Window:</strong> <span class="mono">' + PolicyApp.escapeHtml(node.effective_dates) + '</span>' +
+        (node.quote_check_passed === null || node.quote_check_passed === undefined ? '' :
+          ' | <span class="badge ' + (node.quote_check_passed ? 'ok' : 'err') + '">' + (node.quote_check_passed ? 'Quote shows this figure' : 'Quote does not show this figure') + '</span>') +
+        '</div>' +
         '<div><strong>Coded Formula:</strong> <span class="mono">' + PolicyApp.escapeHtml(node.coded_formula) + '</span></div>' +
         '<div><strong>Reads From:</strong> <span class="mono">' + PolicyApp.escapeHtml(node.reads_from) + '</span></div>' +
         '<div><strong>Upstream Inputs:</strong> <span class="mono">' + PolicyApp.escapeHtml(inc.join(", ") || "Household / Statutory Root") + '</span><br />' +
         '<strong>Downstream Dependents:</strong> <span class="mono">' + PolicyApp.escapeHtml(out.join(", ") || "Terminal Determination") + '</span></div>' +
-        '<div class="quote-box"><strong>' + PolicyApp.escapeHtml(node.citation) + ':</strong><br />"' + PolicyApp.escapeHtml(node.verbatim_quote) + '"</div>' +
+        (node.verbatim_quote
+          ? '<div class="quote-box"><strong>' + PolicyApp.escapeHtml(node.citation) + ':</strong><br />"' + PolicyApp.escapeHtml(node.verbatim_quote) + '"</div>'
+          : '<div><strong>Source:</strong> ' + PolicyApp.escapeHtml(node.citation) + '</div>') +
         '<div style="display:flex; gap:0.5rem; flex-wrap:wrap;">' +
         '<a class="usa-button usa-button--outline btn-sm" href="' + PolicyApp.escapeHtml(node.source_url) + '" target="_blank" rel="noopener">Official Source</a>' +
         '<a class="usa-button usa-button--outline btn-sm" href="/navigator?jurisdiction={{ ctx_jurisdiction }}&as_of={{ ctx_as_of }}&audience={{ ctx_audience }}&q=' + encodeURIComponent(node.citation) + '">Open Citation in Navigator</a>' +

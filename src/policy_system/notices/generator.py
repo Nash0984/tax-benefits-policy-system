@@ -834,7 +834,12 @@ def generate_statutory_notice(
         if "gross_income" in ws_map and "gross_limit" in ws_map and ws_map["gross_income"] > ws_map["gross_limit"]:
             en_paras.append(render_template_placeholders(_TEMPLATES_EN["denial_gross"], ctx))
             es_paras.append(render_template_placeholders(_TEMPLATES_ES["denial_gross"], ctx))
-        elif "net_income" in ws_map and "net_limit" in ws_map and ws_map["net_income"] > ws_map["net_limit"]:
+        elif (
+            "net_income" in ws_map
+            and "net_limit" in ws_map
+            and ws_map["net_income"] > ws_map["net_limit"]
+            and "categorical_eligibility" not in ws_map
+        ):
             en_paras.append(render_template_placeholders(_TEMPLATES_EN["denial_net"], ctx))
             es_paras.append(render_template_placeholders(_TEMPLATES_ES["denial_net"], ctx))
         else:

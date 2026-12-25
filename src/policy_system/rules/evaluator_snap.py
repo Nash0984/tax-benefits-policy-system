@@ -301,6 +301,7 @@ class EvaluatorSnapMixin:
                 ("max_allotment_18_plus_cap_cents", min_dim_key),
                 ("max_allotment_18_plus_cap_cents", "default"),
                 ("state_min_allotment_cents", "default"),
+                ("bbce_active", "default"),
                 ("bbce_asset_limit_eliminated", "default"),
                 ("bbce_asset_limit_cents", "default"),
                 ("snap_bbce_conditional_gross_limit_bps", "default"),
@@ -340,10 +341,26 @@ class EvaluatorSnapMixin:
                 gross_bps = max(gross_bps, cond_g_rec.value_int)
                 gross_cite = cond_g_rec.citation
 
+        gross_income = wages + unearned
+        max_gross = (fpl_100 * gross_bps) // 10_000
+        # Broad-based categorical eligibility, 7 CFR 273.2(j)(2): a household in a jurisdiction
+        # that runs it, with no disqualified member and gross income within its limit, is
+        # categorically eligible. It meets no resource or net income limit (273.2(j)(2)(iii)(A)
+        # and (B)), and a one- or two-person household gets at least the minimum benefit
+        # ((iii)(C)). A household over the limit, an elderly or disabled one included, is
+        # judged under the regular rules.
+        bbce_rec = opt_snap.get(("bbce_active", "default"))
+        categorically_eligible = (
+            bbce_rec is not None
+            and bbce_rec.value_int == 1
+            and not has_ipv_or_sanction
+            and gross_income <= max_gross
+        )
+
         # Non-BBCE-asset-eliminated resource check (using compiled vehicle/account ledger or explicit resources)
         asset_elim_flag = (
             opt_snap[("bbce_asset_limit_eliminated", "default")].value_int
-            if ("bbce_asset_limit_eliminated", "default") in opt_snap and not has_ipv_or_sanction
+            if ("bbce_asset_limit_eliminated", "default") in opt_snap and categorically_eligible
             else 0
         )
         if asset_elim_flag == 0 and eff_snap_resources is not None:
@@ -383,8 +400,6 @@ class EvaluatorSnapMixin:
                     reason="Countable household resources exceed the applicable SNAP resource limit.",
                 )
 
-        gross_income = wages + unearned
-        max_gross = (fpl_100 * gross_bps) // 10_000
         worksheet = [
             WorksheetLine(
                 step="gross_income",
@@ -575,14 +590,33 @@ class EvaluatorSnapMixin:
                 ),
                 WorksheetLine(
                     step="net_limit",
-                    label="Net Monthly Income Limit (100% FPL)",
+                    label=(
+                        "Net Monthly Income Limit (100% FPL): does not apply, because the "
+                        "household is categorically eligible"
+                        if categorically_eligible
+                        else "Net Monthly Income Limit (100% FPL)"
+                    ),
                     amount_cents=fpl_100,
-                    citation=fpl_cite,
+                    citation=(
+                        "7 CFR sec. 273.2(j)(2)(iii)(B)" if categorically_eligible else fpl_cite
+                    ),
                 ),
             ]
         )
+        if categorically_eligible:
+            worksheet.append(
+                WorksheetLine(
+                    step="categorical_eligibility",
+                    label=(
+                        "Categorically eligible under broad-based categorical eligibility: no net "
+                        "income or resource limit applies"
+                    ),
+                    amount_cents=0,
+                    citation="7 CFR sec. 273.2(j)(2)",
+                )
+            )
 
-        if net_income > fpl_100:
+        if net_income > fpl_100 and not categorically_eligible:
             return ProgramDetermination(
                 program="SNAP",
                 status="INELIGIBLE",
@@ -607,6 +641,8 @@ class EvaluatorSnapMixin:
             allotment = fed_allotment
 
         cites_used = {gross_cite, net_cite, *snap_budget.citations}
+        if categorically_eligible:
+            cites_used.add("7 CFR sec. 273.2(j)(2)")
         if snap_res_ledger is not None:
             cites_used.update(snap_res_ledger.citations)
             worksheet.append(
@@ -702,7 +738,13 @@ class EvaluatorSnapMixin:
                 status="INELIGIBLE",
                 citations=sorted(cites_used),
                 worksheet=worksheet,
-                reason="30% of net monthly income equals or exceeds maximum SNAP allotment.",
+                reason=(
+                    "The household is categorically eligible, but 30% of its net monthly income "
+                    "equals or exceeds the maximum SNAP allotment, so no benefit can be issued; "
+                    "a household of three or more gets no minimum benefit."
+                    if categorically_eligible
+                    else "30% of net monthly income equals or exceeds maximum SNAP allotment."
+                ),
             )
 
         return ProgramDetermination(
@@ -712,6 +754,12 @@ class EvaluatorSnapMixin:
             annual_amount_cents=allotment * 12,
             citations=sorted(cites_used),
             worksheet=worksheet,
-            reason="Household meets SNAP gross and net income standards.",
+            reason=(
+                "Household is categorically eligible: its gross income is within the "
+                "broad-based categorical eligibility limit, so no net income or resource limit "
+                "applies."
+                if categorically_eligible
+                else "Household meets SNAP gross and net income standards."
+            ),
         )
 

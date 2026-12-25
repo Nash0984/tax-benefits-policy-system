@@ -134,6 +134,23 @@ This file follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and
 
 ### Fixed
 
+- SNAP no longer applies the net income limit to a household that is categorically eligible
+  under broad-based categorical eligibility (7 CFR 273.2(j)(2)(iii)(B); PA SNAP Handbook 512.1).
+  In each of the 50 jurisdictions that run it, a household within the gross income limit, with no
+  disqualified member, now gets its computed benefit even when net income is over 100% FPL, and
+  a one- or two-person household gets at least the minimum benefit; a household of three or more
+  with a $0 benefit gets none. Over the limit, an elderly or disabled household is judged under the
+  regular rules, resource limit included. Example: a Pennsylvania family of three earning $3,300 a
+  month was denied and now gets $81; the income comparison's SNAP cliff for the sample family
+  moves from $3,824.59 to $4,168.76 a month, where no benefit is left. The screener, the rule
+  graph, the denial proof and denial notices all follow this. Rules jawn already had it right.
+- The rule graph showed a quote next to each step from a matching or default chapter, often
+  another figure's, and marked it "QUOTE OK" whenever the quote had 20 or more characters. Each
+  step now shows the quote, citation, dates and source of the stored figure it reads, with
+  "Quote shows this figure" only when that quote holds the figure; a step that reads no stored
+  figure shows its citation and no quote or badge. The chat's source check now passes only when
+  every figure's quote holds its figure. All 7,468 current figure quotes pass that check.
+
 - Each SNAP categorical eligibility chapter now states the gross income limit the rules use.
   Thirty-three of these chapters said 130% of poverty while their figure said 160%, 165%, 185% or
   200%; Alaska, Hawaii and Guam among them. The chapter text now takes its number from the figure

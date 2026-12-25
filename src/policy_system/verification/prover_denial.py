@@ -357,7 +357,36 @@ def prove_snap_denial_unsat_core(
     guards: list[tuple[str, int, str, int, str]] = []
     if not has_ed:
         guards.append(("SNAP_GROSS_INCOME_LIMIT", gross, "<=", max_gross, gross_rec.citation))
-    guards.append(("SNAP_NET_INCOME_LIMIT", net, "<=", fpl_100, fpl_cite))
+    # A categorically eligible household (7 CFR 273.2(j)(2)) meets no net income limit. It is
+    # denied only when 30% of its net income leaves no benefit, and a one- or two-person
+    # household always gets the minimum benefit.
+    snap_opts = repo.resolve_parameters(
+        jurisdiction=case.jurisdiction,
+        as_of=case.as_of_date,
+        keys_and_dimensions=[
+            ("bbce_active", "default"),
+            ("benefit_reduction_rate_bps", "default"),
+            ("max_allotment_cents", f"hh_size:{min(8, raw_size)}"),
+            ("max_allotment_cents", "each_additional"),
+        ],
+        as_of_recorded=case.as_of_recorded,
+    )
+    bbce_rec = snap_opts.get(("bbce_active", "default"))
+    categorical = (
+        bbce_rec is not None and bbce_rec.value_int == 1 and not has_ipv and gross <= max_gross
+    )
+    if not categorical:
+        guards.append(("SNAP_NET_INCOME_LIMIT", net, "<=", fpl_100, fpl_cite))
+        return _solve_linear_guards("SNAP", guards)
+    brr = snap_opts.get(("benefit_reduction_rate_bps", "default"))
+    base = snap_opts.get(("max_allotment_cents", f"hh_size:{min(8, raw_size)}"))
+    extra = snap_opts.get(("max_allotment_cents", "each_additional"))
+    if raw_size >= 3 and brr is not None and base is not None:
+        max_allot = base.value_int + max(0, raw_size - 8) * (extra.value_int if extra else 0)
+        contribution = 0 if net <= 0 else ((net * brr.value_int + 999_999) // 1_000_000) * 100
+        guards.append(
+            ("SNAP_POSITIVE_ALLOTMENT_GATE", contribution, "<=", max_allot - 100, base.citation)
+        )
     return _solve_linear_guards("SNAP", guards)
 
 

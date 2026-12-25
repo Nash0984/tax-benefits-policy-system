@@ -183,9 +183,11 @@ class GroundedPolicyChatOrchestrator(
                     chapter_id=prior_ch.chapter_id,
                     as_of=compare_as_of,
                 )
-        params_ok = all(verify_parameter_against_quote(p)[0] for p in params)
-        has_verbatim = bool(ch.verbatim_authority and len(ch.verbatim_authority.strip()) >= 20)
-        quote_ok = has_verbatim and params_ok
+        # The check passes only when each stored figure's quote holds that figure; a chapter
+        # with no stored figure has nothing to check, so it gets no result either way.
+        quote_ok = (
+            all(verify_parameter_against_quote(p)[0] for p in params) if params else None
+        )
         return CitedSourceItem(
             slug=ch.slug,
             program=ch.program,
