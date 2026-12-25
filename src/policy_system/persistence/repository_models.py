@@ -324,6 +324,9 @@ def candidate_quote_literals(value_int: int, unit: ParameterUnit) -> list[str]:
             if 0 < whole_pct < 100:
                 dec = f"{whole_pct / 100:.2f}"
                 candidates.extend([dec, dec.lstrip("0")])
+            if whole_pct == 50:
+                # Regulations often write the fraction out, as 20 CFR 416.1112(c)(7) does.
+                candidates.extend(["one-half", "one half"])
         else:
             pct_f = value_int / 100
             candidates.extend(

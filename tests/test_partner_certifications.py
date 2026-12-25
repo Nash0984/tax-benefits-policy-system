@@ -41,6 +41,8 @@ POSTGRES_MIGRATIONS = (
     "002_seed_programs.sql",
     "005_partner_certifications.sql",
     "006_maine_snap_chapter_correction.sql",
+    # 027 adds 3 SSI exclusion rows for January to September 2025, which the seed repository also loads.
+    "027_ssi_income_exclusions_from_january_2025.sql",
 )
 CAN_RUN_POSTGRES = shutil.which("initdb") is not None and os.geteuid() != 0
 

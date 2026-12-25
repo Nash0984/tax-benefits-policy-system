@@ -141,8 +141,14 @@ def _split_sql_tuples(values_body: str) -> list[list[str]]:
     return rows
 
 
+_SQL_UNICODE_ESCAPE = re.compile(r"\\u([0-9a-fA-F]{4})")
+
+
 def _unquote_sql_str(token: str) -> str:
+    """A SQL string token without its quotes; an E'...' token also has its \\uXXXX escapes decoded."""
     stripped = token.strip()
+    if stripped[:2] in ("E'", "e'") and stripped.endswith("'") and len(stripped) >= 3:
+        return _SQL_UNICODE_ESCAPE.sub(lambda m: chr(int(m.group(1), 16)), stripped[2:-1])
     if stripped.startswith("'") and stripped.endswith("'") and len(stripped) >= 2:
         return stripped[1:-1]
     return stripped
