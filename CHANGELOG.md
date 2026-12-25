@@ -7,6 +7,13 @@ This file follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and
 
 ### Added
 
+- `policy-system export-cms-tables` writes `exports/cms_policy_chapters.csv` and
+  `exports/cms_policy_parameters.csv` from the current chapters and figures, the same ones
+  `db-sync` loads. The two tables were a copy from the December 11 package and had gone stale:
+  they still showed the SNAP homeless shelter deduction as $143 for FY2026 and FY2027, where the
+  Navigator holds $198.99 and $205.66. They now hold 1,404 chapters and 7,313 figures, and a test
+  fails when they fall out of step.
+
 - SSI income exclusions for January to September 2025 (migration 027): the $20 general income
   exclusion (20 CFR 416.1124(c)(12)), the $65 earned income exclusion (20 CFR 416.1112(c)(5)) and
   the one-half remainder exclusion (20 CFR 416.1112(c)(7)), for [2025-01-01, 2025-10-01). They held

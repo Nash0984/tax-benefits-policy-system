@@ -6,6 +6,7 @@ import os
 import sys
 import threading
 from datetime import date as _dt_date
+from pathlib import Path
 
 from fastapi.encoders import jsonable_encoder
 
@@ -243,6 +244,12 @@ def main(argv: list[str] | None = None) -> int:
     )
     pin_cmd.add_argument("checkout", help="A rules jawn checkout at the commit to pin")
 
+    export_cmd = sub.add_parser(
+        "export-cms-tables",
+        help="Write the current chapters and figures to exports/cms_policy_chapters.csv and cms_policy_parameters.csv",
+    )
+    export_cmd.add_argument("--out", default="", help="Folder for the two CSV files (default: the repository's exports/)")
+
     verification_cmd = sub.add_parser(
         "check-verification-rules",
         help="Read-only PostgreSQL check of the packaged document verification rules (migrations 010 and 011)",
@@ -322,6 +329,15 @@ def main(argv: list[str] | None = None) -> int:
 
     if command == "pin-rules-jawn":
         return _pin_rules_jawn(args.checkout)
+
+    if command == "export-cms-tables":
+        from policy_system.persistence.cms_table_exports import write_cms_tables
+        from policy_system.settings import REPO_ROOT_DIR
+
+        out_dir = Path(args.out) if args.out else REPO_ROOT_DIR / "exports"
+        chapters, figures = write_cms_tables(out_dir)
+        print(f"Wrote {chapters} chapters and {figures} figures to {out_dir}.")
+        return 0
 
     if command == "purge-partner-records":
         if not os.environ.get("DATABASE_URL", "").strip():
