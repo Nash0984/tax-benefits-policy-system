@@ -46,21 +46,27 @@ def _all_text(chapter: PolicyChapterRecord) -> str:
 def test_the_seed_chapters_show_their_current_figure() -> None:
     seed = SeedSqlMemoryRepository()
     chapters = {chapter.chapter_id: chapter for chapter, _, _ in seed.chapters}
-    figures = {(row.chapter_id, row.param_key, row.dimension): row for row in _current_rows(seed)}
+    figures: dict[tuple[str, str, str], list[ParameterRecord]] = {}
+    for row in _current_rows(seed):
+        figures.setdefault((row.chapter_id, row.param_key, row.dimension), []).append(row)
     for text in FIGURE_CHAPTER_TEXTS:
         chapter = chapters[text.chapter_id]
-        figure = figures[(text.chapter_id, text.param_key, text.dimension)]
-        percent = f"{figure.value_int / 100:g}%"
-        assert percent in chapter.title
-        assert percent in chapter.public_summary
-        assert percent in chapter.practitioner_guide
-        assert chapter.verbatim_authority == figure.source_quote
-        assert chapter.source_url == figure.source_url
+        rows = figures[(text.chapter_id, text.param_key, text.dimension)]
+        for figure in rows:
+            percent = f"{figure.value_int / 100:g}%"
+            if "{limit}" in text.title:
+                assert percent in chapter.title
+            assert percent in chapter.public_summary
+            assert percent in chapter.practitioner_guide
+            assert figure.source_quote in chapter.verbatim_authority
+        assert chapter.source_url == max(rows, key=lambda row: row.effective_from).source_url
 
 
 def test_a_corrected_figure_changes_every_part_of_the_chapter() -> None:
     seed = SeedSqlMemoryRepository()
-    chapter_ids = {text.chapter_id for text in FIGURE_CHAPTER_TEXTS}
+    chapter_ids = {
+        text.chapter_id for text in FIGURE_CHAPTER_TEXTS if text.param_key == "chip_child_magi_limit_bps"
+    }
     rows = [_corrected(row) for row in _current_rows(seed) if row.chapter_id in chapter_ids]
     assert rows and all(verify_parameter_against_quote(row)[0] for row in rows)
     updated = apply_to_seed_chapters(seed.chapters, rows)

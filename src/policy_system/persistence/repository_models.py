@@ -283,6 +283,25 @@ def compute_audit_event_digest(
     return compute_sha256_hex(canonical)
 
 
+_ONES = (
+    "zero one two three four five six seven eight nine ten eleven twelve thirteen fourteen "
+    "fifteen sixteen seventeen eighteen nineteen"
+).split()
+_TENS = "_ _ twenty thirty forty fifty sixty seventy eighty ninety".split()
+
+
+def _number_in_words(number: int) -> str:
+    """A whole number from 1 to 999 in words, as US regulations write it ("one hundred thirty")."""
+    hundreds, rest = divmod(number, 100)
+    parts = [f"{_ONES[hundreds]} hundred"] if hundreds else []
+    if rest >= 20:
+        tens, ones = divmod(rest, 10)
+        parts.append(_TENS[tens] + (f"-{_ONES[ones]}" if ones else ""))
+    elif rest:
+        parts.append(_ONES[rest])
+    return " ".join(parts)
+
+
 def candidate_quote_literals(value_int: int, unit: ParameterUnit) -> list[str]:
     """Builds exact surface forms expected inside a primary-source quote for value_int."""
     candidates: list[str] = []
@@ -327,6 +346,11 @@ def candidate_quote_literals(value_int: int, unit: ParameterUnit) -> list[str]:
             if whole_pct == 50:
                 # Regulations often write the fraction out, as 20 CFR 416.1112(c)(7) does.
                 candidates.extend(["one-half", "one half"])
+            if 0 < whole_pct < 1000:
+                # And the percent in words, as Ohio Admin. Code 5101:4-2-02 writes
+                # "two hundred per cent".
+                words = _number_in_words(whole_pct)
+                candidates.extend([f"{words} percent", f"{words} per cent"])
         else:
             pct_f = value_int / 100
             candidates.extend(

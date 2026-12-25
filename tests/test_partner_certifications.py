@@ -45,6 +45,11 @@ POSTGRES_MIGRATIONS = (
     "027_ssi_income_exclusions_from_january_2025.sql",
     # 028 splits 152 SNAP rows for Alaska, Hawaii, Guam and the Virgin Islands into FY2026 and FY2027.
     "028_snap_fy2026_amounts_alaska_hawaii_guam_virgin_islands.sql",
+    # 029 splits the Virgin Islands and Ohio SNAP gross income limits by date (two more rows).
+    "029_snap_gross_income_limits_virgin_islands_and_ohio.sql",
+    "030_snap_gross_income_limit_quotes_from_the_usda_chart.sql",
+    # 031 splits the DC parent and caretaker Medicaid limit at January 1, 2026 (one more row).
+    "031_dc_medicaid_parent_caretaker_limit_from_january_2026.sql",
 )
 CAN_RUN_POSTGRES = shutil.which("initdb") is not None and os.geteuid() != 0
 

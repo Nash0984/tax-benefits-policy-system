@@ -7,6 +7,21 @@ This file follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and
 
 ### Fixed
 
+- Each SNAP categorical eligibility chapter now states the gross income limit the rules use.
+  Thirty-three of these chapters said 130% of poverty while their figure said 160%, 165%, 185% or
+  200%; Alaska, Hawaii and Guam among them. The chapter text now takes its number from the figure
+  (`chapter_text_from_figures`), so the two cannot drift apart. The 51 quotes behind these figures
+  are now the words of their source, as rules jawn records them: the jurisdiction's row of the USDA
+  broad-based categorical eligibility chart (November 18, 2026), or 7 CFR 273.9(a)(1)(i) where there
+  is no such row (migration 030). Nebraska's chapter also names its 165% limit with liquid assets up
+  to $25,000.
+- The Virgin Islands SNAP gross income limit is 175% of poverty for FY2026, from the Virgin Islands
+  Department of Human Services' own FY2026 table, and 200% for FY2027 from the USDA chart. Ohio's is
+  200% from November 1, 2026 under Ohio Administrative Code 5101:4-2-02, as rules jawn records, and
+  130% before that (migration 029).
+- The District of Columbia Medicaid limit for parents and caretaker relatives is 138% of poverty from
+  January 1, 2026 (DC DHCF Medicaid Director Letter MDL 25-02); it was 221% for every date (migration 031).
+
 - SNAP for Alaska, Hawaii, Guam and the U.S. Virgin Islands now uses FY2026 amounts for dates from
   October 1, 2025 to September 30, 2026 (migration 028). Each of the 152 figures (maximum
   allotments, minimum allotment, standard deduction, excess shelter cap, and Alaska and Hawaii net
