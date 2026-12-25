@@ -7,6 +7,7 @@ from datetime import UTC, date, datetime
 from pathlib import Path
 from typing import Any, cast
 
+from policy_system.persistence.chapter_text_from_figures import apply_to_seed_chapters
 from policy_system.persistence.partner_records import PartnerRecordsSeedMixin
 from policy_system.persistence.published_rules_repository import SeedPublishedRulesMixin
 from policy_system.persistence.repository import (
@@ -203,6 +204,9 @@ class SeedSqlMemoryRepository(
                 self.parameters = apply_to_seed_rows(
                     self.parameters, load_pinned_figures(), pinned_commit_time()
                 )
+            self.chapters = apply_to_seed_chapters(
+                self.chapters, [row for row, _, _, _, end in self.parameters if end is None]
+            )
 
     def _load_seed_sql(self, sql_text: str, start_idx: int = 0) -> None:
         recorded_start = datetime(2026, 1, 1, tzinfo=UTC)
