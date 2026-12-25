@@ -5,6 +5,16 @@ This file follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and
 
 ## [Unreleased]
 
+### Fixed
+
+- SNAP for Alaska, Hawaii, Guam and the U.S. Virgin Islands now uses FY2026 amounts for dates from
+  October 1, 2025 to September 30, 2026 (migration 028). Each of the 152 figures (maximum
+  allotments, minimum allotment, standard deduction, excess shelter cap, and Alaska and Hawaii net
+  income limits) had one row for both years with the FY2027 amount. FY2026 now takes the amount
+  and quote in the signed FNS FY 2026 cost-of-living memo; FY2027 keeps its row. For example, the
+  Hawaii excess shelter cap is $1,003 in FY2026 and $1,036 in FY2027. The 18-or-more member cap,
+  utility allowances and percent settings are unchanged.
+
 ### Changed
 
 - The Navigator is pinned to rules jawn a11ad5ae (2026-12-25), 447 figures. The pin step now runs
