@@ -1,0 +1,123 @@
+{
+  "research_topic": "Production PostgreSQL Replacement",
+  "accessed": "2026-12-25",
+  "sources": [
+    {
+      "key": "railway-pricing",
+      "title": "Railway Pricing",
+      "url": "https://railway.com/pricing",
+      "published": "Current pricing page; accessed 2026-12-25",
+      "tier": 3,
+      "claim": "Railway plan fees, included credits, usage rates, hard spending limits, and service limits.",
+      "evidence_path": "research/production-postgresql/sources/railway-pricing.md"
+    },
+    {
+      "key": "railway-backups",
+      "title": "Back Up and Restore Postgres | Railway",
+      "url": "https://docs.railway.com/guides/postgres-backups-restores",
+      "published": "Updated 2026-11-24",
+      "tier": 3,
+      "claim": "Railway volume snapshots, point-in-time recovery, portable dumps, and restore drill guidance.",
+      "evidence_path": "research/production-postgresql/sources/railway-postgres-backups.md"
+    },
+    {
+      "key": "railway-migration",
+      "title": "Migrate a Production Database into Railway with Minimal Downtime",
+      "url": "https://docs.railway.com/guides/migrate-database-minimal-downtime",
+      "published": "Publication date not stated; accessed 2026-12-25",
+      "tier": 3,
+      "claim": "Railway private networking and PostgreSQL dump/restore or logical-replication migration steps.",
+      "evidence_path": "research/production-postgresql/sources/fit-01-railway-migration.md"
+    },
+    {
+      "key": "supabase-cost",
+      "title": "How much does a database-only Supabase project cost?",
+      "url": "https://supabase.com/kb/faqs/platform/database-only-cost",
+      "published": "Updated 2026-10-27",
+      "tier": 3,
+      "claim": "Supabase Free and Pro database-only pricing, included compute, storage, egress, and backups.",
+      "evidence_path": "research/production-postgresql/sources/supabase-database-cost.md"
+    },
+    {
+      "key": "supabase-backups",
+      "title": "Database Backups | Supabase Docs",
+      "url": "https://supabase.com/docs/guides/platform/backups",
+      "published": "Publication date not stated; accessed 2026-12-25",
+      "tier": 3,
+      "claim": "Plan-specific backup retention, point-in-time recovery, and restore behavior.",
+      "evidence_path": "research/production-postgresql/sources/supabase-backups.md"
+    },
+    {
+      "key": "supabase-migration",
+      "title": "Migrate from Postgres to Supabase",
+      "url": "https://supabase.io/docs/guides/platform/migrating-to-supabase/postgres",
+      "published": "Publication date not stated; accessed 2026-12-25",
+      "tier": 3,
+      "claim": "Supabase migration requirements for schema, roles, grants, RLS, and sequences.",
+      "evidence_path": "research/production-postgresql/sources/fit-02-supabase-migration.md"
+    },
+    {
+      "key": "aws-rds-pricing",
+      "title": "Amazon RDS for PostgreSQL Pricing",
+      "url": "https://aws.amazon.com/rds/postgresql/pricing/",
+      "published": "Current pricing page; accessed 2026-12-25",
+      "tier": 3,
+      "claim": "RDS instance, storage, I/O, backup, network transfer, and support billing components.",
+      "evidence_path": "research/production-postgresql/sources/aws-rds-pricing.md"
+    },
+    {
+      "key": "aws-rds-backups",
+      "title": "Introduction to backups | Amazon Relational Database Service",
+      "url": "https://docs.aws.amazon.com/AmazonRDS/latest/UserGuide/USER_WorkingWithAutomatedBackups.html",
+      "published": "Publication date not stated; accessed 2026-12-25",
+      "tier": 3,
+      "claim": "RDS automated backup retention, point-in-time recovery, and backup storage charges.",
+      "evidence_path": "research/production-postgresql/sources/aws-rds-backups.md"
+    },
+    {
+      "key": "railway-rds-bridge",
+      "title": "Create a Bridge from Railway to AWS RDS with Tailscale",
+      "url": "https://docs.railway.app/tutorials/bridge-railway-to-rds-with-tailscale",
+      "published": "Updated 2026-11-24",
+      "tier": 3,
+      "claim": "Extra AWS and Railway network services needed to bridge the app to RDS privately.",
+      "evidence_path": "research/production-postgresql/sources/railway-rds-bridge.md"
+    },
+    {
+      "key": "cloudsql-pricing",
+      "title": "Cloud SQL pricing | Google Cloud",
+      "url": "https://cloud.google.com/sql/docs/postgres/pricing",
+      "published": "Current pricing page; accessed 2026-12-25",
+      "tier": 3,
+      "claim": "Cloud SQL edition, compute, storage, network, and backup charge components.",
+      "evidence_path": "research/production-postgresql/sources/cloudsql-pricing.md"
+    },
+    {
+      "key": "cloudsql-external-network",
+      "title": "Connect to a Cloud SQL instance from outside its VPC",
+      "url": "https://docs.cloud.google.com/sql/docs/postgres/connect-to-instance-from-outside-vpc",
+      "published": "Publication date not stated; accessed 2026-12-25",
+      "tier": 3,
+      "claim": "Cloud SQL network bridge options for applications outside the database VPC.",
+      "evidence_path": "research/production-postgresql/sources/fit-03-cloudsql-external-connect.md"
+    },
+    {
+      "key": "cloudsql-backups",
+      "title": "Cloud SQL backups overview | Cloud SQL for PostgreSQL",
+      "url": "https://docs.cloud.google.com/sql/docs/postgres/backup-recovery/backups",
+      "published": "Publication date not stated; accessed 2026-12-25",
+      "tier": 3,
+      "claim": "Cloud SQL backup options, retention choices, encryption, and restore limitations.",
+      "evidence_path": "research/production-postgresql/sources/cloudsql-backups.md"
+    },
+    {
+      "key": "cloudsql-availability",
+      "title": "Availability in Cloud SQL | Cloud SQL for PostgreSQL",
+      "url": "https://docs.cloud.google.com/sql/docs/postgres/availability",
+      "published": "Publication date not stated; accessed 2026-12-25",
+      "tier": 3,
+      "claim": "Cloud SQL zonal and regional availability modes and planned-maintenance behavior.",
+      "evidence_path": "research/production-postgresql/sources/cloudsql-availability.md"
+    }
+  ]
+}

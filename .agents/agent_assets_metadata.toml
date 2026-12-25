@@ -1,0 +1,30 @@
+uploads = []
+generated = []
+
+[[outputs]]
+id = "jDM_tDg-aDYD-XZsoL5u0"
+uri = "file://research/production-postgresql/notes.md"
+type = "text"
+title = "Research Notes: Production PostgreSQL Options"
+description = "A short research plan comparing database cost, access, operations, and Railway fit."
+logical_id = "a82e5980-f618-485d-bcbc-261653d4066d"
+content_hash = "sha256:0a0ef8ea0e8251313f943a78719cf4a546118b2c5e3d080c5d757db47a1ae7a1"
+size = 1572
+mtime_ms = 1798158102340
+storage_uri = "gcs://replit-rams-assets-sisko/rams/assets/repl:34ff58e1-1295-43b1-960b-221d3f7b75e6/a82e5980-f618-485d-bcbc-261653d4066d/1a1edd03-d687-457c-94b8-c4b57fa836cb"
+storage_version_token = "1798158109312828"
+content_type = "text/markdown"
+
+[[outputs]]
+id = "mLkbuanlu3F9AcjuRoZau"
+uri = "file://research/production-postgresql.md"
+type = "text"
+title = "Production PostgreSQL Replacement"
+description = "A sourced comparison of Railway, Supabase, AWS RDS, and Google Cloud SQL for cost and access."
+logical_id = "7834c8c2-7de6-4f2c-94dc-90d97a664195"
+content_hash = "sha256:63c1591aa11bc3994a35a02854dc29a8c26d74376df908a8b326e98b1c343000"
+size = 14179
+mtime_ms = 1798158524852
+storage_uri = "gcs://replit-rams-assets-sisko/rams/assets/repl:34ff58e1-1295-43b1-960b-221d3f7b75e6/7834c8c2-7de6-4f2c-94dc-90d97a664195/cd284768-21ce-4b21-b675-950b802a1471"
+storage_version_token = "1798158600206096"
+content_type = "text/markdown"
