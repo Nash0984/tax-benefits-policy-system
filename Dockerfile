@@ -3,6 +3,10 @@ FROM ghcr.io/astral-sh/uv:0.11.32 AS uv
 
 FROM python:3.12-slim
 
+# Two glibc malloc arenas: the server answers pages on many threads, and one arena per thread
+# kept the memory of a burst long after it ended (a burst of 320 chat pages peaked at 622 MB
+# with the default and 407 MB with two arenas).
+ENV MALLOC_ARENA_MAX=2
 ENV PYTHONDONTWRITEBYTECODE=1 \
     PYTHONUNBUFFERED=1 \
     PORT=8080 \

@@ -8,6 +8,7 @@ from __future__ import annotations
 
 import json
 import threading
+import time
 from collections.abc import Iterator
 from contextlib import contextmanager
 from typing import TYPE_CHECKING, Any
@@ -20,6 +21,7 @@ if TYPE_CHECKING:
     from policy_system.interfaces.brand_settings import PostgresBrandStore
 
 SITE_NAVIGATION_MIGRATION = "014_brand_settings_and_site_navigation.sql"
+SITE_NAVIGATION_CACHE_SECONDS = 300.0
 
 
 class SiteNavigationData(BaseModel):
@@ -39,6 +41,7 @@ class PostgresSiteNavigationMixin:
     """For PolicyRepository: navigation tables and the brand settings row."""
 
     _conn: Any
+    _site_navigation_cache: tuple[float, SiteNavigationData]
 
     @contextmanager
     def _checkout(self, *, use_fti: bool = False) -> Iterator[psycopg.Connection[Any]]:
@@ -50,6 +53,17 @@ class PostgresSiteNavigationMixin:
         return PostgresBrandStore(self._conn)
 
     def read_site_navigation(self) -> SiteNavigationData:
+        """The navigation tables, kept for a few minutes: every page shows them, and only a
+        migration changes them."""
+        cached: tuple[float, SiteNavigationData] | None = getattr(self, "_site_navigation_cache", None)
+        now = time.monotonic()
+        if cached is not None and now - cached[0] < SITE_NAVIGATION_CACHE_SECONDS:
+            return cached[1]
+        data = self._read_site_navigation_rows()
+        self._site_navigation_cache = (now, data)
+        return data
+
+    def _read_site_navigation_rows(self) -> SiteNavigationData:
         from psycopg.rows import dict_row
 
         with self._checkout() as conn, conn.cursor(row_factory=dict_row) as cur:

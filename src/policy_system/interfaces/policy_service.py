@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import threading
 from collections.abc import Iterator
 from contextlib import AbstractContextManager, nullcontext
 from datetime import UTC, date, datetime
@@ -154,6 +155,7 @@ from policy_system.verification.z3_session import (
     solve_ambiguity_branches,
 )
 
+_CHAT_TURNS_AT_ONCE = threading.BoundedSemaphore(2)
 
 class PolicyService:
     def __init__(
@@ -298,7 +300,10 @@ class PolicyService:
         return self._chat.list_terms(jurisdiction=jurisdiction, as_of=as_of)
 
     def run_grounded_chat(self, req: ChatRequest) -> ChatTurnResponse:
-        return self._chat.run_turn(req)
+        # A chat turn holds a lot of memory while it works (its solver too), so two run at a
+        # time and the rest wait, instead of pushing the process past its memory limit.
+        with _CHAT_TURNS_AT_ONCE:
+            return self._chat.run_turn(req)
 
     def check_chat_provider(self, req: ChatRequest) -> None:
         """Raises before any answer starts when the named provider is unusable or unconsented."""

@@ -16,6 +16,7 @@ if TYPE_CHECKING:
     import psycopg_pool
 
 
+from policy_system.persistence.current_rows_snapshot import CurrentRows, CurrentRowsCache
 from policy_system.persistence.partner_records import PartnerRecordsRepositoryMixin
 from policy_system.persistence.provenance_cache import (
     PROVENANCE_FINGERPRINT_SQL,
@@ -87,6 +88,8 @@ class PolicyRepository(
         conn: psycopg.Connection[Any] | psycopg_pool.ConnectionPool[Any],
         fti_conn: psycopg.Connection[Any] | psycopg_pool.ConnectionPool[Any] | None = None,
         allow_single_db_dev: bool = False,
+        *,
+        snapshot_check_seconds: float = 60.0,
     ) -> None:
         self._conn = conn
         self._fti_conn = fti_conn
@@ -95,6 +98,7 @@ class PolicyRepository(
         self._provenance_cache: FingerprintedCache[
             tuple[int, list[str], list[ParameterRecord]]
         ] = FingerprintedCache()
+        self._current_rows = CurrentRowsCache(check_seconds=snapshot_check_seconds)
 
     @classmethod
     def from_urls(
@@ -170,8 +174,37 @@ class PolicyRepository(
             if self._fti_conn is not None and not getattr(self._fti_conn, "closed", False):
                 self._fti_conn.close()
 
+    def _current(self, as_of_recorded: datetime | None = None) -> CurrentRows | None:
+        """The in-memory snapshot when it can answer a read as of ``as_of_recorded``.
+
+        A read as of now, or of a time after the snapshot was taken, is answered from memory; a
+        read of an earlier recorded time goes to the database, which keeps the history.
+        """
+        import psycopg.errors
+
+        cache: CurrentRowsCache | None = getattr(self, "_current_rows", None)
+        if cache is None:
+            return None
+        try:
+            rows = cache.get(self._checkout)
+        except psycopg.errors.InsufficientPrivilege:
+            # A role that may read only some of the tables reads each one from the database.
+            return None
+        if as_of_recorded is None or as_of_recorded >= rows.loaded_at:
+            return rows
+        return None
+
+    def current_data_version(self) -> int:
+        """Changes whenever the current chapters, figures or jurisdictions change."""
+        current = self._current()
+        return id(current) if current is not None else 0
+
     def list_jurisdictions(self) -> list[JurisdictionRecord]:
         from psycopg.rows import dict_row
+
+        current = self._current()
+        if current is not None:
+            return current.list_jurisdictions()
 
         sql = """
         SELECT code, parent_code, name, level
@@ -210,6 +243,9 @@ class PolicyRepository(
         cache = _PARAMETER_SNAPSHOT_CACHE.get()
         if cache is not None and code in cache.chains:
             return list(cache.chains[code])
+        current = self._current()
+        if current is not None:
+            return current.jurisdiction_chain(code)
 
         sql = """
         WITH RECURSIVE chain AS (
@@ -264,6 +300,9 @@ class PolicyRepository(
         chain = self.jurisdiction_chain(jurisdiction)
         if not chain:
             return []
+        current = self._current(as_of_recorded)
+        if current is not None:
+            return current.chapters_in_chain(chain, as_of, program, slug)
         recorded_ts = as_of_recorded or datetime.now(UTC)
         sql = """
         SELECT
@@ -298,6 +337,9 @@ class PolicyRepository(
 
     def list_chapter_addresses(self, as_of: date) -> list[tuple[str, str]]:
         """Each active chapter's own jurisdiction and slug, without its text, for the sitemap."""
+        current = self._current()
+        if current is not None:
+            return sorted((c.jurisdiction_code, c.slug) for c in current.chapters_on(as_of))
         sql = """
         SELECT jurisdiction_code, slug
         FROM policy_chapters
@@ -316,6 +358,12 @@ class PolicyRepository(
     ) -> dict[str, int]:
         from psycopg.rows import dict_row
 
+        current = self._current(as_of_recorded)
+        if current is not None:
+            counts: dict[str, int] = {}
+            for chapter in current.chapters_on(as_of):
+                counts[chapter.jurisdiction_code] = counts.get(chapter.jurisdiction_code, 0) + 1
+            return counts
         recorded_ts = as_of_recorded or datetime.now(UTC)
         sql = """
         SELECT
@@ -340,6 +388,10 @@ class PolicyRepository(
     ) -> tuple[int, list[str], list[ParameterRecord]]:
         from psycopg.rows import dict_row
 
+        if as_of_recorded is None:
+            current = self._current()
+            if current is not None:
+                return current.provenance(as_of)
         recorded_ts = as_of_recorded or datetime.now(UTC)
         chapter_sql = """
         SELECT
@@ -482,6 +534,15 @@ class PolicyRepository(
         if not chain or not keys_and_dimensions:
             return ResolvedParameters(jurisdiction=jurisdiction, as_of=as_of)
         cache = _PARAMETER_SNAPSHOT_CACHE.get()
+        current = self._current(
+            as_of_recorded or (cache.default_recorded_ts if cache is not None else None)
+        )
+        if current is not None:
+            return ResolvedParameters(
+                current.resolve(chain, as_of, keys_and_dimensions),
+                jurisdiction=jurisdiction,
+                as_of=as_of,
+            )
         if cache is not None:
             recorded_ts = as_of_recorded or cache.default_recorded_ts
             cache_key = (tuple(chain), as_of, recorded_ts)
@@ -574,6 +635,9 @@ class PolicyRepository(
     ) -> list[ParameterRecord]:
         from psycopg.rows import dict_row
 
+        current = self._current(as_of_recorded)
+        if current is not None:
+            return current.chapter_parameters(chapter_id, as_of)
         recorded_ts = as_of_recorded or datetime.now(UTC)
         sql = """
         SELECT
@@ -607,6 +671,10 @@ class PolicyRepository(
     ) -> list[ParameterRecord]:
         from psycopg.rows import dict_row
 
+        if as_of_recorded is None:
+            current = self._current()
+            if current is not None:
+                return current.all_parameters()
         recorded_ts = as_of_recorded or datetime.now(UTC)
         sql = """
         SELECT
@@ -726,7 +794,12 @@ class PolicyRepository(
                     (now_utc, row["old_chapter_id"], new_id, eff_range, now_utc),
                 )
             assert created_row is not None
-            return PolicyChapterRecord(**created_row)
+            created = PolicyChapterRecord(**created_row)
+        # The snapshot of current rows no longer holds this chapter's newest text.
+        cache: CurrentRowsCache | None = getattr(self, "_current_rows", None)
+        if cache is not None:
+            cache.invalidate()
+        return created
 
     def record_audit_event(
         self,

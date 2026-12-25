@@ -125,7 +125,8 @@ class VerificationRulePostgresTests(unittest.TestCase):
         for path in sorted(MIGRATIONS.glob("*.sql")):
             if path.name[:3] in RULE_MIGRATIONS:
                 self.connection.execute(path.read_text(), prepare=False)
-        self.repo = PolicyRepository(self.connection)
+        # As the check itself does: it compares what is stored now, with no snapshot kept.
+        self.repo = PolicyRepository(self.connection, snapshot_check_seconds=0)
         self.first_id = next(iter(_packaged_rules()))
 
     def tearDown(self) -> None:
