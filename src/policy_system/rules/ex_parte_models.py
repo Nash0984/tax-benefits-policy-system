@@ -29,7 +29,10 @@ from policy_system.notices.generator import (
     NoticeLintReport,
     lint_notice_text,
 )
-from policy_system.persistence.repository import ParameterRecord, PolicyRepositoryProtocol
+from policy_system.persistence.repository import (
+    PolicyRepositoryProtocol,
+    ResolvedParameters,
+)
 from policy_system.rules.change_reporting import (
     OBBBA_CURE_PERIOD_DAYS,
 )
@@ -180,8 +183,10 @@ def _resolve_params(
     jurisdiction: str,
     as_of_date: date,
     specs: list[tuple[str, str]],
-) -> dict[tuple[str, str], ParameterRecord]:
-    res = dict(repo.resolve_parameters(jurisdiction, as_of_date, specs))
+) -> ResolvedParameters:
+    res = ResolvedParameters(
+        repo.resolve_parameters(jurisdiction, as_of_date, specs), jurisdiction=jurisdiction, as_of=as_of_date
+    )
     missing = [sp for sp in specs if sp not in res]
     if missing and jurisdiction != "us":
         for sp, rec in repo.resolve_parameters("us", as_of_date, missing).items():

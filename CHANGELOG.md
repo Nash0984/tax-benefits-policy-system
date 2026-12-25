@@ -5,6 +5,22 @@ This file follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and
 
 ## [Unreleased]
 
+### Fixed
+
+- The chat page no longer fails for a date before one of a program's figures starts. On
+  December 24 and 25, 2026 it returned an error about 350 times for dates before October 1, 2025,
+  because the SSI $20 general income exclusion has figures only from that date. Every
+  repository now returns its figures as `ResolvedParameters`, and reading a figure that is not
+  there raises `MissingParameterError`, which names the figure, the jurisdiction and the date.
+  It is a `ValueError`, so the session check skips that one program, as it already did for a
+  missing benefit rate, and the rest of the answer still shows.
+- `ruff check` and `mypy --strict` pass again: an import order in the document check routes and
+  two unchecked database reads in resident invitations.
+- Four tests now match the current pages and tools: the sign-in notice, the document scan
+  instructions, the documents page sign-in button, and the 44 MCP tools after
+  `create_presigned_upload_intent` was removed. The scan instructions stay under 100 words; the
+  link to the sample document checks moved into "How to use scan results".
+
 ### Changed
 
 - `railway.json` now runs `policy-system db-sync` as Railway's pre-deploy command, so every

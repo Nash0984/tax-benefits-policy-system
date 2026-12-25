@@ -1,4 +1,4 @@
-"""Agency-scoped, one-time invitations for resident document uploads."""
+"""One-time invitations, each for one agency, for resident document uploads."""
 
 from __future__ import annotations
 
@@ -189,7 +189,10 @@ class ResidentInvitationStore:
                     """,
                     (agency,),
                 )
-                if int(cursor.fetchone()[0]) >= MAX_ACTIVE_INVITATIONS_PER_AGENCY:
+                count_row = cursor.fetchone()
+                if count_row is None:
+                    raise RuntimeError("The count of active invitations returned no row.")
+                if int(count_row[0]) >= MAX_ACTIVE_INVITATIONS_PER_AGENCY:
                     raise ValueError("This agency has reached its active invitation limit.")
                 cursor.execute(
                     """
@@ -202,7 +205,10 @@ class ResidentInvitationStore:
                     """,
                     (invitation_id, token_digest, email_digest, agency, subject, expires_at),
                 )
-                created_at, stored_expiry = cursor.fetchone()
+                inserted = cursor.fetchone()
+                if inserted is None:
+                    raise RuntimeError("The new invitation row was not returned.")
+                created_at, stored_expiry = inserted
 
         return {
             "invitation_id": str(invitation_id),

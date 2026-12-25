@@ -33,10 +33,12 @@ from policy_system.persistence.repository_models import (
     AuditEventRecord,
     ChapterRevisionDraft,
     JurisdictionRecord,
+    MissingParameterError,
     ParameterRecord,
     ParameterUnit,
     PolicyChapterRecord,
     PolicyRepositoryProtocol,
+    ResolvedParameters,
     WorkflowRole,
     candidate_quote_literals,
     compute_audit_event_digest,
@@ -473,12 +475,12 @@ class PolicyRepository(
         as_of: date,
         keys_and_dimensions: list[tuple[str, str]],
         as_of_recorded: datetime | None = None,
-    ) -> dict[tuple[str, str], ParameterRecord]:
+    ) -> ResolvedParameters:
         from psycopg.rows import dict_row
 
         chain = self.jurisdiction_chain(jurisdiction)
         if not chain or not keys_and_dimensions:
-            return {}
+            return ResolvedParameters(jurisdiction=jurisdiction, as_of=as_of)
         cache = _PARAMETER_SNAPSHOT_CACHE.get()
         if cache is not None:
             recorded_ts = as_of_recorded or cache.default_recorded_ts
@@ -520,7 +522,9 @@ class PolicyRepository(
                     }
                 cache.params[cache_key] = full_map
             wanted = set(keys_and_dimensions)
-            return {k: full_map[k] for k in wanted if k in full_map}
+            return ResolvedParameters(
+                {k: full_map[k] for k in wanted if k in full_map}, jurisdiction=jurisdiction, as_of=as_of
+            )
 
         recorded_ts = as_of_recorded or datetime.now(UTC)
         wanted_keys = sorted({k for k, _ in keys_and_dimensions})
@@ -556,7 +560,11 @@ class PolicyRepository(
             cur.execute(sql, (chain, wanted_keys, as_of, recorded_ts, recorded_ts, chain))
             rows = [ParameterRecord(**row) for row in cur.fetchall()]
         wanted = set(keys_and_dimensions)
-        return {(r.param_key, r.dimension): r for r in rows if (r.param_key, r.dimension) in wanted}
+        return ResolvedParameters(
+            {(r.param_key, r.dimension): r for r in rows if (r.param_key, r.dimension) in wanted},
+            jurisdiction=jurisdiction,
+            as_of=as_of,
+        )
 
     def list_chapter_parameters(
         self,
@@ -885,4 +893,6 @@ __all__ = [
     "quote_contains_literal",
     "segregate_fti_payload",
     "verify_parameter_against_quote",
+    "MissingParameterError",
+    "ResolvedParameters",
 ]

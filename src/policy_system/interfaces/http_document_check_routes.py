@@ -54,16 +54,16 @@ from policy_system.notices.notice_drafts import (
     NoticeDraft,
     NoticeDraftRequest,
 )
-from policy_system.security.staff_access import (
-    DocumentUploaderPrincipal,
-    require_document_uploader,
-)
 from policy_system.notices.notice_drafts import generate_notice_draft as build_notice_draft
 from policy_system.persistence.repository_document_rules import (
     DocumentRuleRepositoryProtocol,
     DocumentVerificationRuleRecord,
 )
 from policy_system.rules.jurisdiction_calendar import today_in
+from policy_system.security.staff_access import (
+    DocumentUploaderPrincipal,
+    require_document_uploader,
+)
 
 logger = logging.getLogger(__name__)
 

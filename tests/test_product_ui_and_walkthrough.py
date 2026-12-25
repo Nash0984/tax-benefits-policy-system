@@ -37,7 +37,7 @@ class ProductUiAndWalkthroughTests(unittest.TestCase):
 
             sign_in_default = client.get("/sign-in")
             self.assertEqual(sign_in_default.status_code, 200)
-            self.assertIn("Organization sign-in is not set up for this environment.", sign_in_default.text)
+            self.assertIn("Sign-in is not set up for this environment.", sign_in_default.text)
             self.assertNotIn("/sign-in/token", sign_in_default.text)
             self.assertNotIn("/sign-in/walkthrough", sign_in_default.text)
             self.assertEqual(client.post("/sign-in/token").status_code, 404)

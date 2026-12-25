@@ -107,6 +107,41 @@ class ParameterRecord(BaseModel):
     quote_sha256: str
 
 
+class MissingParameterError(KeyError, ValueError):
+    """A rule read a figure that has no value on the date it was asked for.
+
+    It is a ``ValueError`` so the callers that already skip a program whose figures are
+    missing on a date (they catch ``ValueError``) skip it here too, and a ``KeyError`` so
+    code that looks a figure up and catches ``KeyError`` keeps working.
+    """
+
+
+class ResolvedParameters(dict[tuple[str, str], "ParameterRecord"]):
+    """The figures found for one jurisdiction and date, keyed by (param_key, dimension).
+
+    Reading a figure that is not here raises ``MissingParameterError`` with the figure
+    and the date, in place of a bare ``KeyError``. ``in``, ``get`` and iteration work as
+    for any ``dict``.
+    """
+
+    def __init__(
+        self,
+        records: dict[tuple[str, str], ParameterRecord] | None = None,
+        *,
+        jurisdiction: str = "",
+        as_of: date | None = None,
+    ) -> None:
+        super().__init__(records or {})
+        self.jurisdiction = jurisdiction
+        self.as_of = as_of
+
+    def __missing__(self, key: tuple[str, str]) -> ParameterRecord:
+        param_key, dimension = key
+        where = f" for {self.jurisdiction}" if self.jurisdiction else ""
+        when = f" on {self.as_of.isoformat()}" if self.as_of else ""
+        raise MissingParameterError(f"No {param_key} ({dimension}) figure{where}{when}.")
+
+
 class ChapterRevisionDraft(BaseModel):
     slug: str
     program: str
@@ -460,7 +495,7 @@ class PolicyRepositoryProtocol(Protocol):
         as_of: date,
         keys_and_dimensions: list[tuple[str, str]],
         as_of_recorded: datetime | None = None,
-    ) -> dict[tuple[str, str], ParameterRecord]: ...
+    ) -> ResolvedParameters: ...
 
     def list_chapter_parameters(
         self,

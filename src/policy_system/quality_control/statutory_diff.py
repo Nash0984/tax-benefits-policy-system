@@ -24,6 +24,7 @@ from policy_system.persistence.repository import (
     ParameterUnit,
     PolicyChapterRecord,
     PolicyRepositoryProtocol,
+    ResolvedParameters,
     WorkflowRole,
     compute_sha256_hex,
 )
@@ -345,14 +346,16 @@ class _OverlayStagingRepository:
         as_of: date,
         keys_and_dimensions: list[tuple[str, str]],
         as_of_recorded: datetime | None = None,
-    ) -> dict[tuple[str, str], ParameterRecord]:
-        resolved = dict(
+    ) -> ResolvedParameters:
+        resolved = ResolvedParameters(
             self._base.resolve_parameters(
                 jurisdiction=jurisdiction,
                 as_of=as_of,
                 keys_and_dimensions=keys_and_dimensions,
                 as_of_recorded=as_of_recorded,
-            )
+            ),
+            jurisdiction=jurisdiction,
+            as_of=as_of,
         )
         chain = self._base.jurisdiction_chain(jurisdiction)
         wanted = set(keys_and_dimensions)

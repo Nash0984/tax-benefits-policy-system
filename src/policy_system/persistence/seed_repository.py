@@ -16,6 +16,7 @@ from policy_system.persistence.repository import (
     ParameterRecord,
     ParameterUnit,
     PolicyChapterRecord,
+    ResolvedParameters,
     WorkflowRole,
     compute_sha256_hex,
 )
@@ -487,13 +488,13 @@ class SeedSqlMemoryRepository(
         as_of: date,
         keys_and_dimensions: list[tuple[str, str]],
         as_of_recorded: datetime | None = None,
-    ) -> dict[tuple[str, str], ParameterRecord]:
+    ) -> ResolvedParameters:
         chain = self.jurisdiction_chain(jurisdiction)
         if not chain:
-            return {}
+            return ResolvedParameters(jurisdiction=jurisdiction, as_of=as_of)
         rec_ts = as_of_recorded or datetime.now(UTC)
         wanted = set(keys_and_dimensions)
-        resolved: dict[tuple[str, str], ParameterRecord] = {}
+        resolved = ResolvedParameters(jurisdiction=jurisdiction, as_of=as_of)
         for jur in chain:
             for p_rec, e_start, e_end, r_start, r_end in self.parameters:
                 pair = (p_rec.param_key, p_rec.dimension)

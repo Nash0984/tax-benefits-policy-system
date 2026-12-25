@@ -165,8 +165,8 @@ def test_scan_privacy_instructions_stay_visible_outside_optional_explanation():
     for warning in (
         "authorized to process",
         "Redaction may miss personal details",
-        "not your device or an external AI provider",
-        "not saved to the database",
+        "not an external AI provider",
+        "does not save the file or result to the database",
         "until cleared or closed",
         "cannot determine agency acceptance or eligibility",
     ):

@@ -21,7 +21,7 @@ from typing import Literal
 
 from pydantic import BaseModel, Field
 
-from policy_system.persistence.repository import ParameterRecord, PolicyRepositoryProtocol
+from policy_system.persistence.repository import PolicyRepositoryProtocol, ResolvedParameters
 from policy_system.rules.household_units import PersonFact
 
 VehicleExemptUse = Literal[
@@ -98,8 +98,12 @@ def _resolve_params_with_us(
     as_of_date: date,
     specs: list[tuple[str, str]],
     as_of_recorded: datetime | None = None,
-) -> dict[tuple[str, str], ParameterRecord]:
-    res = dict(repo.resolve_parameters(jurisdiction, as_of_date, specs, as_of_recorded))
+) -> ResolvedParameters:
+    res = ResolvedParameters(
+        repo.resolve_parameters(jurisdiction, as_of_date, specs, as_of_recorded),
+        jurisdiction=jurisdiction,
+        as_of=as_of_date,
+    )
     missing = [sp for sp in specs if sp not in res]
     if missing and jurisdiction != "us":
         us_res = repo.resolve_parameters("us", as_of_date, missing, as_of_recorded)

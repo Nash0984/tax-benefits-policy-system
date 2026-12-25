@@ -16,7 +16,6 @@ from cryptography.hazmat.primitives.asymmetric import ec, padding, rsa, utils
 from pydantic import BaseModel, Field
 
 from policy_system.security.claim_bindings import (
-    AALLevel as AALLevel,
     GOOGLE_ISSUER,
     resolve_assurance_claims,
     resolve_identity_claims,
@@ -25,6 +24,7 @@ from policy_system.security.claim_bindings import HARDWARE_AMR_VALUES as HARDWAR
 from policy_system.security.claim_bindings import (
     PROHIBITED_AAL3_SYNC_AMR as PROHIBITED_AAL3_SYNC_AMR,
 )
+from policy_system.security.claim_bindings import AALLevel as AALLevel
 
 PKCEMethod = Literal["S256"]
 
