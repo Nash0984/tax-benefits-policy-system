@@ -1,7 +1,7 @@
 {
   "repository": "Nash0984/rules-jawn",
-  "commit": "838554cd4b24a81ef3561d27978ff2d66d38b8d6",
-  "commit_time": "2026-12-19T19:30:07-05:00",
+  "commit": "a11ad5ae88b2de2e093e61d72f6d468911721caa",
+  "commit_time": "2026-12-25T14:52:11-05:00",
   "records": [
     {
       "path": "rules/CA/chip/register-chip-child-magi-limit-bps-default-ca.json",
@@ -310,7 +310,7 @@
     {
       "path": "rules/PA/chip/register-chip-child-magi-limit-bps-default-pa.json",
       "id": "register.chip-child-magi-limit-bps.default.pa",
-      "sha256": "afef9342ec8d9cf199fae0c6f39ef4fb84448b155495cb98c8f35b7bea25e81a",
+      "sha256": "07aa7a3fafc5db63619a21d86b6c901c7800694fe141fb07bfb0220da8e9fb20",
       "jurisdiction_code": "pa",
       "param_key": "chip_child_magi_limit_bps",
       "dimension": "default"

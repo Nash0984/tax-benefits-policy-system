@@ -210,13 +210,15 @@ def test_db_sync_moves_the_pennsylvania_chip_title_with_its_figure() -> None:
             if (r.jurisdiction_code, r.param_key) == ("pa", "chip_child_magi_limit_bps")
         ]
         assert len(chip) == 2
-        records = [_record(r, 314, "The limit is 314% FPL.") for r in chip]
+        # The pinned release already holds 314% (rules jawn's corrected figure); a later release
+        # with another figure moves the title, summary and guide with it.
+        records = [_record(r, 300, "The limit is 300% FPL.") for r in chip]
         record = {
             **records[0], "unit": "percent", "versions": [r["versions"][0] for r in records],
         }
         url = "https://rules.example"
         sync_rules_jawn_figures(connection, APPROVED, pinned=True)
-        assert all("319% FPL" in part for text in chip_text(connection) for part in text[:1])
+        assert all("314% FPL" in part for text in chip_text(connection) for part in text[:1])
         lines = sync_rules_jawn_figures(connection, APPROVED, get=_fake_get(_pack(record)), base_url=url)
         assert lines == [
             f"Rules jawn release {COMMIT[:8]}: 2 rows replaced.",
@@ -224,7 +226,7 @@ def test_db_sync_moves_the_pennsylvania_chip_title_with_its_figure() -> None:
         ]
         assert len(chip_text(connection)) == 2
         for text in chip_text(connection):
-            assert all("314%" in part and "319" not in part for part in text)
+            assert all("300%" in part and "314" not in part for part in text)
         again = sync_rules_jawn_figures(connection, APPROVED, get=_fake_get(_pack(record)), base_url=url)
         assert again[-1] == "Chapter text taken from its figure: 0 chapters changed."
 

@@ -12,9 +12,11 @@ dates: its value (converted to the Navigator's unit), citation, verbatim quote a
 address. Rows for dates the record does not cover keep the Navigator's own figure.
 
 `pin_rules_jawn_release` writes the lock and the records from a rules jawn checkout. It takes
-only records that agree with the Navigator's stored values on every date both cover, quote the
-same words, and cite sources on the Navigator's approved source hosts, and lists the ones it leaves out, so a
-wrong figure or source address is fixed in rules jawn before it moves.
+each record that passes the audit `db-sync` runs on the latest release (`audit_figure`): the
+Navigator has a row for the period, the source is on an approved host, the unit converts and the
+quote holds the figure. A rules jawn figure that differs from the Navigator's replaces it, as it
+does in the live database, so the pin and the database agree. The pin lists the records it leaves
+out, with the reason.
 """
 
 from __future__ import annotations
@@ -30,7 +32,11 @@ from pathlib import Path
 from typing import TYPE_CHECKING, Any
 from urllib.parse import urlparse
 
-from policy_system.persistence.repository_models import ParameterRecord
+from policy_system.persistence.repository_models import (
+    ParameterRecord,
+    compute_sha256_hex,
+    verify_parameter_against_quote,
+)
 from policy_system.settings import REPO_ROOT_DIR
 
 if TYPE_CHECKING:
@@ -245,6 +251,35 @@ def replacements_for(
     return out
 
 
+def audit_figure(
+    figure: RulesJawnFigure,
+    row: ParameterRecord | None,
+    approved_hosts: Collection[str],
+) -> str | None:
+    """Why a figure must be held, or None when it passes.
+
+    The pin step and `db-sync` both run this audit, so the pinned figures and the figures the live
+    database loads from the latest release pass the same checks.
+    """
+    if row is None:
+        return f"{figure.effective_from}: the Navigator has no row for this period; review it"
+    if not is_approved_source(figure.source_url, approved_hosts):
+        return f"{figure.effective_from}: source not on the approved hosts: {figure.source_url}"
+    try:
+        value = figure.navigator_value(row.unit)
+    except RulesJawnLockError as exc:
+        return f"{figure.effective_from}: {exc}"
+    candidate = row.model_copy(
+        update={
+            "value_int": value,
+            "source_quote": figure.source_quote,
+            "quote_sha256": compute_sha256_hex(figure.source_quote),
+        }
+    )
+    ok, message = verify_parameter_against_quote(candidate)
+    return None if ok else f"{figure.effective_from}: the quote does not hold the figure ({message})"
+
+
 def pin_rules_jawn_release(
     checkout: Path,
     navigator_rows: Sequence[ParameterRecord],
@@ -256,9 +291,9 @@ def pin_rules_jawn_release(
 ) -> list[str]:
     """Write the lock and records for the rules jawn checkout at `commit`.
 
-    Takes each `register.*` record that names a Navigator series, agrees with every Navigator
-    row on the dates both cover, quotes the same words, and cites only approved source hosts. Returns the ids left
-    out, with the reason.
+    Takes each `register.*` record that names a Navigator series and passes `audit_figure` for
+    every period, the audit `db-sync` runs on the latest release, so the pin and the live database
+    hold the same figures. Returns the ids left out, with the reason.
     """
     series_rows: dict[tuple[str, str, str], list[ParameterRecord]] = {}
     for row in navigator_rows:
@@ -280,33 +315,21 @@ def pin_rules_jawn_release(
         series = by_id[rule_id]
         try:
             figures = _figures_from_record(record, {rule_id: series})
-            disagreements = [
-                f"{row.effective_from}: Navigator {row.value_int} {row.unit}, rules jawn {figure.value}"
-                for figure in figures
-                for row in series_rows[series]
-                if row.effective_from < (figure.effective_to or date.max)
-                and figure.effective_from < (row.effective_to or date.max)
-                and figure.navigator_value(row.unit) != row.value_int
-            ]
-            # A quote the Navigator corrected (migrations 016 to 018) must not come back.
-            disagreements += [
-                f"{row.effective_from}: the quote differs from the Navigator's"
-                for figure in figures
-                for row in series_rows[series]
-                if (row.effective_from, row.effective_to) == (figure.effective_from, figure.effective_to)
-                and figure.source_quote != row.source_quote
-            ]
         except RulesJawnLockError as exc:
             left_out.append(f"{rule_id}: {exc}")
             continue
-        if disagreements:
-            left_out.append(f"{rule_id}: {'; '.join(disagreements)}")
-            continue
-        unapproved = sorted(
-            {f.source_url for f in figures if not is_approved_source(f.source_url, approved_hosts)}
-        )
-        if unapproved:
-            left_out.append(f"{rule_id}: source not on the approved hosts: {', '.join(unapproved)}")
+        by_period = {(r.effective_from, r.effective_to): r for r in series_rows[series]}
+        reasons = [
+            reason
+            for figure in figures
+            if (
+                reason := audit_figure(
+                    figure, by_period.get((figure.effective_from, figure.effective_to)), approved_hosts
+                )
+            )
+        ]
+        if reasons:
+            left_out.append(f"{rule_id}: {'; '.join(reasons)}")
             continue
         relative = path.relative_to(checkout)
         target = records_dir / relative
