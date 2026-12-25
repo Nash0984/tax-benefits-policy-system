@@ -1,4 +1,4 @@
-"""Applies the engine's correction migrations (016, 017, 018, 021, 022, 023, 027, 028) to the in-memory seed repository.
+"""Applies the engine's correction migrations (016, 017, 018, 021, 022, 023, 027, 028, 029, 030, 031) to the in-memory seed repository.
 
 PostgreSQL runs the migration files directly. The seed repository reads the same files, so both
 stores hold the same corrected figures, quotes and links. Each corrected chapter is a new
@@ -26,6 +26,9 @@ ENGINE_CORRECTION_FILES = (
     "023_actc_floor_and_chip_quotes_match_rules_jawn.sql",
     "027_ssi_income_exclusions_from_january_2025.sql",
     "028_snap_fy2026_amounts_alaska_hawaii_guam_virgin_islands.sql",
+    "029_snap_gross_income_limits_virgin_islands_and_ohio.sql",
+    "030_snap_gross_income_limit_quotes_from_the_usda_chart.sql",
+    "031_dc_medicaid_parent_caretaker_limit_from_january_2026.sql",
 )
 CORRECTION_RECORDED_AT = datetime(2026, 12, 12, tzinfo=UTC)
 QUOTE_REPLACEMENT_RECORDED_AT = datetime(2026, 12, 19, tzinfo=UTC)
