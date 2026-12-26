@@ -278,16 +278,37 @@ def build_ctc_actc_rule_ir(
     )
     taxable_expr = MaxZero(LinearComb(((1, v_agi), (-1, p_std), (-1, StepRef("senior_deduction")))))
 
-    bracket_steps: list[WorksheetStepSpec] = []
+    # The Tax Table taxes its row's midpoint under $100,000 (evaluator_params.tax_table_income_cents).
+    taxable_dollars = FloorDivConst(StepRef("federal_taxable_income"), 100)
+    table_income_expr: IntExpr = IteInt(
+        CompareOp(">=", StepRef("federal_taxable_income"), ConstInt(10_000_000)),
+        StepRef("federal_taxable_income"),
+        IteInt(
+            CompareOp(">=", taxable_dollars, ConstInt(3_000)),
+            scale_expr(5_000, FloorDivConst(sub_expr(taxable_dollars, ConstInt(3_000)), 50), offset=302_500),
+            IteInt(
+                CompareOp(">=", taxable_dollars, ConstInt(25)),
+                scale_expr(2_500, FloorDivConst(sub_expr(taxable_dollars, ConstInt(25)), 25), offset=3_750),
+                IteInt(
+                    CompareOp(">=", taxable_dollars, ConstInt(15)),
+                    ConstInt(2_000),
+                    IteInt(CompareOp(">=", taxable_dollars, ConstInt(5)), ConstInt(1_000), ConstInt(0)),
+                ),
+            ),
+        ),
+    )
+    bracket_steps: list[WorksheetStepSpec] = [
+        WorksheetStepSpec("tax_table_income", "Tax Table Income (Row Midpoint Under $100,000)", tax_cite, table_income_expr),
+    ]
     slice_terms: list[tuple[int, IntExpr]] = []
     prev_u = 0
     for idx, u_val in enumerate(uppers):
         sid = f"tax_slice_b{idx + 1}"
-        sl_expr = MaxZero(sub_expr(MinExpr(StepRef("federal_taxable_income"), ConstInt(u_val)), ConstInt(prev_u)))
+        sl_expr = MaxZero(sub_expr(MinExpr(StepRef("tax_table_income"), ConstInt(u_val)), ConstInt(prev_u)))
         bracket_steps.append(WorksheetStepSpec(sid, f"Taxable Slice Bracket {idx + 1}", tax_cite, sl_expr))
         slice_terms.append((rates[idx], StepRef(sid)))
         prev_u = u_val
-    sl7_expr = MaxZero(sub_expr(StepRef("federal_taxable_income"), ConstInt(prev_u)))
+    sl7_expr = MaxZero(sub_expr(StepRef("tax_table_income"), ConstInt(prev_u)))
     bracket_steps.append(WorksheetStepSpec("tax_slice_b7", "Taxable Slice Bracket 7", tax_cite, sl7_expr))
     slice_terms.append((rates[6], StepRef("tax_slice_b7")))
 
