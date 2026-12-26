@@ -17,7 +17,11 @@ from policy_system.persistence.repository_models import (
     ParameterRecord,
     verify_parameter_against_quote,
 )
-from policy_system.persistence.rules_jawn_figures import RulesJawnFigure, checked_more_recently
+from policy_system.persistence.rules_jawn_figures import (
+    NavigatorCheckAhead,
+    RulesJawnFigure,
+    checked_more_recently,
+)
 from policy_system.persistence.seed_repository import SeedSqlMemoryRepository
 
 REPO = SeedSqlMemoryRepository()
@@ -230,11 +234,14 @@ def _figure(value: int, checked: date) -> RulesJawnFigure:
     )
 
 
-def test_the_newer_check_of_a_figure_wins_until_rules_jawn_records_a_later_one() -> None:
+def test_a_listed_newer_check_wins_until_rules_jawn_records_a_later_one() -> None:
+    # Pennsylvania's $857 FY2026 heating allowance was listed until release d95dabc agreed with it.
     day = date(2026, 12, 26)
-    assert checked_more_recently(_row(85_700, day), _figure(88_700, day - timedelta(days=19)))
-    assert not checked_more_recently(_row(85_700, day), _figure(88_700, day + timedelta(days=1)))
-    assert not checked_more_recently(_row(85_700, day), _figure(85_700, day - timedelta(days=19)))
+    listed = (NavigatorCheckAhead("register.hcsua-cents.default.pa", date(2025, 10, 1), 85_700, "PA DHS", day),)
+    assert checked_more_recently(_row(85_700, day), _figure(88_700, day - timedelta(days=19)), listed)
+    assert not checked_more_recently(_row(85_700, day), _figure(88_700, day + timedelta(days=1)), listed)
+    assert not checked_more_recently(_row(85_700, day), _figure(85_700, day - timedelta(days=19)), listed)
+    assert not checked_more_recently(_row(85_700, day), _figure(88_700, day - timedelta(days=19)))
 
 
 def test_maine_keeps_its_adopted_amounts_until_its_next_rule_is_adopted() -> None:
