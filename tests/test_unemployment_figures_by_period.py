@@ -36,6 +36,11 @@ def _figure(jurisdiction: str, key: str, on: date) -> int:
         # Maximum weeks follow the unemployment rate: North Carolina and Tennessee pay 12.
         ("nc", "ui_max_weeks", date(2026, 6, 1), 12),
         ("tn", "ui_max_weeks", date(2026, 6, 1), 12),
+        # Louisiana's weeks follow its unemployment rate from claims filed on January 5, 2025, and
+        # Idaho's top row of the weeks table is 21 at a rate of 3% to 3.9%.
+        ("la", "ui_max_weeks", date(2025, 1, 3), 26),
+        ("la", "ui_max_weeks", date(2026, 6, 1), 12),
+        ("id", "ui_max_weeks", date(2026, 6, 1), 21),
     ],
 )
 def test_figures_follow_each_agencys_period(jurisdiction: str, key: str, on: date, value: int) -> None:
