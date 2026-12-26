@@ -220,36 +220,32 @@ class NavigatorCheckAhead:
     checked: date
 
 
-# The one list of Navigator figures kept over rules jawn's copy.
-NAVIGATOR_CHECKS_AHEAD_OF_RULES_JAWN: tuple[NavigatorCheckAhead, ...] = (
-    NavigatorCheckAhead(
-        "register.hcsua-cents.default.pa", date(2025, 10, 1), 85_700,
-        "PA DHS SNAP Handbook 560 Appendix A, Effective October 1, 2025 (Heating $857)",
-        date(2026, 12, 26),
-    ),
-    NavigatorCheckAhead(
-        "register.hcsua-cents.default.dc", date(2025, 10, 1), 38_400,
-        "USDA FNS FY2026 Standard Utility Allowances table (District of Columbia HCSUA 384)",
-        date(2026, 12, 26),
-    ),
-)
+# The one list of Navigator figures kept over rules jawn's copy. It is empty while the pinned
+# release agrees with every figure the Navigator checked more recently (release d95dabc).
+NAVIGATOR_CHECKS_AHEAD_OF_RULES_JAWN: tuple[NavigatorCheckAhead, ...] = ()
 
 
-def listed_check_ahead(figure: RulesJawnFigure) -> NavigatorCheckAhead | None:
+def listed_check_ahead(
+    figure: RulesJawnFigure, entries: Sequence[NavigatorCheckAhead] | None = None
+) -> NavigatorCheckAhead | None:
     return next(
         (
             entry
-            for entry in NAVIGATOR_CHECKS_AHEAD_OF_RULES_JAWN
+            for entry in (NAVIGATOR_CHECKS_AHEAD_OF_RULES_JAWN if entries is None else entries)
             if (entry.rule_id, entry.effective_from) == (figure.rule_id, figure.effective_from)
         ),
         None,
     )
 
 
-def checked_more_recently(row: ParameterRecord, figure: RulesJawnFigure) -> bool:
+def checked_more_recently(
+    row: ParameterRecord,
+    figure: RulesJawnFigure,
+    entries: Sequence[NavigatorCheckAhead] | None = None,
+) -> bool:
     """True when this figure is listed in NAVIGATOR_CHECKS_AHEAD_OF_RULES_JAWN, the Navigator's
     row was checked after rules jawn's figure, and the two differ. Only a listed figure is kept."""
-    if listed_check_ahead(figure) is None:
+    if listed_check_ahead(figure, entries) is None:
         return False
     try:
         value = figure.navigator_value(row.unit)
@@ -258,11 +254,13 @@ def checked_more_recently(row: ParameterRecord, figure: RulesJawnFigure) -> bool
     return row.checked_date > figure.checked_date and row.value_int != value
 
 
-def entries_rules_jawn_now_agrees_with(figures: Iterable[RulesJawnFigure]) -> list[str]:
+def entries_rules_jawn_now_agrees_with(
+    figures: Iterable[RulesJawnFigure], entries: Sequence[NavigatorCheckAhead] | None = None
+) -> list[str]:
     """The listed entries whose rules jawn figure now equals the Navigator's, to remove."""
     agreeing: list[str] = []
     for figure in figures:
-        entry = listed_check_ahead(figure)
+        entry = listed_check_ahead(figure, entries)
         if entry is not None and figure.value == entry.value:
             agreeing.append(f"{entry.rule_id} from {entry.effective_from}")
     return agreeing
