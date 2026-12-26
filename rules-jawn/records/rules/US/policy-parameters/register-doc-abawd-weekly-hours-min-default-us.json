@@ -22,21 +22,22 @@
       "value": 20,
       "legal_basis": [
         {
-          "citation": "7 CFR Secs. 273.2(f)(1)(xiv)(A), 273.24 & 8.139.410.14 NMAC",
+          "citation": "7 CFR 273.24(a)(1)(i)",
           "role": "sets",
-          "url": "https://www.srca.nm.gov/parts/title08/08.139.0410.html",
-          "quote": "Able bodied adults can comply by: working 20 hours per week, averaged monthly; for purposes of this provision, 20 hours per week averaged monthly means 80 hours per month",
-          "quote_sha256": "179a80deed85204c1eff5a3edd5413bf4f420c6bfca37459401e84435b4270d5"
+          "url": "https://www.ecfr.gov/current/title-7/section-273.24",
+          "quote": "Working 20 hours per week, averaged monthly; for purposes of this provision, 20 hours a week averaged monthly means 80 hours a month",
+          "quote_sha256": "2b655a07c67d20d8454db316b76355d46b83bd3dbbb5ca73262cce3cf9b04124",
+          "retrieved_at": "2026-12-25"
         }
       ],
       "evidence": {
-        "verified_by": "Quote-attested parameter register: each quote matched to its source page (2026-11-30)",
-        "verified_at": "2026-11-30"
+        "verified_by": "Claude Code session, 2026-12-25, for Graham O'Neill: read in the linked official source",
+        "verified_at": "2026-12-25"
       },
       "change": {
-        "by": "Quote-attested parameter register: each quote matched to its source page (2026-11-30)",
-        "at": "2026-11-30",
-        "reason": "Imported from Nash0984/graham-oneill-website artifacts/personal-portfolio/src/tools/rules-engine/loaded-rules at 896bff6."
+        "by": "Claude Code session, 2026-12-25, for Graham O'Neill",
+        "at": "2026-12-25",
+        "reason": "The source was New Mexico's rule. It is now the federal rule that sets the hours. The figure is unchanged."
       },
       "title": "US doc_abawd_weekly_hours_min (default)",
       "notes": "The source gives the end as the first day the value no longer applies; the engine stores the last day it applies. Proof task, 2026-12-06: supports; also quoted at https://www.srca.nm.gov/parts/title08/08.139.0410.html."

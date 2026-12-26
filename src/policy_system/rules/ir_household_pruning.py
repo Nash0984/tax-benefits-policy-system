@@ -92,7 +92,8 @@ def prune_household_program_unknowns(
         sua_val: int | None = None
         if sua_known:
             s_c, _, s_err = resolve_snap_utility_allowance(
-                repo, case.jurisdiction, case.as_of_date, max(1, len(snap_ids)), case
+                repo, case.jurisdiction, case.as_of_date, max(1, len(snap_ids)), case,
+                has_elderly_or_disabled=has_ed,
             )
             if s_err is None:
                 sua_val = s_c
@@ -923,7 +924,8 @@ def prune_household_program_unknowns(
     sua_dag: int | None = None
     if sua_known:
         sc, _, serr = resolve_snap_utility_allowance(
-            repo, case.jurisdiction, case.as_of_date, max(1, len(members)), case
+            repo, case.jurisdiction, case.as_of_date, max(1, len(members)), case,
+            has_elderly_or_disabled=(is_abd == 1),
         )
         if serr is None:
             sua_dag = sc

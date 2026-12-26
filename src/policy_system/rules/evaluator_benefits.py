@@ -369,6 +369,76 @@ class EvaluatorBenefitsMixin(EvaluatorSnapMixin):
         cite = params[("chip_child_magi_limit_bps", "default")].citation
 
         if children_u19:
+            # A child eligible for Medicaid is not a targeted low-income child, so CHIP covers only
+            # children above their Medicaid limit (42 CFR 457.310(b)(2)(i)). Each child's limit
+            # depends on age (under 1, 1 to 5, 6 to 18) and is read with its own MAGI household.
+            medicaid_child = self._repo.resolve_parameters(
+                jurisdiction=case.jurisdiction,
+                as_of=case.as_of_date,
+                keys_and_dimensions=[
+                    ("medicaid_child_0_1_magi_bps", "default"),
+                    ("medicaid_child_1_5_magi_bps", "default"),
+                    ("medicaid_child_6_18_magi_bps", "default"),
+                ],
+                as_of_recorded=case.as_of_recorded,
+            )
+            chip_children: list[str] = []
+            medicaid_children: list[str] = []
+            child_lines: list[WorksheetLine] = []
+            for cid in children_u19:
+                unit_ids = units.magi_units_by_person_id.get(cid, units.magi_member_ids)
+                unit_size = units.magi_effective_size_by_person_id.get(cid, len(unit_ids))
+                child_fpl, _, child_fpl_err = resolve_scaled_fpl_monthly_cents(
+                    self._repo, case.jurisdiction, case.as_of_date, max(1, unit_size),
+                    case.as_of_recorded,
+                )
+                if child_fpl_err or child_fpl is None:
+                    return ProgramDetermination(
+                        program="CHIP",
+                        status="NO_VERIFIED_AUTHORITY",
+                        reason=child_fpl_err or "Missing CHIP FPL parameters.",
+                    )
+                age = by_id[cid].age or 0
+                age_key = (
+                    "medicaid_child_0_1_magi_bps" if age < 1
+                    else "medicaid_child_1_5_magi_bps" if age < 6
+                    else "medicaid_child_6_18_magi_bps"
+                )
+                child_magi = sum(
+                    (by_id[pid].monthly_wages_cents or 0) + (by_id[pid].monthly_unearned_income_cents or 0)
+                    for pid in unit_ids
+                )
+                medicaid_rec = medicaid_child.get((age_key, "default"))
+                if medicaid_rec is not None:
+                    medicaid_ceiling = (child_fpl * medicaid_rec.value_int) // 10_000
+                    child_lines.append(
+                        WorksheetLine(
+                            step=f"child_medicaid_limit_{cid}",
+                            label=f"Children's Medicaid MAGI Ceiling (age {age})",
+                            amount_cents=medicaid_ceiling,
+                            citation=medicaid_rec.citation,
+                        )
+                    )
+                    if child_magi <= medicaid_ceiling:
+                        medicaid_children.append(cid)
+                        continue
+                if child_magi <= (child_fpl * limit_bps) // 10_000:
+                    chip_children.append(cid)
+            if not chip_children and medicaid_children:
+                return ProgramDetermination(
+                    program="CHIP",
+                    status="INELIGIBLE",
+                    citations=sorted({"42 CFR sec. 457.310(b)(2)(i)", *(line.citation for line in child_lines)}),
+                    worksheet=child_lines,
+                    reason=(
+                        "The children's income is within the Medicaid limit for children, so they "
+                        "qualify for Medicaid, which comes before CHIP. CHIP covers children whose "
+                        "income is above the Medicaid limit and within the CHIP limit."
+                    ),
+                )
+            if chip_children:
+                children_u19 = chip_children
+
             rep_child_id = children_u19[0]
             child_magi_ids = units.magi_units_by_person_id.get(rep_child_id, units.magi_member_ids)
             eff_chip_size = units.magi_effective_size_by_person_id.get(rep_child_id, len(child_magi_ids))

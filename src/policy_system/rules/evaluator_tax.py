@@ -519,7 +519,7 @@ class EvaluatorTaxMixin(EvaluatorLocalTaxMixin):
             },
         )
         amt = ir_res.annual_benefit_cents
-        ws_tail = [w for w in ir_res.worksheet if w.step in {"nys_eitc", "nyc_eitc", "ca_caleitc_credit", "ca_yctc_credit", "estimated_state_income_tax", "state_eitc"}]
+        ws_tail = [w for w in ir_res.worksheet if w.step in {"nys_eitc_before_household_credit", "nys_household_credit", "nys_eitc", "nyc_eitc", "ca_caleitc_credit", "ca_yctc_credit", "estimated_state_income_tax", "state_eitc"}]
         return ProgramDetermination(
             program="State Earned Income Tax Credit",
             status="ELIGIBLE" if amt > 0 else "INELIGIBLE",
