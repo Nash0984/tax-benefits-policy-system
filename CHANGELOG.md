@@ -3,20 +3,18 @@
 This file follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and
 [Semantic Versioning 2.0.0](https://semver.org/spec/v2.0.0.html).
 
+Each pull request adds its entry as a file in [changelog.d](changelog.d), named
+`+short-topic.added.md`, `.changed.md`, `.fixed.md`, `.removed.md`, `.deprecated.md` or
+`.security.md`, so pull requests never edit this file at the same lines. At a release,
+`uvx towncrier build --version X.Y.Z` moves those files into a section here. The entries under
+[Unreleased] below were written before December 26, 2026, and move into the first such release.
+
+<!-- towncrier release notes start -->
+
 ## [Unreleased]
 
 
 ### Added
-
-- Pages and results now say which year's amount a yearly figure uses when it may be out of date
-  (`rules/figure_years.py`). 1,752 figures that change every year by law, such as Medicare Savings
-  Program resource limits, state median income, state tax brackets and unemployment maximums, hold
-  one amount for several years. A result card, chapter page, chat source or rule map step dated
-  after the year the figure's source names says "This uses the 2025 amount of ... The amount for
-  2026 is not confirmed."; where the source names no year, it gives the date the figure was last
-  checked. Every dollar figure is placed in one group: yearly by law, changed by a legislature or
-  agency, or fixed. Tests stop a new yearly figure from being stored without an end date or for
-  several years.
 
 - `policy-system export-cms-tables` writes `exports/cms_policy_chapters.csv` and
   `exports/cms_policy_parameters.csv` from the current chapters and figures, the same ones

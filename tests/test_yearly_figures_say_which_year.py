@@ -49,8 +49,7 @@ def test_no_yearly_figure_is_stored_without_an_end_date() -> None:
 
 def test_a_yearly_figure_recorded_from_now_on_covers_one_year_and_names_it() -> None:
     late = [
-        row for row in CURRENT
-        if row.param_key in YEARLY_BY_LAW and row.checked_date > THIS_CHANGE
+        row for row in CURRENT if row.param_key in YEARLY_BY_LAW and row.checked_date > THIS_CHANGE
     ]
     assert [
         (row.jurisdiction_code, row.param_key, row.dimension, row.effective_from)
@@ -60,14 +59,23 @@ def test_a_yearly_figure_recorded_from_now_on_covers_one_year_and_names_it() -> 
 
 
 def _yearly_row(citation: str, quote: str) -> ParameterRecord:
-    row = next(r for r in CURRENT if r.param_key == "msp_resource_limit_cents" and held_for_several_years(r))
+    row = next(
+        r
+        for r in CURRENT
+        if r.param_key == "msp_resource_limit_cents" and held_for_several_years(r)
+    )
     return row.model_copy(update={"citation": citation, "source_quote": quote})
 
 
 @pytest.mark.parametrize(
     ("citation", "quote", "year", "last_day"),
     [
-        ("IRS Rev. Proc. 2025-32", "For tax year 2026, the amount is $1,000.", "2026", date(2026, 12, 31)),
+        (
+            "IRS Rev. Proc. 2025-32",
+            "For tax year 2026, the amount is $1,000.",
+            "2026",
+            date(2026, 12, 31),
+        ),
         ("USDA FNS FY 2027 SNAP COLA Memo", "The limit is $3,000.", "FY2027", date(2027, 9, 30)),
         ("Ala. Code sec. 40-18-5", "The deduction is $2,500.", None, None),
     ],
@@ -89,6 +97,19 @@ def test_a_page_dated_after_the_source_year_says_which_year_it_uses() -> None:
     )
 
 
+def test_a_page_dated_before_the_source_year_says_a_later_years_amount_is_used() -> None:
+    row = _yearly_row(
+        "CMS Informational Bulletin, November 24, 2026",
+        "Effective January 1, 2027, the resource standards for single and married QMBs, SLMBs, "
+        "and QIs will be, respectively, $10,320 and $15,470.",
+    )
+    assert figure_year_note(row, date(2027, 6, 1)) is None
+    assert figure_year_note(row, date(2026, 3, 1)) == (
+        "This uses the 2027 amount of the Medicare Savings Program resource limit. "
+        "The amount for 2026 is not confirmed."
+    )
+
+
 def test_a_fiscal_year_source_names_the_current_fiscal_year() -> None:
     row = _yearly_row("USDA FNS SNAP Standard Utility Allowances Table FY26", "FY2026 HCSUA $512.")
     assert figure_year_note(row, date(2026, 12, 5)) == (
@@ -100,7 +121,8 @@ def test_a_fiscal_year_source_names_the_current_fiscal_year() -> None:
 def test_a_utility_allowance_with_no_fy2027_amount_says_so() -> None:
     # Guam's agency has published no FY2027 utility allowances (migration 033).
     guam = next(
-        r for r in CURRENT
+        r
+        for r in CURRENT
         if (r.jurisdiction_code, r.param_key) == ("gu", "tua_cents") and held_for_several_years(r)
     )
     note = figure_year_note(guam, date(2026, 12, 5))
@@ -117,9 +139,12 @@ def test_a_source_with_no_year_gives_the_date_it_was_checked() -> None:
 
 def test_figures_with_their_own_year_and_other_groups_get_no_note() -> None:
     dated = next(
-        r for r in CURRENT
-        if r.param_key in YEARLY_BY_LAW and not held_for_several_years(r)
-        and r.effective_to is not None and r.effective_to > date(2026, 12, 26)
+        r
+        for r in CURRENT
+        if r.param_key in YEARLY_BY_LAW
+        and not held_for_several_years(r)
+        and r.effective_to is not None
+        and r.effective_to > date(2026, 12, 26)
     )
     assert figure_year_note(dated, dated.effective_to - timedelta(days=1)) is None
     fixed = next(r for r in CURRENT if r.param_key in FIXED)
@@ -134,17 +159,29 @@ def test_the_result_card_and_the_chapter_page_show_the_note() -> None:
     body = {
         "audience": "public",
         "members": [
-            {"person_id": "p1", "age": 70, "is_primary_applicant": True, "is_elderly_or_disabled": True,
-             "monthly_wages_cents": 0, "monthly_unearned_income_cents": 120_000},
+            {
+                "person_id": "p1",
+                "age": 70,
+                "is_primary_applicant": True,
+                "is_elderly_or_disabled": True,
+                "monthly_wages_cents": 0,
+                "monthly_unearned_income_cents": 120_000,
+            },
         ],
-        "case": {"jurisdiction": "pa", "as_of_date": "2027-02-01",
-                 "as_of_recorded": datetime(2026, 12, 27, tzinfo=UTC).isoformat(),
-                 "monthly_rent_or_mortgage_cents": 50_000, "has_heating_cooling_or_liheap_gt_20": True,
-                 "countable_resources_cents": 100_000},
+        "case": {
+            "jurisdiction": "pa",
+            "as_of_date": "2027-02-01",
+            "as_of_recorded": datetime(2026, 12, 27, tzinfo=UTC).isoformat(),
+            "monthly_rent_or_mortgage_cents": 50_000,
+            "has_heating_cooling_or_liheap_gt_20": True,
+            "countable_resources_cents": 100_000,
+        },
     }
     response = client.post("/api/v1/evaluate", json=body)
     assert response.status_code == 200, response.text
     cards = {card["program"]: card for card in response.json()["program_cards"]}
     msp = cards["Medicare Savings Programs"]
-    assert any("Medicare Savings Program resource limit" in note for note in msp["figure_year_notes"])
+    assert any(
+        "Medicare Savings Program resource limit" in note for note in msp["figure_year_notes"]
+    )
     assert "The amount for 2027 is not confirmed." in msp["explanation"]

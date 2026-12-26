@@ -112,49 +112,97 @@ YEARLY_BY_LAW: dict[str, str] = {
     "wic_monthly_package_per_person_cents": "the WIC food package value",
 }
 
-CHANGED_BY_LEGISLATURE_OR_AGENCY = frozenset({
-    "bbce_asset_limit_cents", "ccdf_asset_limit_cents", "cdctc_expense_cap_cents",
-    "cdctc_tier1_agi_cents", "cdctc_tier2_agi_cents", "chi_rap_max_grant_cents",
-    "chi_ubr_ref_monthly_bill_cents", "cook_disability_eav_cents", "cook_homeowner_eav_cents",
-    "cook_senior_eav_cents", "cook_senior_freeze_annual_value_cents",
-    "cook_senior_freeze_income_limit_cents", "ctc_max_per_child_cents", "nap_resource_limit_cents",
-    "ny_escc_older_child_4_16_cents", "nyc_eitc_band_threshold_cents",
-    "nyc_fair_fares_monthly_per_adult_cents", "nyc_rent_freeze_annual_value_cents",
-    "nyc_rent_freeze_income_limit_cents", "nyc_stc_fixed_cents", "nyc_stc_income_limit_cents",
-    "pa1000_max_base_rebate_cents", "pa_sp_base_100_cents", "pa_sp_decile_step_cents",
-    "pa_sp_dependent_add_cents", "pa_tanf_applicant_earned_deduction_cents", "pa_tanf_fsa_monthly_cents",
-    "pfml_min_base_period_wages_cents", "phl_bsrp_max_grant_cents", "phl_homestead_exemption_cents",
-    "phl_loop_income_limit_cents", "phl_tap_min_bill_monthly_cents", "phl_tap_ref_monthly_water_cents",
-    "phl_uesf_max_grant_cents", "pr_eitc_max_credit_cents", "pr_eitc_max_income_cents",
-    "savers_25b_max_contrib_cents", "savers_match_max_contribution_cents",
-    "snap_state_additional_vehicle_fmv_exempt_cents", "snap_state_first_vehicle_fmv_exempt_cents",
-    "state_ctc_max_per_child_cents", "state_ctc_phaseout_start_cents", "state_eitc_cap_cents",
-    "state_min_allotment_cents", "state_std_deduction_single_cents", "tanf_earned_disregard_flat_cents",
-    "tanf_max_grant_cents", "tanf_resource_limit_cents", "tanf_vehicle_exemption_cents",
-    "ui_min_base_period_wages_cents", "vita_schedule_c_expense_cap",
-})
+CHANGED_BY_LEGISLATURE_OR_AGENCY = frozenset(
+    {
+        "bbce_asset_limit_cents",
+        "ccdf_asset_limit_cents",
+        "cdctc_expense_cap_cents",
+        "cdctc_tier1_agi_cents",
+        "cdctc_tier2_agi_cents",
+        "chi_rap_max_grant_cents",
+        "chi_ubr_ref_monthly_bill_cents",
+        "cook_disability_eav_cents",
+        "cook_homeowner_eav_cents",
+        "cook_senior_eav_cents",
+        "cook_senior_freeze_annual_value_cents",
+        "cook_senior_freeze_income_limit_cents",
+        "ctc_max_per_child_cents",
+        "nap_resource_limit_cents",
+        "ny_escc_older_child_4_16_cents",
+        "nyc_eitc_band_threshold_cents",
+        "nyc_fair_fares_monthly_per_adult_cents",
+        "nyc_rent_freeze_annual_value_cents",
+        "nyc_rent_freeze_income_limit_cents",
+        "nyc_stc_fixed_cents",
+        "nyc_stc_income_limit_cents",
+        "pa1000_max_base_rebate_cents",
+        "pa_sp_base_100_cents",
+        "pa_sp_decile_step_cents",
+        "pa_sp_dependent_add_cents",
+        "pa_tanf_applicant_earned_deduction_cents",
+        "pa_tanf_fsa_monthly_cents",
+        "pfml_min_base_period_wages_cents",
+        "phl_bsrp_max_grant_cents",
+        "phl_homestead_exemption_cents",
+        "phl_loop_income_limit_cents",
+        "phl_tap_min_bill_monthly_cents",
+        "phl_tap_ref_monthly_water_cents",
+        "phl_uesf_max_grant_cents",
+        "pr_eitc_max_credit_cents",
+        "pr_eitc_max_income_cents",
+        "savers_25b_max_contrib_cents",
+        "savers_match_max_contribution_cents",
+        "snap_state_additional_vehicle_fmv_exempt_cents",
+        "snap_state_first_vehicle_fmv_exempt_cents",
+        "state_ctc_max_per_child_cents",
+        "state_ctc_phaseout_start_cents",
+        "state_eitc_cap_cents",
+        "state_min_allotment_cents",
+        "state_std_deduction_single_cents",
+        "tanf_earned_disregard_flat_cents",
+        "tanf_max_grant_cents",
+        "tanf_resource_limit_cents",
+        "tanf_vehicle_exemption_cents",
+        "ui_min_base_period_wages_cents",
+        "vita_schedule_c_expense_cap",
+    }
+)
 
-FIXED = frozenset({
-    "doc_expense_change_verify_threshold_cents", "doc_income_change_verify_threshold_cents",
-    "doc_twn_variance_tolerance_cents", "lifeline_monthly_credit_cents", "lis_burial_allowance_cents",
-    "sec8_min_rent_monthly_cents", "snap_initial_proration_min_issuance_cents",
-    "snap_medical_deduction_floor_cents", "snap_qc_error_tolerance_cents",
-    "snap_vehicle_fmv_threshold_cents", "snap_vehicle_inaccessible_return_cents",
-    "ssi_burial_fund_exclusion_cents", "ssi_earned_income_exclusion_cents",
-    "ssi_general_income_exclusion_cents", "ssi_life_insurance_face_cap_cents", "ssi_resource_limit_cents",
-})
+FIXED = frozenset(
+    {
+        "doc_expense_change_verify_threshold_cents",
+        "doc_income_change_verify_threshold_cents",
+        "doc_twn_variance_tolerance_cents",
+        "lifeline_monthly_credit_cents",
+        "lis_burial_allowance_cents",
+        "sec8_min_rent_monthly_cents",
+        "snap_initial_proration_min_issuance_cents",
+        "snap_medical_deduction_floor_cents",
+        "snap_qc_error_tolerance_cents",
+        "snap_vehicle_fmv_threshold_cents",
+        "snap_vehicle_inaccessible_return_cents",
+        "ssi_burial_fund_exclusion_cents",
+        "ssi_earned_income_exclusion_cents",
+        "ssi_general_income_exclusion_cents",
+        "ssi_life_insurance_face_cap_cents",
+        "ssi_resource_limit_cents",
+    }
+)
 
 # A row whose dates cover more than this is held for several years with one amount.
 ONE_YEAR_DAYS = 400
 
 _FISCAL = re.compile(r"\bF?FY[\s_-]?(20\d\d|\d\d)(?!\d)", re.IGNORECASE)
-_CALENDAR = re.compile(r"\b(?:CY|TY|PY|Tax Year|Plan Year|Program Year)\s?(20\d\d)\b", re.IGNORECASE)
+_CALENDAR = re.compile(
+    r"\b(?:CY|TY|PY|Tax Year|Plan Year|Program Year)\s?(20\d\d)\b", re.IGNORECASE
+)
 _YEAR = re.compile(r"\b(20\d\d)\b")
 
 
 @dataclass(frozen=True)
 class SourceYear:
     label: str
+    first_day: date
     last_day: date
 
 
@@ -169,12 +217,12 @@ def source_year(row: ParameterRecord) -> SourceYear | None:
     fiscal = [int(m.group(1)) for m in _FISCAL.finditer(text)]
     if fiscal:
         year = max(y if y >= 2000 else 2000 + y for y in fiscal)
-        return SourceYear(f"FY{year}", date(year, 9, 30))
+        return SourceYear(f"FY{year}", date(year - 1, 10, 1), date(year, 9, 30))
     for pattern in (_CALENDAR, _YEAR):
         years = [int(m.group(1)) for m in pattern.finditer(f"{row.citation} {row.source_quote}")]
         if years:
             year = max(years)
-            return SourceYear(str(year), date(year, 12, 31))
+            return SourceYear(str(year), date(year, 1, 1), date(year, 12, 31))
     return None
 
 
@@ -191,7 +239,9 @@ def figure_year_note(row: ParameterRecord, as_of: date) -> str | None:
         return None
     year = source_year(row)
     if year is not None:
-        if as_of <= year.last_day:
+        # Dated inside the source's own year: the amount is the right one. A date before it
+        # uses a later year's amount, and a date after it an earlier year's; both get the note.
+        if year.first_day <= as_of <= year.last_day:
             return None
         # A federal fiscal year runs October 1 to September 30.
         current = (
