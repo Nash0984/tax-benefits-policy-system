@@ -141,6 +141,27 @@ This file follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and
   map's calculation share `resolve_phl_wage_tax_year_rates_ppm` and `phl_wage_tax_withheld_cents`;
   conformance vector 19 now expects a $483.30 refund.
 
+- SNAP utility allowances now change on October 1, 2026 (migration 033). 160 utility figures in 41
+  jurisdictions held their FY2026 amount for FY2027 too, because the USDA FNS FY2026 table was the
+  only source and USDA has posted no FY2027 table. Each FY2027 amount now comes from the
+  jurisdiction's own SNAP agency, with its words: for example Pennsylvania's non-heating allowance
+  is $505 (it was $488), Texas's basic utility allowance $417 ($400) and New York's Rest of State
+  utility allowance $368. Wrong FY2026 amounts are fixed too: Pennsylvania's heating allowance was
+  $857 (stored as $887), the District of Columbia's $384 ($397), Maryland's telephone allowance
+  $40, New York's Rest of State utility allowance $355 ($388, which was Nassau and Suffolk's, now
+  rows of their own), and Wisconsin's amounts change on May 1, 2026. Figures whose agency has
+  published no FY2027 amount (Alabama, Delaware, Georgia, Guam, Hawaii, Idaho, Iowa, Mississippi,
+  Nevada, Tennessee, Virginia, and the Virgin Islands telephone allowance) keep the FY2026 amount;
+  the new test lists them so no other figure can do so unseen.
+- A Navigator figure checked at its source after rules jawn's copy now stays until rules jawn
+  records a later check (`checked_more_recently`). Rules jawn's register records for the
+  Pennsylvania and District of Columbia FY2026 heating allowances still hold $887 and $397, which
+  would otherwise replace the agency amounts on every deploy.
+- Three tests could not fail or expected an old rule: the figure-and-quote check in
+  `test_01_corpus_integrity` tested the result tuple, which is always true, and now tests its first
+  item; `test_03` checked Alaska's regional and North Carolina's FY2026 utility allowances on a
+  December 2026 date and now uses FY2027's.
+
 - Arkansas's 165% SNAP gross income limit now applies only to a household with an elderly or
   disabled member (migration 032). The Arkansas DHS SNAP Certification Manual, Appendix AA
   (appendices dated October 1, 2026), sets 130% FPL for regular households and 165% for aged or

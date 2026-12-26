@@ -92,17 +92,19 @@ class TestAllProgramsRuleIRCliffsAndPercepLog(unittest.TestCase):
         app, _ = create_app_and_mcp(lambda: cls.svc)
         cls.client = TestClient(app)
 
-    def test_01_corpus_integrity_1404_chapters_7468_quote_verified_parameters(self) -> None:
+    def test_01_corpus_integrity_1404_chapters_7634_quote_verified_parameters(self) -> None:
         self.assertEqual(len(self.repo.jurisdictions), 61)
         # Migration 016 replaces 4 chapter versions and their 55 parameter rows bi-temporally,
         # so the current (open recorded period) counts stay the same. Migration 027 adds 3 SSI
         # exclusion rows for January to September 2025.
         self.assertEqual(sum(1 for _, _, end in self.repo.chapters if end is None), 1404)
-        self.assertEqual(sum(1 for *_, end in self.repo.parameters if end is None), 7468)
+        self.assertEqual(sum(1 for *_, end in self.repo.parameters if end is None), 7634)
 
         for p_rec, _, _, _, _ in self.repo.parameters:
+            # verify_parameter_against_quote returns (ok, message); the tuple itself is always
+            # true, so the check reads its first item.
             self.assertTrue(
-                verify_parameter_against_quote(p_rec),
+                verify_parameter_against_quote(p_rec)[0],
                 f"Quote attestation failed on {p_rec.jurisdiction_code}:{p_rec.param_key}:{p_rec.dimension}",
             )
             self.assertTrue(p_rec.source_url.startswith("https://"))
