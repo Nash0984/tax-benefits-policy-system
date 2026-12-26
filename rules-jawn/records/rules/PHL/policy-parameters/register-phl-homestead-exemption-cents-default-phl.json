@@ -68,6 +68,42 @@
       },
       "title": "PHL phl_homestead_exemption_cents (default)",
       "notes": "Also in webflow_cms_parameters_449.csv. The source gives the end as the first day the value no longer applies; the engine stores the last day it applies. Proof task, 2026-12-06: supports; also quoted at https://www.phila.gov/services/payments-assistance-taxes/taxes/property-and-real-estate-taxes/get-real-estate-tax-relief/get-the-homestead-exemption/."
+    },
+    {
+      "effective": {
+        "from": "2027-01-01",
+        "to": "2027-12-31"
+      },
+      "status": "active",
+      "value": 10000000,
+      "legal_basis": [
+        {
+          "citation": "Philadelphia Department of Revenue, 2027 property assessments notice, June 30, 2026 (Phila. Code 19-1301.1)",
+          "role": "sets",
+          "url": "https://www.phila.gov/2026-06-30-city-of-philadelphia-to-mail-2027-property-assessments-and-launch-expanded-outreach-to-connect-homeowners-to-tax-relief",
+          "quote": "In 2027, the Homestead Exemption will reduce the taxable portion of the assessed value of owner-occupied homes by $100,000.",
+          "quote_sha256": "68ffdb1c28cc21cfff1032312dbbbd3dc88cc5336fd0fb93470e0d679b376de6",
+          "retrieved_at": "2026-12-25"
+        }
+      ],
+      "evidence": {
+        "verified_by": "Claude Code session, 2026-12-25, for Graham O'Neill: read in the linked official source",
+        "verified_at": "2026-12-25"
+      },
+      "change": {
+        "by": "Claude Code session, 2026-12-25, for Graham O'Neill",
+        "at": "2026-12-25",
+        "reason": "The City gives the same $100,000 for 2027."
+      },
+      "title": "PHL phl_homestead_exemption_cents (default)"
+    }
+  ],
+  "tests": [
+    {
+      "name": "In force on 2027-01-05",
+      "on": "2027-01-05",
+      "facts": {},
+      "expect": 10000000
     }
   ],
   "origin": [

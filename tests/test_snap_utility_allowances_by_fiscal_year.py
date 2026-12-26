@@ -242,3 +242,17 @@ def test_maine_keeps_its_adopted_amounts_until_its_next_rule_is_adopted() -> Non
     assert _amount("me", "hcsua_cents", "default", FY2027) == 109_600
     assert _amount("me", "lua_cents", "default", FY2027) == 59_800
     assert _amount("me", "hcsua_cents", "default", FY2026) == 109_600
+
+
+def test_no_jurisdiction_falls_back_to_a_federal_heating_allowance() -> None:
+    # Each agency sets its own (7 CFR 273.9(d)(6)(iii)); the $464 "us" rows came from Texas.
+    assert [
+        row for row in REPO.list_all_parameter_records()
+        if row.jurisdiction_code == "us" and row.param_key in UTILITY_KEYS
+    ] == []
+    from policy_system.rules.evaluator_params import resolve_snap_hcsua_param
+
+    for jurisdiction in ("gu", "hi"):
+        record, error = resolve_snap_hcsua_param(REPO, jurisdiction, FY2027, 3)
+        assert error is None and record is not None
+        assert record.jurisdiction_code == jurisdiction

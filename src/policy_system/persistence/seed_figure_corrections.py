@@ -38,6 +38,7 @@ QUOTE_REPLACEMENT_RECORDED_AT = datetime(2026, 12, 19, tzinfo=UTC)
 PERIOD_SPLIT_RECORDED_AT = datetime(2026, 12, 25, tzinfo=UTC)
 DIMENSION_MOVE_RECORDED_AT = datetime(2026, 12, 26, tzinfo=UTC)
 FIGURE_REPLACEMENT_RECORDED_AT = datetime(2026, 12, 26, tzinfo=UTC)
+RETIRED_FIGURE_RECORDED_AT = datetime(2026, 12, 26, tzinfo=UTC)
 _QUOTE_REPLACEMENTS = re.compile(
     r"^\s*WITH\s+corrected\s*\([^)]*\)\s*AS\s*\(VALUES\s+(.*?)\)\s*,\s*closed\s+AS\b",
     re.IGNORECASE | re.DOTALL,
@@ -52,6 +53,10 @@ _DIMENSION_MOVES = re.compile(
 )
 _FIGURE_REPLACEMENTS = re.compile(
     r"^\s*WITH\s+replaced_figure\s*\([^)]*\)\s*AS\s*\(VALUES\s+(.*?)\)\s*,\s*closed\s+AS\b",
+    re.IGNORECASE | re.DOTALL,
+)
+_RETIRED_FIGURES = re.compile(
+    r"^\s*WITH\s+retired_figure\s*\([^)]*\)\s*AS\s*\(VALUES\s+(.*?)\)\s*UPDATE\b",
     re.IGNORECASE | re.DOTALL,
 )
 _SOURCE_URL_UPDATE = re.compile(
@@ -88,6 +93,7 @@ class SeedFigureCorrectionsMixin:
             self._apply_period_splits(sql_text)
             self._apply_dimension_moves(sql_text)
             self._apply_figure_replacements(sql_text)
+            self._apply_retired_figures(sql_text)
 
     def _apply_quote_replacements(self, sql_text: str) -> None:
         """Replaces current parameter rows by a new row with the quote, citation and address of
@@ -259,6 +265,30 @@ class SeedFigureCorrectionsMixin:
                     self.parameters.append(
                         (replacement, eff_from, eff_to, FIGURE_REPLACEMENT_RECORDED_AT, None)
                     )
+
+    def _apply_retired_figures(self, sql_text: str) -> None:
+        """Ends each current row of a `retired_figure` tuple's series and period, a figure the
+        jurisdiction does not have."""
+        from policy_system.persistence.seed_repository import (
+            _parse_daterange,
+            _split_sql_statements,
+            _split_sql_tuples,
+        )
+
+        for statement in _split_sql_statements(sql_text):
+            match = _RETIRED_FIGURES.match(statement)
+            if match is None:
+                continue
+            for token_row in _split_sql_tuples(match.group(1)):
+                jurisdiction, key, dimension, period = [unquote_sql_literal(token) for token in token_row]
+                dates = _parse_daterange(period)
+                for index, (param, eff_from, eff_to, start, end) in enumerate(list(self.parameters)):
+                    if end is None and (param.jurisdiction_code, param.param_key, param.dimension) == (
+                        jurisdiction,
+                        key,
+                        dimension,
+                    ) and (eff_from, eff_to) == dates:
+                        self.parameters[index] = (param, eff_from, eff_to, start, RETIRED_FIGURE_RECORDED_AT)
 
     def _current_rows_to_replace(
         self,

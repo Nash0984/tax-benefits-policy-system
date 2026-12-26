@@ -68,6 +68,50 @@
       },
       "title": "PHL phl_real_estate_tax_rate_ppm (default)",
       "notes": "Unit in the source: ppm. Also in webflow_cms_parameters_449.csv. The source gives the end as the first day the value no longer applies; the engine stores the last day it applies. Proof task, 2026-12-06: supports; also quoted at https://www.phila.gov/services/payments-assistance-taxes/taxes/property-and-real-estate-taxes/real-estate-tax/."
+    },
+    {
+      "effective": {
+        "from": "2027-01-01",
+        "to": "2027-12-31"
+      },
+      "status": "active",
+      "value": 1.3998,
+      "legal_basis": [
+        {
+          "citation": "Philadelphia Department of Revenue, July 20, 2026",
+          "role": "sets",
+          "url": "https://www.phila.gov/2026-07-20-learn-how-to-lower-your-property-tax-bill-ahead-of-the-2027-valuations",
+          "quote": "The current Real Estate Tax rate is 1.3998%. The rate hasn’t changed since 2016 and will remain the same in 2027.",
+          "quote_sha256": "d55a28dcae46afcee04feb710a7ebf8df729f3db75bd0ec339db146d2a20810d",
+          "retrieved_at": "2026-12-25"
+        },
+        {
+          "citation": "Philadelphia Department of Revenue, July 20, 2026",
+          "role": "sets",
+          "url": "https://www.phila.gov/2026-07-20-learn-how-to-lower-your-property-tax-bill-ahead-of-the-2027-valuations",
+          "quote": "The City rate for tax year 2027 is 0.6159%, and the School District rate is 0.7839%.",
+          "quote_sha256": "811b69087c2e649fde462f29676a28a8b7c1a43d1ae893c424853f80f2c60879",
+          "retrieved_at": "2026-12-25"
+        }
+      ],
+      "evidence": {
+        "verified_by": "Claude Code session, 2026-12-25, for Graham O'Neill: read in the linked official source",
+        "verified_at": "2026-12-25"
+      },
+      "change": {
+        "by": "Claude Code session, 2026-12-25, for Graham O'Neill",
+        "at": "2026-12-25",
+        "reason": "The City gives the same rate for tax year 2027."
+      },
+      "title": "PHL phl_real_estate_tax_rate_ppm (default)"
+    }
+  ],
+  "tests": [
+    {
+      "name": "In force on 2027-01-05",
+      "on": "2027-01-05",
+      "facts": {},
+      "expect": 1.3998
     }
   ],
   "origin": [

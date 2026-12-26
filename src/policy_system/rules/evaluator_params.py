@@ -120,7 +120,7 @@ def resolve_snap_hcsua_param(
         if rkey in resolved:
             return resolved[rkey], None
 
-    # Prefer jurisdiction-specific component standard (e.g. HI, GU) over generic US fallback
+    # Each agency sets its own allowance; no federal amount stands in (7 CFR 273.9(d)(6)(iii)).
     for cand in (
         ("hcsua_cents", exact_dim),
         ("hcsua_cents", cap10_dim),
@@ -137,8 +137,6 @@ def resolve_snap_hcsua_param(
     ):
         if elec_cand in resolved:
             return resolved[elec_cand], None
-    if ("hcsua_cents", "default") in resolved:
-        return resolved[("hcsua_cents", "default")], None
     return (
         None,
         f"No verified parameters in repository for '{jurisdiction}' on {as_of}: "

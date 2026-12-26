@@ -24,3 +24,16 @@ INSERT INTO parameters (chapter_id, jurisdiction_code, param_key, dimension, val
 SELECT d.chapter_id, d.jurisdiction_code, d.param_key, d.dimension, f.value_int, d.unit, f.citation, f.source_quote, f.source_url, f.checked_date::date, f.quote_sha256, d.effective_period, d.agency_id
 FROM closed d
 JOIN replaced_figure f ON f.jurisdiction_code = d.jurisdiction_code AND f.param_key = d.param_key AND f.dimension = d.dimension;
+
+-- The Navigator held a federal ("us") heating and cooling allowance of $464 for FY2026 and FY2027,
+-- quoted from the Texas Works Handbook. No federal amount exists: each state agency sets its own
+-- (7 CFR 273.9(d)(6)(iii)), and Guam, Hawaii and the Virgin Islands have none (USDA FNS FY 2026
+-- SUA table: 0). Those rows are ended, so no jurisdiction can fall back to a Texas amount.
+WITH retired_figure (jurisdiction_code, param_key, dimension, effective_period) AS (VALUES
+    ('us', 'hcsua_cents', 'default', '[2025-10-01, 2026-10-01)'),
+    ('us', 'hcsua_cents', 'default', '[2026-10-01, 2027-10-01)')
+)
+UPDATE parameters p SET recorded_period = tstzrange(lower(p.recorded_period), now(), '[)')
+FROM retired_figure r
+WHERE p.jurisdiction_code = r.jurisdiction_code AND p.param_key = r.param_key AND p.dimension = r.dimension
+  AND p.effective_period = r.effective_period::daterange AND upper_inf(p.recorded_period);
