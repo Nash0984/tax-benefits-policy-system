@@ -423,6 +423,8 @@ class CitedSourceItem(BaseModel):
     parameters: list[ParameterRecord] = Field(default_factory=list)
     prior_parameters: list[ParameterRecord] = Field(default_factory=list)
     is_background_only: bool = False
+    # Yearly figures here that hold an earlier year's amount (rules/figure_years.py).
+    figure_year_notes: list[str] = Field(default_factory=list)
 
 
 class ChatToolTrace(BaseModel):
@@ -543,6 +545,8 @@ class RuleMapNode(BaseModel):
     verbatim_quote: str | None = None
     # True when that quote holds the figure, False when it does not, None when there is none.
     quote_check_passed: bool | None = None
+    # Set when the figure is a yearly one that holds an earlier year's amount.
+    figure_year_note: str | None = None
     effective_dates: str
     source_url: str
     col: int

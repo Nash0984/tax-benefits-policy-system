@@ -3,6 +3,14 @@
 This file follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and
 [Semantic Versioning 2.0.0](https://semver.org/spec/v2.0.0.html).
 
+Each pull request adds its entry as a file in [changelog.d](changelog.d), named
+`+short-topic.added.md`, `.changed.md`, `.fixed.md`, `.removed.md`, `.deprecated.md` or
+`.security.md`, so pull requests never edit this file at the same lines. At a release,
+`uvx towncrier build --version X.Y.Z` moves those files into a section here. The entries under
+[Unreleased] below were written before December 26, 2026, and move into the first such release.
+
+<!-- towncrier release notes start -->
+
 ## [Unreleased]
 
 
