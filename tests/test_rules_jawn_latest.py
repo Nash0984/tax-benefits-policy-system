@@ -115,6 +115,18 @@ def test_a_period_the_navigator_does_not_hold_is_held_for_review() -> None:
     assert "2099-01-01" in held[0]
 
 
+def test_a_figure_set_by_rules_with_no_single_number_is_held_whole() -> None:
+    # Rules jawn 36787f1 sets New Mexico's and California's CHIP limits by age and county, with
+    # "logic" and no "value"; db-sync stopped with a TypeError on such a version.
+    row = _cents_row()
+    record = _record(row, row.value_int, f"The amount is ${row.value_int // 100:,}.")
+    del record["versions"][0]["value"]
+    record["versions"][0]["logic"] = {"when": [{"age_under": 6, "then": 30_000}], "else": 24_000}
+    figures, held = figures_from_pack(_pack(record), _rows(), APPROVED)
+    assert figures == []
+    assert len(held) == 1 and record["id"] in held[0] and "no single number" in held[0]
+
+
 def test_records_that_name_no_navigator_series_are_ignored() -> None:
     record = {"id": "register.no-such-figure.default.us", "unit": "cents", "versions": []}
     assert figures_from_pack(_pack(record), _rows(), APPROVED) == ([], [])
