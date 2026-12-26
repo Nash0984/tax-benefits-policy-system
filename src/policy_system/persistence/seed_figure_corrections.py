@@ -32,6 +32,7 @@ ENGINE_CORRECTION_FILES = (
     "032_arkansas_165_percent_limit_is_for_elderly_or_disabled_households.sql",
     "033_snap_utility_allowances_for_fy2027_from_each_agency.sql",
     "035_medicare_savings_program_figures_by_year.sql",
+    "036_ssi_state_supplements_by_year.sql",
 )
 CORRECTION_RECORDED_AT = datetime(2026, 12, 12, tzinfo=UTC)
 QUOTE_REPLACEMENT_RECORDED_AT = datetime(2026, 12, 19, tzinfo=UTC)

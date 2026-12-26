@@ -55,6 +55,8 @@ POSTGRES_MIGRATIONS = (
     "033_snap_utility_allowances_for_fy2027_from_each_agency.sql",
     # 035 gives the Medicare Savings resource limits and Part B premium one row a year.
     "035_medicare_savings_program_figures_by_year.sql",
+    # 036 gives 39 SSI state supplements one row a year.
+    "036_ssi_state_supplements_by_year.sql",
 )
 CAN_RUN_POSTGRES = shutil.which("initdb") is not None and os.geteuid() != 0
 
