@@ -378,11 +378,10 @@ class ChatRuleMapMixin:
                 and cliff.cliff_trigger_monthly_wages_cents is not None
             ):
                 cliff_summary = (
-                    f"Formal cliff proof: safe wage headroom is "
-                    f"+{_fmt_cents_two_dec(cliff.max_safe_additional_wages_cents)}/mo; "
-                    f"eligibility flips at "
-                    f"{_fmt_cents_two_dec(cliff.cliff_trigger_monthly_wages_cents)}/mo "
-                    f"({cliff.binding_constraint})."
+                    f"This household can earn up to "
+                    f"{_fmt_cents_two_dec(cliff.max_safe_additional_wages_cents)} more a month and stay "
+                    f"eligible; eligibility ends at "
+                    f"{_fmt_cents_two_dec(cliff.cliff_trigger_monthly_wages_cents)} a month in wages."
                 )
             else:
                 z3_den = prove_snap_denial_unsat_core(self._repo, req.members, case_curr)

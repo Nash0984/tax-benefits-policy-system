@@ -21,7 +21,7 @@
   <div class="muted">
     <strong>{{ ch.citation }}</strong> |
     Effective Window: <span class="mono">[{{ ch.effective_from }}, {{ ch.effective_to if ch.effective_to else 'open' }})</span> |
-    <a href="{{ ch.source_url }}" target="_blank" rel="noopener">Official Primary Source</a>
+    <a href="{{ ch.source_url }}" target="_blank" rel="noopener">Open the source</a>
   </div>
 
   {% if detail.sibling_windows | length > 1 %}
@@ -51,21 +51,21 @@
   {% endif %}
 
   <div class="quote-box">
-    <strong>Verbatim Governing Authority (Copied Directly from Primary Source):</strong><br />
+    <strong>The source's words:</strong><br />
     "{{ ch.verbatim_authority }}"
-    <div class="mono muted" style="margin-top:0.3rem;">
-      Verbatim SHA-256: {{ detail.verbatim_sha256 }}
+    <div class="mono muted" style="margin-top:0.3rem;" title="SHA-256 {{ detail.verbatim_sha256 }}">
+      Fingerprint of these words: {{ detail.verbatim_sha256[:12] }}
     </div>
   </div>
 
-  <h3>Quote-Attested Parameter Schedule ({{ detail.param_rows | length }} active rows)</h3>
+  <h3>Figures and their sources ({{ detail.param_rows | length }} in effect)</h3>
   {% if detail.param_rows %}
   <table class="data-table">
     <thead>
       <tr>
-        <th>Parameter Key &amp; Dimension</th>
-        <th>Active Value</th>
-        <th>Verbatim Source Quote, Check Date &amp; SHA-256</th>
+        <th>Figure</th>
+        <th>Amount</th>
+        <th>Source's words and date checked</th>
       </tr>
     </thead>
     <tbody>
@@ -86,8 +86,8 @@
         <td>
           <div>"{{ p.source_quote }}"</div>
           <div class="mono muted" style="margin-top:0.2rem;">
-            Checked {{ p.checked_date }} | SHA-256 {{ p.quote_sha256[:20] }}... |
-            <a href="{{ p.source_url }}" target="_blank" rel="noopener">Primary Source</a>
+            Checked {{ p.checked_date }} |
+            <a href="{{ p.source_url }}" target="_blank" rel="noopener">Open the source</a>
           </div>
         </td>
       </tr>
