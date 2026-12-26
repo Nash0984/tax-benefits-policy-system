@@ -5,6 +5,7 @@ from typing import Literal
 
 from policy_system.persistence.repository import PolicyRepositoryProtocol
 from policy_system.rules.evaluator import _require_params
+from policy_system.rules.evaluator_params import resolve_phl_wage_tax_year_rates_ppm
 from policy_system.rules.household_units import FilingStatus
 from policy_system.rules.ir_ast import (
     AndExpr,
@@ -913,18 +914,17 @@ def build_phl_wage_tax_refund_rule_ir(
         repo,
         "phl",
         as_of_date,
-        [
-            ("phl_wage_tax_standard_rate_ppm", res_dim),
-            ("phl_wage_tax_reduced_rate_bps", "default"),
-        ],
+        [("phl_wage_tax_reduced_rate_bps", "default")],
         as_of_recorded,
     )
-    if err or params is None:
+    year_rates = resolve_phl_wage_tax_year_rates_ppm(repo, as_of_date, res_dim, as_of_recorded)
+    if err or params is None or year_rates is None:
         raise ValueError(err or "Missing Philadelphia Wage Tax parameters")
 
-    std_rec = params[("phl_wage_tax_standard_rate_ppm", res_dim)]
+    # Half the year at the rate in force on January 1 and half at the July 1 rate, as the
+    # screener does (evaluator_params.phl_wage_tax_withheld_cents).
+    first_half_ppm, second_half_ppm, rate_cites = year_rates
     red_rec = params[("phl_wage_tax_reduced_rate_bps", "default")]
-    std_ppm = std_rec.value_int
     red_bps = red_rec.value_int
 
     sp_spec, sp_params = build_pa_schedule_sp_rule_ir(
@@ -951,15 +951,17 @@ def build_phl_wage_tax_refund_rule_ir(
     withheld_expr: IntExpr = (
         ConstInt(max(0, withheld_override_cents))
         if withheld_override_cents is not None
-        else FloorDivConst(add_expr(scale_expr(std_ppm, v_wages_yr), offset=500_000), 1_000_000)
+        else FloorDivConst(
+            add_expr(scale_expr(first_half_ppm + second_half_ppm, v_wages_yr), offset=1_000_000), 2_000_000
+        )
     )
     disc_expr = FloorDivConst(add_expr(scale_expr(red_bps, v_wages_yr), offset=5_000), 10_000)
     refund_expr: IntExpr = IteInt(sp_ok_cond, MaxZero(sub_expr(StepRef("phl_withheld_wage_tax"), StepRef("phl_discounted_wage_tax"))), ConstInt(0))
 
     steps = (
         WorksheetStepSpec("pa_sp_eligibility_income", "PA Schedule SP Line 11 Eligibility Income", sp_spec.citations[0], elig_whole),
-        WorksheetStepSpec("phl_subject_wages", "Annual Wages Subject to Philadelphia Wage Tax", std_rec.citation, v_wages_yr),
-        WorksheetStepSpec("phl_withheld_wage_tax", "Standard Philadelphia Wage Tax Withheld", std_rec.citation, withheld_expr),
+        WorksheetStepSpec("phl_subject_wages", "Annual Wages Subject to Philadelphia Wage Tax", rate_cites[-1], v_wages_yr),
+        WorksheetStepSpec("phl_withheld_wage_tax", "Standard Philadelphia Wage Tax Withheld", "; ".join(rate_cites), withheld_expr),
         WorksheetStepSpec("phl_discounted_wage_tax", "Discounted 1.50% Income-Based Wage Tax", red_rec.citation, disc_expr),
         WorksheetStepSpec("phl_wage_tax_refund", "Refundable Wage Tax Above 1.50%", red_rec.citation, refund_expr),
     )
@@ -977,7 +979,7 @@ def build_phl_wage_tax_refund_rule_ir(
         guards=guards,
         monthly_benefit_expr=FloorDivConst(StepRef("phl_wage_tax_refund"), 12),
         annual_benefit_expr=StepRef("phl_wage_tax_refund"),
-        citations=tuple(sorted({std_rec.citation, red_rec.citation, *sp_spec.citations})),
+        citations=tuple(sorted({*rate_cites, red_rec.citation, *sp_spec.citations})),
     )
     return spec, param_values
 

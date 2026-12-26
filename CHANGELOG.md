@@ -134,6 +134,13 @@ This file follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and
 
 ### Fixed
 
+- The Philadelphia wage tax refund now taxes each half of the tax year at its own rate. The City
+  changes the rate each July 1 (3.74% from July 1, 2025 and 3.735% from July 1, 2026 for
+  residents), and the refund used the rate on the case's date for the whole year. Wages paid
+  evenly through 2026 now have $807.30 withheld on $21,600, not $806.76. The screener and the rule
+  map's calculation share `resolve_phl_wage_tax_year_rates_ppm` and `phl_wage_tax_withheld_cents`;
+  conformance vector 19 now expects a $483.30 refund.
+
 - Arkansas's 165% SNAP gross income limit now applies only to a household with an elderly or
   disabled member (migration 032). The Arkansas DHS SNAP Certification Manual, Appendix AA
   (appendices dated October 1, 2026), sets 130% FPL for regular households and 165% for aged or
