@@ -57,8 +57,14 @@ def test_the_chapter_states_only_its_own_gross_limit(chapter_id: str) -> None:
     rows = _gross_rows(chapter_id)
     assert rows, chapter.slug
     allowed = {f"{value / 100:g}" for value, _, _ in rows}
-    if chapter.jurisdiction_code == "ne":
-        allowed.add("165")
+    # Nebraska and Arkansas also name their raised limit, from its own figure.
+    allowed |= {
+        f"{param.value_int / 100:g}"
+        for param, _from, _to, _start, end in REPO.parameters
+        if end is None
+        and param.chapter_id == chapter_id
+        and param.param_key == "snap_bbce_conditional_gross_limit_bps"
+    }
     for column in (chapter.title, chapter.public_summary, chapter.practitioner_guide):
         assert set(re.findall(r"(\d+(?:\.\d+)?)%", column)) <= allowed, (chapter.slug, column)
 
