@@ -151,11 +151,12 @@
                 <span class="field-hint">Leave blank if unknown. Enter 0 if there is none.</span>
               </div>
               <div class="field">
-                <label for="staff-utilities">Pays heating or cooling costs, or received more than $20 in LIHEAP?</label>
+                <label for="staff-utilities">Pays heating or cooling costs?</label>
                 <select id="staff-utilities">
                   <option value="">Unknown</option>
-                  <option value="true">Yes</option>
-                  <option value="false">No</option>
+                  <option value="pays">Yes, it pays heating or cooling costs</option>
+                  <option value="energy_assistance_only">Only energy assistance (LIHEAP) over $20 in the last 12 months</option>
+                  <option value="no">No</option>
                 </select>
               </div>
               <div class="field">
@@ -1707,7 +1708,9 @@
             has_heating_cooling_or_liheap_gt_20:
               document.getElementById("staff-utilities").value === ""
                 ? null
-                : document.getElementById("staff-utilities").value === "true",
+                : document.getElementById("staff-utilities").value !== "no",
+            heating_cooling_only_from_energy_assistance:
+              document.getElementById("staff-utilities").value === "energy_assistance_only",
             federal_income_tax_liability_cents: dollarsToCents(document.getElementById("staff-tax-liability").value)
           };
           var response = await api("/api/v1/staff/documents/" + selectedDocumentId + "/evaluate", {

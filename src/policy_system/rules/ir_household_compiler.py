@@ -187,7 +187,13 @@ def compile_household_ir_bundle(
 
     rent_c = max(0, (case.monthly_rent_or_mortgage_cents or 0) - max(0, case.unverified_shelter_expense_cents))
     sua_c, _, sua_err = resolve_snap_utility_allowance(
-        repo, case.jurisdiction, case.as_of_date, max(1, len(snap_ids)), case
+        repo, case.jurisdiction, case.as_of_date, max(1, len(snap_ids)), case,
+        has_elderly_or_disabled=any(
+            by_id[i].is_elderly_or_disabled
+            or by_id[i].is_permanently_totally_disabled
+            or ((_a := by_id[i].age) is not None and _a >= 60)
+            for i in snap_ids
+        ),
     )
     if sua_err is not None:
         sua_c = 0
