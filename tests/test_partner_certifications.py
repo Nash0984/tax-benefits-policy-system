@@ -69,6 +69,8 @@ POSTGRES_MIGRATIONS = (
     "040_paid_leave_figures_by_period_from_each_agency.sql",
     # 041 gives the state median income one row for each federal fiscal year.
     "041_state_median_income_by_fiscal_year.sql",
+    # 042 says the Virgin Islands 200 percent gross limit has no confirmed start date.
+    "042_virgin_islands_gross_limit_start_date_is_not_confirmed.sql",
 )
 CAN_RUN_POSTGRES = shutil.which("initdb") is not None and os.geteuid() != 0
 
