@@ -113,7 +113,13 @@
     </div>
   </div>
   <div class="form-row" style="align-items:center;">
-    <label class="usa-label"><input type="checkbox" id="case-sua" {{ 'checked' if initial_case.has_heating_cooling_or_liheap_gt_20 else '' }} /> Heating/Cooling or LIHEAP &gt; $20</label>
+    <label class="usa-label" for="case-sua">Pays heating or cooling costs?
+      <select class="usa-select" id="case-sua">
+        <option value="pays" {{ 'selected' if initial_case.has_heating_cooling_or_liheap_gt_20 and not initial_case.heating_cooling_only_from_energy_assistance else '' }}>Yes, it pays heating or cooling costs</option>
+        <option value="energy_assistance_only" {{ 'selected' if initial_case.has_heating_cooling_or_liheap_gt_20 and initial_case.heating_cooling_only_from_energy_assistance else '' }}>Only energy assistance (LIHEAP) over $20 in the last 12 months</option>
+        <option value="no" {{ 'selected' if not initial_case.has_heating_cooling_or_liheap_gt_20 else '' }}>No</option>
+      </select>
+    </label>
     <label class="usa-label"><input type="checkbox" id="case-consent" {{ 'checked' if initial_case.irc_7216_consent_signed else '' }} /> IRC sec. 7216 Consent Signed</label>
     <label class="usa-label"><input type="checkbox" id="case-owner" {{ 'checked' if initial_case.is_homeowner_primary_residence else '' }} /> Primary Residence Homeowner</label>
     <label class="usa-label"><input type="checkbox" id="case-taxes-ok" {{ 'checked' if initial_case.real_estate_taxes_current_or_in_payment_agreement is not sameas false else '' }} /> Property Taxes Current or in OOPA</label>
@@ -323,7 +329,8 @@
         jurisdiction: document.getElementById("ctx-jurisdiction").value,
         as_of_date: document.getElementById("ctx-as-of").value,
         monthly_rent_or_mortgage_cents: Math.round(Number(document.getElementById("case-rent").value || 0) * 100),
-        has_heating_cooling_or_liheap_gt_20: document.getElementById("case-sua").checked,
+        has_heating_cooling_or_liheap_gt_20: document.getElementById("case-sua").value !== "no",
+        heating_cooling_only_from_energy_assistance: document.getElementById("case-sua").value === "energy_assistance_only",
         irc_7216_consent_signed: document.getElementById("case-consent").checked,
         is_homeowner_primary_residence: document.getElementById("case-owner").checked,
         years_owned_and_occupied: Number(document.getElementById("case-years").value || 0),

@@ -38,6 +38,7 @@ CASE_FACT_UNITS = {
     "assessment_increase_1yr_bps": "bps",
     "assessment_increase_5yr_bps": "bps",
     "has_heating_cooling_or_liheap_gt_20": "boolean",
+    "heating_cooling_only_from_energy_assistance": "boolean",
     "is_homeowner_primary_residence": "boolean",
     "real_estate_taxes_current_or_in_payment_agreement": "boolean",
     "irc_7216_consent_signed": "boolean",
