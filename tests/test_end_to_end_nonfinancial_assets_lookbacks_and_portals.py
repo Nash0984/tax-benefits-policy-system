@@ -387,12 +387,19 @@ class EndToEndStatutoryAndOperationalDepthTests(unittest.TestCase):
         )
         self.assertFalse(evaluate_concrete(pa_ui_quit, pa_ui_qp, abp_env).eligible)
 
+        ca_pfml_q, ca_pfml_p = build_pfml_rule_ir(
+            self.repo, "ca", as_of, qualifying_leave_reason="bonding_new_child", use_quarterly_base_period=True
+        )
+        pfml_env = {k: v for k, v in abp_env.items() if k != "current_monthly_wages_cents"}
+        self.assertTrue(prove_python_z3_equivalence(ca_pfml_q, ca_pfml_p, [pfml_env]).equivalent)
+        self.assertTrue(evaluate_concrete(ca_pfml_q, ca_pfml_p, pfml_env).eligible)
+        # A program that has not started pays nothing: Maryland's FAMLI benefits begin January 1,
+        # 2028 (Maryland Department of Labor).
         md_pfml_q, md_pfml_p = build_pfml_rule_ir(
             self.repo, "md", as_of, qualifying_leave_reason="bonding_new_child", use_quarterly_base_period=True
         )
-        pfml_env = {k: v for k, v in abp_env.items() if k != "current_monthly_wages_cents"}
         self.assertTrue(prove_python_z3_equivalence(md_pfml_q, md_pfml_p, [pfml_env]).equivalent)
-        self.assertTrue(evaluate_concrete(md_pfml_q, md_pfml_p, pfml_env).eligible)
+        self.assertFalse(evaluate_concrete(md_pfml_q, md_pfml_p, pfml_env).eligible)
 
         # 2. CMS 45 CFR 147.102 ACA Age Curves (PA 3:1 age curve vs NY 1.000 community rating, 3-child-<21 cap, Employer MEC)
         pa_24, pa_24p = build_aca_aptc_rule_ir(
