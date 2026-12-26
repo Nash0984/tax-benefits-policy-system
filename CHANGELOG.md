@@ -3,6 +3,14 @@
 This file follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and
 [Semantic Versioning 2.0.0](https://semver.org/spec/v2.0.0.html).
 
+Each pull request adds its entry as a file in [changelog.d](changelog.d), named
+`+short-topic.added.md`, `.changed.md`, `.fixed.md`, `.removed.md`, `.deprecated.md` or
+`.security.md`, so pull requests never edit this file at the same lines. At a release,
+`uvx towncrier build --version X.Y.Z` moves those files into a section here. The entries under
+[Unreleased] below were written before December 26, 2026, and move into the first such release.
+
+<!-- towncrier release notes start -->
+
 ## [Unreleased]
 
 
@@ -133,17 +141,6 @@ This file follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and
 - CI installs dependencies from wheels only (`--no-build`), then builds only this project.
 
 ### Fixed
-
-- Four test files checked figures that the site no longer uses. `test_rules_conformance_and_units`
-  (including the 20 hand-worked conformance vectors), `test_ex_parte_renewals`,
-  `test_z3_session_and_gcs` and `test_policy_studio_drafts_and_checks` built the repository from
-  the raw 002 seed, which skips every later correction (migrations 016 onward) and rules jawn's
-  pinned figures. A figure fixed in a migration could not show up in them, and a correction could
-  change the site without failing them. They now read the figures the site's seed mode uses. Two
-  expectations were checking old figures and are corrected: the homeless shelter deduction case
-  in `test_05` now uses FY2027's $205.66 cap ($468, was $466 with the $143 in 7 CFR
-  273.10(e)(1)(i)(G)), and `test_02` counts current chapters. A new test stops a test from loading
-  the raw seed again.
 
 - SNAP utility allowances now change on October 1, 2026 (migration 033). 160 utility figures in 41
   jurisdictions held their FY2026 amount for FY2027 too, because the USDA FNS FY2026 table was the

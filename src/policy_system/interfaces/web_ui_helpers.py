@@ -30,6 +30,7 @@ from policy_system.persistence.repository import (
 )
 from policy_system.rules.conformance import ConformanceVector, load_conformance_vectors
 from policy_system.rules.evaluator import DwellingAndCaseFacts
+from policy_system.rules.figure_years import figure_year_note
 from policy_system.rules.household_units import PersonFact
 from policy_system.rules.jurisdiction_calendar import today_in
 from policy_system.settings import PACKAGE_DIR, REPO_ROOT_DIR
@@ -470,6 +471,7 @@ def _enrich_chapter_detail(
                 "formatted_value": _fmt_param_value(p.value_int, p.unit),
                 "quote_verified": ok,
                 "quote_reason": reason,
+                "year_note": figure_year_note(p, as_of),
             }
         )
 

@@ -78,6 +78,7 @@
       </div>
       <div class="muted">{{ src.citation }} | Effective {{ src.effective_from }}</div>
       <div class="quote-box">"{{ src.verbatim_authority }}"</div>
+      {% for note in src.figure_year_notes %}<div class="usa-hint">{{ note }}</div>{% endfor %}
       <div class="mono muted">
         SHA-256: {{ src.verbatim_sha256[:24] }}... |
         <a href="{{ src.source_url }}" target="_blank" rel="noopener">Official Source</a>
