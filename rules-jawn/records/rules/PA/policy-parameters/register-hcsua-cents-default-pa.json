@@ -4,8 +4,8 @@
   "former_ids": [
     "register.hcsua_cents.default.pa"
   ],
-  "title": "PA hcsua_cents (default)",
-  "statement": "PA hcsua_cents (default)",
+  "title": "Pennsylvania SNAP heating and cooling allowance, monthly",
+  "statement": "Pennsylvania SNAP heating and cooling allowance, monthly",
   "program": "policy-parameters",
   "jurisdiction": "PA",
   "kind": "parameter",
@@ -19,27 +19,47 @@
         "to": "2026-09-30"
       },
       "status": "active",
-      "value": 88700,
+      "value": 85700,
       "legal_basis": [
         {
-          "citation": "PA DHS SNAP Heating Standard Utility Allowance (HSUA)",
+          "citation": "PA DHS SNAP Handbook, Chapter 560 Appendix A, Tables of Maximum Allowable Deductions (updated August 27, 2026)",
           "role": "sets",
-          "url": "https://www.pa.gov/agencies/dhs/resources/snap/hsua",
-          "quote": "Heating Standard Utility Allowance (HSUA): $887.",
-          "quote_sha256": "c5d18bd30a90b56ceb44e9f6a291b7add41e5d7a931ba41bd8761a4cd6736b1e"
+          "url": "https://services.dpw.state.pa.us/oimpolicymanuals/snap/560_Income_Deductions/560_Appendix_A.htm",
+          "locator": "Effective: October 1, 2025, row 1–3",
+          "quote": "1–3 | $209 | $857 | $488 | $128 | $199 | Actual cost | $744 | $107",
+          "quote_sha256": "eae7391e9b3242608568dc548a915822270a2918fbac96ce07c5a2bd761af1aa",
+          "retrieved_at": "2026-12-12"
+        },
+        {
+          "citation": "PA DHS SNAP Handbook, Chapter 560 Appendix A, Tables of Maximum Allowable Deductions (updated August 27, 2026)",
+          "role": "sets",
+          "url": "https://services.dpw.state.pa.us/oimpolicymanuals/snap/560_Income_Deductions/560_Appendix_A.htm",
+          "locator": "Effective: October 1, 2025, column heads under Standard Utility Allowance (SUA)",
+          "quote": "Heating | Non-heating | Limited | Homeless",
+          "quote_sha256": "70d172f70cc49e76f60a280e2523700c4690cb072b7624c6068a1a0327547742",
+          "retrieved_at": "2026-12-12"
+        },
+        {
+          "citation": "PA DHS SNAP Handbook, 560.831 Four Mandatory Utility Allowances",
+          "role": "explains",
+          "url": "https://services.dpw.state.pa.us/oimpolicymanuals/snap/560_Income_Deductions/560_8_Shelter_Utility_Deduction.htm",
+          "locator": "560.831",
+          "quote": "The Heating SUA (HSUA) is used as a deduction for SNAP households that incur a heating or cooling cost that is billed separately from its rent or mortgage.",
+          "quote_sha256": "426967d233d4b48788c902f3744f8f8643559efc3b9bff8cc73d44d4053fe142",
+          "retrieved_at": "2026-12-12"
         }
       ],
       "evidence": {
-        "verified_by": "Quote-attested parameter register: each quote matched to its source page (2026-11-30)",
-        "verified_at": "2026-11-30"
+        "verified_by": "Claude Code session, 2026-12-25, for Graham O'Neill: read in the linked official source",
+        "verified_at": "2026-12-25"
       },
       "change": {
-        "by": "Quote-attested parameter register: each quote matched to its source page (2026-11-30)",
-        "at": "2026-11-30",
-        "reason": "Imported from Nash0984/graham-oneill-website artifacts/personal-portfolio/src/tools/rules-engine/loaded-rules at 896bff6."
+        "by": "Claude Code session, 2026-12-25, for Graham O'Neill",
+        "at": "2026-12-25",
+        "reason": "This copy held $887, the amount for October 1, 2026, for the year before too. The amount for October 1, 2025 to September 30, 2026 was $857."
       },
-      "title": "PA hcsua_cents (default)",
-      "notes": "Also in webflow_cms_parameters_449.csv. The source gives the end as the first day the value no longer applies; the engine stores the last day it applies. Proof task, 2026-12-06: supports; also quoted at https://www.pa.gov/agencies/dhs/resources/snap/hsua."
+      "title": "Pennsylvania SNAP heating and cooling allowance, monthly",
+      "notes": "The same figure as snap.state.hcsua.pa."
     },
     {
       "effective": {
@@ -50,24 +70,58 @@
       "value": 88700,
       "legal_basis": [
         {
-          "citation": "PA DHS SNAP Heating Standard Utility Allowance (HSUA)",
+          "citation": "PA DHS SNAP Handbook, Chapter 560 Appendix A, Tables of Maximum Allowable Deductions (updated August 27, 2026)",
           "role": "sets",
-          "url": "https://www.pa.gov/agencies/dhs/resources/snap/hsua",
-          "quote": "Heating Standard Utility Allowance (HSUA): $887.",
-          "quote_sha256": "c5d18bd30a90b56ceb44e9f6a291b7add41e5d7a931ba41bd8761a4cd6736b1e"
+          "url": "https://services.dpw.state.pa.us/oimpolicymanuals/snap/560_Income_Deductions/560_Appendix_A.htm",
+          "locator": "Effective: October 1, 2026, row 1–3",
+          "quote": "1–3 | $217 | $887 | $505 | $132 | $206 | Actual cost | $769 | $111",
+          "quote_sha256": "71ecd4ce5b2abedc907a4dcd20f6601bd8dc37743850c91077d3670d9de4a553",
+          "retrieved_at": "2026-12-12"
+        },
+        {
+          "citation": "PA DHS SNAP Handbook, Chapter 560 Appendix A, Tables of Maximum Allowable Deductions (updated August 27, 2026)",
+          "role": "sets",
+          "url": "https://services.dpw.state.pa.us/oimpolicymanuals/snap/560_Income_Deductions/560_Appendix_A.htm",
+          "locator": "Effective: October 1, 2026, column heads under Standard Utility Allowance (SUA)",
+          "quote": "Heating | Non-heating | Limited | Homeless",
+          "quote_sha256": "70d172f70cc49e76f60a280e2523700c4690cb072b7624c6068a1a0327547742",
+          "retrieved_at": "2026-12-12"
+        },
+        {
+          "citation": "PA DHS SNAP Handbook, 560.831 Four Mandatory Utility Allowances",
+          "role": "explains",
+          "url": "https://services.dpw.state.pa.us/oimpolicymanuals/snap/560_Income_Deductions/560_8_Shelter_Utility_Deduction.htm",
+          "locator": "560.831",
+          "quote": "The Heating SUA (HSUA) is used as a deduction for SNAP households that incur a heating or cooling cost that is billed separately from its rent or mortgage.",
+          "quote_sha256": "426967d233d4b48788c902f3744f8f8643559efc3b9bff8cc73d44d4053fe142",
+          "retrieved_at": "2026-12-12"
         }
       ],
       "evidence": {
-        "verified_by": "Quote-attested parameter register: each quote matched to its source page (2026-11-30)",
-        "verified_at": "2026-11-30"
+        "verified_by": "Claude Code session, 2026-12-25, for Graham O'Neill: read in the linked official source",
+        "verified_at": "2026-12-25"
       },
       "change": {
-        "by": "Quote-attested parameter register: each quote matched to its source page (2026-11-30)",
-        "at": "2026-11-30",
-        "reason": "Imported from Nash0984/graham-oneill-website artifacts/personal-portfolio/src/tools/rules-engine/loaded-rules at 896bff6."
+        "by": "Claude Code session, 2026-12-25, for Graham O'Neill",
+        "at": "2026-12-25",
+        "reason": "The amount is unchanged. Its source is now the agency's own dated table."
       },
-      "title": "PA hcsua_cents (default)",
-      "notes": "Also in webflow_cms_parameters_449.csv. The source gives the end as the first day the value no longer applies; the engine stores the last day it applies. Proof task, 2026-12-06: supports; also quoted at https://www.pa.gov/agencies/dhs/resources/snap/hsua."
+      "title": "Pennsylvania SNAP heating and cooling allowance, monthly",
+      "notes": "The same figure as snap.state.hcsua.pa."
+    }
+  ],
+  "tests": [
+    {
+      "name": "October 2025 amount",
+      "on": "2026-03-01",
+      "facts": {},
+      "expect": 85700
+    },
+    {
+      "name": "October 2026 amount",
+      "on": "2026-12-26",
+      "facts": {},
+      "expect": 88700
     }
   ],
   "origin": [

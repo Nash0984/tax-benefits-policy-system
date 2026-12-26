@@ -137,6 +137,7 @@ CHANGED_BY_LEGISLATURE_OR_AGENCY = frozenset(
         "nyc_rent_freeze_income_limit_cents",
         "nyc_stc_fixed_cents",
         "nyc_stc_income_limit_cents",
+        "nys_household_credit_cents",
         "pa1000_max_base_rebate_cents",
         "pa_sp_base_100_cents",
         "pa_sp_decile_step_cents",
@@ -234,10 +235,23 @@ def held_for_several_years(row: ParameterRecord) -> bool:
     return (row.effective_to - row.effective_from) > timedelta(days=ONE_YEAR_DAYS)
 
 
+# Words a correction's citation uses when a year keeps another year's amount because that year's
+# own source was not found (migrations 035 and 036); such a row is labelled though it is short.
+HELD_AMOUNT_MARKERS = (
+    "held until",
+    "no source for this year was found",
+)
+
+
+def holds_another_years_amount(row: ParameterRecord) -> bool:
+    citation = row.citation.lower()
+    return any(marker in citation for marker in HELD_AMOUNT_MARKERS)
+
+
 def figure_year_note(row: ParameterRecord, as_of: date) -> str | None:
     """The sentence a page or result shows for a yearly figure that may be out of date."""
     name = YEARLY_BY_LAW.get(row.param_key)
-    if name is None or not held_for_several_years(row):
+    if name is None or not (held_for_several_years(row) or holds_another_years_amount(row)):
         return None
     year = source_year(row)
     if year is not None:
