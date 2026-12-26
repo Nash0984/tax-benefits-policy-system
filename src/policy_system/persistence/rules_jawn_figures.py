@@ -206,14 +206,66 @@ class FigureReplacement:
     replacement: ParameterRecord
 
 
+@dataclass(frozen=True)
+class NavigatorCheckAhead:
+    """A figure the Navigator checked at its source after rules jawn's copy, and keeps until rules
+    jawn agrees. Each entry is temporary: tests/test_navigator_checks_ahead_of_rules_jawn.py fails
+    once the pinned rules jawn figure equals `value`, and db-sync prints a line when the latest
+    release does, so the entry is removed."""
+
+    rule_id: str
+    effective_from: date
+    value: int
+    source: str
+    checked: date
+
+
+# The one list of Navigator figures kept over rules jawn's copy.
+NAVIGATOR_CHECKS_AHEAD_OF_RULES_JAWN: tuple[NavigatorCheckAhead, ...] = (
+    NavigatorCheckAhead(
+        "register.hcsua-cents.default.pa", date(2025, 10, 1), 85_700,
+        "PA DHS SNAP Handbook 560 Appendix A, Effective October 1, 2025 (Heating $857)",
+        date(2026, 12, 26),
+    ),
+    NavigatorCheckAhead(
+        "register.hcsua-cents.default.dc", date(2025, 10, 1), 38_400,
+        "USDA FNS FY2026 Standard Utility Allowances table (District of Columbia HCSUA 384)",
+        date(2026, 12, 26),
+    ),
+)
+
+
+def listed_check_ahead(figure: RulesJawnFigure) -> NavigatorCheckAhead | None:
+    return next(
+        (
+            entry
+            for entry in NAVIGATOR_CHECKS_AHEAD_OF_RULES_JAWN
+            if (entry.rule_id, entry.effective_from) == (figure.rule_id, figure.effective_from)
+        ),
+        None,
+    )
+
+
 def checked_more_recently(row: ParameterRecord, figure: RulesJawnFigure) -> bool:
-    """True when the Navigator's row was checked at its source after rules jawn's figure was, and
-    holds a different figure. The newer check wins until rules jawn records a later one."""
+    """True when this figure is listed in NAVIGATOR_CHECKS_AHEAD_OF_RULES_JAWN, the Navigator's
+    row was checked after rules jawn's figure, and the two differ. Only a listed figure is kept."""
+    if listed_check_ahead(figure) is None:
+        return False
     try:
         value = figure.navigator_value(row.unit)
     except RulesJawnLockError:
         return False
     return row.checked_date > figure.checked_date and row.value_int != value
+
+
+def entries_rules_jawn_now_agrees_with(figures: Iterable[RulesJawnFigure]) -> list[str]:
+    """The listed entries whose rules jawn figure now equals the Navigator's, to remove."""
+    agreeing: list[str] = []
+    for figure in figures:
+        entry = listed_check_ahead(figure)
+        if entry is not None and figure.value == entry.value:
+            agreeing.append(f"{entry.rule_id} from {entry.effective_from}")
+    return agreeing
 
 
 def replacements_for(
