@@ -156,11 +156,13 @@
             <span class="usa-hint">Enter 0 if there is none.</span>
           </div>
           <div class="usa-form-group">
-            <label class="usa-label" for="utilities">Does the household pay heating or cooling costs, or receive more than $20 in LIHEAP?</label>
+            <label class="usa-label" for="utilities">Does the household pay heating or cooling costs?</label>
+            <span class="usa-hint">Energy assistance alone counts only when someone in the household is 60 or older or has a disability.</span>
             <select class="usa-select" id="utilities" required>
-              <option value="">Choose yes or no</option>
-              <option value="true">Yes</option>
-              <option value="false">No</option>
+              <option value="">Choose an answer</option>
+              <option value="pays">Yes, it pays heating or cooling costs</option>
+              <option value="energy_assistance_only">Only energy assistance (LIHEAP) over $20 in the last 12 months</option>
+              <option value="no">No</option>
             </select>
           </div>
           <div class="usa-form-group">
@@ -589,7 +591,8 @@
           jurisdiction: document.getElementById("jurisdiction").value,
           as_of_date: document.getElementById("as-of-date").value,
           monthly_rent_or_mortgage_cents: dollarsToCents(document.getElementById("rent").value),
-          has_heating_cooling_or_liheap_gt_20: document.getElementById("utilities").value === "true",
+          has_heating_cooling_or_liheap_gt_20: document.getElementById("utilities").value !== "no",
+          heating_cooling_only_from_energy_assistance: document.getElementById("utilities").value === "energy_assistance_only",
           federal_income_tax_liability_cents: dollarsToCents(document.getElementById("tax-liability").value),
           countable_resources_cents: dollarsToCents(document.getElementById("countable-resources").value),
           is_homeowner_primary_residence: triState("homeowner"),
