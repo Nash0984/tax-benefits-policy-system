@@ -69,6 +69,36 @@
       },
       "title": "US actc_refundable_cap_cents (default)",
       "notes": "Also in webflow_cms_parameters_449.csv. The source gives the end as the first day the value no longer applies; the engine stores the last day it applies. Proof task, 2026-12-06: supports; also quoted at https://www.irs.gov/pub/irs-drop/rp-25-32.pdf."
+    },
+    {
+      "effective": {
+        "from": "2027-01-01",
+        "to": "2027-12-31"
+      },
+      "status": "active",
+      "value": 180000,
+      "legal_basis": [
+        {
+          "citation": "Rev. Proc. 2026-35, section 3.05(2)",
+          "role": "sets",
+          "url": "https://www.irs.gov/pub/irs-drop/rp-26-35.pdf",
+          "locator": "Section 3.05(2)",
+          "quote": "For taxable years beginning in 2027, the amount used in § 24(d)(1)(A) to determine the amount of the credit under § 24 that may be refundable is $1,800.",
+          "quote_sha256": "6e8a03e473ae2b79b6ba6df47c9b85f80c648252b5a90d044988e124d69272ea",
+          "retrieved_at": "2026-12-25"
+        }
+      ],
+      "evidence": {
+        "verified_by": "Claude Code session, 2026-12-25, for Graham O'Neill: read in the linked official source",
+        "verified_at": "2026-12-25"
+      },
+      "change": {
+        "by": "Claude Code session, 2026-12-25, for Graham O'Neill",
+        "at": "2026-12-25",
+        "reason": "The IRS published the tax year 2027 amount on November 5, 2026."
+      },
+      "title": "US actc_refundable_cap_cents (default)",
+      "notes": "Tax year 2027."
     }
   ],
   "origin": [

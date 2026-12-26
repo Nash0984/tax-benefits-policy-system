@@ -68,6 +68,51 @@
       },
       "title": "VA state_eitc_match_bps (default)",
       "notes": "Unit in the source: bps. Also in webflow_cms_parameters_449.csv. The source gives the end as the first day the value no longer applies; the engine stores the last day it applies. Proof task, 2026-12-06: supports; also quoted at https://www.tax.virginia.gov/low-income-individuals-credit."
+    },
+    {
+      "effective": {
+        "from": "2027-01-01",
+        "to": "2029-12-31"
+      },
+      "status": "active",
+      "value": 20,
+      "legal_basis": [
+        {
+          "citation": "Va. Code 58.1-339.8(B)(3)(b), as amended by the third enactment of the 2026 Appropriation Act (House Bill 30, 2026 Special Session I, Chapter 1) (the struck year 2027 left out, line breaks joined)",
+          "role": "sets",
+          "url": "https://budget.lis.virginia.gov/get/budget/5277/HB30/1228309.PDF",
+          "quote": "For taxable years beginning on and after January 1, 2025 but before January 1, 2030, any individual or married individuals filing jointly may, for the taxable year, in lieu of the credit authorized under subdivision 1 or 2, claim a refundable credit against the tax imposed pursuant to § 58.1-320 in an amount equal to 20 percent of the credit claimed by the individual or married individuals for federal individual income taxes pursuant to § 32 of the Internal Revenue Code for the taxable year.",
+          "quote_sha256": "9b57e268d6a9e66d401195afa799bf657cb7c6584eb1d22ff1d778a116394adb",
+          "retrieved_at": "2026-12-25"
+        },
+        {
+          "citation": "Virginia Department of Taxation, 2026 Legislative Summary",
+          "role": "explains",
+          "url": "https://www.tax.virginia.gov/sites/default/files/inline-files/2026-legislative-summary.pdf",
+          "quote": "extends Virginia’s refundable earned income tax credit (“EITC”), equal to 20 percent of the federal EITC, through Taxable Year 2029. Under prior law, Virginia’s refundable EITC was scheduled to expire after Taxable Year 2026.",
+          "quote_sha256": "55bb49d5515f5ff0bda19d6df693a8fdc4833552e712ad19e20b2fe01fe460f3",
+          "retrieved_at": "2026-12-25"
+        }
+      ],
+      "evidence": {
+        "verified_by": "Claude Code session, 2026-12-25, for Graham O'Neill: read in the linked official source",
+        "verified_at": "2026-12-25"
+      },
+      "change": {
+        "by": "Claude Code session, 2026-12-25, for Graham O'Neill",
+        "at": "2026-12-25",
+        "reason": "The refundable 20 percent credit was due to end after tax year 2026. A 2026 law keeps it through tax year 2029."
+      },
+      "title": "VA state_eitc_match_bps (default)",
+      "notes": "Virginia also has a credit of 20 percent that is not refundable and has no end date (58.1-339.8(B)(2)). A filer claims one or the other."
+    }
+  ],
+  "tests": [
+    {
+      "name": "In force on 2027-01-05",
+      "on": "2027-01-05",
+      "facts": {},
+      "expect": 20
     }
   ],
   "origin": [
