@@ -547,6 +547,8 @@ DECLARE
     last_hash TEXT;
     canonical TEXT;
 BEGIN
+    PERFORM pg_advisory_xact_lock(hashtext('audit_events_chain'));
+
     SELECT event_sha256 INTO last_hash
     FROM audit_events
     ORDER BY sequence_id DESC

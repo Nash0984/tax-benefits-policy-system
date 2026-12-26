@@ -133,7 +133,7 @@ class PreWarmedCpSatPool:
             raise TimeoutError(
                 f"CP-SAT solver execution exceeded {int(eff_timeout_s * 1000)}ms wall timeout."
             ) from exc
-        except Exception:
+        except concurrent.futures.BrokenExecutor:
             with self._lock:
                 self._total_crashed += 1
                 self._restart_pool_locked()

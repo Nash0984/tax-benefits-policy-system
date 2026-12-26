@@ -283,10 +283,10 @@ def register_web_intake_and_staff_routes(
         inspected_id_val = ""
         if inspect_id.strip():
             inspected = next(
-                (s for s in svc.documents.submissions if s.submission_id == inspect_id.strip()),
+                (s for s in agency_submissions if s.submission_id == inspect_id.strip()),
                 None,
             ) or next(
-                (f for f in svc.documents.fti_extractions if f.fti_extraction_id == inspect_id.strip()),
+                (f for f in agency_fti if f.fti_extraction_id == inspect_id.strip()),
                 None,
             )
             if inspected is not None:
@@ -488,9 +488,17 @@ def register_web_intake_and_staff_routes(
         return _render("sign_in.html", base)
 
     @router.post("/sign-out")
-    def submit_sign_out() -> RedirectResponse:
+    def submit_sign_out(request: Request) -> RedirectResponse:
+        if "session" in request.scope:
+            request.session.clear()
         redirect = RedirectResponse(url="/auth/logout?returnTo=/", status_code=303)
-        redirect.delete_cookie(key="policy_oidc_auth_session", path="/")
+        redirect.delete_cookie(
+            key="policy_oidc_auth_session",
+            path="/",
+            secure=True,
+            httponly=True,
+            samesite="lax",
+        )
         return redirect
 
     def _is_oidc_configured(request: Request) -> bool:

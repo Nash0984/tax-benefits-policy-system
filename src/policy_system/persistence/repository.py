@@ -118,6 +118,10 @@ class PolicyRepository(
             conninfo=db_url,
             min_size=eff_min,
             max_size=resolved_max,
+            timeout=10.0,
+            max_lifetime=1800.0,
+            max_idle=300.0,
+            check=psycopg_pool.ConnectionPool.check_connection,
             kwargs={"autocommit": True},
             open=True,
         )
@@ -127,6 +131,10 @@ class PolicyRepository(
                 conninfo=fti_url.strip(),
                 min_size=eff_min,
                 max_size=resolved_max,
+                timeout=10.0,
+                max_lifetime=1800.0,
+                max_idle=300.0,
+                check=psycopg_pool.ConnectionPool.check_connection,
                 kwargs={"autocommit": True},
                 open=True,
             )

@@ -164,6 +164,10 @@ def _parse_daterange(token: str) -> tuple[date, date | None]:
     return eff_from, eff_to
 
 
+_SEED_SNAPSHOT_LOCK = threading.Lock()
+_SEED_SNAPSHOT_CACHE: dict[bool, tuple[Any, ...]] = {}
+
+
 class SeedSqlMemoryRepository(
     ChapterLookupMixin,
     PartnerRecordsSeedMixin,
@@ -182,18 +186,16 @@ class SeedSqlMemoryRepository(
     def __init__(self, sql_path: Path | None = None, *, apply_rules_jawn: bool = True) -> None:
         from policy_system.settings import REPO_ROOT_DIR
 
-        default_sql = REPO_ROOT_DIR / "migrations" / "002_seed_programs.sql"
-        target_path = sql_path or default_sql
         self.jurisdictions: dict[str, str | None] = {}
         self.jurisdiction_records: list[JurisdictionRecord] = []
         self.chapters: list[tuple[PolicyChapterRecord, datetime, datetime | None]] = []
         self.parameters: list[
             tuple[ParameterRecord, date, date | None, datetime, datetime | None]
         ] = []
-        self.audit_log: list[dict[str, Any]] = []
         self.deprecated_params: dict[tuple[str, str, str], date] = {}
         self.pending_publications: list[dict[str, str]] = []
         self.staged_parameters: list[tuple[str, ParameterRecord]] = []
+        self.audit_log: list[dict[str, Any]] = []
         self.intake_sessions: dict[str, dict[str, Any]] = {}
         self.document_submissions: dict[str, dict[str, Any]] = {}
         self.fti_extractions: dict[str, dict[str, Any]] = {}
@@ -201,8 +203,60 @@ class SeedSqlMemoryRepository(
         self.agency_submissions: dict[str, dict[str, Any]] = {}
         self.ingestion_jobs: dict[str, dict[str, Any]] = {}
         self._ingestion_jobs_lock = threading.RLock()
-        self._load_seed_sql(target_path.read_text(encoding="utf-8"))
+
         if sql_path is None:
+            with _SEED_SNAPSHOT_LOCK:
+                cached = _SEED_SNAPSHOT_CACHE.get(apply_rules_jawn)
+                if cached is None:
+                    self._init_from_sql(
+                        REPO_ROOT_DIR / "migrations" / "002_seed_programs.sql",
+                        apply_corrections=True,
+                        apply_rules_jawn=apply_rules_jawn,
+                    )
+                    cached = (
+                        dict(self.jurisdictions),
+                        list(self.jurisdiction_records),
+                        list(self.chapters),
+                        list(self.parameters),
+                        dict(self.deprecated_params),
+                        list(self.pending_publications),
+                        list(self.staged_parameters),
+                    )
+                    _SEED_SNAPSHOT_CACHE[apply_rules_jawn] = cached
+                else:
+                    jurs, jur_recs, chapters, params, dep_params, pending_pubs, staged_params = cached
+                    self.jurisdictions = dict(jurs)
+                    self.jurisdiction_records = list(jur_recs)
+                    self.chapters = list(chapters)
+                    self.parameters = list(params)
+                    self.deprecated_params = dict(dep_params)
+                    self.pending_publications = [dict(p) for p in pending_pubs]
+                    self.staged_parameters = list(staged_params)
+        else:
+            self._init_from_sql(
+                sql_path,
+                apply_corrections=False,
+                apply_rules_jawn=apply_rules_jawn,
+            )
+
+    def _init_from_sql(
+        self,
+        target_path: Path,
+        *,
+        apply_corrections: bool,
+        apply_rules_jawn: bool,
+    ) -> None:
+        from policy_system.settings import REPO_ROOT_DIR
+
+        self.jurisdictions = {}
+        self.jurisdiction_records = []
+        self.chapters = []
+        self.parameters = []
+        self.deprecated_params = {}
+        self.pending_publications = []
+        self.staged_parameters = []
+        self._load_seed_sql(target_path.read_text(encoding="utf-8"))
+        if apply_corrections:
             self._apply_engine_figure_corrections()
             self._apply_chapter_text_corrections(REPO_ROOT_DIR / "migrations")
             if apply_rules_jawn:

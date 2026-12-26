@@ -88,14 +88,11 @@ class ServiceLifecycleManager:
         self._service: PolicyService | None = None
 
     def get_service(self) -> PolicyService:
+        if self._service is not None and self._repo is not None:
+            return self._service
         with self._lock:
             if self._service is not None and self._repo is not None:
-                if isinstance(self._repo, PolicyRepository) and not self._repo.is_healthy():
-                    self._repo.close()
-                    self._repo = None
-                    self._service = None
-                else:
-                    return self._service
+                return self._service
             repo, _ = build_repository()
             svc = PolicyService(repo, settings=load_settings())
             self._repo = repo
@@ -104,6 +101,8 @@ class ServiceLifecycleManager:
 
     def close(self) -> None:
         with self._lock:
+            if self._service is not None:
+                self._service.solver_pool.shutdown()
             if isinstance(self._repo, PolicyRepository):
                 self._repo.close()
             self._repo = None
