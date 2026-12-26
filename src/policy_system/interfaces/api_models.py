@@ -371,7 +371,14 @@ class ProvenanceSummaryResponse(BaseModel):
     quote_verified_parameter_count: int
     all_quotes_verified: bool
     default_claude_model: str
+    # Programs, credits and tax rules a person can check. Chapter topics that are not a program
+    # (REFERENCE_TOPICS) are listed apart, so every page gives one program count.
     programs_covered: list[str]
+    reference_topics_covered: list[str] = []
+
+
+# Chapter topics that hold reference rules shared by programs, not a program a person applies for.
+REFERENCE_TOPICS = frozenset({"Cross Program", "State Median Income"})
 
 
 _TAX_CREDIT_PROGRAMS = frozenset(

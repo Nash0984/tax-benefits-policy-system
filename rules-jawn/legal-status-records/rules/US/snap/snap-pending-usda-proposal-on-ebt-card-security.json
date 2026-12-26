@@ -1,0 +1,112 @@
+{
+  "format": "rule-record/1",
+  "id": "snap.pending-usda-proposal-on-ebt-card-security",
+  "title": "USDA proposal on EBT card security: status",
+  "statement": "USDA proposed on October 23, 2026 to require chip and tap EBT cards and to let households freeze their card. It is a proposal and changes nothing today.",
+  "program": "snap",
+  "agency": "USDA Food and Nutrition Administration",
+  "jurisdiction": "US",
+  "kind": "parameter",
+  "entity": "household",
+  "unit": "json",
+  "period": "none",
+  "versions": [
+    {
+      "effective": {
+        "from": "2026-10-23"
+      },
+      "status": "active",
+      "value": {
+        "status": "proposed",
+        "comment_end_date": "2026-12-22",
+        "in_effect": false,
+        "proposed_effective_date": null,
+        "would_require": [
+          "EBT cards with a chip that can be inserted or tapped",
+          "a way for households to freeze and unfreeze their card",
+          "a way for households to block out-of-State and internet transactions"
+        ],
+        "chip_card_deadline_in_the_preamble": "two years after a final rule is published",
+        "docket": "FNA-2026-0496",
+        "agency_number": "FNS-2025-0137",
+        "rin": "0584-AE99"
+      },
+      "legal_status": {
+        "checked_on": "2026-12-26",
+        "steps": [
+          {
+            "state": "proposed",
+            "on": "2026-10-23",
+            "citation": "91 FR 66958",
+            "url": "https://www.federalregister.gov/documents/2026/10/23/2026-21658/supplemental-nutrition-assistance-program-electronic-benefits-transfer-card-security-measures"
+          }
+        ]
+      },
+      "legal_basis": [
+        {
+          "citation": "91 FR 66958, Supplemental Nutrition Assistance Program: Electronic Benefits Transfer Card Security Measures (proposed rule)",
+          "role": "sets",
+          "url": "https://www.federalregister.gov/documents/2026/10/23/2026-21658/supplemental-nutrition-assistance-program-electronic-benefits-transfer-card-security-measures",
+          "quote": "The Department is proposing a two-year timeframe after the date of publication of a final rule for implementing requirements regarding the issuance of SNAP benefits via EBT cards utilizing chip and NFC technology.",
+          "quote_sha256": "5f183f1a85472104adfb0bd329a5993d81866428a70fb5ebde33917c76ba2d1c",
+          "retrieved_at": "2026-12-26"
+        },
+        {
+          "citation": "91 FR 66958, Supplemental Nutrition Assistance Program: Electronic Benefits Transfer Card Security Measures (proposed rule)",
+          "role": "sets",
+          "url": "https://www.federalregister.gov/documents/2026/10/23/2026-21658/supplemental-nutrition-assistance-program-electronic-benefits-transfer-card-security-measures",
+          "quote": "The State SNAP agency shall ensure that households are permitted the opportunity to elect or remove specific benefit account options:",
+          "quote_sha256": "4d5abf97579980e9dc6a4a29887f1a644ae52061558a9b8a2f3380e4a13cc3ba",
+          "retrieved_at": "2026-12-26"
+        },
+        {
+          "citation": "91 FR 66958, Supplemental Nutrition Assistance Program: Electronic Benefits Transfer Card Security Measures (proposed rule)",
+          "role": "explains",
+          "url": "https://www.federalregister.gov/documents/2026/10/23/2026-21658/supplemental-nutrition-assistance-program-electronic-benefits-transfer-card-security-measures",
+          "quote": "Written comments must be received on or before December 22, 2026 to be assured of consideration.",
+          "quote_sha256": "2e265ba45971344f85d400f84502167792d6a2c59c96d7217f8751cebf822bad",
+          "retrieved_at": "2026-12-26"
+        }
+      ],
+      "evidence": {
+        "verified_by": "Claude Code session, 2026-12-26, for Graham O'Neill: read in the linked official source",
+        "verified_at": "2026-12-26"
+      },
+      "change": {
+        "by": "Claude Code session, 2026-12-26, for Graham O'Neill",
+        "at": "2026-12-26",
+        "reason": "First version. A status record, so every tool can say that this is only a proposal."
+      },
+      "title": "USDA proposal on EBT card security: status",
+      "notes": "Comments closed December 22, 2026. No final rule was found on December 26, 2026. The two years are in the preamble."
+    }
+  ],
+  "tests": [
+    {
+      "name": "Proposed, not in effect, on December 26, 2026",
+      "on": "2026-12-26",
+      "facts": {},
+      "expect": {
+        "status": "proposed",
+        "comment_end_date": "2026-12-22",
+        "in_effect": false,
+        "proposed_effective_date": null,
+        "would_require": [
+          "EBT cards with a chip that can be inserted or tapped",
+          "a way for households to freeze and unfreeze their card",
+          "a way for households to block out-of-State and internet transactions"
+        ],
+        "chip_card_deadline_in_the_preamble": "two years after a final rule is published",
+        "docket": "FNA-2026-0496",
+        "agency_number": "FNS-2025-0137",
+        "rin": "0584-AE99"
+      }
+    }
+  ],
+  "origin": [
+    {
+      "repository": "Nash0984/benefit-and-tax-rules",
+      "path": "rules/US/snap/snap-pending-usda-proposal-on-ebt-card-security.json"
+    }
+  ]
+}

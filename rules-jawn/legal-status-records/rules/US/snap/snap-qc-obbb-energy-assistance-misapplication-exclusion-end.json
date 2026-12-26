@@ -1,0 +1,141 @@
+{
+  "format": "rule-record/1",
+  "id": "snap.qc.obbb-energy-assistance-misapplication-exclusion-end",
+  "title": "QC variance exclusion for misapplied OBBB energy assistance changes ends",
+  "statement": "The last day of the quality control exclusion for errors in applying the 2025 law's changes to energy assistance payments (P.L. 119-21 sec. 10103): the heating and cooling utility allowance that comes with an energy assistance payment, and how payments made under State law count as income and shelter costs. Errors after this date count.",
+  "program": "snap",
+  "agency": "USDA Food and Nutrition Service",
+  "jurisdiction": "US",
+  "kind": "parameter",
+  "entity": "snap_unit",
+  "unit": "date",
+  "period": "none",
+  "versions": [
+    {
+      "effective": {
+        "from": "2025-07-04",
+        "to": "2026-11-18"
+      },
+      "status": "active",
+      "value": "2025-11-01",
+      "legal_status": {
+        "checked_on": "2026-12-26",
+        "steps": [
+          {
+            "state": "final",
+            "on": "2025-08-29",
+            "citation": "FNS Treatment of Energy Assistance Payments memorandum (Aug. 29, 2025)",
+            "url": "https://www.usda.gov/sites/default/files/guidance-documents/fns.SNAP-admin-energy-assistance-payments.pdf"
+          },
+          {
+            "state": "challenged",
+            "on": "2025-11-26",
+            "citation": "State of New York v. Rollins, 6:25-cv-02186 (D. Or.)",
+            "url": "https://www.courtlistener.com/docket/71966888/state-of-new-york-v-rollins/"
+          },
+          {
+            "state": "stopped",
+            "on": "2026-09-17",
+            "citation": "State of New York v. Rollins, 6:25-cv-02186 (D. Or.), Opinion and Order",
+            "url": "https://oag.ca.gov/system/files/attachments/press-docs/107-opinion-and-order-msj.pdf",
+            "covers": "everyone",
+            "note": "The order vacated the November 1, 2025 end date."
+          }
+        ]
+      },
+      "legal_basis": [
+        {
+          "citation": "FNS, SNAP Implementation of the OBBB Act of 2025: Treatment of Energy Assistance Payments (2025-08-29)",
+          "role": "sets",
+          "url": "https://www.usda.gov/sites/default/files/guidance-documents/fns.SNAP-admin-energy-assistance-payments.pdf",
+          "quote": "until the exclusionary period end date on November 1, 2025",
+          "quote_sha256": "fbe789a9218616969f7e352bffbef590b63deed715f0d1e71bd597ca8af22345",
+          "retrieved_at": "2026-12-26"
+        }
+      ],
+      "evidence": {
+        "verified_by": "Claude Code session, 2026-12-26, for Graham O'Neill: read in the linked official source",
+        "verified_at": "2026-12-26"
+      },
+      "change": {
+        "by": "Claude Code session, 2026-12-26, for Graham O'Neill",
+        "at": "2026-12-26",
+        "reason": "First version. The shared rules held this end date for sections 10102 and 10108 and not for section 10103."
+      },
+      "title": "QC variance exclusion for misapplied OBBB energy assistance changes ends",
+      "notes": "A court set this end date aside on September 17, 2026, and USDA replaced it on November 19, 2026. It is kept as the date USDA had published until then."
+    },
+    {
+      "effective": {
+        "from": "2026-11-19"
+      },
+      "status": "active",
+      "value": "2027-04-02",
+      "legal_status": {
+        "checked_on": "2026-12-26",
+        "steps": [
+          {
+            "state": "final",
+            "on": "2026-11-19",
+            "citation": "FNA Treatment of Energy Assistance Payments memorandum, revised (Nov. 19, 2026)",
+            "url": "https://www.usda.gov/sites/default/files/guidance-documents/fna.snap-obbbTreatmentEnergyAssistancePayments-revised.pdf"
+          },
+          {
+            "state": "challenged",
+            "on": "2026-11-25",
+            "citation": "State of New York v. Rollins, 26-8026 (9th Cir.)",
+            "url": "https://www.courtlistener.com/docket/71966888/state-of-new-york-v-rollins/",
+            "note": "USDA appeals the order that set aside the earlier end date, and says the new date ends if that order is overturned."
+          }
+        ]
+      },
+      "legal_basis": [
+        {
+          "citation": "FNA, SNAP Provisions of the OBBB Act of 2025: Treatment of Energy Assistance Payments - Revised Variance Exclusion Period (2026-11-19)",
+          "role": "sets",
+          "url": "https://www.usda.gov/sites/default/files/guidance-documents/fna.snap-obbbTreatmentEnergyAssistancePayments-revised.pdf",
+          "quote": "Section 10103 of the One Big Beautiful Bill Act of 2025 (OBBB) to new and ongoing SNAP households until the exclusionary period end date on April 2, 2027.",
+          "quote_sha256": "8751330d266be38bb48ebec87ac262aee65c2bceb05f5ac486618cc18a4f56e2",
+          "retrieved_at": "2026-12-26"
+        },
+        {
+          "citation": "State of New York v. Rollins, 6:25-cv-02186 (D. Or.), Opinion and Order (Sept. 17, 2026)",
+          "role": "explains",
+          "url": "https://oag.ca.gov/system/files/attachments/press-docs/107-opinion-and-order-msj.pdf",
+          "retrieved_at": "2026-12-26"
+        }
+      ],
+      "evidence": {
+        "verified_by": "Claude Code session, 2026-12-26, for Graham O'Neill: read in the linked official source",
+        "verified_at": "2026-12-26"
+      },
+      "change": {
+        "by": "Claude Code session, 2026-12-26, for Graham O'Neill",
+        "at": "2026-12-26",
+        "reason": "First version. USDA reissued its memo on November 19, 2026 after the court order."
+      },
+      "title": "QC variance exclusion for misapplied OBBB energy assistance changes ends",
+      "notes": "Use the day of the quality control decision as the date for this rule, not the sample month: the memo applies the new period to cases from July 4, 2025 on, and has States correct Fiscal Year 2026 cases already sent in. The excluded period runs from July 4, 2025 through this date. The memo keeps this date only unless and until the September 17, 2026 order is overturned on appeal."
+    }
+  ],
+  "tests": [
+    {
+      "name": "day before USDA reissued its memo",
+      "on": "2026-11-18",
+      "facts": {},
+      "expect": "2025-11-01"
+    },
+    {
+      "name": "day USDA reissued its memo",
+      "on": "2026-11-19",
+      "facts": {},
+      "expect": "2027-04-02"
+    }
+  ],
+  "origin": [
+    {
+      "repository": "Nash0984/benefit-and-tax-rules",
+      "path": "rules/US/snap/snap-qc-obbb-energy-assistance-misapplication-exclusion-end.json"
+    }
+  ]
+}

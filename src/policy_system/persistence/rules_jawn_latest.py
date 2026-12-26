@@ -180,9 +180,10 @@ def _sync_figures(
 ) -> list[str]:
     """Load the rules jawn figures and return the lines to print.
 
-    Follows the latest release unless `pinned` is set. When the latest release cannot be read or
-    does not match its manifest, the pinned commit applies instead, so a rules outage never stops
-    a deploy.
+    Follows the latest release unless `pinned` is set. When the latest release cannot be read,
+    does not match its manifest, or cannot be loaded (a record shape the Navigator cannot read),
+    the pinned commit applies instead, so neither a rules outage nor a new record shape stops a
+    deploy. Every figure, from either source, passes the same audit.
     """
     lines: list[str] = []
     if not pinned:
@@ -191,10 +192,22 @@ def _sync_figures(
         except (OSError, ValueError, KeyError, RulesJawnLockError) as exc:
             lines.append(f"WARNING: the latest rules release could not be used ({exc}); using the pinned commit.")
         else:
-            replaced, held = apply_latest_to_postgres(connection, pack, approved_hosts)
-            lines.append(f"Rules jawn release {str(pack['release']['commit'])[:8]}: {replaced} rows replaced.")
-            lines.extend(f"Held: {reason}" for reason in held)
-            return lines
+            commit = str(pack.get("release", {}).get("commit", "unknown"))[:8]
+            try:
+                # A savepoint, so a release that fails partway leaves no row of it behind.
+                with connection.transaction():
+                    replaced, held = apply_latest_to_postgres(connection, pack, approved_hosts)
+            except (ValueError, KeyError, TypeError, AttributeError, RulesJawnLockError) as exc:
+                # A release whose records the Navigator cannot read must not stop a deploy, so a
+                # fix can still go live; the audited pinned commit applies instead.
+                lines.append(
+                    f"WARNING: rules release {commit} could not be loaded "
+                    f"({type(exc).__name__}: {exc}); using the pinned commit."
+                )
+            else:
+                lines.append(f"Rules jawn release {commit}: {replaced} rows replaced.")
+                lines.extend(f"Held: {reason}" for reason in held)
+                return lines
     lines.append(f"Rules jawn pinned figures: {apply_to_postgres(connection, load_pinned_figures())} rows replaced.")
     return lines
 

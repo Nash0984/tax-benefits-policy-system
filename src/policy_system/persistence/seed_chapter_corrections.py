@@ -18,6 +18,7 @@ if TYPE_CHECKING:
 CHAPTER_TEXT_CORRECTION_MIGRATIONS: tuple[str, ...] = (
     "006_maine_snap_chapter_correction.sql",
     "031_dc_medicaid_parent_caretaker_limit_from_january_2026.sql",
+    "047_nevada_medicaid_pregnancy_limit_by_period.sql",
 )
 CORRECTABLE_CHAPTER_COLUMNS = frozenset(
     {"title", "public_summary", "practitioner_guide", "verbatim_authority", "citation"}

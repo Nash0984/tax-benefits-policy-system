@@ -1,0 +1,1 @@
+Quality control calibration files work hours under Handbook 310 element 161 (time limit), not 170 (Social Security number), and utility fields under 364 (standard utility allowance). A test ties each element code to its handbook name.

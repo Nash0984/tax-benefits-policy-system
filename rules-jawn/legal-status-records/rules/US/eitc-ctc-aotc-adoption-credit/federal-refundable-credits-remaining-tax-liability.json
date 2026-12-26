@@ -1,0 +1,374 @@
+{
+  "format": "rule-record/1",
+  "id": "federal.refundable-credits.remaining-tax-liability",
+  "title": "Income tax left after the credits that can only lower tax, tax year 2026",
+  "description": "The tax imposed by subtitle A of the Internal Revenue Code, less the credits that can only lower tax. The IRS calls it \"the remaining tax liability\".",
+  "statement": "Start with the income tax. Take away the child tax credit and credit for other dependents used against it, and any other credits that can only lower tax, but do not go below zero. Then add the other taxes in subtitle A of the Code, such as self-employment tax. Do not take away tax withheld from pay or any refundable credit. The fact `other_nonrefundable_credits` is the total of the other credits that lower tax, such as the child and dependent care credit, the education credits and the retirement savings credit. The fact `other_taxes_imposed_by_subtitle_a` is the total of taxes in subtitle A that these credits do not lower.",
+  "program": "eitc-ctc-aotc-adoption-credit",
+  "agency": "Internal Revenue Service",
+  "jurisdiction": "US",
+  "kind": "computation",
+  "entity": "tax_unit",
+  "unit": "cents",
+  "period": "year",
+  "inputs": [
+    {
+      "fact": "other_nonrefundable_credits",
+      "unit": "cents"
+    },
+    {
+      "fact": "other_taxes_imposed_by_subtitle_a",
+      "unit": "cents"
+    }
+  ],
+  "versions": [
+    {
+      "effective": {
+        "from": "2026-12-23",
+        "to": "2026-12-31"
+      },
+      "status": "active",
+      "logic": {
+        "expr": {
+          "op": "add",
+          "args": [
+            {
+              "op": "max",
+              "args": [
+                0,
+                {
+                  "op": "sub",
+                  "args": [
+                    {
+                      "op": "sub",
+                      "args": [
+                        {
+                          "ref": "federal.income-tax.regular-tax"
+                        },
+                        {
+                          "ref": "federal.ctc.credit-used-against-tax"
+                        }
+                      ]
+                    },
+                    {
+                      "fact": "other_nonrefundable_credits"
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "fact": "other_taxes_imposed_by_subtitle_a"
+            }
+          ]
+        }
+      },
+      "legal_status": {
+        "checked_on": "2026-12-26",
+        "steps": [
+          {
+            "state": "proposed",
+            "on": "2026-08-20",
+            "citation": "REG-119882-25, 91 FR 53812",
+            "url": "https://www.govinfo.gov/content/pkg/FR-2026-08-20/html/2026-16985.htm"
+          },
+          {
+            "state": "challenged",
+            "on": "2026-12-22",
+            "citation": "Center for Taxpayer Rights v. Internal Revenue Service, 1:26-cv-04508 (D.D.C.)",
+            "url": "https://www.courtlistener.com/docket/75563620/center-for-taxpayer-rights-v-internal-revenue-service/",
+            "note": "Filed the day before the final rule was published."
+          },
+          {
+            "state": "final",
+            "on": "2026-12-23",
+            "citation": "T.D. 10064, 91 FR 85190",
+            "url": "https://www.govinfo.gov/content/pkg/FR-2026-12-23/html/2026-26208.htm",
+            "note": "The regulations take effect February 22, 2027."
+          },
+          {
+            "state": "challenged",
+            "on": "2026-12-23",
+            "citation": "Cambridge Economic Opportunity Committee v. Internal Revenue Service, 1:26-cv-15634 (D. Mass.)",
+            "url": "https://www.courtlistener.com/docket/75565284/cambridge-economic-opportunity-committee-v-internal-revenue-service/"
+          }
+        ]
+      },
+      "legal_basis": [
+        {
+          "citation": "T.D. 10064, 91 FR 85190 (Dec. 23, 2026)",
+          "role": "sets",
+          "url": "https://www.govinfo.gov/content/pkg/FR-2026-12-23/html/2026-26208.htm",
+          "locator": "26 CFR 1.32-4(c)(1)",
+          "quote": "the tax imposed on the taxpayer by subtitle A of the Code (reduced by credits allowable under subparts A, B, D, and G of part IV of subchapter A of chapter 1 of the Code)",
+          "quote_sha256": "8d97fc3fd68b38dbd6a76fe0bbb6f2153e26c722123e440d6ac47fa71b2560a1",
+          "retrieved_at": "2026-12-25"
+        },
+        {
+          "citation": "T.D. 10064, 91 FR 85190 (Dec. 23, 2026)",
+          "role": "explains",
+          "url": "https://www.govinfo.gov/content/pkg/FR-2026-12-23/html/2026-26208.htm",
+          "locator": "Summary of Comments, computation of the Federal public benefit",
+          "quote": "This calculation compares the amount of the affected refundable tax credit(s) with the amount of tax imposed by subtitle A (reduced by specified credits under subparts A, B, D, and G), referred to later as \"the remaining tax liability.\"",
+          "quote_sha256": "b8b31da134f9b7924bcad38e024bda29495ec580d65bf1dec71118d518f66eb0",
+          "retrieved_at": "2026-12-25"
+        },
+        {
+          "citation": "T.D. 10064, 91 FR 85190 (Dec. 23, 2026)",
+          "role": "explains",
+          "url": "https://www.govinfo.gov/content/pkg/FR-2026-12-23/html/2026-26208.htm",
+          "locator": "Background, Individual Refundable Income Tax Credits",
+          "quote": "The taxpayer then adds any additions to tax under chapter 1 of the Code (chapter 1), such as excess advance payments of the PTC and repayment of certain other credits, and other taxes imposed by subtitle A, such as the tax on self-employment income.",
+          "quote_sha256": "cd24108049d2255218cd2b63fb33ada497dbe3c6958256d05188cc3bed95f3da",
+          "retrieved_at": "2026-12-25"
+        },
+        {
+          "citation": "T.D. 10064, 91 FR 85190 (Dec. 23, 2026)",
+          "role": "explains",
+          "url": "https://www.govinfo.gov/content/pkg/FR-2026-12-23/html/2026-26208.htm",
+          "locator": "26 CFR 1.24-3(f)(8), Example 8",
+          "quote": "The $250 withholding credit is not included in the calculation of a Federal public benefit and can be received as a refund",
+          "quote_sha256": "f3aed292fb19b04e46e418f8a87880939abad56af9636e1a21cc343f0113c887",
+          "retrieved_at": "2026-12-25"
+        },
+        {
+          "citation": "T.D. 10064, 91 FR 85190 (Dec. 23, 2026)",
+          "role": "sets",
+          "url": "https://www.govinfo.gov/content/pkg/FR-2026-12-23/html/2026-26208.htm",
+          "locator": "26 CFR 1.23-2(g), 1.24-3(g), 1.25A-7(g) and 1.32-4(g)",
+          "quote": "This section applies to taxable years ending on or after December 23, 2026.",
+          "quote_sha256": "4b0d6411be392848bfc9e8962bdd6528affb657d3c851b77002011467c31db74",
+          "retrieved_at": "2026-12-25"
+        }
+      ],
+      "evidence": {
+        "verified_by": "Claude Code session, 2026-12-25, for Graham O'Neill: read in the linked official source",
+        "verified_at": "2026-12-25"
+      },
+      "change": {
+        "by": "Claude Code session, 2026-12-25, for Graham O'Neill",
+        "at": "2026-12-25",
+        "reason": "First version. The final IRS rule on the refunded portion of four refundable tax credits was published on December 23, 2026 (T.D. 10064)."
+      },
+      "notes": "Use the last day of the tax year as the date for this rule. The regulations cover tax years that end on or after December 23, 2026, so the version starts that day. A calendar year 2026 return is covered, and a tax year that ended earlier is not, even when the return is filed in 2027. The version stops on December 31, 2026 because the 2026 credit and tax rules it reads stop that day. The regulations go on after that, so add a 2027 version when those rules have one. This is line 5 of the draft Schedule 3-A (Form 1040): total tax less the taxes outside subtitle A. Self-employment tax is in subtitle A. The shared rules federal.self-employment-tax.tax-owed and federal.additional-medicare-tax.on-self-employment-income give it, so an app can add their answers into `other_taxes_imposed_by_subtitle_a`. Social Security and Medicare tax on wages, including the added Medicare tax on wages, is in subtitle C and stays out. Alternative minimum tax and repaid advance premium tax credit are also in subtitle A. Put them in `other_taxes_imposed_by_subtitle_a`. Work the return by hand when a credit would lower either of those two."
+    }
+  ],
+  "tests": [
+    {
+      "name": "Head of household, 2 children, wages $30,000: the Child Tax Credit covers the $588 tax, so all $9,424 is refunded portion",
+      "on": "2026-12-31",
+      "facts": {
+        "filing_status": "head_of_household",
+        "adjusted_gross_income": 3000000,
+        "modified_adjusted_gross_income": 3000000,
+        "earned_income": 3000000,
+        "eitc_qualifying_children": 2,
+        "ctc_qualifying_children": 2,
+        "other_dependents": 0,
+        "earned_income_credit_claimed": true,
+        "refundable_american_opportunity_credit": 0,
+        "refundable_adoption_credit": 0,
+        "other_nonrefundable_credits": 0,
+        "other_taxes_imposed_by_subtitle_a": 0
+      },
+      "expect": 0
+    },
+    {
+      "name": "Single, no children, wages $17,000: $192 of Earned Income Tax Credit less $91 of tax",
+      "on": "2026-12-31",
+      "facts": {
+        "filing_status": "single",
+        "adjusted_gross_income": 1700000,
+        "modified_adjusted_gross_income": 1700000,
+        "earned_income": 1700000,
+        "eitc_qualifying_children": 0,
+        "ctc_qualifying_children": 0,
+        "other_dependents": 0,
+        "earned_income_credit_claimed": true,
+        "refundable_american_opportunity_credit": 0,
+        "refundable_adoption_credit": 0,
+        "other_nonrefundable_credits": 0,
+        "other_taxes_imposed_by_subtitle_a": 0
+      },
+      "expect": 9100
+    },
+    {
+      "name": "Joint return, 1 child, wages $28,000: no tax, so $4,427 + $1,700",
+      "on": "2026-12-31",
+      "facts": {
+        "filing_status": "married_filing_jointly",
+        "adjusted_gross_income": 2800000,
+        "modified_adjusted_gross_income": 2800000,
+        "earned_income": 2800000,
+        "eitc_qualifying_children": 1,
+        "ctc_qualifying_children": 1,
+        "other_dependents": 0,
+        "earned_income_credit_claimed": true,
+        "refundable_american_opportunity_credit": 0,
+        "refundable_adoption_credit": 0,
+        "other_nonrefundable_credits": 0,
+        "other_taxes_imposed_by_subtitle_a": 0
+      },
+      "expect": 0
+    },
+    {
+      "name": "Head of household, 2 children, wages $60,000: only $449 of the Child Tax Credit is left after the $3,951 tax",
+      "on": "2026-12-31",
+      "facts": {
+        "filing_status": "head_of_household",
+        "adjusted_gross_income": 6000000,
+        "modified_adjusted_gross_income": 6000000,
+        "earned_income": 6000000,
+        "eitc_qualifying_children": 2,
+        "ctc_qualifying_children": 2,
+        "other_dependents": 0,
+        "earned_income_credit_claimed": true,
+        "refundable_american_opportunity_credit": 0,
+        "refundable_adoption_credit": 0,
+        "other_nonrefundable_credits": 0,
+        "other_taxes_imposed_by_subtitle_a": 0
+      },
+      "expect": 0
+    },
+    {
+      "name": "Amounts of 26 CFR 1.24-3(f)(6), Example 6: $955 refundable child tax credit less $706 of tax",
+      "on": "2026-12-31",
+      "facts": {
+        "filing_status": "head_of_household",
+        "adjusted_gross_income": 886700,
+        "modified_adjusted_gross_income": 886700,
+        "earned_income": 886700,
+        "eitc_qualifying_children": 0,
+        "ctc_qualifying_children": 1,
+        "other_dependents": 0,
+        "earned_income_credit_claimed": false,
+        "refundable_american_opportunity_credit": 0,
+        "refundable_adoption_credit": 0,
+        "other_nonrefundable_credits": 0,
+        "other_taxes_imposed_by_subtitle_a": 70600
+      },
+      "expect": 70600
+    },
+    {
+      "name": "Amounts of 26 CFR 1.32-4(f)(6), Example 6: $2,272 earned income credit less $1,451 of tax",
+      "on": "2026-12-31",
+      "facts": {
+        "filing_status": "head_of_household",
+        "adjusted_gross_income": 3737500,
+        "modified_adjusted_gross_income": 3737500,
+        "earned_income": 3737500,
+        "eitc_qualifying_children": 1,
+        "ctc_qualifying_children": 0,
+        "other_dependents": 0,
+        "earned_income_credit_claimed": true,
+        "refundable_american_opportunity_credit": 0,
+        "refundable_adoption_credit": 0,
+        "other_nonrefundable_credits": 0,
+        "other_taxes_imposed_by_subtitle_a": 12800
+      },
+      "expect": 145100
+    },
+    {
+      "name": "Amounts of 26 CFR 1.25A-7(f)(6), Example 6: $1,000 refundable American opportunity credit less $148 of tax",
+      "on": "2026-12-31",
+      "facts": {
+        "filing_status": "single",
+        "adjusted_gross_income": 800000,
+        "modified_adjusted_gross_income": 800000,
+        "earned_income": 800000,
+        "eitc_qualifying_children": 0,
+        "ctc_qualifying_children": 0,
+        "other_dependents": 0,
+        "earned_income_credit_claimed": false,
+        "refundable_american_opportunity_credit": 100000,
+        "refundable_adoption_credit": 0,
+        "other_nonrefundable_credits": 0,
+        "other_taxes_imposed_by_subtitle_a": 14800
+      },
+      "expect": 14800
+    },
+    {
+      "name": "Amounts of 26 CFR 1.25A-7(f)(7), Example 7: $1,000 and $1,110 of credits less $812 of tax",
+      "on": "2026-12-31",
+      "facts": {
+        "filing_status": "head_of_household",
+        "adjusted_gross_income": 277500,
+        "modified_adjusted_gross_income": 277500,
+        "earned_income": 277500,
+        "eitc_qualifying_children": 2,
+        "ctc_qualifying_children": 0,
+        "other_dependents": 0,
+        "earned_income_credit_claimed": true,
+        "refundable_american_opportunity_credit": 100000,
+        "refundable_adoption_credit": 0,
+        "other_nonrefundable_credits": 0,
+        "other_taxes_imposed_by_subtitle_a": 81200
+      },
+      "expect": 81200
+    },
+    {
+      "name": "Amounts of 26 CFR 1.23-2(f)(6), Example 6: $5,120 refundable adoption credit less $648 of tax",
+      "on": "2026-12-31",
+      "facts": {
+        "filing_status": "single",
+        "adjusted_gross_income": 2257500,
+        "modified_adjusted_gross_income": 2257500,
+        "earned_income": 2257500,
+        "eitc_qualifying_children": 0,
+        "ctc_qualifying_children": 0,
+        "other_dependents": 0,
+        "earned_income_credit_claimed": false,
+        "refundable_american_opportunity_credit": 0,
+        "refundable_adoption_credit": 512000,
+        "other_nonrefundable_credits": 0,
+        "other_taxes_imposed_by_subtitle_a": 0
+      },
+      "expect": 64800
+    },
+    {
+      "name": "Amounts of 26 CFR 1.23-2(f)(7), Example 7: $5,120 and $1,054 of credits less $648 of tax",
+      "on": "2026-12-31",
+      "facts": {
+        "filing_status": "head_of_household",
+        "adjusted_gross_income": 5362500,
+        "modified_adjusted_gross_income": 5362500,
+        "earned_income": 5362500,
+        "eitc_qualifying_children": 2,
+        "ctc_qualifying_children": 0,
+        "other_dependents": 0,
+        "earned_income_credit_claimed": true,
+        "refundable_american_opportunity_credit": 0,
+        "refundable_adoption_credit": 512000,
+        "other_nonrefundable_credits": 253500,
+        "other_taxes_imposed_by_subtitle_a": 0
+      },
+      "expect": 64800
+    },
+    {
+      "name": "Single, $1,000 refundable American opportunity credit, wages $40,000: the $1,123 of tax left is more than the credit, so no refunded portion",
+      "on": "2026-12-31",
+      "facts": {
+        "filing_status": "single",
+        "adjusted_gross_income": 4000000,
+        "modified_adjusted_gross_income": 4000000,
+        "earned_income": 4000000,
+        "eitc_qualifying_children": 0,
+        "ctc_qualifying_children": 0,
+        "other_dependents": 0,
+        "earned_income_credit_claimed": false,
+        "refundable_american_opportunity_credit": 100000,
+        "refundable_adoption_credit": 0,
+        "other_nonrefundable_credits": 150000,
+        "other_taxes_imposed_by_subtitle_a": 0
+      },
+      "expect": 112300
+    }
+  ],
+  "origin": [
+    {
+      "repository": "Nash0984/benefit-and-tax-rules",
+      "path": "rules/US/eitc-ctc-aotc-adoption-credit/federal-refundable-credits-remaining-tax-liability.json",
+      "locator": "written 2026-12-25 from the text of T.D. 10064"
+    }
+  ]
+}

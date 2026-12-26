@@ -236,7 +236,10 @@ class TestNoticesGlossaryAndQualityControl(unittest.TestCase):
         self.assertGreaterEqual(rep_dec.active_count, 410)
         self.assertEqual(rep_dec.expiring_soon_count, 0)
         self.assertEqual(rep_dec.expired_count, 0)
-        self.assertEqual(rep_dec.deprecated_retired_count, 1)
+        # One retired series (Pennsylvania's EITC cap), 17 tax bracket series that Ohio, Oklahoma
+        # and South Carolina dropped from their 2026 schedules (migration 037), and the federal CCDF
+        # co-payment cap, rescinded July 13, 2026 (migration 046).
+        self.assertEqual(rep_dec.deprecated_retired_count, 19)
         self.assertEqual(rep_dec.pending_agency_publication_count, 2)
 
         # Within 30 days of Sept 30, 2027 FY2027 SNAP boundary -> flags expiring_soon_count > 0

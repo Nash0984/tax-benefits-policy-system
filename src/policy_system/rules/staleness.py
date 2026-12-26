@@ -176,6 +176,13 @@ class RegulatoryStalenessReport(BaseModel):
     audit_event_id: str | None = None
 
 
+# Words a correction's citation uses on a series' last row when the law itself ends the figure,
+# as when a state income tax schedule has fewer brackets the next year (migration 037).
+SERIES_ENDS_MARKER = "the figure ends here because the schedule has no such bracket after this date"
+# The same for a figure whose rule was rescinded, as the federal CCDF co-payment cap was.
+RULE_RESCINDED_MARKER = "the figure ends here because the rule that set it was rescinded"
+
+
 def audit_sql_parameter_windows(
     repo: PolicyRepositoryProtocol,
     as_of_date: date,
@@ -220,6 +227,15 @@ def audit_sql_parameter_windows(
     for (_jur, _key, _dim), rows in sorted(by_series.items()):
         dep_dt = deprecated_map.get((_jur, _key, _dim))
         if dep_dt is not None and as_of_date >= dep_dt:
+            deprecated_count += 1
+            continue
+        last = rows[-1]
+        if (
+            (SERIES_ENDS_MARKER in last.citation or RULE_RESCINDED_MARKER in last.citation)
+            and last.effective_to is not None
+            and as_of_date >= last.effective_to
+        ):
+            # The law ended this figure, as when a tax schedule drops a bracket.
             deprecated_count += 1
             continue
         has_active_covering_as_of = any(

@@ -101,7 +101,10 @@ class TestVerificationOracleAndSimulator(unittest.TestCase):
             rep = audit_sql_parameter_windows(self.repo, as_of_date=check_dt, warn_within_days=60)
             self.assertEqual(rep.expired_count, 0, f"Unexpected expired params on {check_dt}")
             self.assertEqual(rep.expiring_soon_count, 0, f"Unexpected expiring_soon params on {check_dt}")
-            self.assertEqual(rep.deprecated_retired_count, 1)
+            # One retired series (Pennsylvania's EITC cap), 17 tax bracket series that Ohio, Oklahoma
+            # and South Carolina dropped from their 2026 schedules (migration 037), and the federal CCDF
+            # co-payment cap, rescinded July 13, 2026 (migration 046).
+            self.assertEqual(rep.deprecated_retired_count, 19)
             self.assertEqual(rep.pending_agency_publication_count, 2)
 
         self.assertEqual(

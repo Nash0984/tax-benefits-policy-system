@@ -1,0 +1,67 @@
+{
+  "repository": "Nash0984/rules-jawn",
+  "commit": "20a9d35e3f07ddeb9143244b326b27e6b03d95c4",
+  "commit_time": "2026-12-26T08:49:34-05:00",
+  "records": [
+    {
+      "path": "rules/US/eitc-ctc-aotc-adoption-credit/federal-refundable-credits-eligible-to-receive-refunded-portion.json",
+      "id": "federal.refundable-credits.eligible-to-receive-refunded-portion",
+      "sha256": "95684bb6663204ad70704c2ec65b66c74302a8d21640ac251663c49cd611c67e"
+    },
+    {
+      "path": "rules/US/eitc-ctc-aotc-adoption-credit/federal-refundable-credits-refunded-portion-not-paid.json",
+      "id": "federal.refundable-credits.refunded-portion-not-paid",
+      "sha256": "2b93e0221f397fbb9460846376ab9c4659a08f08544fbc89463347f9cddbc922"
+    },
+    {
+      "path": "rules/US/eitc-ctc-aotc-adoption-credit/federal-refundable-credits-refunded-portion.json",
+      "id": "federal.refundable-credits.refunded-portion",
+      "sha256": "11c130b2d123c4aadf0e9e4119ef7402ccf5b1c538648db12c1a3562e0ea597f"
+    },
+    {
+      "path": "rules/US/eitc-ctc-aotc-adoption-credit/federal-refundable-credits-remaining-tax-liability.json",
+      "id": "federal.refundable-credits.remaining-tax-liability",
+      "sha256": "2493c05750ef4827289b5e1e286c77469d95337821e534d3354aa8d966cd592b"
+    },
+    {
+      "path": "rules/US/eitc-ctc-aotc-adoption-credit/federal-refundable-credits-sum-of-affected-refundable-tax-credits.json",
+      "id": "federal.refundable-credits.sum-of-affected-refundable-tax-credits",
+      "sha256": "5d173e9f66fffa21917348d7c69c07869dd8bf46c999b2e4a882ba23f9eb2f51"
+    },
+    {
+      "path": "rules/US/hud-rental-assistance-all-programs-shared-income-rent-and-eligibility-rules/drive-fact-register-pending-hud-proposal-on-section-214-verification-us.json",
+      "id": "drive.fact-register.pending-hud-proposal-on-section-214-verification.us",
+      "sha256": "d385e3c9c61968e66f2731c2c36ac19a7680c2aae7efd3c6f2bbb455b7e46757"
+    },
+    {
+      "path": "rules/US/refundable-tax-credits-qualified-alien-proposed-rule/immigration-l8-status-answer.json",
+      "id": "immigration.l8.status-answer",
+      "sha256": "d85b021058581b035b0eeffedaf7991e646e1b110698015d48940b7cc9ec46d2"
+    },
+    {
+      "path": "rules/US/snap/snap-pending-usda-proposal-on-ebt-card-security.json",
+      "id": "snap.pending-usda-proposal-on-ebt-card-security",
+      "sha256": "8b9af22841652af358a13391feb0c9956059ef07e9818efb6e5d18b086bb6b6c"
+    },
+    {
+      "path": "rules/US/snap/snap-pending-usda-proposal-to-end-broad-based-categorical-eligibility.json",
+      "id": "snap.pending-usda-proposal-to-end-broad-based-categorical-eligibility",
+      "sha256": "e00a31ad5b080a2c91e634e2579439572a86482e42da1dce80aa5f184f9a3b04"
+    },
+    {
+      "path": "rules/US/snap/snap-qc-obbb-abawd-misapplication-exclusion-end.json",
+      "id": "snap.qc.obbb-abawd-misapplication-exclusion-end",
+      "sha256": "04050a7e5a98f41da5dd581a21168e1d8563bc454b38fbabd1a1f55b8741ae17"
+    },
+    {
+      "path": "rules/US/snap/snap-qc-obbb-alien-misapplication-exclusion-end.json",
+      "id": "snap.qc.obbb-alien-misapplication-exclusion-end",
+      "sha256": "be7cf22f123f1e159835f47d5bfcd8c6afa7ce46f132eacc865453b2cf6ac890"
+    },
+    {
+      "path": "rules/US/snap/snap-qc-obbb-energy-assistance-misapplication-exclusion-end.json",
+      "id": "snap.qc.obbb-energy-assistance-misapplication-exclusion-end",
+      "sha256": "8ef93eff350cd679a5419a94539b882b9474b1a81f193113d7c598a2acb6e8be"
+    }
+  ]
+}

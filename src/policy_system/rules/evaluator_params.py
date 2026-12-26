@@ -566,3 +566,40 @@ def compute_federal_regular_tax_cents(
     return whole_tax_dollars * 100, taxable_cents, cite, None
 
 
+
+
+# A jurisdiction whose CHIP limit for children 6 to 18 differs from its limit for younger children
+# holds that limit under this dimension; every other child uses the "default" row.
+CHIP_LIMIT_AGE_6_18 = "age:6_18"
+
+
+def resolve_chip_child_limit(
+    repo: PolicyRepositoryProtocol,
+    jurisdiction: str,
+    as_of: date,
+    age: int | None,
+    as_of_recorded: datetime | None = None,
+    county_fips: str | None = None,
+) -> ParameterRecord | None:
+    """The CHIP income limit row for a child of this age and county: the county's row where the
+    jurisdiction has one (California's three counties), then the age 6 to 18 row where the
+    child is 6 or older, else the default row."""
+    county_dim = f"county_fips:{county_fips}" if county_fips else None
+    keys = [
+        ("chip_child_magi_limit_bps", CHIP_LIMIT_AGE_6_18),
+        ("chip_child_magi_limit_bps", "default"),
+    ]
+    if county_dim:
+        keys.append(("chip_child_magi_limit_bps", county_dim))
+    found = repo.resolve_parameters(
+        jurisdiction=jurisdiction,
+        as_of=as_of,
+        keys_and_dimensions=keys,
+        as_of_recorded=as_of_recorded,
+    )
+    if county_dim and (county := found.get(("chip_child_magi_limit_bps", county_dim))) is not None:
+        return county
+    older = found.get(("chip_child_magi_limit_bps", CHIP_LIMIT_AGE_6_18))
+    if older is not None and age is not None and age >= 6:
+        return older
+    return found.get(("chip_child_magi_limit_bps", "default"))

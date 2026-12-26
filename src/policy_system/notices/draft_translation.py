@@ -346,9 +346,14 @@ _REASON_PATTERNS: tuple[tuple[str, str], ...] = (
     (r"Household qualifies for \$([\d,]+\.\d{2})/mo TANF cash grant\.",
      r"El hogar califica para una ayuda en efectivo de TANF de $\1 al mes."),
     (r"Qualifies for \$([\d,]+\.\d{2})/mo net CCDF subsidy \(after \$([\d,]+\.\d{2})/mo "
-     r"family co-payment capped at <=7% under 45 CFR sec\. 98\.45\(l\)\(3\)\)\.",
+     r"family co-payment\)\.",
      "Califica para un subsidio neto de CCDF de $\\1 al mes (despu\u00e9s de un copago familiar "
-     "de $\\2 al mes, limitado a <=7% seg\u00fan 45 CFR sec. 98.45(l)(3))."),
+     "de $\\2 al mes)."),
+    (r"Child care help pays for child care a parent needs for work or training\. "
+     r"Enter the monthly child care cost to see what it could pay\.",
+     "La ayuda para el cuidado infantil paga el cuidado que un padre o una madre necesita para "
+     "trabajar o capacitarse. Escriba el costo mensual del cuidado infantil para ver cu\u00e1nto "
+     "podr\u00eda pagar."),
     (r"Qualifies for (\d+)% PA Schedule SP Tax Forgiveness \(\$([\d,]+\.\d{2}) PA tax "
      r"forgiven\)\.",
      "Califica para un perd\u00f3n de impuestos de PA Schedule SP de \\1% ($\\2 de impuesto de "

@@ -8,6 +8,7 @@ from policy_system.rules.evaluator import (
     _require_params,
     resolve_scaled_fpl_monthly_cents,
 )
+from policy_system.rules.evaluator_params import resolve_chip_child_limit
 from policy_system.rules.ir_ast import (
     AndExpr,
     CeilDivConst,
@@ -76,9 +77,15 @@ def build_chip_rule_ir(
     child_magi_unit_size: int,
     *,
     has_child_under_19: bool = True,
+    child_ages: tuple[int, ...] = (),
+    county_fips: str | None = None,
     as_of_recorded: datetime | None = None,
 ) -> tuple[ProgramRuleSpec, dict[tuple[str, str], int]]:
-    """Compiles Title XXI Children's Health Insurance Program (CHIP, 42 CFR sec. 457.310) into QF_LIA."""
+    """Compiles Title XXI Children's Health Insurance Program (CHIP, 42 CFR sec. 457.310) into QF_LIA.
+
+    Where the CHIP limit depends on age (New Mexico: 300% to age 5, 240% from age 6), the
+    household's highest limit among its children applies, since one child within it is enough.
+    """
     eff_size = max(1, child_magi_unit_size)
     fpl_100, fpl_cite, fpl_err = resolve_scaled_fpl_monthly_cents(
         repo, jurisdiction, as_of_date, eff_size, as_of_recorded
@@ -109,6 +116,18 @@ def build_chip_rule_ir(
         raise ValueError(err or f"Missing chip_child_magi_limit_bps for {jurisdiction}")
 
     lim_rec = params[("chip_child_magi_limit_bps", "default")]
+    by_age = [
+        rec
+        for age in child_ages
+        if (
+            rec := resolve_chip_child_limit(
+                repo, jurisdiction, as_of_date, age, as_of_recorded, county_fips=county_fips
+            )
+        )
+        is not None
+    ]
+    if by_age:
+        lim_rec = max(by_age, key=lambda rec: rec.value_int)
     ceiling = (fpl_100 * lim_rec.value_int) // 10_000
     cite = lim_rec.citation
 
@@ -426,9 +445,13 @@ def build_ccdf_copay_rule_ir(
     num_children_in_care: int = 1,
     is_continuing_eligibility: bool = False,
     has_qualifying_work_or_training: bool = True,
+    monthly_child_care_cost_cents: int | None = None,
     as_of_recorded: datetime | None = None,
 ) -> tuple[ProgramRuleSpec, dict[tuple[str, str], int]]:
     """
+    With ``monthly_child_care_cost_cents`` the subsidy pays the family's own child care cost, up to
+    the provider payment rate for each child; without it, the subsidy is the provider rate itself.
+
     Compiles 42 U.S.C. sec. 9858c & 45 CFR secs. 98.20, 98.45(l)(3)-(4) Child Care and Development Fund
     (CCDF) initial entry vs continuing/85%-SMI graduated-phaseout eligibility, poverty co-pay waivers,
     <=7% sliding-scale family co-payment, and net monthly provider subsidy across all 61 jurisdictions.
@@ -461,7 +484,15 @@ def build_ccdf_copay_rule_ir(
     cap_bps_rec = res.get(("ccdf_max_copay_income_bps", "default"))
     asset_rec = res.get(("ccdf_asset_limit_cents", "default"))
 
-    max_copay_bps = cap_bps_rec.value_int if cap_bps_rec is not None else 700
+    # The federal 7% cap on family co-payments ran until July 13, 2026, when 91 FR 25796 rescinded it.
+    # With no cap row the co-payment is the schedule's, capped only at the family's income.
+    max_copay_bps = cap_bps_rec.value_int if cap_bps_rec is not None else 10_000
+    cap_label = (
+        "45 CFR sec. 98.45(l)(3) 7% Maximum Co-Pay Cap"
+        if cap_bps_rec is not None
+        else "No federal co-payment cap (rescinded July 13, 2026, 91 FR 25796)"
+    )
+    cap_cite = cap_bps_rec.citation if cap_bps_rec is not None else "91 FR 25796 (May 12, 2026)"
     eff_copay_bps = min(max_copay_bps, rate_rec.value_int)
     asset_limit = asset_rec.value_int if asset_rec is not None else 100_000_000
 
@@ -476,6 +507,8 @@ def build_ccdf_copay_rule_ir(
     waiver_floor = ((fpl_100 or 0) * waiv_rec.value_int) // 10_000
     kids_care = max(0, num_children_in_care)
     gross_provider_cap = kids_care * sub_rec.value_int
+    if monthly_child_care_cost_cents is not None:
+        gross_provider_cap = min(gross_provider_cap, max(0, monthly_child_care_cost_cents))
 
     v_wages = VarRef("wages_cents", 0, 3_000_000, "Monthly family earned income", controllable=True, l1_weight=2)
     v_unearned = VarRef("unearned_cents", 0, 3_000_000, "Monthly family unearned income", controllable=False)
@@ -531,7 +564,7 @@ def build_ccdf_copay_rule_ir(
         WorksheetStepSpec("gross_income", "Countable Monthly Family Income", limit_cite, gross_expr),
         WorksheetStepSpec("ccdf_income_limit", "CCDF Monthly Income Eligibility Ceiling", limit_cite, p_lim),
         WorksheetStepSpec("ccdf_copay_waiver_floor", "Family Co-Payment Poverty Waiver Floor", waiv_rec.citation, p_waiv),
-        WorksheetStepSpec("federal_7pct_copay_cap", "45 CFR sec. 98.45(l)(3) 7% Maximum Co-Pay Cap", rate_rec.citation, seven_pct_cap_expr),
+        WorksheetStepSpec("federal_7pct_copay_cap", cap_label, cap_cite, seven_pct_cap_expr),
         WorksheetStepSpec("gross_provider_subsidy_cap", f"Authorized Monthly Provider Payment Rate ({kids_care} Child/ren)", sub_rec.citation, p_prov),
         WorksheetStepSpec("family_copay_cents", "Monthly Family Child Care Co-Payment", rate_rec.citation, copay_expr),
         WorksheetStepSpec("net_monthly_subsidy_cents", "Net Monthly CCDF Child Care Subsidy", sub_rec.citation, net_sub_expr),

@@ -115,6 +115,18 @@ def test_a_period_the_navigator_does_not_hold_is_held_for_review() -> None:
     assert "2099-01-01" in held[0]
 
 
+def test_a_figure_set_by_rules_with_no_single_number_is_held_whole() -> None:
+    # Rules jawn 36787f1 sets New Mexico's and California's CHIP limits by age and county, with
+    # "logic" and no "value"; db-sync stopped with a TypeError on such a version.
+    row = _cents_row()
+    record = _record(row, row.value_int, f"The amount is ${row.value_int // 100:,}.")
+    del record["versions"][0]["value"]
+    record["versions"][0]["logic"] = {"when": [{"age_under": 6, "then": 30_000}], "else": 24_000}
+    figures, held = figures_from_pack(_pack(record), _rows(), APPROVED)
+    assert figures == []
+    assert len(held) == 1 and record["id"] in held[0] and "no single number" in held[0]
+
+
 def test_records_that_name_no_navigator_series_are_ignored() -> None:
     record = {"id": "register.no-such-figure.default.us", "unit": "cents", "versions": []}
     assert figures_from_pack(_pack(record), _rows(), APPROVED) == ([], [])
@@ -278,3 +290,24 @@ def test_db_sync_with_pinned_never_reads_the_network() -> None:
         _migrated(connection)
         lines = sync_rules_jawn_figures(connection, APPROVED, pinned=True, get=forbidden)
         assert lines[0].startswith("Rules jawn pinned figures: ")
+
+
+def test_a_release_that_cannot_be_loaded_falls_back_to_the_pinned_commit(monkeypatch) -> None:
+    import contextlib
+
+    from policy_system.persistence import rules_jawn_latest as latest
+
+    class Connection:
+        def transaction(self):  # noqa: ANN202
+            return contextlib.nullcontext()
+
+    def broken(*_args, **_kwargs):  # noqa: ANN002, ANN003, ANN202
+        raise TypeError("unsupported operand type(s) for *: 'NoneType' and 'int'")
+
+    monkeypatch.setattr(latest, "fetch_latest_release", lambda *_a: _pack())
+    monkeypatch.setattr(latest, "apply_latest_to_postgres", broken)
+    monkeypatch.setattr(latest, "load_pinned_figures", lambda: [])
+    monkeypatch.setattr(latest, "apply_to_postgres", lambda _c, figures: len(figures))
+    lines = latest._sync_figures(Connection(), APPROVED, pinned=False, base_url="x", get=lambda _u: b"")
+    assert lines[0].startswith(f"WARNING: rules release {COMMIT[:8]} could not be loaded (TypeError")
+    assert lines[-1] == "Rules jawn pinned figures: 0 rows replaced."

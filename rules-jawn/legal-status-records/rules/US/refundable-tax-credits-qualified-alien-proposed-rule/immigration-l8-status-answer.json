@@ -1,0 +1,996 @@
+{
+  "format": "rule-record/1",
+  "id": "immigration.l8.status-answer",
+  "title": "Tax credit refunds: answer by immigration status",
+  "description": "Looks up the answer for one immigration status in Tax credit refunds. The IRS pays the refunded part of the Earned Income, Child Tax, American Opportunity and adoption credits only to U.S. citizens, U.S. nationals and qualified aliens, for tax years ending on or after December 23, 2026. The part of a credit that only lowers tax is not affected. Status counts on the day the filer first claims the credit on a return. On a joint return, one qualifying spouse is enough. Filers declare it on Schedule 3-A. Trafficking survivors with a T visa, or with a T visa application that makes the basic case, qualify. A VAWA self-petitioner qualifies only if the IRS finds a substantial connection between the abuse and the need for the money, and the abuser no longer lives in the household. Afghan and Ukrainian parolees qualify only if their parole is for at least one year.",
+  "statement": "The IRS pays the refunded part of the Earned Income, Child Tax, American Opportunity and adoption credits only to U.S. citizens, U.S. nationals and qualified aliens, for tax years ending on or after December 23, 2026. The part of a credit that only lowers tax is not affected. Status counts on the day the filer first claims the credit on a return. On a joint return, one qualifying spouse is enough. Filers declare it on Schedule 3-A. Trafficking survivors with a T visa, or with a T visa application that makes the basic case, qualify. A VAWA self-petitioner qualifies only if the IRS finds a substantial connection between the abuse and the need for the money, and the abuser no longer lives in the household. Afghan and Ukrainian parolees qualify only if their parole is for at least one year. Answer codes: Y = Yes; W = Yes, after the five-year wait; S = Some people or some places; E = Yes for 2026, ends in 2027; N = No; C = Contested; U = Not settled. The fact `immigration_status` takes one of these codes: lpr (Green card holder (family, job or lottery)); lprh (Green card holder who came as a refugee, asylee or entrant); ltr (Lawful temporary resident (1986 legalization)); ref (Refugee, no green card yet); asy (Asylee, no green card yet); wh (Withholding of removal); cat (Protection under the Convention Against Torture); par (Parolee for a year or more); che (Cuban or Haitian entrant); cofa (COFA citizen (Micronesia, Marshall Islands or Palau)); t (Trafficking survivor (T visa or HHS letter)); vawa (VAWA self-petitioner (abuse survivor)); u (U visa holder (crime survivor)); siv (Afghan or Iraqi special immigrant); hp (Afghan or Ukrainian humanitarian parolee); am (Amerasian); ce (Conditional entrant, before 1980); tps (Temporary Protected Status (TPS)); daca (DACA (Deferred Action for Childhood Arrivals)); pasy (Asylum applicant, case pending); padj (Green card applicant, case pending); nim (Visa holder, such as H-1B or F-1); none (No lawful status).",
+  "program": "refundable-tax-credits-qualified-alien-proposed-rule",
+  "agency": "Internal Revenue Service",
+  "jurisdiction": "US",
+  "kind": "computation",
+  "entity": "person",
+  "unit": "code",
+  "period": "none",
+  "inputs": [
+    {
+      "fact": "immigration_status",
+      "unit": "code"
+    }
+  ],
+  "versions": [
+    {
+      "effective": {
+        "from": "2026-12-23"
+      },
+      "status": "active",
+      "logic": {
+        "hitPolicy": "UNIQUE",
+        "cases": [
+          {
+            "priority": 1,
+            "when": {
+              "op": "eq",
+              "args": [
+                {
+                  "fact": "immigration_status"
+                },
+                "lpr"
+              ]
+            },
+            "then": "Y",
+            "legal_basis": [
+              {
+                "citation": "8 U.S.C. 1641(b)(1)",
+                "role": "sets",
+                "url": "https://www.law.cornell.edu/uscode/text/8/1641",
+                "quote": "an alien who is lawfully admitted for permanent residence under the Immigration and Nationality Act",
+                "quote_sha256": "e7673494e401ecc2268e4728611d4b666a5e3e8bbbbaf425a9fa9f905a545f79",
+                "retrieved_at": "2026-12-25"
+              },
+              {
+                "citation": "T.D. 10064, 91 FR 85190 (Dec. 23, 2026)",
+                "role": "sets",
+                "url": "https://www.govinfo.gov/content/pkg/FR-2026-12-23/html/2026-26208.htm",
+                "locator": "26 CFR 1.32-4(b)(4)",
+                "quote": "The term qualified alien has the same meaning as provided in section 431 of PRWORA, 8 U.S.C. 1641. In case of married individuals filing a joint return, if one spouse is a U.S. citizen, U.S. national, or qualified alien, then the other spouse will be treated as a qualified alien for this purpose.",
+                "quote_sha256": "f1f20a5df17d0df7973de3d239b0ab56c12d225c63dc8f5da2cf2548c23a42ee",
+                "retrieved_at": "2026-12-25"
+              }
+            ]
+          },
+          {
+            "priority": 2,
+            "when": {
+              "op": "eq",
+              "args": [
+                {
+                  "fact": "immigration_status"
+                },
+                "lprh"
+              ]
+            },
+            "then": "Y",
+            "legal_basis": [
+              {
+                "citation": "8 U.S.C. 1641(b)(1)",
+                "role": "sets",
+                "url": "https://www.law.cornell.edu/uscode/text/8/1641",
+                "quote": "an alien who is lawfully admitted for permanent residence under the Immigration and Nationality Act",
+                "quote_sha256": "e7673494e401ecc2268e4728611d4b666a5e3e8bbbbaf425a9fa9f905a545f79",
+                "retrieved_at": "2026-12-25"
+              },
+              {
+                "citation": "T.D. 10064, 91 FR 85190 (Dec. 23, 2026)",
+                "role": "sets",
+                "url": "https://www.govinfo.gov/content/pkg/FR-2026-12-23/html/2026-26208.htm",
+                "locator": "26 CFR 1.32-4(b)(4)",
+                "quote": "The term qualified alien has the same meaning as provided in section 431 of PRWORA, 8 U.S.C. 1641. In case of married individuals filing a joint return, if one spouse is a U.S. citizen, U.S. national, or qualified alien, then the other spouse will be treated as a qualified alien for this purpose.",
+                "quote_sha256": "f1f20a5df17d0df7973de3d239b0ab56c12d225c63dc8f5da2cf2548c23a42ee",
+                "retrieved_at": "2026-12-25"
+              }
+            ]
+          },
+          {
+            "priority": 3,
+            "when": {
+              "op": "eq",
+              "args": [
+                {
+                  "fact": "immigration_status"
+                },
+                "ltr"
+              ]
+            },
+            "then": "N",
+            "legal_basis": [
+              {
+                "citation": "T.D. 10064, 91 FR 85190 (Dec. 23, 2026)",
+                "role": "sets",
+                "url": "https://www.govinfo.gov/content/pkg/FR-2026-12-23/html/2026-26208.htm",
+                "locator": "26 CFR 1.32-4(b)(4)",
+                "quote": "The term qualified alien has the same meaning as provided in section 431 of PRWORA, 8 U.S.C. 1641. In case of married individuals filing a joint return, if one spouse is a U.S. citizen, U.S. national, or qualified alien, then the other spouse will be treated as a qualified alien for this purpose.",
+                "quote_sha256": "f1f20a5df17d0df7973de3d239b0ab56c12d225c63dc8f5da2cf2548c23a42ee",
+                "retrieved_at": "2026-12-25"
+              },
+              {
+                "citation": "T.D. 10064, 91 FR 85190 (Dec. 23, 2026)",
+                "role": "sets",
+                "url": "https://www.govinfo.gov/content/pkg/FR-2026-12-23/html/2026-26208.htm",
+                "locator": "Summary",
+                "quote": "As a result, aliens who are not \"qualified aliens\" under PRWORA are ineligible to receive the refunded portion of these refundable credits.",
+                "quote_sha256": "ee854d3883a0b7be03d0baab47272768e675a096f9ae6169b98273dabb7bf908",
+                "retrieved_at": "2026-12-25"
+              }
+            ]
+          },
+          {
+            "priority": 4,
+            "when": {
+              "op": "eq",
+              "args": [
+                {
+                  "fact": "immigration_status"
+                },
+                "ref"
+              ]
+            },
+            "then": "Y",
+            "legal_basis": [
+              {
+                "citation": "8 U.S.C. 1641(b)(3)",
+                "role": "sets",
+                "url": "https://www.law.cornell.edu/uscode/text/8/1641",
+                "quote": "a refugee who is admitted to the United States under section 207 of such Act",
+                "quote_sha256": "dfd236d4ab72f78b0b7436309f55509eda0245d731c7289577ac663c91930744",
+                "retrieved_at": "2026-12-25"
+              },
+              {
+                "citation": "T.D. 10064, 91 FR 85190 (Dec. 23, 2026)",
+                "role": "sets",
+                "url": "https://www.govinfo.gov/content/pkg/FR-2026-12-23/html/2026-26208.htm",
+                "locator": "26 CFR 1.32-4(b)(4)",
+                "quote": "The term qualified alien has the same meaning as provided in section 431 of PRWORA, 8 U.S.C. 1641. In case of married individuals filing a joint return, if one spouse is a U.S. citizen, U.S. national, or qualified alien, then the other spouse will be treated as a qualified alien for this purpose.",
+                "quote_sha256": "f1f20a5df17d0df7973de3d239b0ab56c12d225c63dc8f5da2cf2548c23a42ee",
+                "retrieved_at": "2026-12-25"
+              }
+            ]
+          },
+          {
+            "priority": 5,
+            "when": {
+              "op": "eq",
+              "args": [
+                {
+                  "fact": "immigration_status"
+                },
+                "asy"
+              ]
+            },
+            "then": "Y",
+            "legal_basis": [
+              {
+                "citation": "8 U.S.C. 1641(b)(2)",
+                "role": "sets",
+                "url": "https://www.law.cornell.edu/uscode/text/8/1641",
+                "quote": "an alien who is granted asylum under section 208 of such Act",
+                "quote_sha256": "b981ce9dd4a372f43e71fa1b175e5349dbe0a65e033b0c4d2d7071de922b690b",
+                "retrieved_at": "2026-12-25"
+              },
+              {
+                "citation": "T.D. 10064, 91 FR 85190 (Dec. 23, 2026)",
+                "role": "sets",
+                "url": "https://www.govinfo.gov/content/pkg/FR-2026-12-23/html/2026-26208.htm",
+                "locator": "26 CFR 1.32-4(b)(4)",
+                "quote": "The term qualified alien has the same meaning as provided in section 431 of PRWORA, 8 U.S.C. 1641. In case of married individuals filing a joint return, if one spouse is a U.S. citizen, U.S. national, or qualified alien, then the other spouse will be treated as a qualified alien for this purpose.",
+                "quote_sha256": "f1f20a5df17d0df7973de3d239b0ab56c12d225c63dc8f5da2cf2548c23a42ee",
+                "retrieved_at": "2026-12-25"
+              }
+            ]
+          },
+          {
+            "priority": 6,
+            "when": {
+              "op": "eq",
+              "args": [
+                {
+                  "fact": "immigration_status"
+                },
+                "wh"
+              ]
+            },
+            "then": "Y",
+            "legal_basis": [
+              {
+                "citation": "8 U.S.C. 1641(b)(5)",
+                "role": "sets",
+                "url": "https://www.law.cornell.edu/uscode/text/8/1641",
+                "quote": "an alien whose deportation is being withheld under section 243(h) of such Act (as in effect immediately before the effective date of section 307 of division C of Public Law 104–208) or section 241(b)(3) of such Act (as amended by section 305(a) of division C of Public Law 104–208),",
+                "quote_sha256": "3573bef539ec91d6a2c410b08f369c7e5611c3c399f4f110811435493d84410a",
+                "retrieved_at": "2026-12-25"
+              },
+              {
+                "citation": "T.D. 10064, 91 FR 85190 (Dec. 23, 2026)",
+                "role": "sets",
+                "url": "https://www.govinfo.gov/content/pkg/FR-2026-12-23/html/2026-26208.htm",
+                "locator": "26 CFR 1.32-4(b)(4)",
+                "quote": "The term qualified alien has the same meaning as provided in section 431 of PRWORA, 8 U.S.C. 1641. In case of married individuals filing a joint return, if one spouse is a U.S. citizen, U.S. national, or qualified alien, then the other spouse will be treated as a qualified alien for this purpose.",
+                "quote_sha256": "f1f20a5df17d0df7973de3d239b0ab56c12d225c63dc8f5da2cf2548c23a42ee",
+                "retrieved_at": "2026-12-25"
+              }
+            ]
+          },
+          {
+            "priority": 7,
+            "when": {
+              "op": "eq",
+              "args": [
+                {
+                  "fact": "immigration_status"
+                },
+                "cat"
+              ]
+            },
+            "then": "U",
+            "legal_basis": [
+              {
+                "citation": "8 U.S.C. 1641(b)(5)",
+                "role": "sets",
+                "url": "https://www.law.cornell.edu/uscode/text/8/1641",
+                "quote": "an alien whose deportation is being withheld under section 243(h) of such Act (as in effect immediately before the effective date of section 307 of division C of Public Law 104–208) or section 241(b)(3) of such Act (as amended by section 305(a) of division C of Public Law 104–208),",
+                "quote_sha256": "3573bef539ec91d6a2c410b08f369c7e5611c3c399f4f110811435493d84410a",
+                "retrieved_at": "2026-12-25",
+                "role_note": "Names withholding under section 241(b)(3). It does not name withholding under the Convention Against Torture (8 CFR 208.16(c)), and the final rule does not mention it."
+              },
+              {
+                "citation": "T.D. 10064, 91 FR 85190 (Dec. 23, 2026)",
+                "role": "sets",
+                "url": "https://www.govinfo.gov/content/pkg/FR-2026-12-23/html/2026-26208.htm",
+                "locator": "26 CFR 1.32-4(b)(4)",
+                "quote": "The term qualified alien has the same meaning as provided in section 431 of PRWORA, 8 U.S.C. 1641. In case of married individuals filing a joint return, if one spouse is a U.S. citizen, U.S. national, or qualified alien, then the other spouse will be treated as a qualified alien for this purpose.",
+                "quote_sha256": "f1f20a5df17d0df7973de3d239b0ab56c12d225c63dc8f5da2cf2548c23a42ee",
+                "retrieved_at": "2026-12-25"
+              }
+            ]
+          },
+          {
+            "priority": 8,
+            "when": {
+              "op": "eq",
+              "args": [
+                {
+                  "fact": "immigration_status"
+                },
+                "par"
+              ]
+            },
+            "then": "Y",
+            "legal_basis": [
+              {
+                "citation": "8 U.S.C. 1641(b)(4)",
+                "role": "sets",
+                "url": "https://www.law.cornell.edu/uscode/text/8/1641",
+                "quote": "an alien who is paroled into the United States under section 212(d)(5) of such Act for a period of at least 1 year,",
+                "quote_sha256": "4100d2f5adf802e6696185a801d1b5eef7a19ffe97e0fdc727a4d4e2d70e63b5",
+                "retrieved_at": "2026-12-25"
+              },
+              {
+                "citation": "T.D. 10064, 91 FR 85190 (Dec. 23, 2026)",
+                "role": "sets",
+                "url": "https://www.govinfo.gov/content/pkg/FR-2026-12-23/html/2026-26208.htm",
+                "locator": "26 CFR 1.32-4(b)(4)",
+                "quote": "The term qualified alien has the same meaning as provided in section 431 of PRWORA, 8 U.S.C. 1641. In case of married individuals filing a joint return, if one spouse is a U.S. citizen, U.S. national, or qualified alien, then the other spouse will be treated as a qualified alien for this purpose.",
+                "quote_sha256": "f1f20a5df17d0df7973de3d239b0ab56c12d225c63dc8f5da2cf2548c23a42ee",
+                "retrieved_at": "2026-12-25"
+              }
+            ]
+          },
+          {
+            "priority": 9,
+            "when": {
+              "op": "eq",
+              "args": [
+                {
+                  "fact": "immigration_status"
+                },
+                "che"
+              ]
+            },
+            "then": "Y",
+            "legal_basis": [
+              {
+                "citation": "8 U.S.C. 1641(b)(7)",
+                "role": "sets",
+                "url": "https://www.law.cornell.edu/uscode/text/8/1641",
+                "quote": "an alien who is a Cuban and Haitian entrant (as defined in section 501(e) of the Refugee Education Assistance Act of 1980), or",
+                "quote_sha256": "3330e6ade1c8f55231c021dbb61bf030d743b17855d2351ca4e9d4499d2fe2b7",
+                "retrieved_at": "2026-12-25"
+              },
+              {
+                "citation": "T.D. 10064, 91 FR 85190 (Dec. 23, 2026)",
+                "role": "sets",
+                "url": "https://www.govinfo.gov/content/pkg/FR-2026-12-23/html/2026-26208.htm",
+                "locator": "26 CFR 1.32-4(b)(4)",
+                "quote": "The term qualified alien has the same meaning as provided in section 431 of PRWORA, 8 U.S.C. 1641. In case of married individuals filing a joint return, if one spouse is a U.S. citizen, U.S. national, or qualified alien, then the other spouse will be treated as a qualified alien for this purpose.",
+                "quote_sha256": "f1f20a5df17d0df7973de3d239b0ab56c12d225c63dc8f5da2cf2548c23a42ee",
+                "retrieved_at": "2026-12-25"
+              }
+            ]
+          },
+          {
+            "priority": 10,
+            "when": {
+              "op": "eq",
+              "args": [
+                {
+                  "fact": "immigration_status"
+                },
+                "cofa"
+              ]
+            },
+            "then": "Y",
+            "legal_basis": [
+              {
+                "citation": "8 U.S.C. 1641(b)(8)",
+                "role": "sets",
+                "url": "https://www.law.cornell.edu/uscode/text/8/1641",
+                "quote": "an individual who lawfully resides in the United States in accordance with a Compact of Free Association referred to in section 1612(b)(2)(G) of this title.",
+                "quote_sha256": "0c616e704d003a6f445c2ec77484652519aba332143a03a9027890f15542c504",
+                "retrieved_at": "2026-12-25"
+              },
+              {
+                "citation": "T.D. 10064, 91 FR 85190 (Dec. 23, 2026)",
+                "role": "sets",
+                "url": "https://www.govinfo.gov/content/pkg/FR-2026-12-23/html/2026-26208.htm",
+                "locator": "26 CFR 1.32-4(b)(4)",
+                "quote": "The term qualified alien has the same meaning as provided in section 431 of PRWORA, 8 U.S.C. 1641. In case of married individuals filing a joint return, if one spouse is a U.S. citizen, U.S. national, or qualified alien, then the other spouse will be treated as a qualified alien for this purpose.",
+                "quote_sha256": "f1f20a5df17d0df7973de3d239b0ab56c12d225c63dc8f5da2cf2548c23a42ee",
+                "retrieved_at": "2026-12-25"
+              }
+            ]
+          },
+          {
+            "priority": 11,
+            "when": {
+              "op": "eq",
+              "args": [
+                {
+                  "fact": "immigration_status"
+                },
+                "t"
+              ]
+            },
+            "then": "Y",
+            "legal_basis": [
+              {
+                "citation": "8 U.S.C. 1641(c)(4)",
+                "role": "sets",
+                "url": "https://www.law.cornell.edu/uscode/text/8/1641",
+                "quote": "an alien who has been granted nonimmigrant status under section 101(a)(15)(T) of the Immigration and Nationality Act (8 U.S.C. 1101(a)(15)(T)) or who has a pending application that sets forth a prima facie case for eligibility for such nonimmigrant status.",
+                "quote_sha256": "882b271d23ff171f892af434e1c987a1d617e7ff79f92c1699f57a77c13640ac",
+                "retrieved_at": "2026-12-25"
+              },
+              {
+                "citation": "T.D. 10064, 91 FR 85190 (Dec. 23, 2026)",
+                "role": "sets",
+                "url": "https://www.govinfo.gov/content/pkg/FR-2026-12-23/html/2026-26208.htm",
+                "locator": "26 CFR 1.32-4(b)(4)",
+                "quote": "The term qualified alien has the same meaning as provided in section 431 of PRWORA, 8 U.S.C. 1641. In case of married individuals filing a joint return, if one spouse is a U.S. citizen, U.S. national, or qualified alien, then the other spouse will be treated as a qualified alien for this purpose.",
+                "quote_sha256": "f1f20a5df17d0df7973de3d239b0ab56c12d225c63dc8f5da2cf2548c23a42ee",
+                "retrieved_at": "2026-12-25"
+              },
+              {
+                "citation": "22 U.S.C. 7105(b)(1)(A)",
+                "role": "explains",
+                "url": "https://www.law.cornell.edu/uscode/text/22/7105",
+                "quote": "shall be eligible for benefits and services under any Federal or State program or activity funded or administered by any official or agency described in subparagraph (B) to the same extent as an alien who is admitted to the United States as a refugee under section 1157 of title 8.",
+                "quote_sha256": "773a070bee6ee96f703be8f505366b7d40fe49b7d5b7962eb034ab723a8b3173",
+                "retrieved_at": "2026-12-25",
+                "role_note": "Covers a person certified by HHS who has no T visa. The final rule and the draft schedule do not mention this group."
+              }
+            ]
+          },
+          {
+            "priority": 12,
+            "when": {
+              "op": "eq",
+              "args": [
+                {
+                  "fact": "immigration_status"
+                },
+                "vawa"
+              ]
+            },
+            "then": "S",
+            "legal_basis": [
+              {
+                "citation": "8 U.S.C. 1641(c)(1)(A)",
+                "role": "sets",
+                "url": "https://www.law.cornell.edu/uscode/text/8/1641",
+                "quote": "but only if (in the opinion of the agency providing such benefits) there is a substantial connection between such battery or cruelty and the need for the benefits to be provided",
+                "quote_sha256": "3833f0041c69477380245fbfa1a76bca74c5114258ea144ca59b2d8934876f71",
+                "retrieved_at": "2026-12-25"
+              },
+              {
+                "citation": "8 U.S.C. 1641(c)",
+                "role": "sets",
+                "url": "https://www.law.cornell.edu/uscode/text/8/1641",
+                "quote": "This subsection shall not apply to an alien during any period in which the individual responsible for such battery or cruelty resides in the same household or family eligibility unit as the individual subjected to such battery or cruelty.",
+                "quote_sha256": "da1426aae91e1cdaf5004d20c4f4e7a5b3c3742062f0c2261d686e8a81d85bc8",
+                "retrieved_at": "2026-12-25"
+              },
+              {
+                "citation": "T.D. 10064, 91 FR 85190 (Dec. 23, 2026)",
+                "role": "explains",
+                "url": "https://www.govinfo.gov/content/pkg/FR-2026-12-23/html/2026-26208.htm",
+                "locator": "Summary of Comments, definition of qualified alien",
+                "quote": "The Treasury Department and the IRS agree that the definition should include individuals treated as qualified aliens pursuant to 8 U.S.C. 1641(c), subject to the conditions in that subsection.",
+                "quote_sha256": "7ab11689c10bfb8d06d9289b5d58657e54b1c2b3c44b952a71fa7bee1794d8e8",
+                "retrieved_at": "2026-12-25"
+              },
+              {
+                "citation": "T.D. 10064, 91 FR 85190 (Dec. 23, 2026)",
+                "role": "sets",
+                "url": "https://www.govinfo.gov/content/pkg/FR-2026-12-23/html/2026-26208.htm",
+                "locator": "26 CFR 1.32-4(b)(4)",
+                "quote": "The term qualified alien has the same meaning as provided in section 431 of PRWORA, 8 U.S.C. 1641. In case of married individuals filing a joint return, if one spouse is a U.S. citizen, U.S. national, or qualified alien, then the other spouse will be treated as a qualified alien for this purpose.",
+                "quote_sha256": "f1f20a5df17d0df7973de3d239b0ab56c12d225c63dc8f5da2cf2548c23a42ee",
+                "retrieved_at": "2026-12-25"
+              }
+            ]
+          },
+          {
+            "priority": 13,
+            "when": {
+              "op": "eq",
+              "args": [
+                {
+                  "fact": "immigration_status"
+                },
+                "u"
+              ]
+            },
+            "then": "N",
+            "legal_basis": [
+              {
+                "citation": "T.D. 10064, 91 FR 85190 (Dec. 23, 2026)",
+                "role": "sets",
+                "url": "https://www.govinfo.gov/content/pkg/FR-2026-12-23/html/2026-26208.htm",
+                "locator": "26 CFR 1.32-4(b)(4)",
+                "quote": "The term qualified alien has the same meaning as provided in section 431 of PRWORA, 8 U.S.C. 1641. In case of married individuals filing a joint return, if one spouse is a U.S. citizen, U.S. national, or qualified alien, then the other spouse will be treated as a qualified alien for this purpose.",
+                "quote_sha256": "f1f20a5df17d0df7973de3d239b0ab56c12d225c63dc8f5da2cf2548c23a42ee",
+                "retrieved_at": "2026-12-25"
+              },
+              {
+                "citation": "T.D. 10064, 91 FR 85190 (Dec. 23, 2026)",
+                "role": "sets",
+                "url": "https://www.govinfo.gov/content/pkg/FR-2026-12-23/html/2026-26208.htm",
+                "locator": "Summary",
+                "quote": "As a result, aliens who are not \"qualified aliens\" under PRWORA are ineligible to receive the refunded portion of these refundable credits.",
+                "quote_sha256": "ee854d3883a0b7be03d0baab47272768e675a096f9ae6169b98273dabb7bf908",
+                "retrieved_at": "2026-12-25"
+              }
+            ]
+          },
+          {
+            "priority": 14,
+            "when": {
+              "op": "eq",
+              "args": [
+                {
+                  "fact": "immigration_status"
+                },
+                "siv"
+              ]
+            },
+            "then": "Y",
+            "legal_basis": [
+              {
+                "citation": "8 U.S.C. 1641(b)(1)",
+                "role": "sets",
+                "url": "https://www.law.cornell.edu/uscode/text/8/1641",
+                "quote": "an alien who is lawfully admitted for permanent residence under the Immigration and Nationality Act",
+                "quote_sha256": "e7673494e401ecc2268e4728611d4b666a5e3e8bbbbaf425a9fa9f905a545f79",
+                "retrieved_at": "2026-12-25",
+                "role_note": "Special immigrants under these programs are admitted for permanent residence"
+              },
+              {
+                "citation": "T.D. 10064, 91 FR 85190 (Dec. 23, 2026)",
+                "role": "sets",
+                "url": "https://www.govinfo.gov/content/pkg/FR-2026-12-23/html/2026-26208.htm",
+                "locator": "26 CFR 1.32-4(b)(4)",
+                "quote": "The term qualified alien has the same meaning as provided in section 431 of PRWORA, 8 U.S.C. 1641. In case of married individuals filing a joint return, if one spouse is a U.S. citizen, U.S. national, or qualified alien, then the other spouse will be treated as a qualified alien for this purpose.",
+                "quote_sha256": "f1f20a5df17d0df7973de3d239b0ab56c12d225c63dc8f5da2cf2548c23a42ee",
+                "retrieved_at": "2026-12-25"
+              }
+            ]
+          },
+          {
+            "priority": 15,
+            "when": {
+              "op": "eq",
+              "args": [
+                {
+                  "fact": "immigration_status"
+                },
+                "hp"
+              ]
+            },
+            "then": "S",
+            "legal_basis": [
+              {
+                "citation": "8 U.S.C. 1641(b)(4)",
+                "role": "sets",
+                "url": "https://www.law.cornell.edu/uscode/text/8/1641",
+                "quote": "an alien who is paroled into the United States under section 212(d)(5) of such Act for a period of at least 1 year,",
+                "quote_sha256": "4100d2f5adf802e6696185a801d1b5eef7a19ffe97e0fdc727a4d4e2d70e63b5",
+                "retrieved_at": "2026-12-25",
+                "role_note": "Parole for at least one year makes a person a qualified alien. Shorter parole does not."
+              },
+              {
+                "citation": "T.D. 10064, 91 FR 85190 (Dec. 23, 2026)",
+                "role": "sets",
+                "url": "https://www.govinfo.gov/content/pkg/FR-2026-12-23/html/2026-26208.htm",
+                "locator": "26 CFR 1.32-4(b)(4)",
+                "quote": "The term qualified alien has the same meaning as provided in section 431 of PRWORA, 8 U.S.C. 1641. In case of married individuals filing a joint return, if one spouse is a U.S. citizen, U.S. national, or qualified alien, then the other spouse will be treated as a qualified alien for this purpose.",
+                "quote_sha256": "f1f20a5df17d0df7973de3d239b0ab56c12d225c63dc8f5da2cf2548c23a42ee",
+                "retrieved_at": "2026-12-25"
+              }
+            ]
+          },
+          {
+            "priority": 16,
+            "when": {
+              "op": "eq",
+              "args": [
+                {
+                  "fact": "immigration_status"
+                },
+                "am"
+              ]
+            },
+            "then": "Y",
+            "legal_basis": [
+              {
+                "citation": "8 U.S.C. 1641(b)(1)",
+                "role": "sets",
+                "url": "https://www.law.cornell.edu/uscode/text/8/1641",
+                "quote": "an alien who is lawfully admitted for permanent residence under the Immigration and Nationality Act",
+                "quote_sha256": "e7673494e401ecc2268e4728611d4b666a5e3e8bbbbaf425a9fa9f905a545f79",
+                "retrieved_at": "2026-12-25",
+                "role_note": "Amerasians are admitted for permanent residence"
+              },
+              {
+                "citation": "T.D. 10064, 91 FR 85190 (Dec. 23, 2026)",
+                "role": "sets",
+                "url": "https://www.govinfo.gov/content/pkg/FR-2026-12-23/html/2026-26208.htm",
+                "locator": "26 CFR 1.32-4(b)(4)",
+                "quote": "The term qualified alien has the same meaning as provided in section 431 of PRWORA, 8 U.S.C. 1641. In case of married individuals filing a joint return, if one spouse is a U.S. citizen, U.S. national, or qualified alien, then the other spouse will be treated as a qualified alien for this purpose.",
+                "quote_sha256": "f1f20a5df17d0df7973de3d239b0ab56c12d225c63dc8f5da2cf2548c23a42ee",
+                "retrieved_at": "2026-12-25"
+              }
+            ]
+          },
+          {
+            "priority": 17,
+            "when": {
+              "op": "eq",
+              "args": [
+                {
+                  "fact": "immigration_status"
+                },
+                "ce"
+              ]
+            },
+            "then": "Y",
+            "legal_basis": [
+              {
+                "citation": "8 U.S.C. 1641(b)(6)",
+                "role": "sets",
+                "url": "https://www.law.cornell.edu/uscode/text/8/1641",
+                "quote": "an alien who is granted conditional entry pursuant to section 203(a)(7) of such Act as in effect prior to April 1, 1980,",
+                "quote_sha256": "679ca3d03bd4d0b735fa78233c57f246bc2d866fef7bea46fcdc8ab9c5fb6599",
+                "retrieved_at": "2026-12-25"
+              },
+              {
+                "citation": "T.D. 10064, 91 FR 85190 (Dec. 23, 2026)",
+                "role": "sets",
+                "url": "https://www.govinfo.gov/content/pkg/FR-2026-12-23/html/2026-26208.htm",
+                "locator": "26 CFR 1.32-4(b)(4)",
+                "quote": "The term qualified alien has the same meaning as provided in section 431 of PRWORA, 8 U.S.C. 1641. In case of married individuals filing a joint return, if one spouse is a U.S. citizen, U.S. national, or qualified alien, then the other spouse will be treated as a qualified alien for this purpose.",
+                "quote_sha256": "f1f20a5df17d0df7973de3d239b0ab56c12d225c63dc8f5da2cf2548c23a42ee",
+                "retrieved_at": "2026-12-25"
+              }
+            ]
+          },
+          {
+            "priority": 18,
+            "when": {
+              "op": "eq",
+              "args": [
+                {
+                  "fact": "immigration_status"
+                },
+                "tps"
+              ]
+            },
+            "then": "N",
+            "legal_basis": [
+              {
+                "citation": "T.D. 10064, 91 FR 85190 (Dec. 23, 2026)",
+                "role": "sets",
+                "url": "https://www.govinfo.gov/content/pkg/FR-2026-12-23/html/2026-26208.htm",
+                "locator": "26 CFR 1.32-4(b)(4)",
+                "quote": "The term qualified alien has the same meaning as provided in section 431 of PRWORA, 8 U.S.C. 1641. In case of married individuals filing a joint return, if one spouse is a U.S. citizen, U.S. national, or qualified alien, then the other spouse will be treated as a qualified alien for this purpose.",
+                "quote_sha256": "f1f20a5df17d0df7973de3d239b0ab56c12d225c63dc8f5da2cf2548c23a42ee",
+                "retrieved_at": "2026-12-25"
+              },
+              {
+                "citation": "T.D. 10064, 91 FR 85190 (Dec. 23, 2026)",
+                "role": "sets",
+                "url": "https://www.govinfo.gov/content/pkg/FR-2026-12-23/html/2026-26208.htm",
+                "locator": "Summary",
+                "quote": "As a result, aliens who are not \"qualified aliens\" under PRWORA are ineligible to receive the refunded portion of these refundable credits.",
+                "quote_sha256": "ee854d3883a0b7be03d0baab47272768e675a096f9ae6169b98273dabb7bf908",
+                "retrieved_at": "2026-12-25"
+              }
+            ]
+          },
+          {
+            "priority": 19,
+            "when": {
+              "op": "eq",
+              "args": [
+                {
+                  "fact": "immigration_status"
+                },
+                "daca"
+              ]
+            },
+            "then": "N",
+            "legal_basis": [
+              {
+                "citation": "T.D. 10064, 91 FR 85190 (Dec. 23, 2026)",
+                "role": "sets",
+                "url": "https://www.govinfo.gov/content/pkg/FR-2026-12-23/html/2026-26208.htm",
+                "locator": "26 CFR 1.32-4(b)(4)",
+                "quote": "The term qualified alien has the same meaning as provided in section 431 of PRWORA, 8 U.S.C. 1641. In case of married individuals filing a joint return, if one spouse is a U.S. citizen, U.S. national, or qualified alien, then the other spouse will be treated as a qualified alien for this purpose.",
+                "quote_sha256": "f1f20a5df17d0df7973de3d239b0ab56c12d225c63dc8f5da2cf2548c23a42ee",
+                "retrieved_at": "2026-12-25"
+              },
+              {
+                "citation": "T.D. 10064, 91 FR 85190 (Dec. 23, 2026)",
+                "role": "sets",
+                "url": "https://www.govinfo.gov/content/pkg/FR-2026-12-23/html/2026-26208.htm",
+                "locator": "Summary",
+                "quote": "As a result, aliens who are not \"qualified aliens\" under PRWORA are ineligible to receive the refunded portion of these refundable credits.",
+                "quote_sha256": "ee854d3883a0b7be03d0baab47272768e675a096f9ae6169b98273dabb7bf908",
+                "retrieved_at": "2026-12-25"
+              }
+            ]
+          },
+          {
+            "priority": 20,
+            "when": {
+              "op": "eq",
+              "args": [
+                {
+                  "fact": "immigration_status"
+                },
+                "pasy"
+              ]
+            },
+            "then": "N",
+            "legal_basis": [
+              {
+                "citation": "T.D. 10064, 91 FR 85190 (Dec. 23, 2026)",
+                "role": "sets",
+                "url": "https://www.govinfo.gov/content/pkg/FR-2026-12-23/html/2026-26208.htm",
+                "locator": "26 CFR 1.32-4(b)(4)",
+                "quote": "The term qualified alien has the same meaning as provided in section 431 of PRWORA, 8 U.S.C. 1641. In case of married individuals filing a joint return, if one spouse is a U.S. citizen, U.S. national, or qualified alien, then the other spouse will be treated as a qualified alien for this purpose.",
+                "quote_sha256": "f1f20a5df17d0df7973de3d239b0ab56c12d225c63dc8f5da2cf2548c23a42ee",
+                "retrieved_at": "2026-12-25"
+              },
+              {
+                "citation": "T.D. 10064, 91 FR 85190 (Dec. 23, 2026)",
+                "role": "sets",
+                "url": "https://www.govinfo.gov/content/pkg/FR-2026-12-23/html/2026-26208.htm",
+                "locator": "Summary",
+                "quote": "As a result, aliens who are not \"qualified aliens\" under PRWORA are ineligible to receive the refunded portion of these refundable credits.",
+                "quote_sha256": "ee854d3883a0b7be03d0baab47272768e675a096f9ae6169b98273dabb7bf908",
+                "retrieved_at": "2026-12-25"
+              }
+            ]
+          },
+          {
+            "priority": 21,
+            "when": {
+              "op": "eq",
+              "args": [
+                {
+                  "fact": "immigration_status"
+                },
+                "padj"
+              ]
+            },
+            "then": "N",
+            "legal_basis": [
+              {
+                "citation": "T.D. 10064, 91 FR 85190 (Dec. 23, 2026)",
+                "role": "sets",
+                "url": "https://www.govinfo.gov/content/pkg/FR-2026-12-23/html/2026-26208.htm",
+                "locator": "26 CFR 1.32-4(b)(4)",
+                "quote": "The term qualified alien has the same meaning as provided in section 431 of PRWORA, 8 U.S.C. 1641. In case of married individuals filing a joint return, if one spouse is a U.S. citizen, U.S. national, or qualified alien, then the other spouse will be treated as a qualified alien for this purpose.",
+                "quote_sha256": "f1f20a5df17d0df7973de3d239b0ab56c12d225c63dc8f5da2cf2548c23a42ee",
+                "retrieved_at": "2026-12-25"
+              },
+              {
+                "citation": "T.D. 10064, 91 FR 85190 (Dec. 23, 2026)",
+                "role": "sets",
+                "url": "https://www.govinfo.gov/content/pkg/FR-2026-12-23/html/2026-26208.htm",
+                "locator": "Summary",
+                "quote": "As a result, aliens who are not \"qualified aliens\" under PRWORA are ineligible to receive the refunded portion of these refundable credits.",
+                "quote_sha256": "ee854d3883a0b7be03d0baab47272768e675a096f9ae6169b98273dabb7bf908",
+                "retrieved_at": "2026-12-25"
+              }
+            ]
+          },
+          {
+            "priority": 22,
+            "when": {
+              "op": "eq",
+              "args": [
+                {
+                  "fact": "immigration_status"
+                },
+                "nim"
+              ]
+            },
+            "then": "N",
+            "legal_basis": [
+              {
+                "citation": "T.D. 10064, 91 FR 85190 (Dec. 23, 2026)",
+                "role": "sets",
+                "url": "https://www.govinfo.gov/content/pkg/FR-2026-12-23/html/2026-26208.htm",
+                "locator": "26 CFR 1.32-4(b)(4)",
+                "quote": "The term qualified alien has the same meaning as provided in section 431 of PRWORA, 8 U.S.C. 1641. In case of married individuals filing a joint return, if one spouse is a U.S. citizen, U.S. national, or qualified alien, then the other spouse will be treated as a qualified alien for this purpose.",
+                "quote_sha256": "f1f20a5df17d0df7973de3d239b0ab56c12d225c63dc8f5da2cf2548c23a42ee",
+                "retrieved_at": "2026-12-25"
+              },
+              {
+                "citation": "T.D. 10064, 91 FR 85190 (Dec. 23, 2026)",
+                "role": "sets",
+                "url": "https://www.govinfo.gov/content/pkg/FR-2026-12-23/html/2026-26208.htm",
+                "locator": "Summary",
+                "quote": "As a result, aliens who are not \"qualified aliens\" under PRWORA are ineligible to receive the refunded portion of these refundable credits.",
+                "quote_sha256": "ee854d3883a0b7be03d0baab47272768e675a096f9ae6169b98273dabb7bf908",
+                "retrieved_at": "2026-12-25"
+              }
+            ]
+          },
+          {
+            "priority": 23,
+            "when": {
+              "op": "eq",
+              "args": [
+                {
+                  "fact": "immigration_status"
+                },
+                "none"
+              ]
+            },
+            "then": "N",
+            "legal_basis": [
+              {
+                "citation": "T.D. 10064, 91 FR 85190 (Dec. 23, 2026)",
+                "role": "sets",
+                "url": "https://www.govinfo.gov/content/pkg/FR-2026-12-23/html/2026-26208.htm",
+                "locator": "26 CFR 1.32-4(b)(4)",
+                "quote": "The term qualified alien has the same meaning as provided in section 431 of PRWORA, 8 U.S.C. 1641. In case of married individuals filing a joint return, if one spouse is a U.S. citizen, U.S. national, or qualified alien, then the other spouse will be treated as a qualified alien for this purpose.",
+                "quote_sha256": "f1f20a5df17d0df7973de3d239b0ab56c12d225c63dc8f5da2cf2548c23a42ee",
+                "retrieved_at": "2026-12-25"
+              },
+              {
+                "citation": "T.D. 10064, 91 FR 85190 (Dec. 23, 2026)",
+                "role": "sets",
+                "url": "https://www.govinfo.gov/content/pkg/FR-2026-12-23/html/2026-26208.htm",
+                "locator": "Summary",
+                "quote": "As a result, aliens who are not \"qualified aliens\" under PRWORA are ineligible to receive the refunded portion of these refundable credits.",
+                "quote_sha256": "ee854d3883a0b7be03d0baab47272768e675a096f9ae6169b98273dabb7bf908",
+                "retrieved_at": "2026-12-25"
+              }
+            ]
+          }
+        ],
+        "default": "U"
+      },
+      "legal_status": {
+        "checked_on": "2026-12-26",
+        "steps": [
+          {
+            "state": "proposed",
+            "on": "2026-08-20",
+            "citation": "REG-119882-25, 91 FR 53812",
+            "url": "https://www.govinfo.gov/content/pkg/FR-2026-08-20/html/2026-16985.htm"
+          },
+          {
+            "state": "challenged",
+            "on": "2026-12-22",
+            "citation": "Center for Taxpayer Rights v. Internal Revenue Service, 1:26-cv-04508 (D.D.C.)",
+            "url": "https://www.courtlistener.com/docket/75563620/center-for-taxpayer-rights-v-internal-revenue-service/",
+            "note": "Filed the day before the final rule was published."
+          },
+          {
+            "state": "final",
+            "on": "2026-12-23",
+            "citation": "T.D. 10064, 91 FR 85190",
+            "url": "https://www.govinfo.gov/content/pkg/FR-2026-12-23/html/2026-26208.htm",
+            "note": "The regulations take effect February 22, 2027."
+          },
+          {
+            "state": "challenged",
+            "on": "2026-12-23",
+            "citation": "Cambridge Economic Opportunity Committee v. Internal Revenue Service, 1:26-cv-15634 (D. Mass.)",
+            "url": "https://www.courtlistener.com/docket/75565284/cambridge-economic-opportunity-committee-v-internal-revenue-service/"
+          }
+        ]
+      },
+      "legal_basis": [
+        {
+          "citation": "T.D. 10064, 91 FR 85190 (Dec. 23, 2026)",
+          "role": "sets",
+          "url": "https://www.govinfo.gov/content/pkg/FR-2026-12-23/html/2026-26208.htm",
+          "locator": "26 CFR 1.23-2(g), 1.24-3(g), 1.25A-7(g) and 1.32-4(g)",
+          "quote": "This section applies to taxable years ending on or after December 23, 2026.",
+          "quote_sha256": "4b0d6411be392848bfc9e8962bdd6528affb657d3c851b77002011467c31db74",
+          "retrieved_at": "2026-12-25"
+        },
+        {
+          "citation": "T.D. 10064, 91 FR 85190 (Dec. 23, 2026)",
+          "role": "sets",
+          "url": "https://www.govinfo.gov/content/pkg/FR-2026-12-23/html/2026-26208.htm",
+          "locator": "26 CFR 1.32-4(b)(4)",
+          "quote": "The term qualified alien has the same meaning as provided in section 431 of PRWORA, 8 U.S.C. 1641. In case of married individuals filing a joint return, if one spouse is a U.S. citizen, U.S. national, or qualified alien, then the other spouse will be treated as a qualified alien for this purpose.",
+          "quote_sha256": "f1f20a5df17d0df7973de3d239b0ab56c12d225c63dc8f5da2cf2548c23a42ee",
+          "retrieved_at": "2026-12-25"
+        },
+        {
+          "citation": "T.D. 10064, 91 FR 85190 (Dec. 23, 2026)",
+          "role": "sets",
+          "url": "https://www.govinfo.gov/content/pkg/FR-2026-12-23/html/2026-26208.htm",
+          "locator": "26 CFR 1.32-4(e)",
+          "quote": "a taxpayer's status as a U.S. citizen, U.S. national, or qualified alien is determined on the date the taxpayer files the taxpayer's return for the taxable year that first claims the section 32 credit",
+          "quote_sha256": "11dfa540e5985c94c3f1a1d31b744a5f82d6c185052a8d893a1b53337fdf88e5",
+          "retrieved_at": "2026-12-25"
+        },
+        {
+          "citation": "T.D. 10064, 91 FR 85190 (Dec. 23, 2026)",
+          "role": "sets",
+          "url": "https://www.govinfo.gov/content/pkg/FR-2026-12-23/html/2026-26208.htm",
+          "locator": "26 CFR 1.23-2(d) and 1.24-3(d)",
+          "quote": "only if the taxpayer is a U.S. citizen, U.S. national, or qualified alien and so declares under penalty of perjury (on the appropriate Federal income tax return, amended tax return, or schedule as required by the IRS).",
+          "quote_sha256": "bac0ed5d72780d8a9939f8c7bbe019fbae24d9e78fc62fbe29b9db8a96f5733f",
+          "retrieved_at": "2026-12-25"
+        },
+        {
+          "citation": "T.D. 10064, 91 FR 85190 (Dec. 23, 2026)",
+          "role": "explains",
+          "url": "https://www.govinfo.gov/content/pkg/FR-2026-12-23/html/2026-26208.htm",
+          "locator": "Dates",
+          "quote": "The final regulations are effective on February 22, 2027.",
+          "quote_sha256": "c2ddd258aa9f1bef2062a02c966897c474039358f0acf7e50b13cb59cdb00629",
+          "retrieved_at": "2026-12-25"
+        },
+        {
+          "citation": "T.D. 10064, 91 FR 85190 (Dec. 23, 2026)",
+          "role": "explains",
+          "url": "https://www.govinfo.gov/content/pkg/FR-2026-12-23/html/2026-26208.htm",
+          "locator": "Summary of Comments, definition of qualified alien",
+          "quote": "However, the IRS has experience in making similar determinations.",
+          "quote_sha256": "747390fafd8886cce975a562e1cd73ed78163589e3a5d7217c6c79227ae40366",
+          "retrieved_at": "2026-12-25",
+          "role_note": "The IRS says it will weigh evidence of abuse and its connection to the need for the benefit"
+        },
+        {
+          "citation": "IRS draft Schedule 3-A (Form 1040), 2026, created 6/24/26",
+          "role": "explains",
+          "url": "https://www.irs.gov/pub/irs-dft/f1040s3a--dft.pdf",
+          "locator": "Line 8",
+          "quote": "Are you or your spouse a U.S. citizen, U.S. national, or qualified alien?",
+          "quote_sha256": "42d0466fc1076f32c0c2a2c3e7cc0f7cea6bf8f6ba6bb79ce61a55f8285fa42f",
+          "retrieved_at": "2026-12-25"
+        }
+      ],
+      "evidence": {
+        "verified_by": "Claude Code session, 2026-12-25, for Graham O'Neill: read in the linked official source",
+        "verified_at": "2026-12-25"
+      },
+      "change": {
+        "by": "Claude Code session, 2026-12-25, for Graham O'Neill",
+        "at": "2026-12-25",
+        "reason": "The August 2026 proposal became a final rule on December 23, 2026 (T.D. 10064). Every answer was worked out again from the final text. Trafficking survivors changed from not settled to yes, and VAWA self-petitioners from not settled to some people."
+      },
+      "notes": "Use the last day of the tax year as the date for this rule. The rule covers tax years that end on or after December 23, 2026, so this version starts that day. A calendar year 2026 return is covered. A late 2025 return is not, even when it is filed in 2027. Status itself is judged on the day the filer first claims the credit, so give the status held on that day. The regulations take effect on February 22, 2027. VAWA is \"some people\" and not \"yes\": 8 U.S.C. 1641(c) needs a substantial connection between the abuse and the need for the benefit, in the opinion of the agency that pays it, and does not apply while the abuser lives in the household. The preamble says the final rule covers these filers \"subject to the conditions in that subsection\". Trafficking survivors are \"yes\": 8 U.S.C. 1641(c)(4) names T status and a pending application with a prima facie case, with no other condition. A person with only an HHS letter relies on 22 U.S.C. 7105(b)(1)(A), which the final rule does not mention. Protection under the Convention Against Torture stays \"not settled\": the statute names withholding under section 241(b)(3) only, and the final rule does not mention the Convention. Schedule 3-A was still a draft on IRS.gov on December 25, 2026. Its instructions were not posted."
+    }
+  ],
+  "tests": [
+    {
+      "name": "Green card holder, tax year 2026: yes",
+      "on": "2026-12-31",
+      "facts": {
+        "immigration_status": "lpr"
+      },
+      "expect": "Y"
+    },
+    {
+      "name": "Trafficking survivor with a T visa, tax year 2026: yes",
+      "on": "2026-12-31",
+      "facts": {
+        "immigration_status": "t"
+      },
+      "expect": "Y"
+    },
+    {
+      "name": "VAWA self-petitioner, tax year 2026: some people",
+      "on": "2026-12-31",
+      "facts": {
+        "immigration_status": "vawa"
+      },
+      "expect": "S"
+    },
+    {
+      "name": "Afghan or Ukrainian parolee, tax year 2026: some people",
+      "on": "2026-12-31",
+      "facts": {
+        "immigration_status": "hp"
+      },
+      "expect": "S"
+    },
+    {
+      "name": "Parolee for a year or more, tax year 2026: yes",
+      "on": "2026-12-31",
+      "facts": {
+        "immigration_status": "par"
+      },
+      "expect": "Y"
+    },
+    {
+      "name": "Convention Against Torture, tax year 2026: not settled",
+      "on": "2026-12-31",
+      "facts": {
+        "immigration_status": "cat"
+      },
+      "expect": "U"
+    },
+    {
+      "name": "DACA, tax year 2026: no",
+      "on": "2026-12-31",
+      "facts": {
+        "immigration_status": "daca"
+      },
+      "expect": "N"
+    },
+    {
+      "name": "Asylum applicant, case pending, tax year 2026: no",
+      "on": "2026-12-31",
+      "facts": {
+        "immigration_status": "pasy"
+      },
+      "expect": "N"
+    },
+    {
+      "name": "COFA citizen, tax year 2026: yes",
+      "on": "2026-12-31",
+      "facts": {
+        "immigration_status": "cofa"
+      },
+      "expect": "Y"
+    }
+  ],
+  "origin": [
+    {
+      "repository": "Nash0984/benefit-and-tax-rules",
+      "path": "immigration-rules-work/build-immigration-rules-2026-12-19.py",
+      "locator": "written 2026-12-19 from immigration-rules-work/verification and immigration-rules-work/site-input"
+    }
+  ]
+}

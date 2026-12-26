@@ -132,6 +132,9 @@ class PartnerRecordConflict(Exception):
     pass
 
 
+RETENTION_JOB_ROLE = "retention_job"
+
+
 class PostgresPartnerStore:
     """Uses the configured policy database; never falls back to a second store.
 
@@ -142,10 +145,30 @@ class PostgresPartnerStore:
     def __init__(self, checkout: ConnectionCheckout) -> None:
         self._checkout = checkout
 
-    def _rows(self, sql: str, args: tuple[Any, ...]) -> list[dict[str, Any]]:
+    def _rows(
+        self, sql: str, args: tuple[Any, ...], principal: StaffPrincipal | None
+    ) -> list[dict[str, Any]]:
+        """Runs one statement in its own transaction, after naming the organization and role
+        for the tables' row rules (migration 048). With no principal the statement runs as the
+        retention job, which may see and delete only records past their delete date."""
         from psycopg.rows import dict_row
 
-        with self._checkout() as connection, connection.cursor(row_factory=dict_row) as cursor:
+        context: tuple[tuple[str, str], ...]
+        if principal is None:
+            context = (("app.role_code", RETENTION_JOB_ROLE),)
+        else:
+            context = (
+                ("app.agency_id", principal.organization_id or ""),
+                ("app.principal_sub", principal.subject),
+                ("app.role_code", principal.role),
+            )
+        with (
+            self._checkout() as connection,
+            connection.transaction(),
+            connection.cursor(row_factory=dict_row) as cursor,
+        ):
+            for name, value in context:
+                cursor.execute("SELECT set_config(%s, %s, true);", (name, value))
             cursor.execute(sql, args)
             return [dict(row) for row in cursor.fetchall()] if cursor.description else []
 
@@ -161,7 +184,7 @@ class PostgresPartnerStore:
             raise PermissionError("Partner or supervisor access is required.")
         return self._rows(
             f"SELECT * FROM partner_organizations WHERE {column} = %s ORDER BY display_name",
-            (self._organization(principal),),
+            (self._organization(principal),), principal,
         )
 
     def register(
@@ -171,7 +194,7 @@ class PostgresPartnerStore:
             raise PermissionError("Only a supervisor can register a partner organization.")
         if not self._rows(
             "SELECT 1 FROM partner_certification_jurisdictions WHERE jurisdiction_code = %s",
-            (request.jurisdiction,),
+            (request.jurisdiction,), principal,
         ):
             raise UnsupportedPartnerJurisdiction(
                 "This jurisdiction is not open to partner certification."
@@ -183,7 +206,7 @@ class PostgresPartnerStore:
                VALUES (%s, %s, %s, %s, %s, %s)
                ON CONFLICT DO NOTHING RETURNING *""",
             (self._organization(principal), request.partner_org_id, request.display_name,
-             request.jurisdiction, request.retention_months, request.retention_basis),
+             request.jurisdiction, request.retention_months, request.retention_basis), principal,
         )
         if not rows:
             raise PartnerRecordConflict("This partner organization is already registered.")
@@ -199,7 +222,7 @@ class PostgresPartnerStore:
             """UPDATE partner_organizations
                SET status = %s, approved_by = %s, verification_basis = %s
                WHERE agency_org_id = %s AND partner_org_id = %s RETURNING *""",
-            (status, principal.subject, basis, self._organization(principal), partner_org_id),
+            (status, principal.subject, basis, self._organization(principal), partner_org_id), principal,
         )
         if not rows:
             raise LookupError("Partner organization not found.")
@@ -228,13 +251,13 @@ class PostgresPartnerStore:
                RETURNING *""",
             (request.request_id, principal.subject, principal.subject,
              Jsonb(request.facts.to_record()),
-             request.agency_org_id, self._organization(principal)),
+             request.agency_org_id, self._organization(principal)), principal,
         )
         if not rows:
             allowed = self._rows(
                 """SELECT 1 FROM partner_organizations WHERE agency_org_id = %s
                    AND partner_org_id = %s AND status = 'active'""",
-                (request.agency_org_id, self._organization(principal)),
+                (request.agency_org_id, self._organization(principal)), principal,
             )
             if not allowed:
                 raise PermissionError("Your organization is not an approved active partner here.")
@@ -256,7 +279,7 @@ class PostgresPartnerStore:
                    SELECT p.code, p.parent_code, p.level FROM jurisdictions p
                    JOIN chain c ON p.code = c.parent_code)
                SELECT 1 FROM chain WHERE level = 'territory'""",
-            (agency_org_id, self._organization(principal)),
+            (agency_org_id, self._organization(principal)), principal,
         )
         if territory:
             raise UnsupportedPartnerJurisdiction(
@@ -278,7 +301,7 @@ class PostgresPartnerStore:
                WHERE c.agency_org_id = %s AND c.status = 'approved'
                  AND c.facts->>'case_reference' = %s
                ORDER BY c.created_at""",
-            (self._organization(principal), case_reference),
+            (self._organization(principal), case_reference), principal,
         )
         return [
             ApprovedActivityRecord(
@@ -306,7 +329,7 @@ class PostgresPartnerStore:
         return self._rows(
             f"""SELECT c.* FROM partner_certifications c WHERE c.{column} = %s
                 {active_link} ORDER BY c.created_at DESC""",
-            (self._organization(principal),),
+            (self._organization(principal),), principal,
         )
 
     def review(
@@ -336,7 +359,7 @@ class PostgresPartnerStore:
                  AND o.agency_org_id = c.agency_org_id AND o.partner_org_id = c.partner_org_id
                RETURNING c.*""",
             (request.decision, Jsonb(event), certification_id,
-             self._organization(principal), principal.subject, principal.subject, request.revision),
+             self._organization(principal), principal.subject, principal.subject, request.revision), principal,
         )
         if not rows:
             raise PartnerRecordConflict(
@@ -354,7 +377,7 @@ class PostgresPartnerStore:
         owner = self._rows(
             "SELECT agency_org_id FROM partner_certifications"
             " WHERE certification_id = %s AND partner_org_id = %s",
-            (certification_id, self._organization(principal)),
+            (certification_id, self._organization(principal)), principal,
         )
         if owner:
             self._check_program_reaches(owner[0]["agency_org_id"], principal, request.facts)
@@ -374,7 +397,7 @@ class PostgresPartnerStore:
                RETURNING c.*""",
             (Jsonb(request.facts.to_record()), principal.subject,
              principal.subject, certification_id,
-             self._organization(principal), request.revision),
+             self._organization(principal), request.revision), principal,
         )
         if not rows:
             raise PartnerRecordConflict("Correction was not applied. Refresh status and revision.")
@@ -388,7 +411,7 @@ class PostgresPartnerStore:
         rows = self._rows(
             """UPDATE partner_certifications SET legal_hold = %s
                WHERE certification_id = %s AND agency_org_id = %s RETURNING *""",
-            (held, certification_id, self._organization(principal)),
+            (held, certification_id, self._organization(principal)), principal,
         )
         if not rows:
             raise LookupError("Certification not found.")
@@ -403,4 +426,4 @@ class PostgresPartnerStore:
         else:
             sql = """SELECT certification_id FROM partner_certifications
                      WHERE delete_after <= now() AND NOT legal_hold"""
-        return len(self._rows(sql, ()))
+        return len(self._rows(sql, (), None))

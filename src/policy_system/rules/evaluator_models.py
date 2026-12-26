@@ -65,6 +65,8 @@ class DwellingAndCaseFacts(BaseModel):
     child_support_unknown: bool = False
     pretax_deductions_unknown: bool = False
     tanf_county_group: Literal['group1', 'group2', 'group3', 'group4'] = 'group2'
+    # Five-digit county FIPS code, where a rule differs by county (California's CHIP limit).
+    county_fips: str | None = None
     ccdf_is_continuing_eligibility: bool = False
     include_tanf_in_snap_unearned: bool = False
     has_section8_voucher: bool = False

@@ -41,6 +41,8 @@ POSTGRES_MIGRATIONS = (
     "002_seed_programs.sql",
     "005_partner_certifications.sql",
     "006_maine_snap_chapter_correction.sql",
+    # 020 adds the saved staff case workspaces, which 048 gives row rules.
+    "020_staff_workspace_sessions.sql",
     # 027 adds 3 SSI exclusion rows for January to September 2025, which the seed repository also loads.
     "027_ssi_income_exclusions_from_january_2025.sql",
     # 028 splits 152 SNAP rows for Alaska, Hawaii, Guam and the Virgin Islands into FY2026 and FY2027.
@@ -59,10 +61,29 @@ POSTGRES_MIGRATIONS = (
     "035_medicare_savings_program_figures_by_year.sql",
     # 036 gives 39 SSI state supplements one row a year.
     "036_ssi_state_supplements_by_year.sql",
+    # 037 gives state income tax schedules one set of rows a tax year.
+    "037_state_income_tax_schedules_by_tax_year.sql",
     # 038 holds Maine's FY2026 utility allowances until its next rule is adopted.
     "038_maine_utility_allowances_until_its_next_rule_is_adopted.sql",
     # 039 gives unemployment maximums, wage bases and weeks one row a period.
     "039_unemployment_figures_by_period_from_each_agency.sql",
+    # 040 gives paid leave figures one row a period, with each program's start date.
+    "040_paid_leave_figures_by_period_from_each_agency.sql",
+    # 041 gives the state median income one row for each federal fiscal year.
+    "041_state_median_income_by_fiscal_year.sql",
+    # 042 says the Virgin Islands 200 percent gross limit has no confirmed start date.
+    "042_virgin_islands_gross_limit_start_date_is_not_confirmed.sql",
+    # 043 puts 141 figure quotes in their source's own words.
+    "043_figure_quotes_in_the_sources_own_words.sql",
+    # 044 gives Philadelphia LOOP its 2025 income limits.
+    "044_philadelphia_loop_2025_income_limits.sql",
+    # 045 sets California's CHIP limit to 266 percent and adds New Mexico's limit from age 6.
+    "045_chip_limits_by_child_age.sql",
+    # 046 gives the federal CCDF co-payment cap its dates, January 2025 to July 13, 2026.
+    "046_ccdf_copay_cap_until_it_was_rescinded.sql",
+    "047_nevada_medicaid_pregnancy_limit_by_period.sql",
+    # 048 gives the partner tables and saved workspaces row rules for the runtime role.
+    "048_partner_and_workspace_records_kept_to_their_own_organization.sql",
 )
 CAN_RUN_POSTGRES = shutil.which("initdb") is not None and os.geteuid() != 0
 
@@ -143,6 +164,7 @@ class PartnerPostgresTests(unittest.TestCase):
     def setUp(self) -> None:
         self.transaction = self.connection.transaction(force_rollback=True)
         self.transaction.__enter__()
+        self._choose_database_role()
         self.store = PostgresPartnerStore(lambda: nullcontext(self.connection))
         self.supervisor = StaffPrincipal("supervisor", "supervisor", "test-agency")
         self.partner = StaffPrincipal("partner", "partner", "test-partner")
@@ -165,6 +187,9 @@ class PartnerPostgresTests(unittest.TestCase):
         self.submission = CertificationSubmission(
             agency_org_id="test-agency", request_id=uuid4(), facts=self.facts
         )
+
+    def _choose_database_role(self) -> None:
+        """These checks run as the cluster's superuser, which row rules do not apply to."""
 
     def tearDown(self) -> None:
         self.transaction.__exit__(None, None, None)
@@ -291,6 +316,9 @@ class PartnerPostgresTests(unittest.TestCase):
             self.store.approved_activity(self.partner, "case_A")
 
     def test_medicaid_records_are_refused_for_a_territory_partner(self) -> None:
+        # The fixture row is written as the agency, which the row rules require.
+        self.connection.execute("SELECT set_config('app.agency_id', 'test-agency', true)")
+        self.connection.execute("SELECT set_config('app.role_code', 'supervisor', true)")
         self.connection.execute(
             """INSERT INTO partner_organizations
                (agency_org_id, partner_org_id, display_name, jurisdiction, status,
@@ -330,3 +358,69 @@ class PartnerPostgresTests(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class PartnerPostgresRuntimeRoleTests(PartnerPostgresTests):
+    """The same checks as the application's own database role, which row rules apply to."""
+
+    def _choose_database_role(self) -> None:
+        self.connection.execute("SET LOCAL ROLE policy_app_runtime")
+
+    def setUp(self) -> None:
+        super().setUp()
+        self.store.register(
+            self.other,
+            self.organization.model_copy(update={"partner_org_id": "other-partner"}),
+        )
+
+    def _count_as(self, table: str, organization: str, role: str) -> int:
+        self.connection.execute("SELECT set_config('app.agency_id', %s, true)", (organization,))
+        self.connection.execute("SELECT set_config('app.role_code', %s, true)", (role,))
+        row = self.connection.execute(f"SELECT count(*) FROM {table}").fetchone()
+        return int(row[0]) if row else 0
+
+    def test_the_database_shows_each_organization_only_its_own_rows(self) -> None:
+        self.store.submit(self.partner, self.submission)
+        self.assertEqual(self._count_as("partner_organizations", "test-agency", "supervisor"), 1)
+        self.assertEqual(self._count_as("partner_organizations", "other-agency", "supervisor"), 1)
+        self.assertEqual(self._count_as("partner_organizations", "test-partner", "partner"), 1)
+        self.assertEqual(self._count_as("partner_certifications", "test-agency", "supervisor"), 1)
+        self.assertEqual(self._count_as("partner_certifications", "other-agency", "supervisor"), 0)
+        self.assertEqual(self._count_as("partner_certifications", "other-partner", "partner"), 0)
+        self.assertEqual(self._count_as("partner_certifications", "", ""), 0)
+        self.assertEqual(self._count_as("partner_certifications", "", "retention_job"), 0)
+        self.assertGreater(self._count_as("partner_certification_jurisdictions", "", ""), 0)
+
+    def test_a_partner_cannot_write_a_record_for_another_partner(self) -> None:
+        import psycopg
+
+        self.connection.execute("SELECT set_config('app.agency_id', 'other-partner', true)")
+        self.connection.execute("SELECT set_config('app.role_code', 'partner', true)")
+        with self.assertRaises(psycopg.errors.InsufficientPrivilege):
+            with self.connection.transaction():
+                self.connection.execute(
+                    """INSERT INTO partner_certifications (agency_org_id, partner_org_id,
+                       request_id, created_by, submitted_by, facts, delete_after)
+                       VALUES ('test-agency', 'test-partner', gen_random_uuid(), 'x', 'x',
+                       '{}', now() + interval '1 day')"""
+                )
+
+    def test_saved_workspaces_are_kept_to_their_organization(self) -> None:
+        from types import SimpleNamespace
+
+        from policy_system.staff_workspace.case_sessions import StaffWorkspaceStore
+
+        repo = SimpleNamespace(_checkout=lambda: nullcontext(self.connection))
+        workspaces = StaffWorkspaceStore()
+        first = workspaces.start(repo, self.supervisor)
+        workspaces.start(repo, self.other)
+        self.assertEqual(workspaces.start(repo, self.supervisor).session_id, first.session_id)
+        self.assertEqual(self._count_as("staff_workspace_sessions", "test-agency", ""), 1)
+        self.assertEqual(self._count_as("staff_workspace_sessions", "nobody", ""), 0)
+        row = self.connection.execute("SELECT count_staff_workspace_sessions()").fetchone()
+        self.assertEqual(row[0] if row else None, 2)
+        with workspaces.open(repo, self.other) as session:
+            self.assertEqual(session.organization_id, "other-agency")
+        workspaces.clear(repo, self.supervisor)
+        row = self.connection.execute("SELECT count_staff_workspace_sessions()").fetchone()
+        self.assertEqual(row[0] if row else None, 1)

@@ -178,6 +178,8 @@ def prune_household_program_unknowns(
             case.as_of_date,
             max(1, len(magi_ids)),
             has_child_under_19=has_u19,
+            child_ages=tuple(_a for pid in magi_ids if (_a := by_id[pid].age) is not None and _a < 19),
+            county_fips=case.county_fips,
             as_of_recorded=case.as_of_recorded,
         )
         all_w = all(by_id[pid].monthly_wages_cents is not None for pid in magi_ids)
@@ -255,6 +257,7 @@ def prune_household_program_unknowns(
             num_children_in_care=kids_u13,
             is_continuing_eligibility=bool(getattr(case, "ccdf_is_continuing_eligibility", False)),
             has_qualifying_work_or_training=True,
+            monthly_child_care_cost_cents=sum(max(0, m.monthly_dependent_care_cents) for m in members),
             as_of_recorded=case.as_of_recorded,
         )
         return prune_open_world_unknowns(

@@ -1,0 +1,340 @@
+{
+  "format": "rule-record/1",
+  "id": "federal.refundable-credits.eligible-to-receive-refunded-portion",
+  "title": "Taxpayer may receive the refunded portion of the affected refundable tax credits",
+  "description": "Checks citizenship, nationality or qualified alien status, the joint return rule and the signed declaration. Only the taxpayer and a spouse on a joint return count, never a child or other dependent.",
+  "statement": "The taxpayer may receive the refunded portion only if the taxpayer is a U.S. citizen, a U.S. national or a qualified alien, and says so on the return under penalty of perjury. On a joint return, one spouse with that status is enough for both. A married person who files a separate return needs the status themselves. The status of a child, student or other dependent does not count. Give each status as it is on the day the taxpayer files the return that first claims the credit for the year, whether that return is early, on time, late or amended. The fact `declares_eligibility_for_refunded_portion` is no when the taxpayer does not make the declaration or asks not to receive the amount.",
+  "program": "eitc-ctc-aotc-adoption-credit",
+  "agency": "Internal Revenue Service",
+  "jurisdiction": "US",
+  "kind": "test",
+  "entity": "tax_unit",
+  "unit": "bool",
+  "period": "year",
+  "inputs": [
+    {
+      "fact": "declares_eligibility_for_refunded_portion",
+      "unit": "bool"
+    },
+    {
+      "fact": "filing_status",
+      "unit": "code"
+    },
+    {
+      "fact": "qualified_alien",
+      "unit": "bool"
+    },
+    {
+      "fact": "spouse_qualified_alien",
+      "unit": "bool"
+    },
+    {
+      "fact": "spouse_us_citizen_or_national",
+      "unit": "bool"
+    },
+    {
+      "fact": "us_citizen_or_national",
+      "unit": "bool"
+    }
+  ],
+  "versions": [
+    {
+      "effective": {
+        "from": "2026-12-23"
+      },
+      "status": "active",
+      "logic": {
+        "expr": {
+          "op": "and",
+          "args": [
+            {
+              "fact": "declares_eligibility_for_refunded_portion"
+            },
+            {
+              "op": "or",
+              "args": [
+                {
+                  "fact": "us_citizen_or_national"
+                },
+                {
+                  "fact": "qualified_alien"
+                },
+                {
+                  "op": "and",
+                  "args": [
+                    {
+                      "op": "eq",
+                      "args": [
+                        {
+                          "fact": "filing_status"
+                        },
+                        "married_filing_jointly"
+                      ]
+                    },
+                    {
+                      "op": "or",
+                      "args": [
+                        {
+                          "fact": "spouse_us_citizen_or_national"
+                        },
+                        {
+                          "fact": "spouse_qualified_alien"
+                        }
+                      ]
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      },
+      "legal_status": {
+        "checked_on": "2026-12-26",
+        "steps": [
+          {
+            "state": "proposed",
+            "on": "2026-08-20",
+            "citation": "REG-119882-25, 91 FR 53812",
+            "url": "https://www.govinfo.gov/content/pkg/FR-2026-08-20/html/2026-16985.htm"
+          },
+          {
+            "state": "challenged",
+            "on": "2026-12-22",
+            "citation": "Center for Taxpayer Rights v. Internal Revenue Service, 1:26-cv-04508 (D.D.C.)",
+            "url": "https://www.courtlistener.com/docket/75563620/center-for-taxpayer-rights-v-internal-revenue-service/",
+            "note": "Filed the day before the final rule was published."
+          },
+          {
+            "state": "final",
+            "on": "2026-12-23",
+            "citation": "T.D. 10064, 91 FR 85190",
+            "url": "https://www.govinfo.gov/content/pkg/FR-2026-12-23/html/2026-26208.htm",
+            "note": "The regulations take effect February 22, 2027."
+          },
+          {
+            "state": "challenged",
+            "on": "2026-12-23",
+            "citation": "Cambridge Economic Opportunity Committee v. Internal Revenue Service, 1:26-cv-15634 (D. Mass.)",
+            "url": "https://www.courtlistener.com/docket/75565284/cambridge-economic-opportunity-committee-v-internal-revenue-service/"
+          }
+        ]
+      },
+      "legal_basis": [
+        {
+          "citation": "T.D. 10064, 91 FR 85190 (Dec. 23, 2026)",
+          "role": "sets",
+          "url": "https://www.govinfo.gov/content/pkg/FR-2026-12-23/html/2026-26208.htm",
+          "locator": "26 CFR 1.32-4(d)",
+          "quote": "eligible to receive the refunded portion of the section 32 credit, have it credited against the taxpayer's unpaid tax liabilities, or have it offset against specified non-tax liabilities, only if the taxpayer is a U.S. citizen, U.S. national, or qualified alien and so declares under penalty of perjury (on the appropriate Federal income tax return, amended tax return, or schedule as required by the IRS).",
+          "quote_sha256": "738fa605f7c12efc651e68318cd5c648d8cecf2564d1caa1147d08259ce0ce23",
+          "retrieved_at": "2026-12-25",
+          "role_note": "1.23-2(d), 1.24-3(d) and 1.25A-7(d) say the same for the other three credits."
+        },
+        {
+          "citation": "T.D. 10064, 91 FR 85190 (Dec. 23, 2026)",
+          "role": "sets",
+          "url": "https://www.govinfo.gov/content/pkg/FR-2026-12-23/html/2026-26208.htm",
+          "locator": "26 CFR 1.32-4(b)(4)",
+          "quote": "The term qualified alien has the same meaning as provided in section 431 of PRWORA, 8 U.S.C. 1641. In case of married individuals filing a joint return, if one spouse is a U.S. citizen, U.S. national, or qualified alien, then the other spouse will be treated as a qualified alien for this purpose.",
+          "quote_sha256": "f1f20a5df17d0df7973de3d239b0ab56c12d225c63dc8f5da2cf2548c23a42ee",
+          "retrieved_at": "2026-12-25"
+        },
+        {
+          "citation": "T.D. 10064, 91 FR 85190 (Dec. 23, 2026)",
+          "role": "sets",
+          "url": "https://www.govinfo.gov/content/pkg/FR-2026-12-23/html/2026-26208.htm",
+          "locator": "26 CFR 1.32-4(e)",
+          "quote": "a taxpayer's status as a U.S. citizen, U.S. national, or qualified alien is determined on the date the taxpayer files the taxpayer's return for the taxable year that first claims the section 32 credit (without regard to whether the return is deemed by the Code to be filed on another date).",
+          "quote_sha256": "f0c3c54f4d9d1ff5be6b60ae9bafc659a48c8835722e2d7bc1b983447b5111b4",
+          "retrieved_at": "2026-12-25"
+        },
+        {
+          "citation": "T.D. 10064, 91 FR 85190 (Dec. 23, 2026)",
+          "role": "explains",
+          "url": "https://www.govinfo.gov/content/pkg/FR-2026-12-23/html/2026-26208.htm",
+          "locator": "Summary of Comments, joint returns",
+          "quote": "in the case of married individuals filing separately, if one spouse is not a U.S. citizen, U.S. national, or qualified alien, then that spouse is not eligible to receive the refunded portion of the child tax credit.",
+          "quote_sha256": "dc176eeaf2f7a4fae2ceb57f41841a64bfa46c44790ec25b3f7c0d0ac7b5235b",
+          "retrieved_at": "2026-12-25"
+        },
+        {
+          "citation": "T.D. 10064, 91 FR 85190 (Dec. 23, 2026)",
+          "role": "explains",
+          "url": "https://www.govinfo.gov/content/pkg/FR-2026-12-23/html/2026-26208.htm",
+          "locator": "Summary of Comments, children",
+          "quote": "Under the relevant Code sections, it is the taxpayer who establishes his or her eligibility for a refundable credit, claims the affected refundable tax credit on his or her income tax return, and is paid the refunded amount, if any, rather than a qualifying child or dependent.",
+          "quote_sha256": "e2c951348e387277b761af00c5336e2c84709092156fea1f3cf3a8406c27cedb",
+          "retrieved_at": "2026-12-25"
+        },
+        {
+          "citation": "T.D. 10064, 91 FR 85190 (Dec. 23, 2026)",
+          "role": "explains",
+          "url": "https://www.govinfo.gov/content/pkg/FR-2026-12-23/html/2026-26208.htm",
+          "locator": "Summary of Comments, self-certification",
+          "quote": "An individual who fails to provide the required declaration in the manner and on the form or schedule required by the IRS would not be eligible to receive the refunded portion of any of the affected refundable tax credits claimed on the return for the taxable year.",
+          "quote_sha256": "7f6994a6ce4bb6cad7bb48789d267cd78e6314ca46666b1334b5fe7508e53718",
+          "retrieved_at": "2026-12-25"
+        },
+        {
+          "citation": "T.D. 10064, 91 FR 85190 (Dec. 23, 2026)",
+          "role": "sets",
+          "url": "https://www.govinfo.gov/content/pkg/FR-2026-12-23/html/2026-26208.htm",
+          "locator": "26 CFR 1.23-2(g), 1.24-3(g), 1.25A-7(g) and 1.32-4(g)",
+          "quote": "This section applies to taxable years ending on or after December 23, 2026.",
+          "quote_sha256": "4b0d6411be392848bfc9e8962bdd6528affb657d3c851b77002011467c31db74",
+          "retrieved_at": "2026-12-25"
+        }
+      ],
+      "evidence": {
+        "verified_by": "Claude Code session, 2026-12-25, for Graham O'Neill: read in the linked official source",
+        "verified_at": "2026-12-25"
+      },
+      "change": {
+        "by": "Claude Code session, 2026-12-25, for Graham O'Neill",
+        "at": "2026-12-25",
+        "reason": "First version. The final IRS rule on the refunded portion of four refundable tax credits was published on December 23, 2026 (T.D. 10064)."
+      },
+      "notes": "Use the last day of the tax year as the date for this rule. The regulations cover tax years that end on or after December 23, 2026, so the version starts that day. A calendar year 2026 return is covered, and a tax year that ended earlier is not, even when the return is filed in 2027. The regulations take effect on February 22, 2027 and still cover 2026 returns filed before that. This matches lines 7 and 8 of the draft Schedule 3-A (Form 1040). immigration.l8.status-answer says which statuses are qualified: set `qualified_alien` to yes for an answer of Y. For an answer of S (a VAWA self-petitioner, or an Afghan or Ukrainian parolee), the person's own facts decide. For U (the Convention Against Torture), the law is not settled. An app that asks one question for both spouses may put the answer in `qualified_alien` and set the spouse facts to no, because the regulations treat both spouses alike on a joint return. An election to treat a nonresident spouse as a resident (section 6013(g) or (h)) does not change status here."
+    }
+  ],
+  "tests": [
+    {
+      "name": "Single U.S. citizen who declares it: yes",
+      "on": "2026-12-31",
+      "facts": {
+        "filing_status": "single",
+        "us_citizen_or_national": true,
+        "qualified_alien": false,
+        "spouse_us_citizen_or_national": false,
+        "spouse_qualified_alien": false,
+        "declares_eligibility_for_refunded_portion": true
+      },
+      "expect": true
+    },
+    {
+      "name": "Single green card holder: yes",
+      "on": "2026-12-31",
+      "facts": {
+        "filing_status": "single",
+        "us_citizen_or_national": false,
+        "qualified_alien": true,
+        "spouse_us_citizen_or_national": false,
+        "spouse_qualified_alien": false,
+        "declares_eligibility_for_refunded_portion": true
+      },
+      "expect": true
+    },
+    {
+      "name": "Single filer who is not a citizen, national or qualified alien, such as a person with DACA: no",
+      "on": "2026-12-31",
+      "facts": {
+        "filing_status": "single",
+        "us_citizen_or_national": false,
+        "qualified_alien": false,
+        "spouse_us_citizen_or_national": false,
+        "spouse_qualified_alien": false,
+        "declares_eligibility_for_refunded_portion": true
+      },
+      "expect": false
+    },
+    {
+      "name": "Joint return, one spouse a U.S. citizen and the other not a qualified alien: yes",
+      "on": "2026-12-31",
+      "facts": {
+        "filing_status": "married_filing_jointly",
+        "us_citizen_or_national": false,
+        "qualified_alien": false,
+        "spouse_us_citizen_or_national": true,
+        "spouse_qualified_alien": false,
+        "declares_eligibility_for_refunded_portion": true
+      },
+      "expect": true
+    },
+    {
+      "name": "Joint return, only the spouse is a qualified alien: yes",
+      "on": "2026-12-31",
+      "facts": {
+        "filing_status": "married_filing_jointly",
+        "us_citizen_or_national": false,
+        "qualified_alien": false,
+        "spouse_us_citizen_or_national": false,
+        "spouse_qualified_alien": true,
+        "declares_eligibility_for_refunded_portion": true
+      },
+      "expect": true
+    },
+    {
+      "name": "Joint return, neither spouse a citizen, national or qualified alien: no",
+      "on": "2026-12-31",
+      "facts": {
+        "filing_status": "married_filing_jointly",
+        "us_citizen_or_national": false,
+        "qualified_alien": false,
+        "spouse_us_citizen_or_national": false,
+        "spouse_qualified_alien": false,
+        "declares_eligibility_for_refunded_portion": true
+      },
+      "expect": false
+    },
+    {
+      "name": "Married filing separately, only the other spouse is a U.S. citizen: no",
+      "on": "2026-12-31",
+      "facts": {
+        "filing_status": "married_filing_separately",
+        "us_citizen_or_national": false,
+        "qualified_alien": false,
+        "spouse_us_citizen_or_national": true,
+        "spouse_qualified_alien": false,
+        "declares_eligibility_for_refunded_portion": true
+      },
+      "expect": false
+    },
+    {
+      "name": "U.S. citizen who does not make the declaration, or asks not to receive the amount: no",
+      "on": "2026-12-31",
+      "facts": {
+        "filing_status": "single",
+        "us_citizen_or_national": true,
+        "qualified_alien": false,
+        "spouse_us_citizen_or_national": false,
+        "spouse_qualified_alien": false,
+        "declares_eligibility_for_refunded_portion": false
+      },
+      "expect": false
+    },
+    {
+      "name": "26 CFR 1.24-3(f)(4), Example 4: status gained after the return that first claimed the credit, so the status on that first day counts: no",
+      "on": "2026-12-31",
+      "facts": {
+        "filing_status": "single",
+        "us_citizen_or_national": false,
+        "qualified_alien": false,
+        "spouse_us_citizen_or_national": false,
+        "spouse_qualified_alien": false,
+        "declares_eligibility_for_refunded_portion": true
+      },
+      "expect": false
+    },
+    {
+      "name": "26 CFR 1.24-3(f)(5), Example 5: credit first claimed on an amended return filed after status was gained: yes",
+      "on": "2026-12-31",
+      "facts": {
+        "filing_status": "single",
+        "us_citizen_or_national": false,
+        "qualified_alien": true,
+        "spouse_us_citizen_or_national": false,
+        "spouse_qualified_alien": false,
+        "declares_eligibility_for_refunded_portion": true
+      },
+      "expect": true
+    }
+  ],
+  "origin": [
+    {
+      "repository": "Nash0984/benefit-and-tax-rules",
+      "path": "rules/US/eitc-ctc-aotc-adoption-credit/federal-refundable-credits-eligible-to-receive-refunded-portion.json",
+      "locator": "written 2026-12-25 from the text of T.D. 10064"
+    }
+  ]
+}

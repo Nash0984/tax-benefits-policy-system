@@ -7,7 +7,7 @@
 {% block page_header %}
 <div class="page-intro home-intro">
   <p class="eyebrow">Tax and benefits policy workbench</p>
-  <h1>One policy foundation. Three ways to use it.</h1>
+  <h1>One set of dated rules with their sources. Three ways to use it.</h1>
   <p class="usa-intro">Explore household options, review evidence in authorized organization workflows, or connect software to dated rules and source citations.</p>
 </div>
 
@@ -39,7 +39,7 @@
   </ul>
   <div class="usa-alert usa-alert--info usa-alert--slim margin-top-2">
     <div class="usa-alert__body">
-      <p class="usa-alert__text">These tools share a policy foundation, but they do not automatically share a case, uploaded file, or entered facts. Check each tool&rsquo;s access and data-handling instructions. Results are not official agency decisions.</p>
+      <p class="usa-alert__text">These tools use the same rules, but they do not automatically share a case, uploaded file, or entered facts. Check each tool&rsquo;s access and data-handling instructions. Results are not official agency decisions.</p>
     </div>
   </div>
 </section>
@@ -53,6 +53,11 @@
     <a class="pill" href="/navigator?{{ ctx_qs }}&amp;program={{ prog | urlencode }}">{{ prog }}</a>
     {% endfor %}
   </div>
+  {% if provenance.reference_topics_covered %}
+  <p class="margin-top-2">Rules shared by several programs:
+    {% for topic in provenance.reference_topics_covered %}<a class="usa-link" href="/navigator?{{ ctx_qs }}&amp;program={{ topic | urlencode }}">{{ topic }}</a>{{ ", " if not loop.last }}{% endfor %}.
+  </p>
+  {% endif %}
 </section>
 
 <section class="margin-top-4" aria-labelledby="checks-heading">
@@ -94,7 +99,7 @@
 
 <section class="home-more usa-summary-box margin-top-4" aria-labelledby="home-more-heading">
   <div class="usa-summary-box__body">
-    <p class="eyebrow">More ways to use the same policy foundation</p>
+    <p class="eyebrow">More ways to use the same rules</p>
     <h2 class="usa-summary-box__heading margin-top-0" id="home-more-heading">Find a task or check coverage</h2>
     <div class="usa-summary-box__text">
       <p>Use the task directory for a focused tool, check dated program coverage, or connect software to supported policy services.</p>

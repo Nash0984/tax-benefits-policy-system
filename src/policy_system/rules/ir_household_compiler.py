@@ -369,6 +369,8 @@ def compile_household_ir_bundle(
             case.as_of_date,
             magi_sz,
             has_child_under_19=has_u19,
+            child_ages=tuple(_a for i in magi_ids if (_a := by_id[i].age) is not None and _a < 19),
+            county_fips=case.county_fips,
             as_of_recorded=case.as_of_recorded,
         )
     except (ValueError, KeyError):
@@ -592,6 +594,7 @@ def compile_household_ir_bundle(
             num_children_in_care=kids_u13,
             is_continuing_eligibility=bool(getattr(case, "ccdf_is_continuing_eligibility", False)),
             has_qualifying_work_or_training=True,
+            monthly_child_care_cost_cents=sum(max(0, m.monthly_dependent_care_cents) for m in members),
             as_of_recorded=case.as_of_recorded,
         )
     except (ValueError, KeyError):
