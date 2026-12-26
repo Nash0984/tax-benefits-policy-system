@@ -5,6 +5,7 @@ from typing import Literal
 
 from policy_system.persistence.repository import PolicyRepositoryProtocol
 from policy_system.rules.evaluator import _require_params
+from policy_system.rules.federal_tax_table_ir import tax_table_income_expr
 from policy_system.rules.household_units import FilingStatus
 from policy_system.rules.ir_ast import (
     AndExpr,
@@ -278,27 +279,13 @@ def build_ctc_actc_rule_ir(
     )
     taxable_expr = MaxZero(LinearComb(((1, v_agi), (-1, p_std), (-1, StepRef("senior_deduction")))))
 
-    # The Tax Table taxes its row's midpoint under $100,000 (evaluator_params.tax_table_income_cents).
-    taxable_dollars = FloorDivConst(StepRef("federal_taxable_income"), 100)
-    table_income_expr: IntExpr = IteInt(
-        CompareOp(">=", StepRef("federal_taxable_income"), ConstInt(10_000_000)),
-        StepRef("federal_taxable_income"),
-        IteInt(
-            CompareOp(">=", taxable_dollars, ConstInt(3_000)),
-            scale_expr(5_000, FloorDivConst(sub_expr(taxable_dollars, ConstInt(3_000)), 50), offset=302_500),
-            IteInt(
-                CompareOp(">=", taxable_dollars, ConstInt(25)),
-                scale_expr(2_500, FloorDivConst(sub_expr(taxable_dollars, ConstInt(25)), 25), offset=3_750),
-                IteInt(
-                    CompareOp(">=", taxable_dollars, ConstInt(15)),
-                    ConstInt(2_000),
-                    IteInt(CompareOp(">=", taxable_dollars, ConstInt(5)), ConstInt(1_000), ConstInt(0)),
-                ),
-            ),
-        ),
-    )
     bracket_steps: list[WorksheetStepSpec] = [
-        WorksheetStepSpec("tax_table_income", "Tax Table Income (Row Midpoint Under $100,000)", tax_cite, table_income_expr),
+        WorksheetStepSpec(
+            "tax_table_income",
+            "Tax Table Income (Row Midpoint Under $100,000)",
+            tax_cite,
+            tax_table_income_expr(StepRef("federal_taxable_income")),
+        ),
     ]
     slice_terms: list[tuple[int, IntExpr]] = []
     prev_u = 0
