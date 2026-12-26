@@ -7,6 +7,7 @@ from policy_system.persistence.repository import PolicyRepositoryProtocol
 from policy_system.rules.evaluator import (
     _require_params,
     resolve_scaled_fpl_monthly_cents,
+    resolve_snap_bbce_raised_gross_limit,
     resolve_snap_gross_limit_param,
 )
 from policy_system.rules.ir_ast import (
@@ -166,7 +167,6 @@ def build_snap_rule_ir(
             ("bbce_active", "default"),
             ("bbce_asset_limit_eliminated", "default"),
             ("bbce_asset_limit_cents", "default"),
-            ("snap_bbce_conditional_gross_limit_bps", "default"),
             ("snap_asset_limit_cents", "elderly_or_disabled" if has_elderly_or_disabled else "general"),
             ("snap_gross_limit_bps", "tier:aged_disabled_or_dep_care"),
             ("snap_gross_limit_bps", "tier:earned_income"),
@@ -325,17 +325,36 @@ def build_snap_rule_ir(
         p_gb_dep,
         IteInt(CompareOp(">", v_wages, ConstInt(0)), p_gb_earn, p_gb_base),
     )
-    gross_lim_expr: IntExpr = FloorDivConst(
-        LinearComb() if False else IteInt(  # keep strictly linear multiplication by resolved constant
+    def tiered_gross_limit(floor_bps: int) -> IntExpr:
+        # Each tier's limit, at least floor_bps; constants keep the expression linear.
+        return IteInt(
             CompareOp(">", v_dep, ConstInt(0)),
-            ConstInt((fpl_100 * g_dep_bps) // 10_000),
+            ConstInt((fpl_100 * max(g_dep_bps, floor_bps)) // 10_000),
             IteInt(
                 CompareOp(">", v_wages, ConstInt(0)),
-                ConstInt((fpl_100 * g_earn_bps) // 10_000),
-                ConstInt((fpl_100 * g_base_bps) // 10_000),
+                ConstInt((fpl_100 * max(g_earn_bps, floor_bps)) // 10_000),
+                ConstInt((fpl_100 * max(g_base_bps, floor_bps)) // 10_000),
             ),
-        ),
-        1,
+        )
+
+    # A higher BBCE gross limit that holds only with resources at or under the BBCE asset limit
+    # (Texas and Nebraska for every household, Arkansas for an elderly or disabled one).
+    raised_gross = resolve_snap_bbce_raised_gross_limit(
+        repo,
+        jurisdiction,
+        as_of_date,
+        has_elderly_or_disabled=has_elderly_or_disabled,
+        has_ipv_or_sanction=has_ipv_or_sanction,
+        as_of_recorded=as_of_recorded,
+    )
+    gross_lim_expr: IntExpr = (
+        IteInt(
+            CompareOp("<=", v_res, ConstInt(raised_gross[1].value_int)),
+            tiered_gross_limit(raised_gross[0].value_int),
+            tiered_gross_limit(0),
+        )
+        if raised_gross is not None
+        else tiered_gross_limit(0)
     )
     _ = eff_gb_expr
 

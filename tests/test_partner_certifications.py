@@ -50,6 +50,7 @@ POSTGRES_MIGRATIONS = (
     "030_snap_gross_income_limit_quotes_from_the_usda_chart.sql",
     # 031 splits the DC parent and caretaker Medicaid limit at January 1, 2026 (one more row).
     "031_dc_medicaid_parent_caretaker_limit_from_january_2026.sql",
+    "032_arkansas_165_percent_limit_is_for_elderly_or_disabled_households.sql",
 )
 CAN_RUN_POSTGRES = shutil.which("initdb") is not None and os.geteuid() != 0
 

@@ -315,6 +315,46 @@ def resolve_snap_gross_limit_param(
     )
 
 
+def resolve_snap_bbce_raised_gross_limit(
+    repo: PolicyRepositoryProtocol,
+    jurisdiction: str,
+    as_of: date,
+    *,
+    has_elderly_or_disabled: bool,
+    has_ipv_or_sanction: bool,
+    as_of_recorded: datetime | None = None,
+) -> tuple[ParameterRecord, ParameterRecord] | None:
+    """The higher broad-based categorical eligibility gross limit that a jurisdiction gives only
+    to a household with resources at or under its BBCE asset limit, and that asset limit.
+
+    The USDA BBCE chart (page updated November 18, 2026) ties Texas's 165% to $5,000 and
+    Nebraska's 165% to $25,000 in liquid assets for every household. Arkansas gives 165% only to
+    a household with an elderly or disabled member (its figure has that dimension) and 130% to
+    others, each with $5,500. None where no such limit applies to this household, or where a
+    disqualified member takes the household out of categorical eligibility.
+    """
+    if has_ipv_or_sanction:
+        return None
+    dimensions = ["elderly_or_disabled", "default"] if has_elderly_or_disabled else ["default"]
+    resolved = repo.resolve_parameters(
+        jurisdiction,
+        as_of,
+        [
+            *(("snap_bbce_conditional_gross_limit_bps", dimension) for dimension in dimensions),
+            ("bbce_asset_limit_cents", "default"),
+        ],
+        as_of_recorded,
+    )
+    asset_limit = resolved.get(("bbce_asset_limit_cents", "default"))
+    if asset_limit is None:
+        return None
+    for dimension in dimensions:
+        raised = resolved.get(("snap_bbce_conditional_gross_limit_bps", dimension))
+        if raised is not None:
+            return raised, asset_limit
+    return None
+
+
 def compute_irs_eic_table_credit_cents(
     income_cents: int,
     max_credit_cents: int,

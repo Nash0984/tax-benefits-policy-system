@@ -134,6 +134,22 @@ This file follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and
 
 ### Fixed
 
+- Arkansas's 165% SNAP gross income limit now applies only to a household with an elderly or
+  disabled member (migration 032). The Arkansas DHS SNAP Certification Manual, Appendix AA
+  (appendices dated October 1, 2026), sets 130% FPL for regular households and 165% for aged or
+  disabled households, each with the $5,500 resource limit; the USDA BBCE chart and rules jawn
+  say the same. The figure was stored for every household, so an Arkansas family between 130% and
+  165% FPL with no elderly or disabled member was found eligible. The figure keeps its value under
+  the `elderly_or_disabled` dimension, with the agency's words as its quote, and the Arkansas
+  chapter names both limits. Texas and Nebraska, whose 165% holds for every household with
+  resources under their asset limit, are unchanged.
+- The rule map's calculation and the denial proof now use the same raised limit as the screener
+  (Texas, Nebraska and Arkansas). Both read it from one function,
+  `resolve_snap_bbce_raised_gross_limit`; before, only the screener raised the limit, so the rule
+  map could deny a Texas or Nebraska family that the screener found eligible. An elderly or
+  disabled Arkansan inside the 165% limit with resources not entered is asked for them instead of
+  being denied for net income.
+
 - SNAP no longer applies the net income limit to a household that is categorically eligible
   under broad-based categorical eligibility (7 CFR 273.2(j)(2)(iii)(B); PA SNAP Handbook 512.1).
   In each of the 50 jurisdictions that run it, a household within the gross income limit, with no

@@ -11,6 +11,7 @@ from policy_system.rules.evaluator import (
     MultiProgramEvaluator,
     _require_params,
     resolve_scaled_fpl_monthly_cents,
+    resolve_snap_bbce_raised_gross_limit,
     resolve_snap_gross_limit_param,
     resolve_snap_utility_allowance,
 )
@@ -342,7 +343,39 @@ def prove_snap_denial_unsat_core(
     med_floor = params[("snap_medical_deduction_floor_cents", "default")].value_int
 
     gross = wages + unearned
-    max_gross = (fpl_100 * gross_rec.value_int) // 10_000
+    gross_bps = gross_rec.value_int
+    gross_cite = gross_rec.citation
+    # A higher BBCE gross limit that holds only with resources at or under the BBCE asset limit
+    # (Texas and Nebraska for every household, Arkansas for an elderly or disabled one).
+    raised_gross = resolve_snap_bbce_raised_gross_limit(
+        repo,
+        case.jurisdiction,
+        case.as_of_date,
+        has_elderly_or_disabled=has_ed,
+        has_ipv_or_sanction=has_ipv,
+        as_of_recorded=case.as_of_recorded,
+    )
+    if raised_gross is not None:
+        raised_rec, raised_cap = raised_gross
+        resources, _ = MultiProgramEvaluator(repo)._compile_case_resources(
+            "SNAP", members, case, has_ipv_or_sanction=has_ipv
+        )
+        if resources is None and (
+            (fpl_100 * gross_bps) // 10_000 < gross <= (fpl_100 * raised_rec.value_int) // 10_000
+        ):
+            return Z3DenialProof(
+                program="SNAP",
+                solver_status="SKIPPED_MISSING_FACTS",
+                proof_explanation=(
+                    "Skipped formal SNAP proof: income is within the "
+                    f"{raised_rec.value_int // 100}% limit, which holds only with resources at or "
+                    f"under ${raised_cap.value_int / 100:,.2f}, and resources are not given."
+                ),
+            )
+        if resources is not None and resources <= raised_cap.value_int and raised_rec.value_int > gross_bps:
+            gross_bps = raised_rec.value_int
+            gross_cite = raised_rec.citation
+    max_gross = (fpl_100 * gross_bps) // 10_000
     earned_ded = (wages * eid_bps) // 10_000
     excess_med = max(0, med_cents - med_floor) if has_ed else 0
     adjusted = max(
@@ -356,7 +389,7 @@ def prove_snap_denial_unsat_core(
 
     guards: list[tuple[str, int, str, int, str]] = []
     if not has_ed:
-        guards.append(("SNAP_GROSS_INCOME_LIMIT", gross, "<=", max_gross, gross_rec.citation))
+        guards.append(("SNAP_GROSS_INCOME_LIMIT", gross, "<=", max_gross, gross_cite))
     # A categorically eligible household (7 CFR 273.2(j)(2)) meets no net income limit. It is
     # denied only when 30% of its net income leaves no benefit, and a one- or two-person
     # household always gets the minimum benefit.

@@ -1022,7 +1022,13 @@ class TestPrimarySourcePolicySystem(unittest.TestCase):
             monthly_rent_or_mortgage_cents=110000,
             has_heating_cooling_or_liheap_gt_20=True,
         )
-        proof_snap = prove_snap_denial_unsat_core(self.repo, members, tx_case)
+        # $3,200 for three is 140% FPL: over Texas's 130% limit, and inside its 165% limit only
+        # with resources at or under $5,000 (USDA BBCE chart). With $6,000 the 130% limit holds,
+        # so the denial is proved; with resources not given, the proof waits for them.
+        unknown_resources = prove_snap_denial_unsat_core(self.repo, members, tx_case)
+        self.assertEqual(unknown_resources.solver_status, "SKIPPED_MISSING_FACTS")
+        tx_over_asset_limit = clone_case_with_updates(tx_case, countable_resources_cents=600_000)
+        proof_snap = prove_snap_denial_unsat_core(self.repo, members, tx_over_asset_limit)
         self.assertEqual(proof_snap.solver_status, "UNSAT")
         self.assertTrue(proof_snap.minimality_verified)
         self.assertIn("SNAP_GROSS_INCOME_LIMIT", proof_snap.violated_rule_ids)

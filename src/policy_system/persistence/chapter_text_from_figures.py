@@ -37,9 +37,10 @@ class FigureChapterText:
     title: str
     public_summary: str
     practitioner_guide: str
-    # More figures of the same chapter the text names: (placeholder, param_key), each with its
-    # "default" dimension. A percent figure reads as a percent, a cents figure as dollars.
-    also: tuple[tuple[str, str], ...] = ()
+    # More figures of the same chapter the text names: (placeholder, param_key) with the
+    # "default" dimension, or (placeholder, param_key, dimension). A percent figure reads as a
+    # percent, a cents figure as dollars.
+    also: tuple[tuple[str, ...], ...] = ()
 
 
 def _pennsylvania_chip(chapter_id: str, fiscal_year: int) -> FigureChapterText:
@@ -96,6 +97,33 @@ def _nebraska_snap_gross_limit(chapter_id: str) -> FigureChapterText:
         ),
         also=(
             ("raised_limit", "snap_bbce_conditional_gross_limit_bps"),
+            ("asset_limit", "bbce_asset_limit_cents"),
+        ),
+    )
+
+
+def _arkansas_snap_gross_limit(chapter_id: str) -> FigureChapterText:
+    text = _snap_gross_limit(chapter_id, "Arkansas")
+    return FigureChapterText(
+        chapter_id=text.chapter_id,
+        param_key=text.param_key,
+        dimension=text.dimension,
+        title=text.title,
+        public_summary=text.public_summary.replace(
+            "is {limit}. A household with an elderly or disabled member can qualify under the "
+            "regular rules instead, with no gross income limit.",
+            "is {limit}, or {raised_limit} for a household with an elderly or disabled member. "
+            "Either limit applies with resources at or under {asset_limit}, which Arkansas allows "
+            "for 12 months in a row once every five years. A household with an elderly or disabled "
+            "member can also qualify under the regular rules, with no gross income limit.",
+        ),
+        practitioner_guide=text.practitioner_guide.replace(
+            "({bps}).",
+            "({bps}), or {raised_limit} for a household with an elderly or disabled member, "
+            "each with resources at or under {asset_limit}.",
+        ),
+        also=(
+            ("raised_limit", "snap_bbce_conditional_gross_limit_bps", "elderly_or_disabled"),
             ("asset_limit", "bbce_asset_limit_cents"),
         ),
     )
@@ -159,6 +187,8 @@ FIGURE_CHAPTER_TEXTS: tuple[FigureChapterText, ...] = (
     *(
         _nebraska_snap_gross_limit(chapter_id)
         if name == "Nebraska"
+        else _arkansas_snap_gross_limit(chapter_id)
+        if name == "Arkansas"
         else _snap_gross_limit(chapter_id, name)
         for chapter_id, name in SNAP_GROSS_LIMIT_CHAPTERS
     ),
@@ -221,15 +251,15 @@ def chapter_text_updates(
             "limit": _with_dates(found, _percent),
             "bps": _with_dates(found, lambda value: f"{value} bps"),
         }
-        for placeholder, key in text.also:
+        for placeholder, key, *dimension in text.also:
             more = sorted(
-                by_figure.get((text.chapter_id, key, "default"), []),
+                by_figure.get((text.chapter_id, key, dimension[0] if dimension else "default"), []),
                 key=lambda row: row.effective_from,
             )
             if not more:
                 continue
             number[placeholder] = _with_dates(more, _percent if more[0].unit == "bps" else _dollars)
-        if any(placeholder not in number for placeholder, _ in text.also):
+        if any(placeholder not in number for placeholder, *_ in text.also):
             continue
         updates[text.chapter_id] = {
             "citation": "; ".join(_distinct(row.citation for row in found)),
