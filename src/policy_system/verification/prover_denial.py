@@ -292,7 +292,7 @@ def prove_snap_denial_unsat_core(
         )
 
     sua_cents, _, sua_err = resolve_snap_utility_allowance(
-        repo, case.jurisdiction, case.as_of_date, raw_size, case
+        repo, case.jurisdiction, case.as_of_date, raw_size, case, has_elderly_or_disabled=has_ed
     )
     if sua_err:
         return Z3DenialProof(
