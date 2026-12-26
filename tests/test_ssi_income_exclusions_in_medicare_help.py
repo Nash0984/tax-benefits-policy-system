@@ -12,7 +12,10 @@ from datetime import date
 import pytest
 
 from policy_system.persistence.seed_repository import SeedSqlMemoryRepository
-from policy_system.rules.healthcare_ir import build_medicare_savings_program_rule_ir, build_part_d_lis_rule_ir
+from policy_system.rules.healthcare_ir import (
+    build_medicare_savings_program_rule_ir,
+    build_part_d_lis_rule_ir,
+)
 from policy_system.rules.ir_ast import evaluate_concrete
 
 REPO = SeedSqlMemoryRepository()
