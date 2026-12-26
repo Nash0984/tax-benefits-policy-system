@@ -234,6 +234,7 @@ class EvaluatorSnapMixin:
             case.as_of_date,
             raw_size,
             case,
+            has_elderly_or_disabled=has_elderly_or_disabled,
         )
         if sua_err:
             return ProgramDetermination(
