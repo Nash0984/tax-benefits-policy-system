@@ -139,6 +139,13 @@ def _figures_from_record(
     for version in record.get("versions", []):
         if version.get("status") != "active":
             continue
+        value = version.get("value")
+        if not isinstance(value, (bool, int, float)):
+            # A version that sets its figure by rules (by age or county, say) has no one number to
+            # store; the record is held whole and the Navigator keeps its own rows.
+            raise RulesJawnLockError(
+                f"{rule_id}: an active version holds no single number (it sets the figure by rules)"
+            )
         quoted = [basis for basis in version.get("legal_basis", []) if basis.get("quote")]
         if not quoted:
             raise RulesJawnLockError(f"{rule_id}: an active version has no quoted source")
