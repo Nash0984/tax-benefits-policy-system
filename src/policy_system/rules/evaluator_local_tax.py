@@ -8,6 +8,8 @@ from policy_system.rules.evaluator_models import (
 )
 from policy_system.rules.evaluator_params import (
     _require_params,
+    phl_wage_tax_withheld_cents,
+    resolve_phl_wage_tax_year_rates_ppm,
 )
 from policy_system.rules.household_units import LegalUnitPartition, PersonFact
 
@@ -576,13 +578,15 @@ class EvaluatorLocalTaxMixin:
             self._repo,
             case.jurisdiction,
             case.as_of_date,
-            [
-                ("phl_wage_tax_reduced_rate_bps", "default"),
-                ("phl_wage_tax_standard_rate_ppm", res_dim),
-            ],
+            [("phl_wage_tax_reduced_rate_bps", "default")],
             case.as_of_recorded,
         )
-        if err or params is None:
+        year_rates = resolve_phl_wage_tax_year_rates_ppm(
+            self._repo, case.as_of_date, res_dim, case.as_of_recorded
+        )
+        if err is None and year_rates is None:
+            err = f"No verified Philadelphia wage tax rate for {case.as_of_date.year}."
+        if err or params is None or year_rates is None:
             return ProgramDetermination(
                 program="Philadelphia Wage Tax Refund",
                 status="NO_VERIFIED_AUTHORITY",
@@ -590,10 +594,11 @@ class EvaluatorLocalTaxMixin:
             )
 
         red_rec = params[("phl_wage_tax_reduced_rate_bps", "default")]
-        std_rec = params[("phl_wage_tax_standard_rate_ppm", res_dim)]
         reduced_bps = red_rec.value_int
-        std_ppm = std_rec.value_int
-        cites = sorted({red_rec.citation, std_rec.citation})
+        # The City changes the rate each July 1 (phila.gov Wage Tax: 3.74% from July 1, 2025,
+        # 3.735% from July 1, 2026), so a tax year's wages are taxed half at each rate.
+        first_half_ppm, second_half_ppm, rate_cites = year_rates
+        cites = sorted({red_rec.citation, *rate_cites})
 
         annual_wages_cents = 0
         missing_wages: list[str] = []
@@ -623,7 +628,7 @@ class EvaluatorLocalTaxMixin:
         withheld_cents = (
             case.phl_wage_tax_withheld_cents
             if case.phl_wage_tax_withheld_cents is not None
-            else (annual_wages_cents * std_ppm + 500_000) // 1_000_000
+            else phl_wage_tax_withheld_cents(annual_wages_cents, first_half_ppm, second_half_ppm)
         )
 
         if case.qualifies_for_pa_schedule_sp_override is not None:
@@ -655,16 +660,20 @@ class EvaluatorLocalTaxMixin:
                     step="phl_subject_wages",
                     label="Annual Philadelphia-Taxable Wages",
                     amount_cents=annual_wages_cents,
-                    citation=std_rec.citation,
+                    citation=rate_cites[-1],
                 ),
                 WorksheetLine(
                     step="phl_wage_tax_withheld",
                     label=(
                         f"Philadelphia Wage Tax Withheld "
-                        f"({std_ppm / 10_000:.3f}% {res_dim.title()} Rate)"
+                        f"({first_half_ppm / 10_000:.3f}% to June 30, "
+                        f"{second_half_ppm / 10_000:.3f}% from July 1, {res_dim.title()} Rate)"
+                        if first_half_ppm != second_half_ppm
+                        else f"Philadelphia Wage Tax Withheld "
+                        f"({first_half_ppm / 10_000:.3f}% {res_dim.title()} Rate)"
                     ),
                     amount_cents=withheld_cents,
-                    citation=std_rec.citation,
+                    citation="; ".join(rate_cites),
                 ),
                 WorksheetLine(
                     step="phl_discounted_wage_tax",
