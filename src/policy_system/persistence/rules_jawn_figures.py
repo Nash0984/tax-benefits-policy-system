@@ -385,6 +385,10 @@ def pin_rules_jawn_release(
         except RulesJawnLockError as exc:
             left_out.append(f"{rule_id}: {exc}")
             continue
+        if not figures:
+            # Rules jawn marked every version not to be used; the Navigator keeps its own figure.
+            left_out.append(f"{rule_id}: no active version")
+            continue
         by_period = {(r.effective_from, r.effective_to): r for r in series_rows[series]}
         reasons = [
             reason

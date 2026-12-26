@@ -68,6 +68,36 @@
       },
       "title": "US fed_standard_deduction_cents (hoh)",
       "notes": "The source gives the end as the first day the value no longer applies; the engine stores the last day it applies. Proof task, 2026-12-06: supports; also quoted at https://www.irs.gov/pub/irs-prior/fw4s--2026.pdf."
+    },
+    {
+      "effective": {
+        "from": "2027-01-01",
+        "to": "2027-12-31"
+      },
+      "status": "active",
+      "value": 2492500,
+      "legal_basis": [
+        {
+          "citation": "26 U.S.C. 63(c)(2); Rev. Proc. 2026-35, section 3.15(1)",
+          "role": "sets",
+          "url": "https://www.irs.gov/pub/irs-drop/rp-26-35.pdf",
+          "locator": "Section 3.15(1)",
+          "quote": "For taxable years beginning in 2027, the standard deduction amounts under § 63(c)(2) are as follows: ... Heads of Households (§ 1(j)(2)(B)) $24,925",
+          "quote_sha256": "2878017f14c6ca31ea131a776eb88196ce0e88c70f2fdf735b901ab7a2515b85",
+          "retrieved_at": "2026-12-25"
+        }
+      ],
+      "evidence": {
+        "verified_by": "Claude Code session, 2026-12-25, for Graham O'Neill: read in the linked official source",
+        "verified_at": "2026-12-25"
+      },
+      "change": {
+        "by": "Claude Code session, 2026-12-25, for Graham O'Neill",
+        "at": "2026-12-25",
+        "reason": "The IRS published the tax year 2027 standard deduction on November 5, 2026."
+      },
+      "title": "US fed_standard_deduction_cents (hoh)",
+      "notes": "Tax year 2027."
     }
   ],
   "origin": [
