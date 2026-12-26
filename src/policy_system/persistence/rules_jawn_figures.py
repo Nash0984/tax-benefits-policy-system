@@ -206,6 +206,16 @@ class FigureReplacement:
     replacement: ParameterRecord
 
 
+def checked_more_recently(row: ParameterRecord, figure: RulesJawnFigure) -> bool:
+    """True when the Navigator's row was checked at its source after rules jawn's figure was, and
+    holds a different figure. The newer check wins until rules jawn records a later one."""
+    try:
+        value = figure.navigator_value(row.unit)
+    except RulesJawnLockError:
+        return False
+    return row.checked_date > figure.checked_date and row.value_int != value
+
+
 def replacements_for(
     current_rows: Iterable[ParameterRecord], figures: Sequence[RulesJawnFigure]
 ) -> list[FigureReplacement]:
@@ -226,7 +236,7 @@ def replacements_for(
                 row.effective_to,
             )
         )
-        if figure is None:
+        if figure is None or checked_more_recently(row, figure):
             continue
         new_fields = {
             "value_int": figure.navigator_value(row.unit),
@@ -263,6 +273,11 @@ def audit_figure(
     """
     if row is None:
         return f"{figure.effective_from}: the Navigator has no row for this period; review it"
+    if checked_more_recently(row, figure):
+        return (
+            f"{figure.effective_from}: the Navigator checked this period on {row.checked_date} "
+            f"and holds {row.value_int}; rules jawn's check is from {figure.checked_date}"
+        )
     if not is_approved_source(figure.source_url, approved_hosts):
         return f"{figure.effective_from}: source not on the approved hosts: {figure.source_url}"
     try:
