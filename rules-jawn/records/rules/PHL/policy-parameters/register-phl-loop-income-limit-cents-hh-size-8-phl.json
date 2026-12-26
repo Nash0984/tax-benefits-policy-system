@@ -68,6 +68,51 @@
       },
       "title": "PHL phl_loop_income_limit_cents (hh_size:8)",
       "notes": "Also in webflow_cms_parameters_449.csv. The source gives the end as the first day the value no longer applies; the engine stores the last day it applies. Proof task, 2026-12-06: supports; also quoted at https://www.phila.gov/services/payments-assistance-taxes/payment-plans-and-assistance-programs/income-based-programs-for-residents/apply-for-the-longtime-owner-occupants-program-loop/."
+    },
+    {
+      "effective": {
+        "from": "2027-01-01",
+        "to": "2027-12-31"
+      },
+      "status": "active",
+      "value": 19435000,
+      "legal_basis": [
+        {
+          "citation": "Philadelphia Department of Revenue, Longtime Owner Occupants Program income limits, 120 percent of area median income",
+          "role": "sets",
+          "url": "https://www.phila.gov/services/payments-assistance-taxes/payment-plans-and-assistance-programs/income-based-programs-for-residents/apply-for-the-longtime-owner-occupants-program-loop",
+          "quote": "| 8 | $194,350 | $242,950 |",
+          "quote_sha256": "7df3c3ac384db5f6268f9e9fb864c39cacf08cac29f687f2e4dc113a3132c06d",
+          "retrieved_at": "2026-12-25"
+        },
+        {
+          "citation": "Philadelphia Department of Revenue, Longtime Owner Occupants Program page, on the application year",
+          "role": "explains",
+          "url": "https://www.phila.gov/services/payments-assistance-taxes/payment-plans-and-assistance-programs/income-based-programs-for-residents/apply-for-the-longtime-owner-occupants-program-loop",
+          "quote": "Now accepting applications for 2027. Applications due by September 30, 2027.",
+          "quote_sha256": "88e94038c988cb3128831a84738207caccd7bfa56b17d560d2a00d4143d1561b",
+          "retrieved_at": "2026-12-25"
+        }
+      ],
+      "evidence": {
+        "verified_by": "Claude Code session, 2026-12-25, for Graham O'Neill: read in the linked official source",
+        "verified_at": "2026-12-25"
+      },
+      "change": {
+        "by": "Claude Code session, 2026-12-25, for Graham O'Neill",
+        "at": "2026-12-25",
+        "reason": "The City lists this limit for 2027 applications."
+      },
+      "title": "PHL phl_loop_income_limit_cents (hh_size:8)",
+      "notes": "The City raised its limits to the 2026 federal area income figures on June 30, 2026. It may raise them again in the middle of 2027."
+    }
+  ],
+  "tests": [
+    {
+      "name": "In force on 2027-01-05",
+      "on": "2027-01-05",
+      "facts": {},
+      "expect": 19435000
     }
   ],
   "origin": [

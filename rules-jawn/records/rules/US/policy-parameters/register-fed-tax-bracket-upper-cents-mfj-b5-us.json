@@ -68,6 +68,36 @@
       },
       "title": "US fed_tax_bracket_upper_cents (mfj:b5)",
       "notes": "The source gives the end as the first day the value no longer applies; the engine stores the last day it applies. Proof task, 2026-12-06: supports; also quoted at https://www.irs.gov/pub/irs-prior/fw4s--2026.pdf."
+    },
+    {
+      "effective": {
+        "from": "2027-01-01",
+        "to": "2027-12-31"
+      },
+      "status": "active",
+      "value": 52910000,
+      "legal_basis": [
+        {
+          "citation": "26 U.S.C. 1(j)(2)(A); Rev. Proc. 2026-35, section 3.01, Table 1",
+          "role": "sets",
+          "url": "https://www.irs.gov/pub/irs-drop/rp-26-35.pdf",
+          "locator": "Section 3.01, Table 1",
+          "quote": "Over $416,650 but not over $529,100 $84,714.00 plus 32% of the excess over $416,650",
+          "quote_sha256": "7b2d6217a3e6a0a959d80155d3ef64821eb6706c3eef466c019b7681cd84479f",
+          "retrieved_at": "2026-12-25"
+        }
+      ],
+      "evidence": {
+        "verified_by": "Claude Code session, 2026-12-25, for Graham O'Neill: read in the linked official source",
+        "verified_at": "2026-12-25"
+      },
+      "change": {
+        "by": "Claude Code session, 2026-12-25, for Graham O'Neill",
+        "at": "2026-12-25",
+        "reason": "The IRS published the tax year 2027 brackets on November 5, 2026."
+      },
+      "title": "US fed_tax_bracket_upper_cents (mfj:b5)",
+      "notes": "Tax year 2027."
     }
   ],
   "origin": [

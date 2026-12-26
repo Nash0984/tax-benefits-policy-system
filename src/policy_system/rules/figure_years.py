@@ -137,6 +137,7 @@ CHANGED_BY_LEGISLATURE_OR_AGENCY = frozenset(
         "nyc_rent_freeze_income_limit_cents",
         "nyc_stc_fixed_cents",
         "nyc_stc_income_limit_cents",
+        "nys_household_credit_cents",
         "pa1000_max_base_rebate_cents",
         "pa_sp_base_100_cents",
         "pa_sp_decile_step_cents",

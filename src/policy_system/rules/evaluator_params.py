@@ -120,7 +120,7 @@ def resolve_snap_hcsua_param(
         if rkey in resolved:
             return resolved[rkey], None
 
-    # Prefer jurisdiction-specific component standard (e.g. HI, GU) over generic US fallback
+    # Each agency sets its own allowance; no federal amount stands in (7 CFR 273.9(d)(6)(iii)).
     for cand in (
         ("hcsua_cents", exact_dim),
         ("hcsua_cents", cap10_dim),
@@ -137,8 +137,6 @@ def resolve_snap_hcsua_param(
     ):
         if elec_cand in resolved:
             return resolved[elec_cand], None
-    if ("hcsua_cents", "default") in resolved:
-        return resolved[("hcsua_cents", "default")], None
     return (
         None,
         f"No verified parameters in repository for '{jurisdiction}' on {as_of}: "
@@ -369,6 +367,34 @@ def resolve_snap_bbce_raised_gross_limit(
     return None
 
 
+def resolve_phl_wage_tax_year_rates_ppm(
+    repo: PolicyRepositoryProtocol,
+    as_of: date,
+    residency: str,
+    as_of_recorded: datetime | None = None,
+) -> tuple[int, int, list[str]] | None:
+    """Philadelphia's wage tax rates for the two halves of the tax year of `as_of`: the rate in
+    force on January 1 and the one from July 1, when the City changes it each year, with their
+    citations. Where only one half's rate is stored, it stands for both halves. None when neither
+    is stored."""
+    key = ("phl_wage_tax_standard_rate_ppm", residency)
+    halves = [
+        repo.resolve_parameters("phl", day, [key], as_of_recorded).get(key)
+        for day in (date(as_of.year, 1, 1), date(as_of.year, 7, 1))
+    ]
+    found = [rec for rec in halves if rec is not None]
+    if not found:
+        return None
+    first, second = (halves[0] or found[0]), (halves[1] or found[-1])
+    return first.value_int, second.value_int, sorted({first.citation, second.citation})
+
+
+def phl_wage_tax_withheld_cents(annual_wages_cents: int, first_half_ppm: int, second_half_ppm: int) -> int:
+    """The wage tax withheld on wages paid evenly through the year, half at each rate, rounded to
+    the cent."""
+    return (annual_wages_cents * (first_half_ppm + second_half_ppm) + 1_000_000) // 2_000_000
+
+
 def compute_irs_eic_table_credit_cents(
     income_cents: int,
     max_credit_cents: int,
@@ -441,6 +467,29 @@ def compute_nyc_eitc_rate_bps(
     return r_10
 
 
+# IRS Form 1040 instructions: taxable income under $100,000 must use the Tax Table. Its rows are
+# $0 to $5, $5 to $15, $15 to $25, then $25 wide to $3,000 and $50 wide to $100,000, and each
+# row's tax is the tax on the row's midpoint, rounded to the dollar.
+TAX_TABLE_LIMIT_CENTS = 10_000_000
+
+
+def tax_table_income_cents(taxable_cents: int) -> int:
+    """The income the Tax Table taxes for this taxable income: its row's midpoint under
+    $100,000 (0 for the $0 to $5 row), and the income itself from $100,000."""
+    if taxable_cents >= TAX_TABLE_LIMIT_CENTS:
+        return taxable_cents
+    dollars = taxable_cents // 100
+    if dollars < 5:
+        return 0
+    if dollars < 15:
+        return 1_000
+    if dollars < 25:
+        return 2_000
+    if dollars < 3_000:
+        return (25 + 25 * ((dollars - 25) // 25)) * 100 + 1_250
+    return (3_000 + 50 * ((dollars - 3_000) // 50)) * 100 + 2_500
+
+
 def compute_federal_regular_tax_cents(
     repo: PolicyRepositoryProtocol,
     jurisdiction: str,
@@ -500,17 +549,18 @@ def compute_federal_regular_tax_cents(
     ]
     rates = [params[("fed_tax_bracket_rate_bps", f"b{i}")].value_int for i in range(1, 8)]
 
+    table_cents = tax_table_income_cents(taxable_cents)
     tax_1e4 = 0
     prev_upper = 0
     for idx, upper_c in enumerate(uppers):
-        if taxable_cents <= prev_upper:
+        if table_cents <= prev_upper:
             break
-        slice_cents = min(taxable_cents, upper_c) - prev_upper
+        slice_cents = min(table_cents, upper_c) - prev_upper
         tax_1e4 += slice_cents * rates[idx]
         prev_upper = upper_c
 
-    if taxable_cents > prev_upper:
-        tax_1e4 += (taxable_cents - prev_upper) * rates[6]
+    if table_cents > prev_upper:
+        tax_1e4 += (table_cents - prev_upper) * rates[6]
 
     whole_tax_dollars = (tax_1e4 + 500_000) // 1_000_000
     return whole_tax_dollars * 100, taxable_cents, cite, None
