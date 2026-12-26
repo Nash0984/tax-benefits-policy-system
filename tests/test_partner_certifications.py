@@ -61,6 +61,8 @@ POSTGRES_MIGRATIONS = (
     "036_ssi_state_supplements_by_year.sql",
     # 038 holds Maine's FY2026 utility allowances until its next rule is adopted.
     "038_maine_utility_allowances_until_its_next_rule_is_adopted.sql",
+    # 039 gives unemployment maximums, wage bases and weeks one row a period.
+    "039_unemployment_figures_by_period_from_each_agency.sql",
 )
 CAN_RUN_POSTGRES = shutil.which("initdb") is not None and os.geteuid() != 0
 

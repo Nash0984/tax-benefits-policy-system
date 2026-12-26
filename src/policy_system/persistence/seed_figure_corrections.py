@@ -35,6 +35,7 @@ ENGINE_CORRECTION_FILES = (
     "035_medicare_savings_program_figures_by_year.sql",
     "036_ssi_state_supplements_by_year.sql",
     "038_maine_utility_allowances_until_its_next_rule_is_adopted.sql",
+    "039_unemployment_figures_by_period_from_each_agency.sql",
 )
 CORRECTION_RECORDED_AT = datetime(2026, 12, 12, tzinfo=UTC)
 QUOTE_REPLACEMENT_RECORDED_AT = datetime(2026, 12, 19, tzinfo=UTC)
