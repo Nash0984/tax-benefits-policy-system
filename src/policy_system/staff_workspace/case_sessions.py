@@ -178,6 +178,17 @@ def deserialize_workspace_state(
     )
 
 
+def _set_row_context(cur: Any, principal: StaffPrincipal) -> None:
+    """Names the signed-in organization and user for the table's row rules, for this
+    transaction only."""
+    for name, value in (
+        ("app.agency_id", principal.organization_id or ""),
+        ("app.principal_sub", principal.subject),
+        ("app.role_code", principal.role),
+    ):
+        cur.execute("SELECT set_config(%s, %s, true);", (name, value))
+
+
 class StaffWorkspaceStore:
     """PostgreSQL-backed staff case workspace store (with seed-repo adapter for unit tests)."""
 
@@ -214,10 +225,11 @@ class StaffWorkspaceStore:
             with repo._checkout() as conn:
                 with conn.transaction():
                     with conn.cursor() as cur:
-                        cur.execute(
-                            "DELETE FROM staff_workspace_sessions WHERE last_activity < %s;",
-                            (cutoff,),
-                        )
+                        _set_row_context(cur, principal)
+                        # Row rules keep each session to its own organization or user, so
+                        # removing every idle session and counting them all goes through two
+                        # database functions that do only that (migration 048).
+                        cur.execute("SELECT delete_idle_staff_workspace_sessions(%s);", (cutoff,))
                         cur.execute(
                             """
                             SELECT session_id, owner_subject, organization_id,
@@ -250,7 +262,7 @@ class StaffWorkspaceStore:
                             )
                             return session
 
-                        cur.execute("SELECT COUNT(*) FROM staff_workspace_sessions;")
+                        cur.execute("SELECT count_staff_workspace_sessions();")
                         active_count = int(cur.fetchone()[0])
                         if active_count >= MAX_ACTIVE_STAFF_SESSIONS:
                             raise RuntimeError("The active staff session limit has been reached.")
@@ -319,6 +331,7 @@ class StaffWorkspaceStore:
             with repo._checkout() as conn:
                 with conn.transaction():
                     with conn.cursor() as cur:
+                        _set_row_context(cur, principal)
                         cur.execute(
                             """
                             DELETE FROM staff_workspace_sessions
@@ -393,6 +406,7 @@ class StaffWorkspaceStore:
             with repo._checkout() as conn:
                 with conn.transaction():
                     with conn.cursor() as cur:
+                        _set_row_context(cur, principal)
                         cur.execute(
                             """
                             DELETE FROM staff_workspace_sessions

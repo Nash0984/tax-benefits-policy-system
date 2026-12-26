@@ -1,0 +1,1 @@
+Partner organizations, their certifications and saved staff case workspaces now have row rules for the application's database role, so each agency, partner or user sees only its own rows (migration 048). The partner tables also get the grants that role needs.
