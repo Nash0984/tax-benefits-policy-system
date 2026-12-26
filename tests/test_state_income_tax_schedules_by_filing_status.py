@@ -115,3 +115,18 @@ def test_a_rate_held_in_basis_points_still_counts() -> None:
         ("state_pit_bracket_rate_bps", "b1"): 307,
     }
     assert _tax(_Schedule("pa", figures), 1_000_000) == 30_700
+
+
+def test_a_schedule_with_no_stated_count_has_as_many_brackets_as_rates() -> None:
+    figures = {key: value for key, value in OHIO_2025.items() if key[0] != "state_pit_bracket_count"}
+    assert _tax(_Schedule("oh", figures), 15_000_000) == 239_432 + 156_250
+
+
+def test_a_rate_quote_may_print_three_decimals() -> None:
+    from policy_system.persistence.repository_models import (
+        candidate_quote_literals,
+        quote_contains_literal,
+    )
+
+    quote = "$ 342.00 plus 2.750% of the amount in excess of $ 26,050"
+    assert any(quote_contains_literal(quote, lit) for lit in candidate_quote_literals(27_500, "ppm"))

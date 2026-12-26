@@ -108,12 +108,11 @@ def build_state_pit_steps_and_expr(
     ).get(("state_pit_bracket_count", fdim))
     if status_count is not None:
         brk_cnt = status_count.value_int
+    elif ("state_pit_bracket_count", "default") in res:
+        brk_cnt = res[("state_pit_bracket_count", "default")].value_int
     else:
-        brk_cnt = (
-            res[("state_pit_bracket_count", "default")].value_int
-            if ("state_pit_bracket_count", "default") in res
-            else 0
-        )
+        # No stated count: the schedule has as many brackets as it has rates.
+        brk_cnt = _bracket_count_from_rates(repo, state_jur, as_of_date, fdim, as_of_recorded)
     cite = act_rec.citation if act_rec is not None else "State Individual Income Tax Schedule (2026)"
 
     if act_flag == 0 or brk_cnt <= 0:
@@ -339,6 +338,31 @@ def build_state_income_tax_rule_ir(
         citations=(cite,),
     )
     return spec, param_values
+
+
+MOST_BRACKETS = 15
+
+
+def _bracket_count_from_rates(
+    repo: PolicyRepositoryProtocol,
+    jurisdiction: str,
+    as_of_date: date,
+    fdim: str,
+    as_of_recorded: datetime | None,
+) -> int:
+    keys = [
+        (rate_key, dim)
+        for b_idx in range(1, MOST_BRACKETS + 1)
+        for rate_key in ("state_pit_bracket_rate_ppm", "state_pit_bracket_rate_bps")
+        for dim in (f"{fdim}:b{b_idx}", f"b{b_idx}")
+    ]
+    found = repo.resolve_parameters(jurisdiction, as_of_date, keys, as_of_recorded)
+    count = 0
+    for b_idx in range(1, MOST_BRACKETS + 1):
+        if not any((key, dim) in found for key, dim in keys if dim.endswith(f"b{b_idx}") and dim.split(":")[-1] == f"b{b_idx}"):
+            break
+        count = b_idx
+    return count
 
 
 def _rate_ppm(res: ResolvedParameters, fdim: str, b_idx: int) -> int:

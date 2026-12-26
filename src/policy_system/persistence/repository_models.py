@@ -367,7 +367,13 @@ def candidate_quote_literals(value_int: int, unit: ParameterUnit) -> list[str]:
         candidates.extend(
             [
                 f"{pct_ppm:g}%",
+                f"{pct_ppm:.1f}%",
+                f"{pct_ppm:.2f}%",
+                f"{pct_ppm:.3f}%",
                 f"{pct_ppm:.4f}%",
+                f"{pct_ppm:g} percent",
+                f"{pct_ppm:.2f} percent",
+                f"{pct_ppm:.3f} percent",
                 f"{dec_ppm:g}",
                 f"{dec_ppm:.6f}".rstrip("0").rstrip("."),
                 f"x{dec_ppm:g}",
