@@ -61,7 +61,6 @@ from policy_system.verification.prover_denial import (
 )
 
 ROOT_DIR = Path(__file__).resolve().parents[1]
-SEED_SQL_PATH = ROOT_DIR / "migrations" / "002_seed_programs.sql"
 VECTORS_YAML_PATH = ROOT_DIR / "conformance" / "real_world_vectors.yaml"
 
 
@@ -74,7 +73,7 @@ class TestPrimarySourcePolicySystem(unittest.TestCase):
     """
 
     def setUp(self) -> None:
-        self.repo = SeedSqlMemoryRepository(SEED_SQL_PATH)
+        self.repo = SeedSqlMemoryRepository()
         self.evaluator = MultiProgramEvaluator(self.repo)
 
     # Suite 1: CLI Fail-Closed & Dev Flags
@@ -97,7 +96,7 @@ class TestPrimarySourcePolicySystem(unittest.TestCase):
 
     # Suite 2: 96 Chapters & 424 Parameters Quote/SHA-256 Attestation & Unified Keys
     def test_02_all_seed_parameters_have_verified_quotes_hashes_and_unified_keys(self) -> None:
-        self.assertEqual(len(self.repo.chapters), 1404)
+        self.assertEqual(sum(1 for _, _, end in self.repo.chapters if end is None), 1404)
         self.assertGreaterEqual(len(self.repo.parameters), 1470)
         for p_rec, eff_from, eff_to, _, _ in self.repo.parameters:
             ok, msg = verify_parameter_against_quote(p_rec)
@@ -450,9 +449,9 @@ class TestPrimarySourcePolicySystem(unittest.TestCase):
             self.assertEqual(snap.monthly_amount_cents, expected_cents)
 
     # Suite 5: SNAP Deductions (Medical > $35, Dependent Care, Child Support Paid, Homeless).
-    # This suite loads the raw 002 seed, which still holds the $143 printed in 7 CFR
-    # 273.10(e)(1)(i)(G); migration 018 replaces it with the FNS figures
-    # (tests/test_snap_homeless_shelter_deduction.py).
+    # The suite reads the figures the site uses, so the homeless shelter deduction is FY2027's
+    # $205.66 (migration 018, USDA FNS FY2027 COLA memo), not the $143 printed in 7 CFR
+    # 273.10(e)(1)(i)(G) that the raw 002 seed still holds.
     def test_05_snap_medical_dependent_care_child_support_and_homeless_deductions(self) -> None:
         # 3p PA household: $2,500 wages + $0 unearned
         # Child support paid = $200/mo -> subtracted from gross or deductions per 7 CFR
@@ -460,9 +459,9 @@ class TestPrimarySourcePolicySystem(unittest.TestCase):
         #   Dependent care = $300/mo
         #   20% EID = $500; FY27 3p std = $217
         #   Adjusted = $2,500 - $500 - $217 - $300 - $200 = $1,283 (128300c)
-        # Homeless with shelter costs ($143 = 14300c, no rent/SUA) -> net = $1,283 - $143
-        # = $1,140 (114000c)
-        #   30% contrib = ceil($1,140 * 0.30 = $342.00) = $342; $808 - $342 = $466 (46600c)
+        # Homeless with $150 shelter costs (cap $205.66 not reached) -> net = $1,283 - $150
+        # = $1,133 (113300c)
+        #   30% contrib = ceil($1,133 * 0.30 = $339.90) = $340; $808 - $340 = $468 (46800c)
         members = [
             PersonFact(
                 person_id="p1",
@@ -502,7 +501,7 @@ class TestPrimarySourcePolicySystem(unittest.TestCase):
             r for r in self.evaluator.evaluate_all(members, case).results if r.program == "SNAP"
         )
         self.assertEqual(snap.status, "ELIGIBLE")
-        self.assertEqual(snap.monthly_amount_cents, 46_600)
+        self.assertEqual(snap.monthly_amount_cents, 46_800)
 
     # Suite 6: NY 3-Tier BBCE (200% / 150% / 130%) + Sanction Asset Fallback + NYC LUA/TUA
     def test_06_ny_three_tier_bbce_sanction_fallback_and_nyc_lua_tua(self) -> None:
@@ -1558,7 +1557,7 @@ class TestPrimarySourcePolicySystem(unittest.TestCase):
         # 5. Verify Policy Chat quote-attestation blocks value_int vs source_quote tampering & SSNs
         self.assertEqual(DEFAULT_CLAUDE_MODEL, "claude-sonnet-5-5")
         self.assertEqual(load_settings().default_claude_model, "claude-sonnet-5-5")
-        tampered_repo = SeedSqlMemoryRepository(SEED_SQL_PATH)
+        tampered_repo = SeedSqlMemoryRepository()
         tampered_repo.parameters = [
             (
                 ParameterRecord(
