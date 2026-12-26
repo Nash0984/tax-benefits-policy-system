@@ -106,6 +106,7 @@ from policy_system.rules.ex_parte_renewals import (
     ExParteRenewalReport,
     evaluate_ex_parte_renewal,
 )
+from policy_system.rules.figure_years import figure_year_notes
 from policy_system.rules.jurisdiction_calendar import today_in
 from policy_system.rules.staleness import (
     ParameterWindowAuditReport,
@@ -754,6 +755,18 @@ class PolicyService:
             explanation = det.reason
             if audience == "public" and prog_chapters:
                 explanation = f"{det.reason} {prog_chapters[0].public_summary}"
+            year_notes = figure_year_notes(
+                [
+                    row
+                    for ch in prog_chapters
+                    for row in self._repo.list_chapter_parameters(
+                        chapter_id=ch.chapter_id, as_of=ev.as_of_date
+                    )
+                ],
+                ev.as_of_date,
+            )
+            if year_notes:
+                explanation = f"{explanation} {' '.join(year_notes)}"
 
             practitioner_note = (
                 prog_chapters[0].practitioner_guide
@@ -782,6 +795,7 @@ class PolicyService:
                     practitioner_checklist=practitioner_note,
                     worksheet=det.worksheet if audience != "public" else [],
                     authority_drawers=drawers,
+                    figure_year_notes=year_notes,
                 )
             )
 
