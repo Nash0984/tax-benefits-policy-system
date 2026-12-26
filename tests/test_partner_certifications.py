@@ -65,6 +65,8 @@ POSTGRES_MIGRATIONS = (
     "038_maine_utility_allowances_until_its_next_rule_is_adopted.sql",
     # 039 gives unemployment maximums, wage bases and weeks one row a period.
     "039_unemployment_figures_by_period_from_each_agency.sql",
+    # 040 gives paid leave figures one row a period, with each program's start date.
+    "040_paid_leave_figures_by_period_from_each_agency.sql",
 )
 CAN_RUN_POSTGRES = shutil.which("initdb") is not None and os.geteuid() != 0
 
