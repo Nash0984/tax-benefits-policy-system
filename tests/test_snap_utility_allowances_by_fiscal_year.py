@@ -235,3 +235,10 @@ def test_the_newer_check_of_a_figure_wins_until_rules_jawn_records_a_later_one()
     assert checked_more_recently(_row(85_700, day), _figure(88_700, day - timedelta(days=19)))
     assert not checked_more_recently(_row(85_700, day), _figure(88_700, day + timedelta(days=1)))
     assert not checked_more_recently(_row(85_700, day), _figure(85_700, day - timedelta(days=19)))
+
+
+def test_maine_keeps_its_adopted_amounts_until_its_next_rule_is_adopted() -> None:
+    # SNAP Rule #248P (FY2027 amounts $1,183 and $646) is only proposed; Rule #244 is adopted.
+    assert _amount("me", "hcsua_cents", "default", FY2027) == 109_600
+    assert _amount("me", "lua_cents", "default", FY2027) == 59_800
+    assert _amount("me", "hcsua_cents", "default", FY2026) == 109_600
