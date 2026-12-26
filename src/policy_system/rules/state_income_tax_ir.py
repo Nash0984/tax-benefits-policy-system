@@ -23,7 +23,6 @@ from policy_system.rules.ir_ast import (
     IntExpr,
     IteInt,
     MaxZero,
-    MinExpr,
     NamedRuleGuard,
     ParamRef,
     ProgramRuleSpec,
@@ -85,6 +84,7 @@ def build_state_pit_steps_and_expr(
         ("state_pit_personal_exemption_cents", "default"),
         ("state_pit_dependent_exemption_cents", "default"),
         ("state_pit_exemption_credit_cents", "default"),
+        ("state_pit_dependent_credit_cents", "default"),
     ]
     if state_jur == "ut":
         base_keys.extend(
@@ -102,11 +102,18 @@ def build_state_pit_steps_and_expr(
     )
     act_rec = res.get(("state_pit_active_flag", "default"))
     act_flag = act_rec.value_int if act_rec is not None else 0
-    brk_cnt = (
-        res[("state_pit_bracket_count", "default")].value_int
-        if ("state_pit_bracket_count", "default") in res
-        else 0
-    )
+    # A filing status with its own number of brackets (New Jersey) has its own count.
+    status_count = repo.resolve_parameters(
+        state_jur, as_of_date, [("state_pit_bracket_count", fdim)], as_of_recorded
+    ).get(("state_pit_bracket_count", fdim))
+    if status_count is not None:
+        brk_cnt = status_count.value_int
+    else:
+        brk_cnt = (
+            res[("state_pit_bracket_count", "default")].value_int
+            if ("state_pit_bracket_count", "default") in res
+            else 0
+        )
     cite = act_rec.citation if act_rec is not None else "State Individual Income Tax Schedule (2026)"
 
     if act_flag == 0 or brk_cnt <= 0:
@@ -128,8 +135,12 @@ def build_state_pit_steps_and_expr(
 
     brk_keys: list[tuple[str, str]] = []
     for b_idx in range(1, brk_cnt + 1):
-        brk_keys.append(("state_pit_bracket_rate_bps", f"b{b_idx}"))
+        for rate_key in ("state_pit_bracket_rate_ppm", "state_pit_bracket_rate_bps"):
+            brk_keys.append((rate_key, f"{fdim}:b{b_idx}"))
+            brk_keys.append((rate_key, f"b{b_idx}"))
         brk_keys.append(("state_pit_bracket_upper_cents", f"{fdim}:b{b_idx}"))
+        brk_keys.append(("state_pit_bracket_base_cents", f"{fdim}:b{b_idx}"))
+        brk_keys.append(("state_pit_bracket_base_cents", f"b{b_idx}"))
     res.update(repo.resolve_parameters(state_jur, as_of_date, brk_keys, as_of_recorded))
 
     std_ded = (
@@ -152,6 +163,7 @@ def build_state_pit_steps_and_expr(
         if ("state_pit_exemption_credit_cents", "default") in res
         else 0
     )
+    dep_cred_rec = res.get(("state_pit_dependent_credit_cents", "default"))
 
     num_filers = 2 if filing_status == "married_filing_jointly" else 1
     deps = max(0, num_dependents)
@@ -170,32 +182,8 @@ def build_state_pit_steps_and_expr(
         )
     ]
 
-    slice_terms: list[IntExpr] = []
-    lower_c = 0
-    for b_idx in range(1, brk_cnt + 1):
-        rate_rec = res.get(("state_pit_bracket_rate_bps", f"b{b_idx}"))
-        upper_rec = res.get(("state_pit_bracket_upper_cents", f"{fdim}:b{b_idx}"))
-        rate_bps = rate_rec.value_int if rate_rec is not None else 0
-        upper_c = upper_rec.value_int if upper_rec is not None else None
-
-        if rate_bps > 0:
-            above_low = MaxZero(sub_expr(StepRef(taxable_id), ConstInt(lower_c)))
-            if upper_c is not None:
-                width_c = max(0, upper_c - lower_c)
-                slice_expr: IntExpr = MinExpr(ConstInt(width_c), above_low)
-            else:
-                slice_expr = above_low
-            slice_terms.append(FloorDivConst(scale_expr(rate_bps, slice_expr), 10_000))
-
-        if upper_c is not None:
-            lower_c = upper_c
-
-    if not slice_terms:
-        gross_expr: IntExpr = ConstInt(0)
-    elif len(slice_terms) == 1:
-        gross_expr = slice_terms[0]
-    else:
-        gross_expr = add_expr(*slice_terms)
+    schedule = _bracket_schedule(res, fdim, brk_cnt)
+    gross_expr = _bracket_tax_expr(StepRef(taxable_id), schedule)
 
     steps.append(
         WorksheetStepSpec(
@@ -251,8 +239,9 @@ def build_state_pit_steps_and_expr(
             )
         )
         net_expr: IntExpr = MaxZero(sub_expr(StepRef(gross_id), StepRef(ut_cred_id)))
-    elif ex_cred > 0:
-        tot_ex_cred = (num_filers + deps) * ex_cred
+    elif ex_cred > 0 or dep_cred_rec is not None:
+        dep_cred = dep_cred_rec.value_int if dep_cred_rec is not None else ex_cred
+        tot_ex_cred = num_filers * ex_cred + deps * dep_cred
         cred_id = f"{step_prefix}_personal_exemption_credit"
         steps.append(
             WorksheetStepSpec(
@@ -350,3 +339,62 @@ def build_state_income_tax_rule_ir(
         citations=(cite,),
     )
     return spec, param_values
+
+
+def _rate_ppm(res: ResolvedParameters, fdim: str, b_idx: int) -> int:
+    """A bracket's rate in parts per million: the filing status's own rate first (New Jersey),
+    then the rate for every status; a rate held in basis points is converted."""
+    for key, scale in (("state_pit_bracket_rate_ppm", 1), ("state_pit_bracket_rate_bps", 100)):
+        for dim in (f"{fdim}:b{b_idx}", f"b{b_idx}"):
+            rec = res.get((key, dim))
+            if rec is not None:
+                return rec.value_int * scale
+    return 0
+
+
+def _bracket_schedule(
+    res: ResolvedParameters, fdim: str, brk_cnt: int
+) -> list[tuple[int, int | None, int, int]]:
+    """Each bracket as (lower, upper or None, rate in ppm, tax at the lower bound in cents).
+
+    The tax at a bracket's lower bound is the jurisdiction's printed amount where its rate schedule
+    prints one (Ohio's "$342.00 plus 2.750% of the amount in excess of $26,050"), else the tax of
+    the brackets below it."""
+    schedule: list[tuple[int, int | None, int, int]] = []
+    lower = 0
+    base = 0
+    for b_idx in range(1, brk_cnt + 1):
+        rate = _rate_ppm(res, fdim, b_idx)
+        upper_rec = res.get(("state_pit_bracket_upper_cents", f"{fdim}:b{b_idx}"))
+        upper = upper_rec.value_int if upper_rec is not None and b_idx < brk_cnt else None
+        base_rec = res.get(("state_pit_bracket_base_cents", f"{fdim}:b{b_idx}")) or res.get(
+            ("state_pit_bracket_base_cents", f"b{b_idx}")
+        )
+        if base_rec is not None:
+            base = base_rec.value_int
+        schedule.append((lower, upper, rate, base))
+        if upper is None:
+            break
+        base += (rate * max(0, upper - lower)) // 1_000_000
+        lower = upper
+    return schedule
+
+
+def _bracket_tax_expr(taxable: IntExpr, schedule: list[tuple[int, int | None, int, int]]) -> IntExpr:
+    """The tax on taxable income: the bracket it falls in, its tax at the lower bound, plus its rate
+    on the amount above the lower bound."""
+    if not schedule:
+        return ConstInt(0)
+
+    def in_bracket(lower: int, rate: int, base: int) -> IntExpr:
+        above = sub_expr(taxable, ConstInt(lower))
+        if rate == 0:
+            return ConstInt(base)
+        return add_expr(ConstInt(base), FloorDivConst(scale_expr(rate, above), 1_000_000))
+
+    lower, _, rate, base = schedule[-1]
+    expr: IntExpr = in_bracket(lower, rate, base)
+    for lower, upper, rate, base in reversed(schedule[:-1]):
+        assert upper is not None
+        expr = IteInt(CompareOp("<=", taxable, ConstInt(upper)), in_bracket(lower, rate, base), expr)
+    return MaxZero(expr)
