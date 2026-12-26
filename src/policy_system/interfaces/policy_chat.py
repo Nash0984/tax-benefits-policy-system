@@ -15,6 +15,7 @@ from policy_system.persistence.repository import (
 )
 from policy_system.persistence.repository_models import active_parameters_by_chapter
 from policy_system.quality_control.pre_issuance import PayFrequency, convert_pay_to_monthly_cents
+from policy_system.rules.figure_years import figure_year_notes
 from policy_system.rules.household_units import PersonFact
 from policy_system.rules.jurisdiction_calendar import a_year_before
 from policy_system.settings import PolicySystemSettings, load_settings
@@ -207,6 +208,7 @@ class GroundedPolicyChatOrchestrator(
             parameters=params,
             prior_parameters=prior_params,
             is_background_only=is_background,
+            figure_year_notes=figure_year_notes(params, as_of),
         )
 
     def run_turn(self, req: ChatRequest) -> ChatTurnResponse:

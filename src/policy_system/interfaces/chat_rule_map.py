@@ -6,6 +6,7 @@ from policy_system.persistence.repository import (
     PolicyRepositoryProtocol,
 )
 from policy_system.rules.evaluator import MultiProgramEvaluator
+from policy_system.rules.figure_years import figure_year_note
 from policy_system.rules.jurisdiction_calendar import today_in
 from policy_system.verification.prover_cliffs import solve_snap_gross_income_cliff
 from policy_system.verification.prover_denial import (
@@ -294,6 +295,9 @@ class ChatRuleMapMixin:
                         verbatim_quote=quote,
                         quote_check_passed=(
                             verify_parameter_against_quote(figure)[0] if figure is not None else None
+                        ),
+                        figure_year_note=(
+                            figure_year_note(figure, req.as_of_date) if figure is not None else None
                         ),
                         effective_dates=(
                             f"{figure.effective_from.isoformat()} to "

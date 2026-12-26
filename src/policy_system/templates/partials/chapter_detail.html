@@ -81,6 +81,7 @@
           <span class="badge {{ 'ok' if row.quote_verified else 'err' }}">
             {{ 'Quote shows this figure' if row.quote_verified else 'Quote does not show this figure' }}
           </span>
+          {% if row.year_note %}<div class="usa-hint" style="margin-top:0.3rem;">{{ row.year_note }}</div>{% endif %}
         </td>
         <td>
           <div>"{{ p.source_quote }}"</div>
