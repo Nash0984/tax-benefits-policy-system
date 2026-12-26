@@ -7,8 +7,10 @@
 
 from __future__ import annotations
 
+import csv
 import unittest
 from datetime import date
+from pathlib import Path
 
 from fastapi.testclient import TestClient
 
@@ -92,13 +94,18 @@ class TestAllProgramsRuleIRCliffsAndPercepLog(unittest.TestCase):
         app, _ = create_app_and_mcp(lambda: cls.svc)
         cls.client = TestClient(app)
 
-    def test_01_corpus_integrity_1404_chapters_7634_quote_verified_parameters(self) -> None:
+    def test_01_corpus_integrity_1404_chapters_and_every_quote_verified_parameter(self) -> None:
         self.assertEqual(len(self.repo.jurisdictions), 61)
         # Migration 016 replaces 4 chapter versions and their 55 parameter rows bi-temporally,
-        # so the current (open recorded period) counts stay the same. Migration 027 adds 3 SSI
-        # exclusion rows for January to September 2025.
+        # so the current (open recorded period) counts stay the same.
         self.assertEqual(sum(1 for _, _, end in self.repo.chapters if end is None), 1404)
-        self.assertEqual(sum(1 for *_, end in self.repo.parameters if end is None), 7634)
+        # The current figures are the rows of the exported figure table, which a change to the
+        # figures regenerates (`policy-system export-cms-tables`), so a lost or added row shows
+        # there and here.
+        exported = Path(__file__).resolve().parents[1] / "exports" / "cms_policy_parameters.csv"
+        with exported.open(encoding="utf-8", newline="") as handle:
+            exported_rows = sum(1 for _ in csv.reader(handle)) - 1
+        self.assertEqual(sum(1 for *_, end in self.repo.parameters if end is None), exported_rows)
 
         for p_rec, _, _, _, _ in self.repo.parameters:
             # verify_parameter_against_quote returns (ok, message); the tuple itself is always
