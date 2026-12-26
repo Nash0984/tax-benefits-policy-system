@@ -475,7 +475,10 @@ class EndToEndStatutoryAndOperationalDepthTests(unittest.TestCase):
         )
 
         # 4. Multi-bracket State Individual Income Tax Z3 equivalence & exact nonrefundable credit capping
-        for st_code, expected_pos in (("ca", True), ("mo", True), ("sc", True), ("pa", True), ("ut", True), ("tx", False), ("wa", False)):
+        # California at $45,000: $434.73 of tax on $33,200 (2026 schedule, $11,800 head of
+        # household deduction) is less than its $158 personal and $491 dependent credits (FTB
+        # Tax News, October 2026, 2026 indexed amounts), so no tax is owed.
+        for st_code, expected_pos in (("ca", False), ("mo", True), ("sc", True), ("pa", True), ("ut", True), ("tx", False), ("wa", False)):
             pit_s, pit_p = build_state_income_tax_rule_ir(
                 self.repo, st_code, as_of, filing_status="head_of_household", num_dependents=1
             )
