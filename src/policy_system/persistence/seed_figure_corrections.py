@@ -31,6 +31,7 @@ ENGINE_CORRECTION_FILES = (
     "031_dc_medicaid_parent_caretaker_limit_from_january_2026.sql",
     "032_arkansas_165_percent_limit_is_for_elderly_or_disabled_households.sql",
     "033_snap_utility_allowances_for_fy2027_from_each_agency.sql",
+    "034_new_york_household_credit_for_the_earned_income_credit.sql",
     "038_maine_utility_allowances_until_its_next_rule_is_adopted.sql",
 )
 CORRECTION_RECORDED_AT = datetime(2026, 12, 12, tzinfo=UTC)
