@@ -32,7 +32,6 @@ from policy_system.security.staff_principal import StaffPrincipal, require_staff
 from policy_system.settings import PolicySystemSettings
 
 ROOT_DIR = Path(__file__).resolve().parents[1]
-SEED_SQL_PATH = ROOT_DIR / "migrations" / "002_seed_programs.sql"
 AS_OF = date(2026, 11, 29)
 RULE_SLUG = "pa-snap-bbce-200"
 
@@ -43,7 +42,7 @@ def rule_fixture() -> tuple[
     ParameterRecord,
     ParameterRevisionDraft,
 ]:
-    repo = SeedSqlMemoryRepository(SEED_SQL_PATH)
+    repo = SeedSqlMemoryRepository()
     chapter = repo.get_chapter_by_slug(RULE_SLUG, AS_OF, "pa")
     assert chapter is not None
     parameter = next(
