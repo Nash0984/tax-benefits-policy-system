@@ -57,6 +57,8 @@ POSTGRES_MIGRATIONS = (
     "035_medicare_savings_program_figures_by_year.sql",
     # 036 gives 39 SSI state supplements one row a year.
     "036_ssi_state_supplements_by_year.sql",
+    # 041 gives the state median income one row for each federal fiscal year.
+    "041_state_median_income_by_fiscal_year.sql",
 )
 CAN_RUN_POSTGRES = shutil.which("initdb") is not None and os.geteuid() != 0
 
