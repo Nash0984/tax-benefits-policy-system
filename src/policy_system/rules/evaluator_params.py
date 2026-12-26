@@ -144,21 +144,35 @@ def resolve_snap_hcsua_param(
     )
 
 
+# P.L. 119-21 sec. 10103 took effect on enactment, July 4, 2025 (USDA FNS, "SNAP Implementation of
+# the One Big Beautiful Bill Act of 2025 - Treatment of Energy Assistance Payments").
+ENERGY_ASSISTANCE_HCSUA_LIMIT_FROM = date(2025, 7, 4)
+
+
 def resolve_snap_utility_allowance(
     repo: PolicyRepositoryProtocol,
     jurisdiction: str,
     as_of: date,
     hh_size: int,
     case: DwellingAndCaseFacts,
+    *,
+    has_elderly_or_disabled: bool = False,
 ) -> tuple[int, str | None, str | None]:
     """
     Resolves countable SNAP utility allowance across HCSUA, LUA, TUA, optional-SUA actuals, or none.
     Fails closed if 'lua' or 'tua' is explicitly requested in a jurisdiction lacking that tier.
+
+    An energy assistance payment alone gives the HCSUA only to a household with an elderly or
+    disabled member from July 4, 2025 (P.L. 119-21 sec. 10103).
     """
     tier: UtilityAllowanceTier
     if case.utility_allowance_tier is not None:
         tier = case.utility_allowance_tier
-    elif case.has_heating_cooling_or_liheap_gt_20:
+    elif case.has_heating_cooling_or_liheap_gt_20 and (
+        has_elderly_or_disabled
+        or not case.heating_cooling_only_from_energy_assistance
+        or as_of < ENERGY_ASSISTANCE_HCSUA_LIMIT_FROM
+    ):
         tier = "hcsua"
     elif case.actual_monthly_utilities_cents is not None and case.actual_monthly_utilities_cents > 0:
         tier = "hcsua"
