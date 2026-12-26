@@ -147,7 +147,7 @@ FIXED = frozenset({
 # A row whose dates cover more than this is held for several years with one amount.
 ONE_YEAR_DAYS = 400
 
-_FISCAL = re.compile(r"\bF?FY\s?(20\d\d)\b")
+_FISCAL = re.compile(r"\bF?FY[\s_-]?(20\d\d|\d\d)(?!\d)", re.IGNORECASE)
 _CALENDAR = re.compile(r"\b(?:CY|TY|PY|Tax Year|Plan Year|Program Year)\s?(20\d\d)\b", re.IGNORECASE)
 _YEAR = re.compile(r"\b(20\d\d)\b")
 
@@ -159,21 +159,23 @@ class SourceYear:
 
 
 def source_year(row: ParameterRecord) -> SourceYear | None:
-    """The latest year the row's own citation or quote names, and the last day it covers."""
-    text = f"{row.citation} {row.source_quote}"
-    found: list[SourceYear] = []
-    fiscal_spans: list[tuple[int, int]] = []
-    for match in _FISCAL.finditer(text):
-        year = int(match.group(1))
-        found.append(SourceYear(f"FY{year}", date(year, 9, 30)))
-        fiscal_spans.append(match.span(1))
+    """The year the row's own source covers, read from its citation, quote and address.
+
+    A named fiscal year wins (the federal fiscal year ends September 30), then a named calendar,
+    tax or plan year, then a plain year; a plain year is often only the date a page was updated,
+    so it counts only when nothing more specific is named. The latest year of the kind found wins.
+    """
+    text = f"{row.citation} {row.source_quote} {row.source_url}"
+    fiscal = [int(m.group(1)) for m in _FISCAL.finditer(text)]
+    if fiscal:
+        year = max(y if y >= 2000 else 2000 + y for y in fiscal)
+        return SourceYear(f"FY{year}", date(year, 9, 30))
     for pattern in (_CALENDAR, _YEAR):
-        for match in pattern.finditer(text):
-            if match.span(1) in fiscal_spans:
-                continue
-            year = int(match.group(1))
-            found.append(SourceYear(str(year), date(year, 12, 31)))
-    return max(found, key=lambda year: year.last_day) if found else None
+        years = [int(m.group(1)) for m in pattern.finditer(f"{row.citation} {row.source_quote}")]
+        if years:
+            year = max(years)
+            return SourceYear(str(year), date(year, 12, 31))
+    return None
 
 
 def held_for_several_years(row: ParameterRecord) -> bool:
@@ -191,9 +193,15 @@ def figure_year_note(row: ParameterRecord, as_of: date) -> str | None:
     if year is not None:
         if as_of <= year.last_day:
             return None
+        # A federal fiscal year runs October 1 to September 30.
+        current = (
+            f"FY{as_of.year + 1 if as_of.month >= 10 else as_of.year}"
+            if year.label.startswith("FY")
+            else str(as_of.year)
+        )
         return (
             f"This uses the {year.label} amount of {name}. "
-            f"The amount for {as_of.year} is not confirmed."
+            f"The amount for {current} is not confirmed."
         )
     if as_of.year <= row.checked_date.year:
         return None

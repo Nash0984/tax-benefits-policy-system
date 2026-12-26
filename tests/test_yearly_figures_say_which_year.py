@@ -89,6 +89,24 @@ def test_a_page_dated_after_the_source_year_says_which_year_it_uses() -> None:
     )
 
 
+def test_a_fiscal_year_source_names_the_current_fiscal_year() -> None:
+    row = _yearly_row("USDA FNS SNAP Standard Utility Allowances Table FY26", "FY2026 HCSUA $512.")
+    assert figure_year_note(row, date(2026, 12, 5)) == (
+        "This uses the FY2026 amount of the Medicare Savings Program resource limit. "
+        "The amount for FY2027 is not confirmed."
+    )
+
+
+def test_a_utility_allowance_with_no_fy2027_amount_says_so() -> None:
+    # Guam's agency has published no FY2027 utility allowances (migration 033).
+    guam = next(
+        r for r in CURRENT
+        if (r.jurisdiction_code, r.param_key) == ("gu", "tua_cents") and held_for_several_years(r)
+    )
+    note = figure_year_note(guam, date(2026, 12, 5))
+    assert note is not None and "The amount for FY2027 is not confirmed." in note
+
+
 def test_a_source_with_no_year_gives_the_date_it_was_checked() -> None:
     row = _yearly_row("42 U.S.C. sec. 1396d(p)(1)(C)", "The limit is $10,320.").model_copy(
         update={"checked_date": date(2026, 12, 8)}
