@@ -142,15 +142,6 @@ Each pull request adds its entry as a file in [changelog.d](changelog.d), named
 
 ### Fixed
 
-- CHIP covers only children whose income is above the Medicaid limit for their age (42 CFR
-  457.310(b)(2)(i)): a child eligible for Medicaid is not a targeted low-income child. The screener
-  counted every child under the CHIP limit, so a Texas child at $250 a month was shown as CHIP
-  eligible though the child qualifies for Children's Medicaid. The CHIP result now reads each
-  child's Medicaid limit (under 1, 1 to 5, 6 to 18) with the child's own MAGI household and says
-  when the children qualify for Medicaid instead. Two Texas vectors expected CHIP for children
-  who qualify for Medicaid; one now expects Medicaid and the other uses $3,000, above the 138%
-  Medicaid limit and within the 206% CHIP limit.
-
 - SNAP utility allowances now change on October 1, 2026 (migration 033). 160 utility figures in 41
   jurisdictions held their FY2026 amount for FY2027 too, because the USDA FNS FY2026 table was the
   only source and USDA has posted no FY2027 table. Each FY2027 amount now comes from the
