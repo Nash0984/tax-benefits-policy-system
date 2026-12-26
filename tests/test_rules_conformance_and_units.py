@@ -806,8 +806,9 @@ class TestPrimarySourcePolicySystem(unittest.TestCase):
                 monthly_unearned_income_cents=0,
             )
         ]
-        # Compare Phila. Wage Tax across 2026-06-15 (FY26 rate 3.74% -> $269.28) vs
-        # 2026-07-15 (FY27 rate 3.735% -> $268.92)
+        # The Philadelphia wage tax rate changes on July 1, so 2026 wages are taxed at 3.74%
+        # from January to June and 3.735% from July to December, whichever day of 2026 the
+        # case is looked at: $7,200 x (3.74% + 3.735%) / 2 = $269.10 withheld.
         ev_june = self.evaluator.evaluate_all(
             s_7200,
             DwellingAndCaseFacts(
@@ -818,12 +819,10 @@ class TestPrimarySourcePolicySystem(unittest.TestCase):
         wt_june = next(r for r in ev_june.results if r.program == "Philadelphia Wage Tax Refund")
         ws_sp = {w.step: w.amount_cents for w in sp_june.worksheet}
         self.assertEqual(ws_sp["pa_sp_forgiveness_bps"], 7_000)
-        # On 2026-06-15: default withheld at 3.74% of $7,200 = $269.28 (26928c); 1.50% =
-        # $108.00 -> refund = $161.28 (16128c)
-        self.assertEqual(wt_june.annual_amount_cents, 16_128)
+        # Withheld $269.10 less the 1.50% low-income rate ($108.00) -> refund $161.10.
+        self.assertEqual(wt_june.annual_amount_cents, 16_110)
 
-        # On 2026-07-15: default withheld at 3.735% of $7,200 = $268.92 (26892c); 1.50% =
-        # $108.00 -> refund = $160.92 (16092c)
+        # The same 2026 wages looked at on 2026-07-15 give the same refund.
         ev_july = self.evaluator.evaluate_all(
             s_7200,
             DwellingAndCaseFacts(
@@ -831,7 +830,7 @@ class TestPrimarySourcePolicySystem(unittest.TestCase):
             ),
         )
         wt_july = next(r for r in ev_july.results if r.program == "Philadelphia Wage Tax Refund")
-        self.assertEqual(wt_july.annual_amount_cents, 16_092)
+        self.assertEqual(wt_july.annual_amount_cents, 16_110)
 
     # Suite 11: NYC Sliding-Scale EITC & Philadelphia LOOP 120% AMI + Tax Compliance
     def test_11_nyc_eitc_transition_ramp_and_phl_loop_ami_and_tax_rules(self) -> None:
