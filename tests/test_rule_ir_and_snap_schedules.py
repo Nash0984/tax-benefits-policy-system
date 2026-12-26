@@ -125,14 +125,15 @@ class RuleIRAnd53JurisdictionSnapTests(unittest.TestCase):
             ak_snap = next(r for r in ak_res.results if r.program == "SNAP")
             self.assertEqual(ak_snap.monthly_amount_cents, expected_4p)
 
-        # All 6 Alaska regional HCSUAs
+        # All 6 Alaska regional HCSUAs for FY2027 (Alaska SNAP Manual Addendum 4, effective
+        # October 1, 2026). The test used the FY2026 amounts on a December 2026 date.
         ak_expected_suas = {
-            "central": 62_500,
-            "northern": 82_500,
-            "northwest": 110_700,
-            "southcentral": 59_100,
-            "southeast": 51_700,
-            "southwest": 106_400,
+            "central": 64_700,
+            "northern": 85_400,
+            "northwest": 114_600,
+            "southcentral": 61_200,
+            "southeast": 53_500,
+            "southwest": 110_100,
         }
         for reg_slug, exp_sua in ak_expected_suas.items():
             sua_c, _, err = resolve_snap_utility_allowance(
@@ -173,7 +174,9 @@ class RuleIRAnd53JurisdictionSnapTests(unittest.TestCase):
         )
         self.assertEqual(hi_sua_4p, 46_900)
 
-        # North Carolina exact cents ($636.74 1p HCSUA, $42.11 TUA)
+        # North Carolina FY2027 (NC DHHS FNS 360, September 30, 2026): $659 1p HCSUA, $43 TUA. The
+        # FY2026 amounts were $636.74 and $42.11 (FNS FY2026 table); the test used them on a
+        # December 2026 date.
         nc_hc, _, _ = resolve_snap_utility_allowance(
             self.repo,
             "nc",
@@ -188,8 +191,8 @@ class RuleIRAnd53JurisdictionSnapTests(unittest.TestCase):
             1,
             DwellingAndCaseFacts(jurisdiction="nc", as_of_date=as_of, utility_allowance_tier="tua"),
         )
-        self.assertEqual(nc_hc, 63_674)
-        self.assertEqual(nc_tua, 4_211)
+        self.assertEqual(nc_hc, 65_900)
+        self.assertEqual(nc_tua, 4_300)
 
         # New Jersey $95 state minimum supplement: 1p household earning $1,950/mo with $0 rent/utilities
         # Gross limit (185% of $1,330 = $2,460.50) passes; net = $1,950*0.8 - $217 = $1,343 > $1,330 fails;
