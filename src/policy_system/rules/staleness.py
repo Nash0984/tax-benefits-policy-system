@@ -179,6 +179,8 @@ class RegulatoryStalenessReport(BaseModel):
 # Words a correction's citation uses on a series' last row when the law itself ends the figure,
 # as when a state income tax schedule has fewer brackets the next year (migration 037).
 SERIES_ENDS_MARKER = "the figure ends here because the schedule has no such bracket after this date"
+# The same for a figure whose rule was rescinded, as the federal CCDF co-payment cap was.
+RULE_RESCINDED_MARKER = "the figure ends here because the rule that set it was rescinded"
 
 
 def audit_sql_parameter_windows(
@@ -229,7 +231,7 @@ def audit_sql_parameter_windows(
             continue
         last = rows[-1]
         if (
-            SERIES_ENDS_MARKER in last.citation
+            (SERIES_ENDS_MARKER in last.citation or RULE_RESCINDED_MARKER in last.citation)
             and last.effective_to is not None
             and as_of_date >= last.effective_to
         ):

@@ -77,6 +77,8 @@ POSTGRES_MIGRATIONS = (
     "044_philadelphia_loop_2025_income_limits.sql",
     # 045 sets California's CHIP limit to 266 percent and adds New Mexico's limit from age 6.
     "045_chip_limits_by_child_age.sql",
+    # 046 gives the federal CCDF co-payment cap its dates, January 2025 to July 13, 2026.
+    "046_ccdf_copay_cap_until_it_was_rescinded.sql",
 )
 CAN_RUN_POSTGRES = shutil.which("initdb") is not None and os.geteuid() != 0
 

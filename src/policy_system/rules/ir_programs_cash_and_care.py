@@ -474,7 +474,15 @@ def build_ccdf_copay_rule_ir(
     cap_bps_rec = res.get(("ccdf_max_copay_income_bps", "default"))
     asset_rec = res.get(("ccdf_asset_limit_cents", "default"))
 
-    max_copay_bps = cap_bps_rec.value_int if cap_bps_rec is not None else 700
+    # The federal 7% cap on family co-payments ran until July 13, 2026, when 91 FR 25796 rescinded it.
+    # With no cap row the co-payment is the schedule's, capped only at the family's income.
+    max_copay_bps = cap_bps_rec.value_int if cap_bps_rec is not None else 10_000
+    cap_label = (
+        "45 CFR sec. 98.45(l)(3) 7% Maximum Co-Pay Cap"
+        if cap_bps_rec is not None
+        else "No federal co-payment cap (rescinded July 13, 2026, 91 FR 25796)"
+    )
+    cap_cite = cap_bps_rec.citation if cap_bps_rec is not None else "91 FR 25796 (May 12, 2026)"
     eff_copay_bps = min(max_copay_bps, rate_rec.value_int)
     asset_limit = asset_rec.value_int if asset_rec is not None else 100_000_000
 
@@ -544,7 +552,7 @@ def build_ccdf_copay_rule_ir(
         WorksheetStepSpec("gross_income", "Countable Monthly Family Income", limit_cite, gross_expr),
         WorksheetStepSpec("ccdf_income_limit", "CCDF Monthly Income Eligibility Ceiling", limit_cite, p_lim),
         WorksheetStepSpec("ccdf_copay_waiver_floor", "Family Co-Payment Poverty Waiver Floor", waiv_rec.citation, p_waiv),
-        WorksheetStepSpec("federal_7pct_copay_cap", "45 CFR sec. 98.45(l)(3) 7% Maximum Co-Pay Cap", rate_rec.citation, seven_pct_cap_expr),
+        WorksheetStepSpec("federal_7pct_copay_cap", cap_label, cap_cite, seven_pct_cap_expr),
         WorksheetStepSpec("gross_provider_subsidy_cap", f"Authorized Monthly Provider Payment Rate ({kids_care} Child/ren)", sub_rec.citation, p_prov),
         WorksheetStepSpec("family_copay_cents", "Monthly Family Child Care Co-Payment", rate_rec.citation, copay_expr),
         WorksheetStepSpec("net_monthly_subsidy_cents", "Net Monthly CCDF Child Care Subsidy", sub_rec.citation, net_sub_expr),
