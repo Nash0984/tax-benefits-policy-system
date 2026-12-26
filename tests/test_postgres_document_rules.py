@@ -128,6 +128,24 @@ class PostgresDocumentRuleMigrationTests(unittest.TestCase):
             self.assertEqual(len(stored.goal_sections), 6)
             self.assertIn("me", stored.partner_jurisdictions)
 
+    def test_state_income_tax_schedule_migration_is_repeatable(self) -> None:
+        migration = (MIGRATIONS / "037_state_income_tax_schedules_by_tax_year.sql").read_text()
+        query = """
+            SELECT count(*), count(DISTINCT effective_period), min(value_int), max(value_int)
+            FROM parameters
+            WHERE jurisdiction_code = 'al'
+              AND param_key = 'state_pit_bracket_rate_ppm'
+              AND dimension = 'b1'
+              AND upper_inf(recorded_period);
+        """
+        self.connection.execute(migration, prepare=False)
+        first = self.connection.execute(query).fetchone()
+        self.assertEqual(first, (4, 4, 20000, 20000))
+
+        self.connection.execute(migration, prepare=False)
+        second = self.connection.execute(query).fetchone()
+        self.assertEqual(second, first)
+
     def test_reference_data_file_tables_match_the_seed(self) -> None:
         for name in (
             "010_document_verification_rules.sql",

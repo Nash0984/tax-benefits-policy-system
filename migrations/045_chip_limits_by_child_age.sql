@@ -41,4 +41,24 @@ JOIN LATERAL (
     SELECT p.chapter_id, p.agency_id FROM parameters p
     WHERE p.jurisdiction_code = a.jurisdiction_code AND p.param_key = a.like_param_key AND upper_inf(p.recorded_period)
     ORDER BY p.effective_period DESC LIMIT 1
-) l ON true;
+) l ON true
+-- db-sync reruns numbered migrations before every deploy. Skip only an exact active
+-- row; if a row with this key has different data, the exclusion constraint still
+-- rejects the insert instead of silently treating the mismatch as complete.
+WHERE NOT EXISTS (
+    SELECT 1 FROM parameters existing
+    WHERE existing.chapter_id = l.chapter_id
+      AND existing.agency_id = l.agency_id
+      AND existing.jurisdiction_code = a.jurisdiction_code
+      AND existing.param_key = a.param_key
+      AND existing.dimension = a.dimension
+      AND existing.effective_period = a.effective_period::daterange
+      AND upper_inf(existing.recorded_period)
+      AND existing.value_int = a.value_int
+      AND existing.unit = a.unit
+      AND existing.citation = a.citation
+      AND existing.source_quote = a.source_quote
+      AND existing.source_url = a.source_url
+      AND existing.checked_date = a.checked_date::date
+      AND existing.quote_sha256 = a.quote_sha256
+);
