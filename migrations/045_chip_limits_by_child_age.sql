@@ -21,7 +21,8 @@ closed AS (
 INSERT INTO parameters (chapter_id, jurisdiction_code, param_key, dimension, value_int, unit, citation, source_quote, source_url, checked_date, quote_sha256, effective_period, agency_id)
 SELECT d.chapter_id, d.jurisdiction_code, d.param_key, d.dimension, f.value_int, d.unit, f.citation, f.source_quote, f.source_url, f.checked_date::date, f.quote_sha256, d.effective_period, d.agency_id
 FROM closed d
-JOIN replaced_figure f ON f.jurisdiction_code = d.jurisdiction_code AND f.param_key = d.param_key AND f.dimension = d.dimension;
+JOIN replaced_figure f ON f.jurisdiction_code = d.jurisdiction_code AND f.param_key = d.param_key AND f.dimension = d.dimension
+  AND f.effective_period::daterange = d.effective_period;
 
 WITH added_figure (jurisdiction_code, param_key, dimension, unit, like_param_key, effective_period, value_int, citation, source_quote, source_url, checked_date, quote_sha256) AS (VALUES
     ('ca', 'chip_child_magi_limit_bps', 'county_fips:06075', 'bps', 'chip_child_magi_limit_bps', '[2025-10-01, 2026-10-01)', 32200, 'DHCS Medi-Cal Eligibility Division Information Letter I 26-12 (April 20, 2026), CCHIP Eligibility; San Francisco County (FIPS 06075)', 'CCHIP is only available in Santa Clara, San Francisco, and San Mateo counties. It provides full scope coverage to children ages 0-19 whose families have incomes between 266% and 322% of the FPL.', 'https://www.dhcs.ca.gov/services/medi-cal/eligibility/letters/Documents/I-26-12.pdf', '2026-12-26', '2fc05a27ff47a8710a5fd87e1e253a44771e82b21f191a25944e744499654a0f'),

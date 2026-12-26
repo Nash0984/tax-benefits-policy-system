@@ -23,6 +23,18 @@ DOC011_BASE_FLOOR_BPS = 7000
 DOC011_MAX_CEILING_BPS = 9500
 WILSON_Z_99 = 2.326
 
+# Element numbers and names from FNS Handbook 310 (through QC Policy Memo 26-06):
+# 850.2 Time Limited Participation - 161, 1021 Wages and Salaries - 311,
+# 1150 Shelter Deduction - 363, 1160 Standard Utility Allowance - 364,
+# 1170 Medical Deduction - 365.
+FNS_HANDBOOK_310_ELEMENT_NAMES: dict[str, str] = {
+    "FNS-310-161": "Time Limited Participation",
+    "FNS-310-311": "Wages and Salaries",
+    "FNS-310-363": "Shelter Deduction",
+    "FNS-310-364": "Standard Utility Allowance",
+    "FNS-310-365": "Medical Deduction",
+}
+
 DEFAULT_ERROR_ELEMENT_SUBFIELDS: dict[str, tuple[str, ...]] = {
     "FNS-310-311": (
         "pay_period_start_date",
@@ -30,12 +42,14 @@ DEFAULT_ERROR_ELEMENT_SUBFIELDS: dict[str, tuple[str, ...]] = {
         "pay_frequency",
         "ytd_gross_cents",
     ),
-    "FNS-310-363": (
+    "FNS-310-363": ("lease_base_rent_cents",),
+    "FNS-310-364": (
         "utility_obligation_type",
         "heating_cooling_indicator",
-        "lease_base_rent_cents",
     ),
-    "FNS-310-170": (
+    # Work hours, a partner's certification of them and exemption proof decide the
+    # able-bodied adult time limit, which Handbook 310 reviews under element 161.
+    "FNS-310-161": (
         "hours_worked",
         "activity_period_month",
         "partner_certification_id",

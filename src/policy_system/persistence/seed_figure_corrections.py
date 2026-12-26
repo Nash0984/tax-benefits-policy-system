@@ -44,6 +44,7 @@ ENGINE_CORRECTION_FILES = (
     "044_philadelphia_loop_2025_income_limits.sql",
     "045_chip_limits_by_child_age.sql",
     "046_ccdf_copay_cap_until_it_was_rescinded.sql",
+    "047_nevada_medicaid_pregnancy_limit_by_period.sql",
 )
 CORRECTION_RECORDED_AT = datetime(2026, 12, 12, tzinfo=UTC)
 QUOTE_REPLACEMENT_RECORDED_AT = datetime(2026, 12, 19, tzinfo=UTC)
