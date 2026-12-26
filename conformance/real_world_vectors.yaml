@@ -333,20 +333,23 @@ vectors:
       net_income_cents: 0
       missing_fields: []
 
-  # Vector 16 (v3.0): Computed TY2026 Regular Tax ($1,185) + Nonrefundable CTC ($1,185) + ACTC ($3,215)
+  # Vector 16 (v3.0): Computed TY2026 Regular Tax ($1,188) + Nonrefundable CTC ($1,188) + ACTC ($3,212)
+  # Taxable income under $100,000 is taxed by the IRS Tax Table: the $11,850 to $11,900 row is taxed
+  # at its $11,875 midpoint, $1,187.50, rounded to $1,188 (Form 1040 instructions). The vector used
+  # 10% of $11,850, $1,185.
   - id: ctc_actc_ty2026_regular_tax_hoh_2k
     program: "Child Tax Credit"
     jurisdiction: pa
     as_of_date: 2026-11-27
     citation: "26 U.S.C. secs. 1(j), 24, 63(c) & IRS Working Families Tax Cuts TY2026 Schedules"
-    description: "HoH parent with 2 children earning $36,000/yr in TY2026 ($24,150 standard deduction -> $11,850 taxable -> $1,185 10% regular tax) receives $1,185 nonrefundable CTC, $3,215 refundable ACTC, and $4,760 EITC."
+    description: "HoH parent with 2 children earning $36,000/yr in TY2026 ($24,150 standard deduction -> $11,850 taxable -> $1,188 Tax Table regular tax) receives $1,188 nonrefundable CTC, $3,212 refundable ACTC, and $4,760 EITC."
     inputs:
       qualifying_children: 2
       monthly_wages_cents: 300000
       federal_income_tax_liability_cents: null
     expected:
-      ctc_annual_cents: 118500
-      actc_annual_cents: 321500
+      ctc_annual_cents: 118800
+      actc_annual_cents: 321200
       eitc_annual_cents: 476000
 
   # Vector 17 (v3.0): PA Schedule SP 100% Tax Forgiveness (HoH + 2 dependents at $21,600/yr)

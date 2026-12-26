@@ -5,6 +5,7 @@ from typing import Literal
 
 from policy_system.persistence.repository import PolicyRepositoryProtocol
 from policy_system.rules.evaluator import _require_params
+from policy_system.rules.federal_tax_table_ir import tax_table_income_expr
 from policy_system.rules.household_units import FilingStatus
 from policy_system.rules.ir_ast import (
     AndExpr,
@@ -278,16 +279,23 @@ def build_ctc_actc_rule_ir(
     )
     taxable_expr = MaxZero(LinearComb(((1, v_agi), (-1, p_std), (-1, StepRef("senior_deduction")))))
 
-    bracket_steps: list[WorksheetStepSpec] = []
+    bracket_steps: list[WorksheetStepSpec] = [
+        WorksheetStepSpec(
+            "tax_table_income",
+            "Tax Table Income (Row Midpoint Under $100,000)",
+            tax_cite,
+            tax_table_income_expr(StepRef("federal_taxable_income")),
+        ),
+    ]
     slice_terms: list[tuple[int, IntExpr]] = []
     prev_u = 0
     for idx, u_val in enumerate(uppers):
         sid = f"tax_slice_b{idx + 1}"
-        sl_expr = MaxZero(sub_expr(MinExpr(StepRef("federal_taxable_income"), ConstInt(u_val)), ConstInt(prev_u)))
+        sl_expr = MaxZero(sub_expr(MinExpr(StepRef("tax_table_income"), ConstInt(u_val)), ConstInt(prev_u)))
         bracket_steps.append(WorksheetStepSpec(sid, f"Taxable Slice Bracket {idx + 1}", tax_cite, sl_expr))
         slice_terms.append((rates[idx], StepRef(sid)))
         prev_u = u_val
-    sl7_expr = MaxZero(sub_expr(StepRef("federal_taxable_income"), ConstInt(prev_u)))
+    sl7_expr = MaxZero(sub_expr(StepRef("tax_table_income"), ConstInt(prev_u)))
     bracket_steps.append(WorksheetStepSpec("tax_slice_b7", "Taxable Slice Bracket 7", tax_cite, sl7_expr))
     slice_terms.append((rates[6], StepRef("tax_slice_b7")))
 

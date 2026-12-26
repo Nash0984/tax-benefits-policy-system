@@ -439,6 +439,29 @@ def compute_nyc_eitc_rate_bps(
     return r_10
 
 
+# IRS Form 1040 instructions: taxable income under $100,000 must use the Tax Table. Its rows are
+# $0 to $5, $5 to $15, $15 to $25, then $25 wide to $3,000 and $50 wide to $100,000, and each
+# row's tax is the tax on the row's midpoint, rounded to the dollar.
+TAX_TABLE_LIMIT_CENTS = 10_000_000
+
+
+def tax_table_income_cents(taxable_cents: int) -> int:
+    """The income the Tax Table taxes for this taxable income: its row's midpoint under
+    $100,000 (0 for the $0 to $5 row), and the income itself from $100,000."""
+    if taxable_cents >= TAX_TABLE_LIMIT_CENTS:
+        return taxable_cents
+    dollars = taxable_cents // 100
+    if dollars < 5:
+        return 0
+    if dollars < 15:
+        return 1_000
+    if dollars < 25:
+        return 2_000
+    if dollars < 3_000:
+        return (25 + 25 * ((dollars - 25) // 25)) * 100 + 1_250
+    return (3_000 + 50 * ((dollars - 3_000) // 50)) * 100 + 2_500
+
+
 def compute_federal_regular_tax_cents(
     repo: PolicyRepositoryProtocol,
     jurisdiction: str,
@@ -498,17 +521,18 @@ def compute_federal_regular_tax_cents(
     ]
     rates = [params[("fed_tax_bracket_rate_bps", f"b{i}")].value_int for i in range(1, 8)]
 
+    table_cents = tax_table_income_cents(taxable_cents)
     tax_1e4 = 0
     prev_upper = 0
     for idx, upper_c in enumerate(uppers):
-        if taxable_cents <= prev_upper:
+        if table_cents <= prev_upper:
             break
-        slice_cents = min(taxable_cents, upper_c) - prev_upper
+        slice_cents = min(table_cents, upper_c) - prev_upper
         tax_1e4 += slice_cents * rates[idx]
         prev_upper = upper_c
 
-    if taxable_cents > prev_upper:
-        tax_1e4 += (taxable_cents - prev_upper) * rates[6]
+    if table_cents > prev_upper:
+        tax_1e4 += (table_cents - prev_upper) * rates[6]
 
     whole_tax_dollars = (tax_1e4 + 500_000) // 1_000_000
     return whole_tax_dollars * 100, taxable_cents, cite, None
