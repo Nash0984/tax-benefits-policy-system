@@ -62,10 +62,16 @@ def _yearly_row(citation: str, quote: str) -> ParameterRecord:
     row = next(
         r
         for r in CURRENT
-        if r.param_key == "smi_100_annual_cents" and held_for_several_years(r)
+        if r.param_key in YEARLY_BY_LAW and held_for_several_years(r)
     )
+    # Named as the state median income so each test reads one plain name.
     return row.model_copy(
-        update={"citation": citation, "source_quote": quote, "source_url": "https://www.acf.hhs.gov/"}
+        update={
+            "param_key": "smi_100_annual_cents",
+            "citation": citation,
+            "source_quote": quote,
+            "source_url": "https://www.acf.hhs.gov/",
+        }
     )
 
 
