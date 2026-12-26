@@ -161,3 +161,9 @@ def test_dc_parent_and_caretaker_medicaid_limit_changes_on_january_1_2026(as_of:
         and (eff_to is None or as_of < eff_to)
     ]
     assert values == [expected]
+
+
+def test_the_virgin_islands_200_percent_limit_says_its_start_date_is_not_confirmed() -> None:
+    # Migration 042: no agency page gives the date 200 percent began.
+    chapter = next(c for c in CHAPTERS.values() if c.slug == "vi-snap-bbce-and-options")
+    assert "has not published the date its 200 percent limit began" in chapter.citation

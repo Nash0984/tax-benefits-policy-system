@@ -32,6 +32,7 @@ ENGINE_CORRECTION_FILES = (
     "032_arkansas_165_percent_limit_is_for_elderly_or_disabled_households.sql",
     "033_snap_utility_allowances_for_fy2027_from_each_agency.sql",
     "038_maine_utility_allowances_until_its_next_rule_is_adopted.sql",
+    "042_virgin_islands_gross_limit_start_date_is_not_confirmed.sql",
 )
 CORRECTION_RECORDED_AT = datetime(2026, 12, 12, tzinfo=UTC)
 QUOTE_REPLACEMENT_RECORDED_AT = datetime(2026, 12, 19, tzinfo=UTC)

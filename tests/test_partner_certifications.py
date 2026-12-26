@@ -55,6 +55,8 @@ POSTGRES_MIGRATIONS = (
     "033_snap_utility_allowances_for_fy2027_from_each_agency.sql",
     # 038 holds Maine's FY2026 utility allowances until its next rule is adopted.
     "038_maine_utility_allowances_until_its_next_rule_is_adopted.sql",
+    # 042 says the Virgin Islands 200 percent gross limit has no confirmed start date.
+    "042_virgin_islands_gross_limit_start_date_is_not_confirmed.sql",
 )
 CAN_RUN_POSTGRES = shutil.which("initdb") is not None and os.geteuid() != 0
 
