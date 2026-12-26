@@ -884,7 +884,7 @@ def register_extended_api_and_mcp_routes(
 
     @mcp.tool()
     def create_z3_intake_session(payload: Z3SessionCreateRequest) -> dict[str, Any]:
-        """Creates an interactive Z3 QF_LIA open-world intake session across all 40 programs."""
+        """Creates an interactive Z3 QF_LIA open-world intake session across every program."""
         svc = service_provider()
         return cast(dict[str, Any], jsonable_encoder(svc.create_z3_session(payload)))
 
