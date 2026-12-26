@@ -257,6 +257,7 @@ def prune_household_program_unknowns(
             num_children_in_care=kids_u13,
             is_continuing_eligibility=bool(getattr(case, "ccdf_is_continuing_eligibility", False)),
             has_qualifying_work_or_training=True,
+            monthly_child_care_cost_cents=sum(max(0, m.monthly_dependent_care_cents) for m in members),
             as_of_recorded=case.as_of_recorded,
         )
         return prune_open_world_unknowns(

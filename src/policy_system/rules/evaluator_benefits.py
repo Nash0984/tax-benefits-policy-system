@@ -724,6 +724,19 @@ class EvaluatorBenefitsMixin(EvaluatorSnapMixin):
             if p.age is not None
             and (p.age < 13 or (p.age < 19 and (p.is_elderly_or_disabled or p.is_permanently_totally_disabled)))
         )
+        # The subsidy pays for child care the family uses for work or training. With no child care
+        # cost given, its value is not known, so no amount is counted in any total.
+        care_cost = sum(max(0, by_id[pid].monthly_dependent_care_cents) for pid in fam_ids)
+        if kids_u13 > 0 and (care_cost == 0 or case.dependent_care_unknown):
+            return ProgramDetermination(
+                program="Child Care Assistance (CCDF)",
+                status="MISSING_FACTS",
+                missing_fields=["child_care_expense_cents"],
+                reason=(
+                    "Child care help pays for child care a parent needs for work or training. "
+                    "Enter the monthly child care cost to see what it could pay."
+                ),
+            )
         try:
             spec, pvals = build_ccdf_copay_rule_ir(
                 self._repo,
@@ -733,6 +746,7 @@ class EvaluatorBenefitsMixin(EvaluatorSnapMixin):
                 num_children_in_care=kids_u13,
                 is_continuing_eligibility=case.ccdf_is_continuing_eligibility,
                 has_qualifying_work_or_training=True,
+                monthly_child_care_cost_cents=care_cost,
                 as_of_recorded=case.as_of_recorded,
             )
         except (ValueError, KeyError) as exc:
@@ -762,7 +776,7 @@ class EvaluatorBenefitsMixin(EvaluatorSnapMixin):
             worksheet=ir_res.worksheet,
             reason=(
                 f"Qualifies for ${ir_res.monthly_benefit_cents / 100:,.2f}/mo net CCDF subsidy "
-                f"(after ${copay_mo / 100:,.2f}/mo family co-payment capped at <=7% under 45 CFR sec. 98.45(l)(3))."
+                f"(after ${copay_mo / 100:,.2f}/mo family co-payment)."
                 if ir_res.eligible
                 else (
                     "No qualifying child under age 13 (or under 19 with special needs)."

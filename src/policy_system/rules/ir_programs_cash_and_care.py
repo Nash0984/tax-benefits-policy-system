@@ -445,9 +445,13 @@ def build_ccdf_copay_rule_ir(
     num_children_in_care: int = 1,
     is_continuing_eligibility: bool = False,
     has_qualifying_work_or_training: bool = True,
+    monthly_child_care_cost_cents: int | None = None,
     as_of_recorded: datetime | None = None,
 ) -> tuple[ProgramRuleSpec, dict[tuple[str, str], int]]:
     """
+    With ``monthly_child_care_cost_cents`` the subsidy pays the family's own child care cost, up to
+    the provider payment rate for each child; without it, the subsidy is the provider rate itself.
+
     Compiles 42 U.S.C. sec. 9858c & 45 CFR secs. 98.20, 98.45(l)(3)-(4) Child Care and Development Fund
     (CCDF) initial entry vs continuing/85%-SMI graduated-phaseout eligibility, poverty co-pay waivers,
     <=7% sliding-scale family co-payment, and net monthly provider subsidy across all 61 jurisdictions.
@@ -503,6 +507,8 @@ def build_ccdf_copay_rule_ir(
     waiver_floor = ((fpl_100 or 0) * waiv_rec.value_int) // 10_000
     kids_care = max(0, num_children_in_care)
     gross_provider_cap = kids_care * sub_rec.value_int
+    if monthly_child_care_cost_cents is not None:
+        gross_provider_cap = min(gross_provider_cap, max(0, monthly_child_care_cost_cents))
 
     v_wages = VarRef("wages_cents", 0, 3_000_000, "Monthly family earned income", controllable=True, l1_weight=2)
     v_unearned = VarRef("unearned_cents", 0, 3_000_000, "Monthly family unearned income", controllable=False)

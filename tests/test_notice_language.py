@@ -54,8 +54,9 @@ class NoticeLanguageTests(unittest.TestCase):
             "Household meets statutory Summer EBT eligibility criteria in pa.",
             "Household failed Basic Health Program guard(s): BHP_ABOVE_MEDICAID_GATE.",
             "Household qualifies for $1,308.28/mo TANF cash grant.",
-            "Qualifies for $1,091.40/mo net CCDF subsidy (after $55.60/mo family co-payment "
-            "capped at <=7% under 45 CFR sec. 98.45(l)(3)).",
+            "Qualifies for $1,091.40/mo net CCDF subsidy (after $55.60/mo family co-payment).",
+            "Child care help pays for child care a parent needs for work or training. "
+            "Enter the monthly child care cost to see what it could pay.",
             "Qualifies for 100% PA Schedule SP Tax Forgiveness ($368.00 PA tax forgiven).",
             "Qualifies via PA Schedule SP for 1.50% Philadelphia Wage Tax rate "
             "($268.20 annual refund).",
