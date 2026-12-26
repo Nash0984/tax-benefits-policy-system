@@ -99,6 +99,16 @@ def _sample_from_evaluation(ev: HouseholdIRWageEvaluation) -> JointNetResourceSa
         annual_tax_credits_cents=ev.annual_tax_credits_cents,
         annual_pa_phl_relief_cents=ev.annual_pa_phl_relief_cents,
         federal_regular_tax_cents=ev.federal_regular_tax_cents,
+        state_income_tax_cents=ev.state_income_tax_cents,
+        annual_other_help_cents=ev.annual_net_resources_cents
+        - (
+            ev.annual_wages_cents
+            - ev.federal_regular_tax_cents
+            - ev.state_income_tax_cents
+            + ev.annual_snap_cents
+            + ev.annual_tax_credits_cents
+            + ev.annual_pa_phl_relief_cents
+        ),
         annual_net_resources_cents=ev.annual_net_resources_cents,
         medicaid_eligible=ev.medicaid_eligible,
         chip_eligible=ev.chip_eligible,
@@ -360,7 +370,7 @@ def compute_joint_cliff_schedule(
                     annual_net_resources_before_cents=before_ev.annual_net_resources_cents,
                     annual_net_resources_after_cents=after_ev.annual_net_resources_cents,
                     annual_net_drop_cents=net_drop,
-                    lost_or_stepped_programs=exact_lost or ["Marginal Phase-Out"],
+                    lost_or_stepped_programs=exact_lost or ["Help that phases down"],
                     binding_citations=sorted(cites),
                 )
             )
