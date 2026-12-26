@@ -62,9 +62,11 @@ def _yearly_row(citation: str, quote: str) -> ParameterRecord:
     row = next(
         r
         for r in CURRENT
-        if r.param_key == "msp_resource_limit_cents" and held_for_several_years(r)
+        if r.param_key == "smi_100_annual_cents" and held_for_several_years(r)
     )
-    return row.model_copy(update={"citation": citation, "source_quote": quote})
+    return row.model_copy(
+        update={"citation": citation, "source_quote": quote, "source_url": "https://www.acf.hhs.gov/"}
+    )
 
 
 @pytest.mark.parametrize(
@@ -92,7 +94,7 @@ def test_a_page_dated_after_the_source_year_says_which_year_it_uses() -> None:
     assert figure_year_note(row, date(2025, 12, 31)) is None
     note = figure_year_note(row, date(2026, 3, 1))
     assert note == (
-        "This uses the 2025 amount of the Medicare Savings Program resource limit. "
+        "This uses the 2025 amount of the state median income. "
         "The amount for 2026 is not confirmed."
     )
 
@@ -105,7 +107,7 @@ def test_a_page_dated_before_the_source_year_says_a_later_years_amount_is_used()
     )
     assert figure_year_note(row, date(2027, 6, 1)) is None
     assert figure_year_note(row, date(2026, 3, 1)) == (
-        "This uses the 2027 amount of the Medicare Savings Program resource limit. "
+        "This uses the 2027 amount of the state median income. "
         "The amount for 2026 is not confirmed."
     )
 
@@ -113,7 +115,7 @@ def test_a_page_dated_before_the_source_year_says_a_later_years_amount_is_used()
 def test_a_fiscal_year_source_names_the_current_fiscal_year() -> None:
     row = _yearly_row("USDA FNS SNAP Standard Utility Allowances Table FY26", "FY2026 HCSUA $512.")
     assert figure_year_note(row, date(2026, 12, 5)) == (
-        "This uses the FY2026 amount of the Medicare Savings Program resource limit. "
+        "This uses the FY2026 amount of the state median income. "
         "The amount for FY2027 is not confirmed."
     )
 
@@ -180,8 +182,9 @@ def test_the_result_card_and_the_chapter_page_show_the_note() -> None:
     response = client.post("/api/v1/evaluate", json=body)
     assert response.status_code == 200, response.text
     cards = {card["program"]: card for card in response.json()["program_cards"]}
+    snap = cards["SNAP"]
+    assert any("standard medical deduction" in note for note in snap["figure_year_notes"])
+    assert "The amount for FY2027 is not confirmed." in snap["explanation"]
+    # Migration 035 gave the Medicare Savings resource limit its 2027 amount, so no note.
     msp = cards["Medicare Savings Programs"]
-    assert any(
-        "Medicare Savings Program resource limit" in note for note in msp["figure_year_notes"]
-    )
-    assert "The amount for 2027 is not confirmed." in msp["explanation"]
+    assert not any("resource limit" in note for note in msp["figure_year_notes"])
