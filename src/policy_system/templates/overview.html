@@ -53,6 +53,11 @@
     <a class="pill" href="/navigator?{{ ctx_qs }}&amp;program={{ prog | urlencode }}">{{ prog }}</a>
     {% endfor %}
   </div>
+  {% if provenance.reference_topics_covered %}
+  <p class="margin-top-2">Rules shared by several programs:
+    {% for topic in provenance.reference_topics_covered %}<a class="usa-link" href="/navigator?{{ ctx_qs }}&amp;program={{ topic | urlencode }}">{{ topic }}</a>{{ ", " if not loop.last }}{% endfor %}.
+  </p>
+  {% endif %}
 </section>
 
 <section class="margin-top-4" aria-labelledby="checks-heading">

@@ -30,6 +30,7 @@ from policy_system.intake.ingestion_worker import (
 )
 from policy_system.interfaces.api_models import (
     _TAX_CREDIT_PROGRAMS,
+    REFERENCE_TOPICS,
     AudienceLens,
     AuthorityDrawer,
     DenialProofRequest,
@@ -334,7 +335,8 @@ class PolicyService:
             quote_verified_parameter_count=verified_params,
             all_quotes_verified=(total_params == verified_params),
             default_claude_model=status.default_claude_model,
-            programs_covered=programs,
+            programs_covered=[p for p in programs if p not in REFERENCE_TOPICS],
+            reference_topics_covered=[p for p in programs if p in REFERENCE_TOPICS],
         )
 
     def search_living_manual(
