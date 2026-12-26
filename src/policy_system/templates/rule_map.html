@@ -30,24 +30,31 @@
         </select>
       </div>
       <div class="form-group">
-        <label class="usa-label" for="rm-compare">Compare Against Date</label>
+        <label class="usa-label" for="rm-compare">Compare with date</label>
         <input class="usa-input" type="date" name="compare_as_of" id="rm-compare" value="{{ compare_as_of }}" />
       </div>
       <div class="form-group">
-        <label class="usa-label" for="rm-hh-size">Household Size</label>
+        <label class="usa-label" for="rm-hh-size">Household size</label>
         <input class="usa-input" type="number" name="household_size" id="rm-hh-size" value="{{ household_size }}" min="1" max="8" />
       </div>
       <div class="form-group">
-        <label class="usa-label" for="rm-wages">Monthly Gross Wages ($)</label>
+        <label class="usa-label" for="rm-wages">Monthly wages before taxes ($)</label>
         <input class="usa-input" type="number" name="wages_dollars" id="rm-wages" value="{{ wages_dollars }}" min="0" step="50" />
       </div>
       <div class="form-group">
-        <label class="usa-label" for="rm-rent">Monthly Rent / Mortgage ($)</label>
+        <label class="usa-label" for="rm-rent">Monthly rent or mortgage ($)</label>
         <input class="usa-input" type="number" name="rent_dollars" id="rm-rent" value="{{ rent_dollars }}" min="0" step="50" />
+      </div>
+      <div class="form-group">
+        <label class="usa-label" for="rm-heating">Pays heating or cooling costs?</label>
+        <select class="usa-select" name="pays_heating_or_cooling" id="rm-heating">
+          <option value="true" {{ 'selected' if pays_heating_or_cooling else '' }}>Yes</option>
+          <option value="false" {{ '' if pays_heating_or_cooling else 'selected' }}>No</option>
+        </select>
       </div>
     </div>
     <div style="display:flex; gap:0.5rem; flex-wrap:wrap; align-items:center;">
-      <button class="usa-button" type="submit">Recompute Rule Graph &amp; Diff</button>
+      <button class="usa-button" type="submit">Show the steps and the changes</button>
       <a class="usa-button usa-button--outline btn-sm" href="/rule-map?jurisdiction={{ ctx_jurisdiction }}&amp;as_of=2026-11-29&amp;compare_as_of=2026-06-15&amp;program=SNAP&amp;wages_dollars=2600&amp;rent_dollars=1100&amp;household_size=3">
         SNAP FY2027 vs FY2026 (PA $479 vs $446)
       </a>
@@ -60,9 +67,9 @@
 
 <div class="notice-bar" id="rm-banner">
   <strong>{{ rule_map.program }}</strong> ({{ rule_map.jurisdiction | upper }}):
-  Active ({{ rule_map.as_of_date }}) = <strong>{{ rule_map.headline_benefit_display }}</strong>
+  On {{ rule_map.as_of_date }}: <strong>{{ rule_map.headline_benefit_display }}</strong>
   {% if rule_map.compare_benefit_display %}
-  | Comparison ({{ rule_map.compare_as_of_date }}) = <strong>{{ rule_map.compare_benefit_display }}</strong>
+  | On {{ rule_map.compare_as_of_date }}: <strong>{{ rule_map.compare_benefit_display }}</strong>
   {% endif %}
   {% if rule_map.snap_cliff_summary %}
   | {{ rule_map.snap_cliff_summary }}
@@ -71,11 +78,11 @@
 
 <div class="grid-2">
   <div class="card stack">
-    <h3>Topological Worksheet Nodes ({{ rule_map.nodes | length }} nodes, {{ rule_map.edges | length }} edges)</h3>
+    <h3>Worksheet steps in order ({{ rule_map.nodes | length }} steps, {{ rule_map.edges | length }} links between them)</h3>
     <div class="grid-2" id="rm-node-list" style="grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));">
       {% for n in rule_map.nodes %}
       <a class="rule-node {{ 'selected' if active_node and n.node_id == active_node.node_id else '' }}"
-         href="/rule-map?jurisdiction={{ ctx_jurisdiction }}&amp;as_of={{ ctx_as_of }}&amp;compare_as_of={{ compare_as_of }}&amp;audience={{ ctx_audience }}&amp;program={{ selected_program | urlencode }}&amp;wages_dollars={{ wages_dollars }}&amp;rent_dollars={{ rent_dollars }}&amp;household_size={{ household_size }}&amp;selected_node={{ n.node_id }}"
+         href="/rule-map?jurisdiction={{ ctx_jurisdiction }}&amp;as_of={{ ctx_as_of }}&amp;compare_as_of={{ compare_as_of }}&amp;audience={{ ctx_audience }}&amp;program={{ selected_program | urlencode }}&amp;wages_dollars={{ wages_dollars }}&amp;rent_dollars={{ rent_dollars }}&amp;household_size={{ household_size }}&amp;pays_heating_or_cooling={{ pays_heating_or_cooling | lower }}&amp;selected_node={{ n.node_id }}"
          data-node-id="{{ n.node_id }}">
         <div class="mono muted">{{ n.short_label }}</div>
         <div style="font-weight:600;">{{ n.title }}</div>
@@ -94,13 +101,13 @@
     <h3 style="margin-bottom:0.1rem;">{{ active_node.title }}</h3>
     <div class="stat-value">{{ active_node.value_display }}</div>
     <div class="muted">{{ active_node.diff_note }}</div>
-    <div><strong>Effective Window:</strong> <span class="mono">{{ active_node.effective_dates }}</span>{% if active_node.quote_check_passed is not none %} | <span class="badge {{ 'ok' if active_node.quote_check_passed else 'err' }}">{{ 'Quote shows this figure' if active_node.quote_check_passed else 'Quote does not show this figure' }}</span>{% endif %}</div>
+    <div><strong>In effect:</strong> <span class="mono">{{ active_node.effective_dates }}</span>{% if active_node.quote_check_passed is not none %} | <span class="badge {{ 'ok' if active_node.quote_check_passed else 'err' }}">{{ 'Quote shows this figure' if active_node.quote_check_passed else 'Quote does not show this figure' }}</span>{% endif %}</div>
     {% if active_node.figure_year_note %}<div class="usa-hint">{{ active_node.figure_year_note }}</div>{% endif %}
-    <div><strong>Coded Formula:</strong> <span class="mono">{{ active_node.coded_formula }}</span></div>
-    <div><strong>Reads From:</strong> <span class="mono">{{ active_node.reads_from }}</span></div>
+    <div><strong>How it is worked out:</strong> <span class="mono">{{ active_node.coded_formula }}</span></div>
+    <div><strong>Uses figures from:</strong> <span class="mono">{{ active_node.reads_from }}</span></div>
     <div>
-      <strong>Upstream Inputs:</strong> <span class="mono">{{ incoming_ids | join(", ") if incoming_ids else "Household / Statutory Root" }}</span><br />
-      <strong>Downstream Dependents:</strong> <span class="mono">{{ outgoing_ids | join(", ") if outgoing_ids else "Terminal Determination" }}</span>
+      <strong>Comes after:</strong> <span class="mono">{{ incoming_ids | join(", ") if incoming_ids else "The household's facts and the law" }}</span><br />
+      <strong>Feeds into:</strong> <span class="mono">{{ outgoing_ids | join(", ") if outgoing_ids else "The final result" }}</span>
     </div>
     {% if active_node.verbatim_quote %}
     <div class="quote-box">
@@ -111,9 +118,9 @@
     <div><strong>Source:</strong> {{ active_node.citation }}</div>
     {% endif %}
     <div style="display:flex; gap:0.5rem; flex-wrap:wrap;">
-      <a class="usa-button usa-button--outline btn-sm" href="{{ active_node.source_url }}" target="_blank" rel="noopener">Official Source</a>
+      <a class="usa-button usa-button--outline btn-sm" href="{{ active_node.source_url }}" target="_blank" rel="noopener">Open the source</a>
       <a class="usa-button usa-button--outline btn-sm" href="/navigator?{{ ctx_qs }}&amp;q={{ active_node.citation | urlencode }}">
-        Open Citation in Navigator
+        Find this source in the Navigator
       </a>
     </div>
     {% else %}
@@ -140,21 +147,21 @@
         '<h3 style="margin-bottom:0.1rem;">' + PolicyApp.escapeHtml(node.title) + '</h3>' +
         '<div class="stat-value">' + PolicyApp.escapeHtml(node.value_display) + '</div>' +
         '<div class="muted">' + PolicyApp.escapeHtml(node.diff_note) + '</div>' +
-        '<div><strong>Effective Window:</strong> <span class="mono">' + PolicyApp.escapeHtml(node.effective_dates) + '</span>' +
+        '<div><strong>In effect:</strong> <span class="mono">' + PolicyApp.escapeHtml(node.effective_dates) + '</span>' +
         (node.quote_check_passed === null || node.quote_check_passed === undefined ? '' :
           ' | <span class="badge ' + (node.quote_check_passed ? 'ok' : 'err') + '">' + (node.quote_check_passed ? 'Quote shows this figure' : 'Quote does not show this figure') + '</span>') +
         '</div>' +
         (node.figure_year_note ? '<div class="usa-hint">' + PolicyApp.escapeHtml(node.figure_year_note) + '</div>' : '') +
-        '<div><strong>Coded Formula:</strong> <span class="mono">' + PolicyApp.escapeHtml(node.coded_formula) + '</span></div>' +
-        '<div><strong>Reads From:</strong> <span class="mono">' + PolicyApp.escapeHtml(node.reads_from) + '</span></div>' +
-        '<div><strong>Upstream Inputs:</strong> <span class="mono">' + PolicyApp.escapeHtml(inc.join(", ") || "Household / Statutory Root") + '</span><br />' +
-        '<strong>Downstream Dependents:</strong> <span class="mono">' + PolicyApp.escapeHtml(out.join(", ") || "Terminal Determination") + '</span></div>' +
+        '<div><strong>How it is worked out:</strong> <span class="mono">' + PolicyApp.escapeHtml(node.coded_formula) + '</span></div>' +
+        '<div><strong>Uses figures from:</strong> <span class="mono">' + PolicyApp.escapeHtml(node.reads_from) + '</span></div>' +
+        '<div><strong>Comes after:</strong> <span class="mono">' + PolicyApp.escapeHtml(inc.join(", ") || "The household's facts and the law") + '</span><br />' +
+        '<strong>Feeds into:</strong> <span class="mono">' + PolicyApp.escapeHtml(out.join(", ") || "The final result") + '</span></div>' +
         (node.verbatim_quote
           ? '<div class="quote-box"><strong>' + PolicyApp.escapeHtml(node.citation) + ':</strong><br />"' + PolicyApp.escapeHtml(node.verbatim_quote) + '"</div>'
           : '<div><strong>Source:</strong> ' + PolicyApp.escapeHtml(node.citation) + '</div>') +
         '<div style="display:flex; gap:0.5rem; flex-wrap:wrap;">' +
-        '<a class="usa-button usa-button--outline btn-sm" href="' + PolicyApp.escapeHtml(node.source_url) + '" target="_blank" rel="noopener">Official Source</a>' +
-        '<a class="usa-button usa-button--outline btn-sm" href="/navigator?jurisdiction={{ ctx_jurisdiction }}&as_of={{ ctx_as_of }}&audience={{ ctx_audience }}&q=' + encodeURIComponent(node.citation) + '">Open Citation in Navigator</a>' +
+        '<a class="usa-button usa-button--outline btn-sm" href="' + PolicyApp.escapeHtml(node.source_url) + '" target="_blank" rel="noopener">Open the source</a>' +
+        '<a class="usa-button usa-button--outline btn-sm" href="/navigator?jurisdiction={{ ctx_jurisdiction }}&as_of={{ ctx_as_of }}&audience={{ ctx_audience }}&q=' + encodeURIComponent(node.citation) + '">Find this source in the Navigator</a>' +
         '</div>';
     }
 
