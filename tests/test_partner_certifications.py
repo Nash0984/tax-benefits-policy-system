@@ -53,10 +53,14 @@ POSTGRES_MIGRATIONS = (
     "032_arkansas_165_percent_limit_is_for_elderly_or_disabled_households.sql",
     # 033 splits SNAP utility allowances at October 1, 2026 and adds two Nassau and Suffolk rows.
     "033_snap_utility_allowances_for_fy2027_from_each_agency.sql",
+    # 034 adds 210 New York household credit rows.
+    "034_new_york_household_credit_for_the_earned_income_credit.sql",
     # 035 gives the Medicare Savings resource limits and Part B premium one row a year.
     "035_medicare_savings_program_figures_by_year.sql",
     # 036 gives 39 SSI state supplements one row a year.
     "036_ssi_state_supplements_by_year.sql",
+    # 038 holds Maine's FY2026 utility allowances until its next rule is adopted.
+    "038_maine_utility_allowances_until_its_next_rule_is_adopted.sql",
     # 041 gives the state median income one row for each federal fiscal year.
     "041_state_median_income_by_fiscal_year.sql",
 )

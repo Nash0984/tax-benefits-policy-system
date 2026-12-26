@@ -47,27 +47,43 @@
         "to": "2027-09-30"
       },
       "status": "active",
-      "value": 47600,
+      "value": 49300,
       "legal_basis": [
         {
-          "citation": "VDSS SNAP Transmittal #36 (SUA 4+ Members)",
+          "citation": "Virginia DMAS, Medical Assistance Eligibility Manual, Transmittal DMAS-40, M1480.410",
           "role": "sets",
-          "url": "https://www.dss.virginia.gov/media/vdss/benefit-programs/documents/snap/transmittals/SNAP-Transmittal-36.pdf",
-          "quote": "Standard utility allowances were changed from $369 and $467 to $375 and $476, respectively.",
-          "quote_sha256": "8dd7278d93002e3253fac7162105d4ed548957b89fd479c4f062035b0b8a9c55"
+          "url": "https://dmas.virginia.gov/media/ofpg5eul/tndmas-40-final.pdf",
+          "locator": "M1480.410 E, Utility Standard Deduction (SNAP)",
+          "quote": "M00 Income Charts Updated Utility Standard Deduction (revised by SNAP 9/29/26). ... Utility Standard Deduction (SNAP) ... $493.00 10 - 1 -26 4 or more household members",
+          "quote_sha256": "9ffc068294a7237287cc83c12246b4525e7901c6220ebb491b5e4f3fe65d7c52",
+          "retrieved_at": "2026-12-25"
         }
       ],
       "evidence": {
-        "verified_by": "Quote-attested parameter register: each quote matched to its source page (2026-11-30)",
-        "verified_at": "2026-11-30"
+        "verified_by": "Claude Code session, 2026-12-25, for Graham O'Neill: read in the linked official source",
+        "verified_at": "2026-12-25"
       },
       "change": {
-        "by": "Quote-attested parameter register: each quote matched to its source page (2026-11-30)",
-        "at": "2026-11-30",
-        "reason": "Imported from Nash0984/graham-oneill-website artifacts/personal-portfolio/src/tools/rules-engine/loaded-rules at 896bff6."
+        "by": "Claude Code session, 2026-12-25, for Graham O'Neill",
+        "at": "2026-12-25",
+        "reason": "This copy kept last year's $476 after October 1, 2026. The SNAP agency's revision of September 29, 2026 set $493."
       },
       "title": "VA hcsua_cents (default)",
-      "notes": "Also in webflow_cms_parameters_449.csv. The source gives the end as the first day the value no longer applies; the engine stores the last day it applies. Proof task, 2026-12-06: supports; also quoted at https://www.dss.virginia.gov/media/vdss/benefit-programs/documents/snap/transmittals/SNAP-Transmittal-36.pdf."
+      "notes": "The same figure as workbook.state-snap-options.heating-cooling-allowance.va. The source is the Virginia Medicaid manual, which repeats the SNAP standard."
+    }
+  ],
+  "tests": [
+    {
+      "name": "October 2025 amount",
+      "on": "2026-03-01",
+      "facts": {},
+      "expect": 47600
+    },
+    {
+      "name": "October 2026 amount",
+      "on": "2026-12-26",
+      "facts": {},
+      "expect": 49300
     }
   ],
   "origin": [

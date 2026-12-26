@@ -79,14 +79,9 @@ def test_every_pinned_figure_is_the_navigators_current_figure() -> None:
         assert row.source_quote == figure.source_quote, figure.rule_id
         assert row.source_url == (figure.source_url or row.source_url), figure.rule_id
     assert replacements_for(_current_rows(SEED), figures) == []
-    # The FY2026 heating allowances that the Navigator checked at each agency on December 26,
-    # 2026 (PA SNAP Handbook 560 Appendix A: $857; FNS FY2026 table for DC: $384). Rules jawn's
-    # copies ($887 and $397, the FY2027 amounts) are older; the newer check wins until rules jawn
-    # records a later one.
-    assert newer_navigator_checks == {
-        ("register.hcsua-cents.default.dc", "2025-10-01"),
-        ("register.hcsua-cents.default.pa", "2025-10-01"),
-    }
+    # Rules jawn d95dabc holds the PA ($857) and DC ($384) FY2026 heating allowances the Navigator
+    # checked at each agency, so no Navigator check is newer than the pinned release.
+    assert newer_navigator_checks == set()
 
 
 def test_the_navigators_own_rows_stay_as_recorded_history() -> None:
@@ -115,13 +110,10 @@ def test_the_records_rules_jawn_corrected_are_pinned_with_the_navigators_matchin
     ids = {entry["id"] for entry in read_lock()["records"]}
     for name in (
         "liheap-income-limit-bps.default.us",
-        "actc-earned-income-floor-cents.default.us",
-        "actc-phase-in-bps.default.us",
         "actc-refundable-cap-cents.default.us",
         "ctc-max-per-child-cents.default.us",
         "eitc-investment-cap-cents.default.us",
         "snap-medical-deduction-floor-cents.default.us",
-        "pa-pit-rate-bps.default.pa",
         "snap-gross-limit-bps.default.nm",
         "chip-child-magi-limit-bps.default.nm",
         "doc-vita-photo-id-required.default.us",
@@ -288,3 +280,18 @@ def test_migration_023_replaces_the_actc_floor_and_the_chip_quotes_for_two_perio
     assert "$2,500" in floor.source_quote
     chip = current[("chip_child_magi_limit_bps", date(2025, 10, 1))]
     assert "children age 6 to 18 between 190% and 240% FPL" in chip.source_quote
+
+
+def test_a_record_with_no_active_version_is_not_pinned() -> None:
+    ids = {entry["id"] for entry in read_lock()["records"]}
+    # Rules jawn retired both versions of these; the Navigator keeps its own figures.
+    assert "register.snap-gross-limit-bps.default.ny" not in ids
+    assert "register.hcsua-cents.default.us" not in ids
+
+
+def test_a_record_rules_jawn_extends_past_the_navigators_periods_is_left_out_whole() -> None:
+    # Rules jawn d95dabc adds 2027 versions the Navigator has no row for, so the whole record is
+    # held for review and the Navigator's own figures stay.
+    ids = {entry["id"] for entry in read_lock()["records"]}
+    assert "register.pa-pit-rate-bps.default.pa" not in ids
+    assert "register.actc-phase-in-bps.default.us" not in ids
