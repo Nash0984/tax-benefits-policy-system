@@ -73,6 +73,8 @@ class ProgramViewCard(BaseModel):
     practitioner_checklist: str | None = None
     worksheet: list[WorksheetLine] = Field(default_factory=list)
     authority_drawers: list[AuthorityDrawer] = Field(default_factory=list)
+    # Yearly figures of this program that hold an earlier year's amount (rules/figure_years.py).
+    figure_year_notes: list[str] = Field(default_factory=list)
 
 
 class HouseholdUnitExplainer(BaseModel):
