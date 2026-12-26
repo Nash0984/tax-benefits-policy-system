@@ -120,7 +120,7 @@ def resolve_snap_hcsua_param(
         if rkey in resolved:
             return resolved[rkey], None
 
-    # Prefer jurisdiction-specific component standard (e.g. HI, GU) over generic US fallback
+    # Each agency sets its own allowance; no federal amount stands in (7 CFR 273.9(d)(6)(iii)).
     for cand in (
         ("hcsua_cents", exact_dim),
         ("hcsua_cents", cap10_dim),
@@ -137,8 +137,6 @@ def resolve_snap_hcsua_param(
     ):
         if elec_cand in resolved:
             return resolved[elec_cand], None
-    if ("hcsua_cents", "default") in resolved:
-        return resolved[("hcsua_cents", "default")], None
     return (
         None,
         f"No verified parameters in repository for '{jurisdiction}' on {as_of}: "
@@ -367,6 +365,34 @@ def resolve_snap_bbce_raised_gross_limit(
         if raised is not None:
             return raised, asset_limit
     return None
+
+
+def resolve_phl_wage_tax_year_rates_ppm(
+    repo: PolicyRepositoryProtocol,
+    as_of: date,
+    residency: str,
+    as_of_recorded: datetime | None = None,
+) -> tuple[int, int, list[str]] | None:
+    """Philadelphia's wage tax rates for the two halves of the tax year of `as_of`: the rate in
+    force on January 1 and the one from July 1, when the City changes it each year, with their
+    citations. Where only one half's rate is stored, it stands for both halves. None when neither
+    is stored."""
+    key = ("phl_wage_tax_standard_rate_ppm", residency)
+    halves = [
+        repo.resolve_parameters("phl", day, [key], as_of_recorded).get(key)
+        for day in (date(as_of.year, 1, 1), date(as_of.year, 7, 1))
+    ]
+    found = [rec for rec in halves if rec is not None]
+    if not found:
+        return None
+    first, second = (halves[0] or found[0]), (halves[1] or found[-1])
+    return first.value_int, second.value_int, sorted({first.citation, second.citation})
+
+
+def phl_wage_tax_withheld_cents(annual_wages_cents: int, first_half_ppm: int, second_half_ppm: int) -> int:
+    """The wage tax withheld on wages paid evenly through the year, half at each rate, rounded to
+    the cent."""
+    return (annual_wages_cents * (first_half_ppm + second_half_ppm) + 1_000_000) // 2_000_000
 
 
 def compute_irs_eic_table_credit_cents(
