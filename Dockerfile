@@ -1,28 +1,15 @@
 # uv installs the exact versions and hashes recorded in uv.lock.
 FROM ghcr.io/astral-sh/uv:0.11.32 AS uv
 
-FROM python:3.12-slim
+FROM python:3.12-slim AS builder
 
-# Two glibc malloc arenas: the server answers pages on many threads, and one arena per thread
-# kept the memory of a burst long after it ended (a burst of 320 chat pages peaked at 622 MB
-# with the default and 407 MB with two arenas).
-ENV MALLOC_ARENA_MAX=2
-ENV PYTHONDONTWRITEBYTECODE=1 \
-    PYTHONUNBUFFERED=1 \
-    PORT=8080 \
-    UV_COMPILE_BYTECODE=1 \
+ENV UV_COMPILE_BYTECODE=1 \
     UV_LINK_MODE=copy \
     UV_NO_CACHE=1 \
     UV_PYTHON_DOWNLOADS=never \
-    UV_PROJECT_ENVIRONMENT=/app/.venv \
-    PATH="/app/.venv/bin:$PATH"
+    UV_PROJECT_ENVIRONMENT=/app/.venv
 
 WORKDIR /app
-
-RUN apt-get update \
-    && apt-get install -y --no-install-recommends libpq5 tesseract-ocr \
-    && rm -rf /var/lib/apt/lists/* \
-    && useradd --create-home --shell /bin/bash appuser
 
 COPY --from=uv /uv /usr/local/bin/uv
 
@@ -32,14 +19,30 @@ COPY pyproject.toml uv.lock README.md ./
 RUN uv sync --locked --no-dev --no-install-project --no-build
 
 COPY src ./src
+RUN uv sync --locked --no-dev --no-editable  # NOSONAR S8541: builds only this repository's own project
+
+FROM python:3.12-slim
+
+# Two glibc malloc arenas: the server answers pages on many threads, and one arena per thread
+# kept the memory of a burst long after it ended (a burst of 320 chat pages peaked at 622 MB
+# with the default and 407 MB with two arenas).
+ENV MALLOC_ARENA_MAX=2 \
+    PYTHONDONTWRITEBYTECODE=1 \
+    PYTHONUNBUFFERED=1 \
+    PORT=8080 \
+    PATH="/app/.venv/bin:$PATH"
+
+WORKDIR /app
+
+RUN apt-get update \
+    && apt-get install -y --no-install-recommends libpq5 tesseract-ocr \
+    && rm -rf /var/lib/apt/lists/* \
+    && useradd --create-home --shell /bin/bash appuser
+
+COPY --from=builder /app/.venv /app/.venv
 COPY migrations ./migrations
 COPY conformance ./conformance
 COPY rules-jawn ./rules-jawn
-
-# The project installs in editable mode so the code runs from /app/src. The code finds the
-# SQL files in /app/migrations from its own location; a copy in site-packages could not.
-# Dependencies are already installed from wheels above; this builds only this repository's project.
-RUN uv sync --locked --no-dev && chown -R appuser:appuser /app  # NOSONAR S8541: builds only this repository's own project
 
 USER appuser
 

@@ -136,9 +136,9 @@ class GcsKmsPresignedStorageAdapter:
         self._in_memory_mirror: dict[tuple[str, str], tuple[bytes, StoredObjectMetadata]] = {}
 
     def _client(self) -> httpx.Client:
-        if self._http_client is not None:
-            return self._http_client
-        return httpx.Client(timeout=15.0)
+        if self._http_client is None:
+            self._http_client = httpx.Client(timeout=15.0)
+        return self._http_client
 
     def _fetch_metadata_access_token(self) -> str:
         client = self._client()

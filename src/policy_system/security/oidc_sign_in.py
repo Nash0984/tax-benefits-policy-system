@@ -484,6 +484,16 @@ async def protect_auth_responses(
                 if key.lower() not in {b"content-length", b"content-type"}:
                     safe.raw_headers.append((key, value))
             response = safe
+        elif body_iterator is not None:
+            rebuilt = Response(
+                content=body,
+                status_code=response.status_code,
+                media_type=response.media_type,
+            )
+            for key, value in response.raw_headers:
+                if key.lower() not in {b"content-length", b"content-type"}:
+                    rebuilt.raw_headers.append((key, value))
+            response = rebuilt
     if path.startswith("/auth/"):
         response.headers["Cache-Control"] = "no-store, private"
         response.headers["Referrer-Policy"] = "no-referrer"

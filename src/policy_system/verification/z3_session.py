@@ -604,9 +604,10 @@ def optimize_cross_program_elections(
             )
         )
 
-    opt_solver = z3.Optimize()
-    choice_idx = z3.Int("choice_idx")
-    net_res_var = z3.Int("net_resources_cents")
+    ctx = z3.Context()
+    opt_solver = z3.Optimize(ctx=ctx)
+    choice_idx = z3.Int("choice_idx", ctx=ctx)
+    net_res_var = z3.Int("net_resources_cents", ctx=ctx)
     opt_solver.add(choice_idx >= 0, choice_idx < len(candidates))
 
     feasible_clauses: list[z3.BoolRef] = []
@@ -616,7 +617,7 @@ def optimize_cross_program_elections(
         opt_solver.add(z3.Implies(choice_idx == idx, net_res_var == cand.net_resources_cents))
 
     if not feasible_clauses:
-        opt_solver.add(z3.BoolVal(False))
+        opt_solver.add(z3.BoolVal(False, ctx=ctx))
     else:
         opt_solver.add(z3.Or(*feasible_clauses))
 

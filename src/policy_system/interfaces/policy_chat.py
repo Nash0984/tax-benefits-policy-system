@@ -306,7 +306,8 @@ class GroundedPolicyChatOrchestrator(
                     case=adj_case,
                 )
 
-            if _all_active_params_quote_valid():
+            quotes_valid = _all_active_params_quote_valid()
+            if quotes_valid:
                 case_derived_cents.add(ev_out.combined_monthly_support_cents)
                 case_derived_cents.add(ev_out.combined_annual_tax_credits_cents)
                 if ev_out.snap_cliff_proof:
@@ -322,7 +323,7 @@ class GroundedPolicyChatOrchestrator(
 
             for card in ev_out.program_cards:
                 for w in card.worksheet:
-                    if _all_active_params_quote_valid():
+                    if quotes_valid:
                         case_derived_cents.add(w.amount_cents)
                         if w.amount_cents % 100 != 0:
                             case_derived_cents.add((w.amount_cents // 100) * 100)
