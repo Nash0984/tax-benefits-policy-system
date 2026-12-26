@@ -11,6 +11,7 @@ from datetime import date
 import pytest
 
 from policy_system.persistence.seed_repository import SeedSqlMemoryRepository
+from policy_system.rules.figure_years import figure_year_note
 from policy_system.rules.healthcare_ir import build_medicare_savings_program_rule_ir
 
 REPO = SeedSqlMemoryRepository()
@@ -72,3 +73,14 @@ def test_no_medicare_savings_dollar_figure_holds_one_amount_for_more_than_a_year
         and (end - start).days > 366
     ]
     assert long == []
+
+
+def test_january_to_september_2028_says_it_uses_the_2027_amount() -> None:
+    on = date(2028, 3, 1)
+    rows = REPO.resolve_parameters("pa", on, [("msp_resource_limit_cents", "individual")])
+    assert figure_year_note(rows[("msp_resource_limit_cents", "individual")], on) == (
+        "This uses the 2027 amount of the Medicare Savings Program resource limit. "
+        "The amount for 2028 is not confirmed."
+    )
+    own_year = REPO.resolve_parameters("pa", date(2027, 3, 1), [("msp_resource_limit_cents", "individual")])
+    assert figure_year_note(own_year[("msp_resource_limit_cents", "individual")], date(2027, 3, 1)) is None
