@@ -424,7 +424,7 @@ class TestAllProgramsRuleIRCliffsAndPercepLog(unittest.TestCase):
             w_c = first_cliff.cliff_monthly_wages_cents
             ev_before = evaluate_compiled_ir_bundle_at_wage(bundle, w_c - 1)
             ev_after = evaluate_compiled_ir_bundle_at_wage(bundle, w_c)
-            if first_cliff.lost_or_stepped_programs != ["Marginal Phase-Out"]:
+            if first_cliff.lost_or_stepped_programs != ["Help that phases down"]:
                 prog_lost = first_cliff.lost_or_stepped_programs[0]
                 self.assertEqual(ev_before.program_states[prog_lost][0], "ELIGIBLE", f"{jur}:{prog_lost} not eligible at w-1")
                 self.assertEqual(ev_after.program_states[prog_lost][0], "INELIGIBLE", f"{jur}:{prog_lost} still eligible at w")

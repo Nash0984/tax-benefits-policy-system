@@ -103,6 +103,8 @@ class HouseholdIRWageEvaluation(BaseModel):
     federal_regular_tax_cents: int
     pa_net_pit_cents: int
     annual_state_pit_cents: int = 0
+    # The state income tax the yearly total subtracts: Pennsylvania's after Schedule SP forgiveness.
+    state_income_tax_cents: int = 0
     annual_net_resources_cents: int
     medicaid_eligible: bool
     chip_eligible: bool

@@ -722,10 +722,13 @@ def evaluate_compiled_ir_bundle_at_wage(
 
     total_tax_credits = fed_eitc_yr + ctc_yr + actc_yr + state_eitc_yr + state_ctc_yr + other_fed_cred_yr
     pa_phl_relief = pa1000_yr + phl_wt_yr
+    # Pennsylvania's tax after Schedule SP forgiveness is pa_net_pit; every other jurisdiction's
+    # income tax is its schedule's amount.
+    state_income_tax_yr = pa_net_pit if "PA Schedule SP Tax Forgiveness" in bundle.specs else state_pit_yr
     net_resources = (
         annual_wages
         - reg_tax_yr
-        - pa_net_pit
+        - state_income_tax_yr
         + ssi_yr
         + snap_yr
         + supp_nut_yr
@@ -763,6 +766,7 @@ def evaluate_compiled_ir_bundle_at_wage(
         federal_regular_tax_cents=reg_tax_yr,
         pa_net_pit_cents=pa_net_pit,
         annual_state_pit_cents=state_pit_yr,
+        state_income_tax_cents=state_income_tax_yr,
         annual_net_resources_cents=net_resources,
         medicaid_eligible=med_ok,
         chip_eligible=chip_ok,
