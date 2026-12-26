@@ -36,7 +36,6 @@ from policy_system.verification.z3_session import (
 )
 
 REPO_ROOT = Path(__file__).resolve().parents[1]
-SEED_SQL_PATH = REPO_ROOT / "migrations" / "002_seed_programs.sql"
 
 
 class _ContradictoryMockLLM(LLMClientProtocol):
@@ -65,7 +64,7 @@ def _base_case(jurisdiction: str = "pa", as_of_date: date = date(2026, 12, 8)) -
 
 
 def test_z3_session_accumulation_and_evaluate_household_pruning() -> None:
-    repo = SeedSqlMemoryRepository(SEED_SQL_PATH)
+    repo = SeedSqlMemoryRepository()
     svc = PolicyService(repo)
     app, _ = create_app_and_mcp(lambda: svc)
     client = TestClient(app)
@@ -122,7 +121,7 @@ def test_z3_session_accumulation_and_evaluate_household_pruning() -> None:
 
 
 def test_z3_ambiguity_branching_divergent_and_agreeing() -> None:
-    repo = SeedSqlMemoryRepository(SEED_SQL_PATH)
+    repo = SeedSqlMemoryRepository()
     svc = PolicyService(repo)
     app, _ = create_app_and_mcp(lambda: svc)
     client = TestClient(app)
@@ -190,7 +189,7 @@ def test_z3_ambiguity_branching_divergent_and_agreeing() -> None:
 
 
 def test_z3_optimize_cross_program_elections() -> None:
-    repo = SeedSqlMemoryRepository(SEED_SQL_PATH)
+    repo = SeedSqlMemoryRepository()
     svc = PolicyService(repo)
     app, _ = create_app_and_mcp(lambda: svc)
     client = TestClient(app)
@@ -254,7 +253,7 @@ def test_z3_optimize_cross_program_elections() -> None:
 
 
 def test_proof_carrying_llm_verification_blocks_contradicted_claim() -> None:
-    repo = SeedSqlMemoryRepository(SEED_SQL_PATH)
+    repo = SeedSqlMemoryRepository()
     svc = PolicyService(repo, llm_client=_ContradictoryMockLLM())
 
     high_income_members = [
@@ -377,7 +376,7 @@ def test_gcs_kms_presigned_storage_adapter_segregation_and_worm(monkeypatch) -> 
 
 
 def test_stateless_intake_sessions_across_container_restarts_and_rls_isolation() -> None:
-    shared_repo = SeedSqlMemoryRepository(SEED_SQL_PATH)
+    shared_repo = SeedSqlMemoryRepository()
     svc_container_a = PolicyService(shared_repo)
     app_a, _ = create_app_and_mcp(lambda: svc_container_a)
     client_a = TestClient(app_a)

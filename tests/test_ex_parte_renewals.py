@@ -13,11 +13,10 @@ from policy_system.rules.ex_parte_renewals import evaluate_ex_parte_renewal
 from policy_system.rules.household_units import PersonFact
 
 REPO_ROOT = Path(__file__).resolve().parents[1]
-SEED_SQL_PATH = REPO_ROOT / "migrations" / "002_seed_programs.sql"
 
 
 def test_texas_individual_level_split_household_and_chip_continuity() -> None:
-    repo = SeedSqlMemoryRepository(SEED_SQL_PATH)
+    repo = SeedSqlMemoryRepository()
     tx_parent = PersonFact(
         person_id="tx_parent",
         age=33,
@@ -84,7 +83,7 @@ def test_texas_individual_level_split_household_and_chip_continuity() -> None:
 
 
 def test_non_magi_abd_ex_parte_and_texas_avs_proximity_buffer() -> None:
-    repo = SeedSqlMemoryRepository(SEED_SQL_PATH)
+    repo = SeedSqlMemoryRepository()
     abd_senior = PersonFact(
         person_id="tx_senior",
         age=71,
@@ -127,7 +126,7 @@ def test_non_magi_abd_ex_parte_and_texas_avs_proximity_buffer() -> None:
 
 
 def test_asymmetric_reasonable_compatibility_10pct_20pct_and_over_limit() -> None:
-    repo = SeedSqlMemoryRepository(SEED_SQL_PATH)
+    repo = SeedSqlMemoryRepository()
     pa_adult = PersonFact(
         person_id="pa_adult",
         age=29,
@@ -193,7 +192,7 @@ def test_asymmetric_reasonable_compatibility_10pct_20pct_and_over_limit() -> Non
 
 
 def test_post_obbba_pl_119_21_6_month_vs_12_month_split_and_ex_parte_wage_equivalence() -> None:
-    repo = SeedSqlMemoryRepository(SEED_SQL_PATH)
+    repo = SeedSqlMemoryRepository()
 
     # 1. Childless PA expansion adult on 2027-02-01 earning $1,200/mo (>= $580 FLSA 80-hr wage equivalence)
     pa_worker = PersonFact(
@@ -275,7 +274,7 @@ def test_post_obbba_pl_119_21_6_month_vs_12_month_split_and_ex_parte_wage_equiva
 
 
 def test_cross_program_snap_corroboration_and_http_api_endpoint() -> None:
-    repo = SeedSqlMemoryRepository(SEED_SQL_PATH)
+    repo = SeedSqlMemoryRepository()
     svc = PolicyService(repo)
     app, _ = create_app_and_mcp(lambda: svc)
     client = TestClient(app)
