@@ -173,20 +173,24 @@ vectors:
     inputs:
       magi_household_size: 2
       monthly_magi_cents: 25000
+    # The child (age 10) is within the 138% FPL Medicaid limit for ages 6 to 18, so the child
+    # qualifies for Children's Medicaid and not CHIP (42 CFR sec. 457.310(b)(2)(i)).
     expected:
       adult_medicaid_eligible: true
-      child_chip_eligible: true
+      child_chip_eligible: false
 
-  # Vector 7: Texas Parent/Caretaker Medicaid INELIGIBLE at $1,500/mo while child qualifies for CHIP
+  # Vector 7: Texas Parent/Caretaker Medicaid INELIGIBLE at $3,000/mo while child qualifies for CHIP
+  # The child's Medicaid limit (ages 6 to 18) is 138% FPL with the 5% disregard ($2,489.52 for 2);
+  # CHIP covers children above it up to 206% ($3,716.24). At $1,500 the child got Medicaid, not CHIP.
   - id: medicaid_chip_tx_parent_over_tp08_2p
     program: Medicaid
     jurisdiction: tx
     as_of_date: 2026-11-27
-    citation: "Texas Works Handbook sec. C-131.2 & 42 CFR sec. 457.10"
-    description: "2-person Texas household at $1,500/mo exceeds the $196 TP 08 parent Medicaid ceiling after the $90.20 disregard while the child qualifies for 200% FPL CHIP."
+    citation: "Texas Works Handbook sec. C-131.2 & 42 CFR secs. 457.10 and 457.310(b)(2)(i)"
+    description: "2-person Texas household at $3,000/mo exceeds the $196 TP 08 parent Medicaid ceiling after the $90.20 disregard and the child's 138% Medicaid limit, and the child qualifies for 206% FPL CHIP."
     inputs:
       magi_household_size: 2
-      monthly_magi_cents: 150000
+      monthly_magi_cents: 300000
     expected:
       adult_medicaid_eligible: false
       child_chip_eligible: true
