@@ -16,6 +16,7 @@ from policy_system.persistence.rules_jawn_figures import (
     RENAMED_RULES_JAWN_IDS,
     RulesJawnLockError,
     apply_to_postgres,
+    checked_more_recently,
     load_pinned_figures,
     pinned_commit_time,
     read_lock,
@@ -67,13 +68,25 @@ def test_every_pinned_figure_is_the_navigators_current_figure() -> None:
         for r in _current_rows(SEED)
     }
     figures = load_pinned_figures()
+    newer_navigator_checks = set()
     for figure in figures:
         row = current[(figure.series(), figure.effective_from, figure.effective_to)]
+        if checked_more_recently(row, figure):
+            newer_navigator_checks.add((figure.rule_id, figure.effective_from.isoformat()))
+            continue
         assert row.value_int == figure.navigator_value(row.unit), figure.rule_id
         assert row.citation == figure.citation, figure.rule_id
         assert row.source_quote == figure.source_quote, figure.rule_id
         assert row.source_url == (figure.source_url or row.source_url), figure.rule_id
     assert replacements_for(_current_rows(SEED), figures) == []
+    # The FY2026 heating allowances that the Navigator checked at each agency on December 26,
+    # 2026 (PA SNAP Handbook 560 Appendix A: $857; FNS FY2026 table for DC: $384). Rules jawn's
+    # copies ($887 and $397, the FY2027 amounts) are older; the newer check wins until rules jawn
+    # records a later one.
+    assert newer_navigator_checks == {
+        ("register.hcsua-cents.default.dc", "2025-10-01"),
+        ("register.hcsua-cents.default.pa", "2025-10-01"),
+    }
 
 
 def test_the_navigators_own_rows_stay_as_recorded_history() -> None:
