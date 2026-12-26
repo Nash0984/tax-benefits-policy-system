@@ -95,6 +95,8 @@ YEARLY_BY_LAW: dict[str, str] = {
     "state_pit_bracket_upper_cents": "the state income tax brackets",
     "state_pit_dependent_exemption_cents": "the state dependent exemption",
     "state_pit_exemption_credit_cents": "the state exemption credit",
+    "state_pit_dependent_credit_cents": "the state dependent credit",
+    "state_pit_bracket_base_cents": "the state tax at a bracket's lower bound",
     "state_pit_personal_exemption_cents": "the state personal exemption",
     "state_pit_std_deduction_cents": "the state standard deduction",
     "sua_electricity_cents": "the electricity utility allowance",
