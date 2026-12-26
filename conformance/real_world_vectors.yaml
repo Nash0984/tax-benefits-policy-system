@@ -374,13 +374,15 @@ vectors:
     program: "Philadelphia Wage Tax Refund"
     jurisdiction: phl
     as_of_date: 2026-07-15
-    citation: "Phila. Code sec. 19-1508 & City of Philadelphia Wage Tax Schedule (eff. July 1, 2026)"
-    description: "Philadelphia resident with 2 dependents at $21,600/yr with $806.76 withheld at 3.735% qualifies via PA Schedule SP for the 1.50% rate ($324.00), receiving a $482.76 refund."
+    citation: "Phila. Code sec. 19-1508 & City of Philadelphia Wage Tax Schedule (eff. July 1, 2025 and July 1, 2026)"
+    # Tax year 2026 is taxed at 3.74% to June 30 and 3.735% from July 1 (phila.gov Wage Tax), so
+    # $21,600 paid evenly has $807.30 withheld. The vector used 3.735% for the whole year ($806.76).
+    description: "Philadelphia resident with 2 dependents at $21,600/yr with $807.30 withheld (3.74% to June 30, 3.735% from July 1) qualifies via PA Schedule SP for the 1.50% rate ($324.00), receiving a $483.30 refund."
     inputs:
       qualifying_children: 2
       monthly_wages_cents: 180000
       is_phl_resident: true
-      phl_wage_tax_withheld_cents: 80676
+      phl_wage_tax_withheld_cents: 80730
     expected:
       status: ELIGIBLE
-      phl_wage_tax_refund_cents: 48276
+      phl_wage_tax_refund_cents: 48330
