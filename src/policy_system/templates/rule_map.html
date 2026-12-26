@@ -95,6 +95,7 @@
     <div class="stat-value">{{ active_node.value_display }}</div>
     <div class="muted">{{ active_node.diff_note }}</div>
     <div><strong>Effective Window:</strong> <span class="mono">{{ active_node.effective_dates }}</span>{% if active_node.quote_check_passed is not none %} | <span class="badge {{ 'ok' if active_node.quote_check_passed else 'err' }}">{{ 'Quote shows this figure' if active_node.quote_check_passed else 'Quote does not show this figure' }}</span>{% endif %}</div>
+    {% if active_node.figure_year_note %}<div class="usa-hint">{{ active_node.figure_year_note }}</div>{% endif %}
     <div><strong>Coded Formula:</strong> <span class="mono">{{ active_node.coded_formula }}</span></div>
     <div><strong>Reads From:</strong> <span class="mono">{{ active_node.reads_from }}</span></div>
     <div>
@@ -143,6 +144,7 @@
         (node.quote_check_passed === null || node.quote_check_passed === undefined ? '' :
           ' | <span class="badge ' + (node.quote_check_passed ? 'ok' : 'err') + '">' + (node.quote_check_passed ? 'Quote shows this figure' : 'Quote does not show this figure') + '</span>') +
         '</div>' +
+        (node.figure_year_note ? '<div class="usa-hint">' + PolicyApp.escapeHtml(node.figure_year_note) + '</div>' : '') +
         '<div><strong>Coded Formula:</strong> <span class="mono">' + PolicyApp.escapeHtml(node.coded_formula) + '</span></div>' +
         '<div><strong>Reads From:</strong> <span class="mono">' + PolicyApp.escapeHtml(node.reads_from) + '</span></div>' +
         '<div><strong>Upstream Inputs:</strong> <span class="mono">' + PolicyApp.escapeHtml(inc.join(", ") || "Household / Statutory Root") + '</span><br />' +
