@@ -61,6 +61,10 @@ POSTGRES_MIGRATIONS = (
     "036_ssi_state_supplements_by_year.sql",
     # 038 holds Maine's FY2026 utility allowances until its next rule is adopted.
     "038_maine_utility_allowances_until_its_next_rule_is_adopted.sql",
+    # 043 puts each of 211 figure quotes in its source's own words.
+    "043_figure_quotes_in_the_sources_own_words.sql",
+    # 044 gives Philadelphia LOOP its 2025 income limits.
+    "044_philadelphia_loop_2025_income_limits.sql",
 )
 CAN_RUN_POSTGRES = shutil.which("initdb") is not None and os.geteuid() != 0
 

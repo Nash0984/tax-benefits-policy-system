@@ -11,6 +11,7 @@ from isolated_postgres import isolated_postgres
 
 from policy_system.persistence.repository_models import ParameterRecord
 from policy_system.persistence.rules_jawn_figures import (
+    NAVIGATOR_CHECKS_AHEAD_OF_RULES_JAWN,
     RECORDS_DIR,
     RELEASE_LOCK_PATH,
     RENAMED_RULES_JAWN_IDS,
@@ -80,8 +81,12 @@ def test_every_pinned_figure_is_the_navigators_current_figure() -> None:
         assert row.source_url == (figure.source_url or row.source_url), figure.rule_id
     assert replacements_for(_current_rows(SEED), figures) == []
     # Rules jawn d95dabc holds the PA ($857) and DC ($384) FY2026 heating allowances the Navigator
-    # checked at each agency, so no Navigator check is newer than the pinned release.
-    assert newer_navigator_checks == set()
+    # checked at each agency. The only newer Navigator checks are the listed entries: Philadelphia
+    # LOOP's tax year 2025 limits for households of 1 to 8 (migration 044).
+    assert newer_navigator_checks == {
+        (entry.rule_id, entry.effective_from.isoformat()) for entry in NAVIGATOR_CHECKS_AHEAD_OF_RULES_JAWN
+    }
+    assert len(newer_navigator_checks) == 8
 
 
 def test_the_navigators_own_rows_stay_as_recorded_history() -> None:
