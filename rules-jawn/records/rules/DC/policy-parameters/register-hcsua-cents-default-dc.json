@@ -4,8 +4,8 @@
   "former_ids": [
     "register.hcsua_cents.default.dc"
   ],
-  "title": "DC hcsua_cents (default)",
-  "statement": "DC hcsua_cents (default)",
+  "title": "The District of Columbia SNAP heating and cooling allowance, monthly",
+  "statement": "The District of Columbia SNAP heating and cooling allowance, monthly",
   "program": "policy-parameters",
   "jurisdiction": "DC",
   "kind": "parameter",
@@ -19,27 +19,29 @@
         "to": "2026-09-30"
       },
       "status": "active",
-      "value": 39700,
+      "value": 38400,
       "legal_basis": [
         {
-          "citation": "DC DHS ESA SNAP Standard Utility Allowance",
+          "citation": "USDA FNA, FY 2026 Standard Utility Allowances by State",
           "role": "sets",
-          "url": "https://dhs.dc.gov/service/snap-eligibility-elderly-and-disabled-residents",
-          "quote": "Each household receives a standard utility allowance deduction of $397, which is updated every October 1.",
-          "quote_sha256": "ef42338a7fffe6cc9ae376179544eaf00e7ea7b19c718ccad7e861c432193873"
+          "url": "https://www.fna.usda.gov/sites/default/files/resource-files/2026-05-21-SUA-Table-FY26.xlsx",
+          "locator": "District of Columbia",
+          "quote": "FY 2026 Standard Utility Allowances (SUA) by State ... Effective October 1, 2025 - September 30, 2026 ... State | HCSUA | BUA/LUA | Electricity | Gas and Fuel | Water | Sewage | Trash | Phone | SMD Offset ... District of Columbia | 384 | 348 | 90 | 90 | 90 | 90 | 90 | 76 | 0",
+          "quote_sha256": "8b131d69aca142adec5b3e38139b7710b12121efa1d99e619a73468b34c60e93",
+          "retrieved_at": "2026-12-25"
         }
       ],
       "evidence": {
-        "verified_by": "Quote-attested parameter register: each quote matched to its source page (2026-11-30)",
-        "verified_at": "2026-11-30"
+        "verified_by": "Claude Code session, 2026-12-25, for Graham O'Neill: read in the linked official source",
+        "verified_at": "2026-12-25"
       },
       "change": {
-        "by": "Quote-attested parameter register: each quote matched to its source page (2026-11-30)",
-        "at": "2026-11-30",
-        "reason": "Imported from Nash0984/graham-oneill-website artifacts/personal-portfolio/src/tools/rules-engine/loaded-rules at 896bff6."
+        "by": "Claude Code session, 2026-12-25, for Graham O'Neill",
+        "at": "2026-12-25",
+        "reason": "This copy held $397, the amount for October 1, 2026, for the year before too. The amount for October 1, 2025 to September 30, 2026 was $384."
       },
-      "title": "DC hcsua_cents (default)",
-      "notes": "Also in webflow_cms_parameters_449.csv. The source gives the end as the first day the value no longer applies; the engine stores the last day it applies. Proof task, 2026-12-06: supports; also quoted at https://dhs.dc.gov/service/snap-eligibility-elderly-and-disabled-residents."
+      "title": "The District of Columbia SNAP heating and cooling allowance, monthly",
+      "notes": "The same figure as workbook.snap-tanf-config.heating-cooling-allowance.dc."
     },
     {
       "effective": {
@@ -50,24 +52,39 @@
       "value": 39700,
       "legal_basis": [
         {
-          "citation": "DC DHS ESA SNAP Standard Utility Allowance",
+          "citation": "DC DHS, ESA SNAP Policy Manual, Table 25.3.e",
           "role": "sets",
-          "url": "https://dhs.dc.gov/service/snap-eligibility-elderly-and-disabled-residents",
-          "quote": "Each household receives a standard utility allowance deduction of $397, which is updated every October 1.",
-          "quote_sha256": "ef42338a7fffe6cc9ae376179544eaf00e7ea7b19c718ccad7e861c432193873"
+          "url": "https://dhs.dc.gov/sites/default/files/2026-09/ESA%20SNAP%20Policy%20Manual_FY2026-9.24.26%20%281%29.pdf",
+          "quote": "Heating and cooling standard utility allowance (HCSUA) $397 Limited utility allowance (LUA) $360 One utility allowance (OUA) $93 Telephone $79",
+          "quote_sha256": "da89a653934ba68663468cf3e4bdfe73cb53300ac4c03c15a12671c8c0a1a881",
+          "retrieved_at": "2026-12-25"
         }
       ],
       "evidence": {
-        "verified_by": "Quote-attested parameter register: each quote matched to its source page (2026-11-30)",
-        "verified_at": "2026-11-30"
+        "verified_by": "Claude Code session, 2026-12-25, for Graham O'Neill: read in the linked official source",
+        "verified_at": "2026-12-25"
       },
       "change": {
-        "by": "Quote-attested parameter register: each quote matched to its source page (2026-11-30)",
-        "at": "2026-11-30",
-        "reason": "Imported from Nash0984/graham-oneill-website artifacts/personal-portfolio/src/tools/rules-engine/loaded-rules at 896bff6."
+        "by": "Claude Code session, 2026-12-25, for Graham O'Neill",
+        "at": "2026-12-25",
+        "reason": "The amount is unchanged. Its source is now the agency's own dated table."
       },
-      "title": "DC hcsua_cents (default)",
-      "notes": "Also in webflow_cms_parameters_449.csv. The source gives the end as the first day the value no longer applies; the engine stores the last day it applies. Proof task, 2026-12-06: supports; also quoted at https://dhs.dc.gov/service/snap-eligibility-elderly-and-disabled-residents."
+      "title": "The District of Columbia SNAP heating and cooling allowance, monthly",
+      "notes": "The same figure as workbook.snap-tanf-config.heating-cooling-allowance.dc."
+    }
+  ],
+  "tests": [
+    {
+      "name": "October 2025 amount",
+      "on": "2026-03-01",
+      "facts": {},
+      "expect": 38400
+    },
+    {
+      "name": "October 2026 amount",
+      "on": "2026-12-26",
+      "facts": {},
+      "expect": 39700
     }
   ],
   "origin": [

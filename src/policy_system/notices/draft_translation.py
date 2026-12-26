@@ -59,6 +59,12 @@ REASONS = {
         "Los menores de 19 a\u00f1os cumplen el l\u00edmite de ingresos MAGI de CHIP.",
     "Household MAGI exceeds CHIP ceiling.":
         "Los ingresos MAGI del hogar superan el l\u00edmite de CHIP.",
+    "The children's income is within the Medicaid limit for children, so they qualify for "
+    "Medicaid, which comes before CHIP. CHIP covers children whose income is above the Medicaid "
+    "limit and within the CHIP limit.":
+        "Los ingresos de los menores est\u00e1n dentro del l\u00edmite de Medicaid para menores, "
+        "por lo que califican para Medicaid, que va antes que CHIP. CHIP cubre a los menores cuyos "
+        "ingresos superan el l\u00edmite de Medicaid y est\u00e1n dentro del l\u00edmite de CHIP.",
     "Missing income facts for LIHEAP.": "Faltan datos de ingresos para LIHEAP.",
     "Missing earned income or dependent facts for EITC.":
         "Faltan datos de ingresos del trabajo o dependientes para EITC.",

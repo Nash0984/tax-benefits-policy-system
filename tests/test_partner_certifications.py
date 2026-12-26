@@ -55,6 +55,8 @@ POSTGRES_MIGRATIONS = (
     "033_snap_utility_allowances_for_fy2027_from_each_agency.sql",
     # 034 adds 210 New York household credit rows.
     "034_new_york_household_credit_for_the_earned_income_credit.sql",
+    # 038 holds Maine's FY2026 utility allowances until its next rule is adopted.
+    "038_maine_utility_allowances_until_its_next_rule_is_adopted.sql",
 )
 CAN_RUN_POSTGRES = shutil.which("initdb") is not None and os.geteuid() != 0
 
