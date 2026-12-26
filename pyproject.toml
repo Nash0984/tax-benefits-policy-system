@@ -106,3 +106,34 @@ mypy_path = "src"
 module = ["authlib", "authlib.*", "mcp", "mcp.*", "ortools", "ortools.*", "psycopg_pool", "psycopg_pool.*", "pypdfium2", "pypdfium2.*", "uvicorn", "uvicorn.*", "z3", "z3.*"]
 ignore_missing_imports = true
 
+
+[tool.towncrier]
+directory = "changelog.d"
+filename = "CHANGELOG.md"
+start_string = "<!-- towncrier release notes start -->\n"
+underlines = ["", "", ""]
+title_format = "## [{version}] - {project_date}"
+
+[[tool.towncrier.type]]
+name = "Security"
+directory = "security"
+
+[[tool.towncrier.type]]
+name = "Removed"
+directory = "removed"
+
+[[tool.towncrier.type]]
+name = "Deprecated"
+directory = "deprecated"
+
+[[tool.towncrier.type]]
+name = "Added"
+directory = "added"
+
+[[tool.towncrier.type]]
+name = "Changed"
+directory = "changed"
+
+[[tool.towncrier.type]]
+name = "Fixed"
+directory = "fixed"
