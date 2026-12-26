@@ -1,0 +1,223 @@
+{
+  "format": "rule-record/1",
+  "id": "drive.fact-register.pending-hud-proposal-on-section-214-verification.us",
+  "former_ids": [
+    "drive.fact_register.pending_hud_proposal_on_section_214_verification.us"
+  ],
+  "title": "HUD rule on Section 214 verification: status",
+  "statement": "HUD rule on Section 214 verification: status",
+  "program": "hud-rental-assistance-all-programs-shared-income-rent-and-eligibility-rules",
+  "agency": "Social Security Administration",
+  "jurisdiction": "US",
+  "kind": "parameter",
+  "entity": "household",
+  "unit": "text",
+  "period": "none",
+  "versions": [
+    {
+      "effective": {
+        "from": "2026-10-25",
+        "to": "2026-11-11"
+      },
+      "status": "active",
+      "value": "Verify citizenship or eligible status for all applicants and recipients of any age; prorated assistance becomes temporary; proposed rule (91 FR 8151), comments closed April 21, 2026, no final rule yet",
+      "legal_status": {
+        "checked_on": "2026-12-26",
+        "steps": [
+          {
+            "state": "proposed",
+            "on": "2026-02-20",
+            "citation": "91 FR 8151",
+            "url": "https://www.govinfo.gov/app/details/FR-2026-02-20/2026-03405"
+          },
+          {
+            "state": "final",
+            "on": "2026-11-12",
+            "citation": "91 FR 72978",
+            "url": "https://www.federalregister.gov/d/2026-23003",
+            "note": "Set to take effect December 14, 2026."
+          },
+          {
+            "state": "challenged",
+            "on": "2026-11-19",
+            "citation": "No. 1:26-cv-15176 (D. Mass.)",
+            "url": "https://www.govinfo.gov/content/pkg/USCOURTS-mad-1_26-cv-15176/pdf/USCOURTS-mad-1_26-cv-15176-0.pdf"
+          },
+          {
+            "state": "stopped",
+            "on": "2026-12-11",
+            "citation": "No. 1:26-cv-15176 (D. Mass.), memorandum and order",
+            "url": "https://www.govinfo.gov/content/pkg/USCOURTS-mad-1_26-cv-15176/pdf/USCOURTS-mad-1_26-cv-15176-0.pdf",
+            "covers": "everyone",
+            "note": "The order postpones the rule's effective date while the case goes on."
+          }
+        ]
+      },
+      "legal_basis": [
+        {
+          "citation": "U.S. District Court, D. Mass., No. 1:26-cv-15176, memorandum and order, December 11, 2026",
+          "role": "explains",
+          "url": "https://www.govinfo.gov/content/pkg/USCOURTS-mad-1_26-cv-15176/pdf/USCOURTS-mad-1_26-cv-15176-0.pdf",
+          "locator": "Page 1 and following",
+          "quote": "HUD accepted public comments on the Proposed Rule until April 21, 2026.",
+          "quote_sha256": "9122bd319adbf2b7f2fc0cd063fce8afef5c3d721cfbf2c180b54233100ff94b",
+          "retrieved_at": "2026-12-25"
+        }
+      ],
+      "evidence": {
+        "verified_by": "Claude Code session, 2026-12-25, for Graham O'Neill: read in the linked official source",
+        "verified_at": "2026-12-25"
+      },
+      "change": {
+        "by": "Claude Code session, 2026-12-25, for Graham O'Neill",
+        "at": "2026-12-25",
+        "reason": "The record says no final rule was found. HUD published one on November 12, 2026, but a federal court stopped it on December 11, 2026, so it is not in effect and the older rules still apply. The December 6 finding came before the court order."
+      },
+      "title": "HUD rule on Section 214 verification: status"
+    },
+    {
+      "effective": {
+        "from": "2026-11-12",
+        "to": "2026-12-10"
+      },
+      "status": "active",
+      "value": "Verify citizenship or eligible status for all applicants and recipients of any age; prorated assistance becomes temporary; final rule published November 12, 2026 (91 FR 72978), set to take effect December 14, 2026",
+      "legal_status": {
+        "checked_on": "2026-12-26",
+        "steps": [
+          {
+            "state": "proposed",
+            "on": "2026-02-20",
+            "citation": "91 FR 8151",
+            "url": "https://www.govinfo.gov/app/details/FR-2026-02-20/2026-03405"
+          },
+          {
+            "state": "final",
+            "on": "2026-11-12",
+            "citation": "91 FR 72978",
+            "url": "https://www.federalregister.gov/d/2026-23003",
+            "note": "Set to take effect December 14, 2026."
+          },
+          {
+            "state": "challenged",
+            "on": "2026-11-19",
+            "citation": "No. 1:26-cv-15176 (D. Mass.)",
+            "url": "https://www.govinfo.gov/content/pkg/USCOURTS-mad-1_26-cv-15176/pdf/USCOURTS-mad-1_26-cv-15176-0.pdf"
+          },
+          {
+            "state": "stopped",
+            "on": "2026-12-11",
+            "citation": "No. 1:26-cv-15176 (D. Mass.), memorandum and order",
+            "url": "https://www.govinfo.gov/content/pkg/USCOURTS-mad-1_26-cv-15176/pdf/USCOURTS-mad-1_26-cv-15176-0.pdf",
+            "covers": "everyone",
+            "note": "The order postpones the rule's effective date while the case goes on."
+          }
+        ]
+      },
+      "legal_basis": [
+        {
+          "citation": "91 FR 72978, HUD final rule, November 12, 2026",
+          "role": "sets",
+          "url": "https://www.federalregister.gov/d/2026-23003",
+          "locator": "Summary and Dates",
+          "quote": "This final rule revises HUD's Section 214 regulations to require the verification of U.S. citizenship or the eligible immigration status of all applicants and recipients of assistance under a covered program regardless of age. ... _Effective date:_ December 14, 2026.",
+          "quote_sha256": "116824821c62ccc12ec548e3af0582694161b21ab4df7506d56277a2fdad1697",
+          "retrieved_at": "2026-12-25"
+        }
+      ],
+      "evidence": {
+        "verified_by": "Claude Code session, 2026-12-25, for Graham O'Neill: read in the linked official source",
+        "verified_at": "2026-12-25"
+      },
+      "change": {
+        "by": "Claude Code session, 2026-12-25, for Graham O'Neill",
+        "at": "2026-12-25",
+        "reason": "The record says no final rule was found. HUD published one on November 12, 2026, but a federal court stopped it on December 11, 2026, so it is not in effect and the older rules still apply. The December 6 finding came before the court order."
+      },
+      "title": "HUD rule on Section 214 verification: status"
+    },
+    {
+      "effective": {
+        "from": "2026-12-11"
+      },
+      "status": "active",
+      "value": "Verify citizenship or eligible status for all applicants and recipients of any age; prorated assistance becomes temporary; final rule (91 FR 72978) is not in effect; a federal court stayed it on December 11, 2026, and the existing rules in 24 CFR part 5, subpart E still apply",
+      "legal_status": {
+        "checked_on": "2026-12-26",
+        "steps": [
+          {
+            "state": "proposed",
+            "on": "2026-02-20",
+            "citation": "91 FR 8151",
+            "url": "https://www.govinfo.gov/app/details/FR-2026-02-20/2026-03405"
+          },
+          {
+            "state": "final",
+            "on": "2026-11-12",
+            "citation": "91 FR 72978",
+            "url": "https://www.federalregister.gov/d/2026-23003",
+            "note": "Set to take effect December 14, 2026."
+          },
+          {
+            "state": "challenged",
+            "on": "2026-11-19",
+            "citation": "No. 1:26-cv-15176 (D. Mass.)",
+            "url": "https://www.govinfo.gov/content/pkg/USCOURTS-mad-1_26-cv-15176/pdf/USCOURTS-mad-1_26-cv-15176-0.pdf"
+          },
+          {
+            "state": "stopped",
+            "on": "2026-12-11",
+            "citation": "No. 1:26-cv-15176 (D. Mass.), memorandum and order",
+            "url": "https://www.govinfo.gov/content/pkg/USCOURTS-mad-1_26-cv-15176/pdf/USCOURTS-mad-1_26-cv-15176-0.pdf",
+            "covers": "everyone",
+            "note": "The order postpones the rule's effective date while the case goes on."
+          }
+        ]
+      },
+      "legal_basis": [
+        {
+          "citation": "HUD, Verification of Eligible Status",
+          "role": "sets",
+          "url": "https://www.hud.gov/hud-partners/verification-of-eligible-status",
+          "locator": "Notice at the top of the page",
+          "quote": "With this action, the final rule will not go into effect on December 14, 2026. The effective date of the final rule has been stayed pending further order from the court. Public housing agencies and Multifamily Housing Owners should continue to conduct business under the existing rules that govern the restriction on assistance to noncitizens in 24 CFR Part 5 Subpart E.",
+          "quote_sha256": "fe31f49768c1e9413346f1243f8e9af082f22de8d5fae1af8daf4be5be5b66d0",
+          "retrieved_at": "2026-12-25"
+        },
+        {
+          "citation": "91 FR 72978, HUD final rule, November 12, 2026",
+          "role": "sets",
+          "url": "https://www.federalregister.gov/d/2026-23003",
+          "locator": "Summary and Dates",
+          "quote": "This final rule revises HUD's Section 214 regulations to require the verification of U.S. citizenship or the eligible immigration status of all applicants and recipients of assistance under a covered program regardless of age. ... _Effective date:_ December 14, 2026.",
+          "quote_sha256": "116824821c62ccc12ec548e3af0582694161b21ab4df7506d56277a2fdad1697",
+          "retrieved_at": "2026-12-25"
+        }
+      ],
+      "evidence": {
+        "verified_by": "Claude Code session, 2026-12-25, for Graham O'Neill: read in the linked official source",
+        "verified_at": "2026-12-25"
+      },
+      "change": {
+        "by": "Claude Code session, 2026-12-25, for Graham O'Neill",
+        "at": "2026-12-25",
+        "reason": "The record says no final rule was found. HUD published one on November 12, 2026, but a federal court stopped it on December 11, 2026, so it is not in effect and the older rules still apply. The December 6 finding came before the court order."
+      },
+      "title": "HUD rule on Section 214 verification: status",
+      "notes": "The case is still open, so check the status again."
+    }
+  ],
+  "origin": [
+    {
+      "repository": "Nash0984/graham-oneill-website",
+      "commit": "896bff6",
+      "path": "artifacts/personal-portfolio/src/tools/rules-engine/loaded-rules/hud-rental-assistance-all-programs-shared-income-rent-and-eligibility-rules.json",
+      "locator": "record 16, id drive.fact_register.pending_hud_proposal_on_section_214_verification.us"
+    },
+    {
+      "repository": "fact_register.xlsx, sheet facts",
+      "path": "fact_register_xlsx_sheet_facts",
+      "locator": "row 758"
+    }
+  ]
+}

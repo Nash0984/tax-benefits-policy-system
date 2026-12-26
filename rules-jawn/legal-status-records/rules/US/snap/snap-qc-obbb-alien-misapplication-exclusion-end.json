@@ -1,0 +1,158 @@
+{
+  "format": "rule-record/1",
+  "id": "snap.qc.obbb-alien-misapplication-exclusion-end",
+  "former_ids": [
+    "snap.qc.obbb_alien_misapplication_exclusion_end"
+  ],
+  "title": "QC variance exclusion for misapplied OBBB noncitizen eligibility changes ends",
+  "description": "The last day of the quality control exclusion for errors in applying the 2025 law's changes to noncitizen eligibility (P.L. 119-21 sec. 10108). Errors after this date count.",
+  "statement": "The last day of the quality control exclusion for errors in applying the 2025 law's changes to noncitizen eligibility (P.L. 119-21 sec. 10108). Errors after this date count.",
+  "program": "snap",
+  "agency": "USDA Food and Nutrition Service",
+  "jurisdiction": "US",
+  "kind": "parameter",
+  "entity": "snap_unit",
+  "unit": "date",
+  "period": "none",
+  "versions": [
+    {
+      "effective": {
+        "from": "2025-07-04",
+        "to": "2026-11-18"
+      },
+      "status": "active",
+      "value": "2025-11-01",
+      "legal_status": {
+        "checked_on": "2026-12-26",
+        "steps": [
+          {
+            "state": "final",
+            "on": "2025-10-31",
+            "citation": "FNS Alien SNAP Eligibility memorandum (Oct. 31, 2025)",
+            "url": "https://www.usda.gov/sites/default/files/guidance-documents/fns.snap-obbb-alien-eligibility.pdf"
+          },
+          {
+            "state": "challenged",
+            "on": "2025-11-26",
+            "citation": "State of New York v. Rollins, 6:25-cv-02186 (D. Or.)",
+            "url": "https://www.courtlistener.com/docket/71966888/state-of-new-york-v-rollins/"
+          },
+          {
+            "state": "stopped",
+            "on": "2026-09-17",
+            "citation": "State of New York v. Rollins, 6:25-cv-02186 (D. Or.), Opinion and Order",
+            "url": "https://oag.ca.gov/system/files/attachments/press-docs/107-opinion-and-order-msj.pdf",
+            "covers": "everyone",
+            "note": "The order vacated the November 1, 2025 end date."
+          }
+        ]
+      },
+      "legal_basis": [
+        {
+          "citation": "FNS SNAP Provisions of the OBBB Act of 2025: Alien SNAP Eligibility - Implementation Memorandum (2025-10-31)",
+          "role": "sets",
+          "url": "https://www.usda.gov/sites/default/files/guidance-documents/fns.snap-obbb-alien-eligibility.pdf",
+          "quote": "until the exclusionary period end date on November 1, 2025",
+          "quote_sha256": "fbe789a9218616969f7e352bffbef590b63deed715f0d1e71bd597ca8af22345"
+        },
+        {
+          "citation": "FNS SNAP Provisions of the OBBB Act of 2025: Alien SNAP Eligibility - Implementation Memorandum (2025-10-31)",
+          "role": "changes",
+          "role_detail": "adds_or_changes_requirement",
+          "document_id": "fna-snap-obbb-alien-eligibility-memo-2025-10-31",
+          "document_type": "memo",
+          "retrieved_at": "2026-11-08",
+          "reviewed_by": "Graham O'Neill, signed off 2026-10-12 on an online read; the stored copy with this sha256 was added 2026-11-08",
+          "role_note": "The FNS implementation memo states the end of the quality control exclusion period recorded in this rule",
+          "url": "https://www.usda.gov/sites/default/files/guidance-documents/fns.snap-obbb-alien-eligibility.pdf",
+          "document_sha256": "ffbe500f544fe1a55b83c999b1ac0f073b2cdf88464dae25eff4e903818f854f"
+        }
+      ],
+      "evidence": {
+        "verified_by": "Graham O'Neill, signed off 2026-10-12 on an online read; the stored copy with this sha256 was added 2026-11-08",
+        "verified_at": "2026-10-12"
+      },
+      "change": {
+        "by": "Graham O'Neill, signed off 2026-10-12 on an online read; the stored copy with this sha256 was added 2026-11-08",
+        "at": "2026-10-12",
+        "reason": "Imported from Nash0984/qc_platform settings/rules at e2b2e7e7."
+      },
+      "title": "QC variance exclusion for misapplied OBBB noncitizen eligibility changes ends",
+      "notes": "The quoted passage is in the stored copy settings/sources/fna-snap-obbb-alien-eligibility-memo-2025-10-31.txt. The variance exclusion check reads it: a finding that records this exclusion is left out of the error only when the action on the case fell from the start date of this record to this date, on or after the day the State put the change in effect; a State that put it in effect after this date gets no exclusion (7 CFR 275.12(d)(2)(vii)). The memo says early implementation does not apply. A court set this end date aside on September 17, 2026, and USDA replaced it on November 19, 2026. It is kept as the date USDA had published until then."
+    },
+    {
+      "effective": {
+        "from": "2026-11-19"
+      },
+      "status": "active",
+      "value": "2027-04-02",
+      "legal_status": {
+        "checked_on": "2026-12-26",
+        "steps": [
+          {
+            "state": "final",
+            "on": "2026-11-19",
+            "citation": "FNA Alien SNAP Eligibility memorandum, revised (Nov. 19, 2026)",
+            "url": "https://www.usda.gov/sites/default/files/guidance-documents/fna.snap-obbbAlienEligibility.pdf"
+          },
+          {
+            "state": "challenged",
+            "on": "2026-11-25",
+            "citation": "State of New York v. Rollins, 26-8026 (9th Cir.)",
+            "url": "https://www.courtlistener.com/docket/71966888/state-of-new-york-v-rollins/",
+            "note": "USDA appeals the order that set aside the earlier end date, and says the new date ends if that order is overturned."
+          }
+        ]
+      },
+      "legal_basis": [
+        {
+          "citation": "FNA, SNAP Implementation of the OBBB Act of 2025: Alien SNAP Eligibility - Revised (2026-11-19)",
+          "role": "sets",
+          "url": "https://www.usda.gov/sites/default/files/guidance-documents/fna.snap-obbbAlienEligibility.pdf",
+          "quote": "SNAP households until the exclusionary period end date on April 2, 2027.",
+          "quote_sha256": "3625e60cbd5ca06550d9dd274b9cfc693496320177ea1728799cdcee1c802c37",
+          "retrieved_at": "2026-12-26"
+        },
+        {
+          "citation": "State of New York v. Rollins, 6:25-cv-02186 (D. Or. Sept. 17, 2026), Opinion and Order (ECF No. 107)",
+          "role": "explains",
+          "url": "https://oag.ca.gov/system/files/attachments/press-docs/107-opinion-and-order-msj.pdf",
+          "retrieved_at": "2026-12-26"
+        }
+      ],
+      "evidence": {
+        "verified_by": "Claude Code session, 2026-12-26, for Graham O'Neill: read in the linked official source",
+        "verified_at": "2026-12-26"
+      },
+      "change": {
+        "by": "Claude Code session, 2026-12-26, for Graham O'Neill",
+        "at": "2026-12-26",
+        "reason": "USDA reissued its memo on November 19, 2026 after the court order, and moved the end of the exclusion from November 1, 2025 to April 2, 2027."
+      },
+      "title": "QC variance exclusion for misapplied OBBB noncitizen eligibility changes ends",
+      "notes": "Use the day of the quality control decision as the date for this rule, not the sample month: the memo applies the new period to cases from July 4, 2025 on, and has States correct Fiscal Year 2026 cases already sent in. The excluded period runs from July 4, 2025 through this date. USDA counts 120 days from a revised implementation date of December 3, 2026. The memo keeps this date only unless and until the September 17, 2026 order is overturned on appeal. The memo replaces the exclusion period of the October 31, 2025 memo, regardless of the day the State put the change in effect."
+    }
+  ],
+  "tests": [
+    {
+      "name": "day before USDA reissued its memo",
+      "on": "2026-11-18",
+      "facts": {},
+      "expect": "2025-11-01"
+    },
+    {
+      "name": "day USDA reissued its memo",
+      "on": "2026-11-19",
+      "facts": {},
+      "expect": "2027-04-02"
+    }
+  ],
+  "origin": [
+    {
+      "repository": "Nash0984/qc_platform",
+      "commit": "e2b2e7e7",
+      "path": "settings/rules/snap-qc-procedure.json",
+      "locator": "record 5, id snap.qc.obbb_alien_misapplication_exclusion_end"
+    }
+  ]
+}

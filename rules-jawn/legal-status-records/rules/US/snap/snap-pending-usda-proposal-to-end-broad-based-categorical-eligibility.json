@@ -1,0 +1,102 @@
+{
+  "format": "rule-record/1",
+  "id": "snap.pending-usda-proposal-to-end-broad-based-categorical-eligibility",
+  "title": "USDA proposal to end broad-based categorical eligibility: status",
+  "statement": "USDA proposed on November 10, 2026 to end the option that lets a jurisdiction raise SNAP's income and asset limits through a TANF-funded service. It is a proposal and changes no limit today.",
+  "program": "snap",
+  "agency": "USDA Food and Nutrition Administration",
+  "jurisdiction": "US",
+  "kind": "parameter",
+  "entity": "household",
+  "unit": "json",
+  "period": "none",
+  "versions": [
+    {
+      "effective": {
+        "from": "2026-11-10"
+      },
+      "status": "active",
+      "value": {
+        "status": "proposed",
+        "comment_end_date": "2026-12-10",
+        "in_effect": false,
+        "proposed_effective_date": null,
+        "would_remove": [
+          "7 CFR 273.2(j)(2)(i)(B)",
+          "7 CFR 273.2(j)(2)(i)(C)",
+          "7 CFR 273.2(j)(2)(ii)"
+        ],
+        "would_keep": [
+          "TANF assistance",
+          "SSI",
+          "general assistance"
+        ],
+        "docket": "FNA-2026-0661",
+        "rin": "0584-AF10"
+      },
+      "legal_status": {
+        "checked_on": "2026-12-26",
+        "steps": [
+          {
+            "state": "proposed",
+            "on": "2026-11-10",
+            "citation": "91 FR 72454",
+            "url": "https://www.federalregister.gov/documents/2026/11/10/2026-22936/supplemental-nutrition-assistance-program-reforming-categorical-eligibility"
+          }
+        ]
+      },
+      "legal_basis": [
+        {
+          "citation": "91 FR 72454, Supplemental Nutrition Assistance Program: Reforming Categorical Eligibility (proposed rule)",
+          "role": "sets",
+          "url": "https://www.federalregister.gov/documents/2026/11/10/2026-22936/supplemental-nutrition-assistance-program-reforming-categorical-eligibility",
+          "quote": "The proposed rule would remove 7 CFR 273.2(j)(2)(i)(B), (2)(i)(C), and (2)(ii), meaning States would no longer be permitted to confer categorical eligibility for SNAP to households that receive non-cash or in-kind TANF- or State MOE-funded benefits or services, other than TANF assistance.",
+          "quote_sha256": "5f2b76ac9fe6a2e7b69716e26692fac1ac476dd256a919078232aae6b2610ca1",
+          "retrieved_at": "2026-12-26"
+        }
+      ],
+      "evidence": {
+        "verified_by": "Claude Code session, 2026-12-26, for Graham O'Neill: read in the linked official source",
+        "verified_at": "2026-12-26"
+      },
+      "change": {
+        "by": "Claude Code session, 2026-12-26, for Graham O'Neill",
+        "at": "2026-12-26",
+        "reason": "First version. The website found that the shared rules did not hold this."
+      },
+      "title": "USDA proposal to end broad-based categorical eligibility: status",
+      "notes": "Comments closed December 10, 2026. No final rule was found on December 26, 2026."
+    }
+  ],
+  "tests": [
+    {
+      "name": "Proposed, not in effect, on December 26, 2026",
+      "on": "2026-12-26",
+      "facts": {},
+      "expect": {
+        "status": "proposed",
+        "comment_end_date": "2026-12-10",
+        "in_effect": false,
+        "proposed_effective_date": null,
+        "would_remove": [
+          "7 CFR 273.2(j)(2)(i)(B)",
+          "7 CFR 273.2(j)(2)(i)(C)",
+          "7 CFR 273.2(j)(2)(ii)"
+        ],
+        "would_keep": [
+          "TANF assistance",
+          "SSI",
+          "general assistance"
+        ],
+        "docket": "FNA-2026-0661",
+        "rin": "0584-AF10"
+      }
+    }
+  ],
+  "origin": [
+    {
+      "repository": "Nash0984/benefit-and-tax-rules",
+      "path": "rules/US/snap/snap-pending-usda-proposal-to-end-broad-based-categorical-eligibility.json"
+    }
+  ]
+}

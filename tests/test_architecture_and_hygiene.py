@@ -58,6 +58,8 @@ TEXT_EXTENSIONS = {
 RESEARCH_EVIDENCE = REPO_ROOT / "research"
 # Rules jawn records are pinned byte for byte under a SHA-256 lock and quote their sources' characters.
 PINNED_RULES_JAWN_RECORDS = REPO_ROOT / "rules-jawn" / "records"
+# The rules jawn records read for legal status are pinned the same way, under their own lock.
+PINNED_RULES_JAWN_LEGAL_STATUS_RECORDS = REPO_ROOT / "rules-jawn" / "legal-status-records"
 # The exported chapter and figure tables copy each source quote as written (the section sign, curly
 # quotes), as the pinned rules jawn records do; `policy-system export-cms-tables` writes them.
 EXPORTED_CMS_TABLES = (REPO_ROOT / "exports" / "cms_policy_chapters.csv", REPO_ROOT / "exports" / "cms_policy_parameters.csv")
@@ -243,6 +245,7 @@ class ScreamingArchitectureAndHygieneGuardTests(unittest.TestCase):
                 path.is_relative_to(VENDORED_USWDS)
                 or path.is_relative_to(RESEARCH_EVIDENCE)
                 or path.is_relative_to(PINNED_RULES_JAWN_RECORDS)
+                or path.is_relative_to(PINNED_RULES_JAWN_LEGAL_STATUS_RECORDS)
                 or path in EXPORTED_CMS_TABLES
             ):
                 continue
@@ -288,6 +291,9 @@ class ScreamingArchitectureAndHygieneGuardTests(unittest.TestCase):
             if _is_in_skipped_directory(path):
                 continue
             if path.is_relative_to(RESEARCH_EVIDENCE):
+                continue
+            if path.is_relative_to(PINNED_RULES_JAWN_LEGAL_STATUS_RECORDS):
+                # Byte-for-byte rules jawn records under a SHA-256 lock; they quote their sources.
                 continue
             text = path.read_text(encoding="utf-8")
             m = BANNED_BUZZWORD_RX.search(text)
