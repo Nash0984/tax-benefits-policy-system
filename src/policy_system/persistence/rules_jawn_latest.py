@@ -25,6 +25,7 @@ from policy_system.persistence.rules_jawn_figures import (
     _figures_from_record,
     apply_to_postgres,
     audit_figure,
+    entries_rules_jawn_now_agrees_with,
     load_pinned_figures,
     register_id,
 )
@@ -121,6 +122,10 @@ def figures_from_pack(
             held.append(f"{rule_id}: {'; '.join(reasons)}")
         else:
             applied.extend(figures)
+        held.extend(
+            f"rules jawn now agrees with {entry}; remove it from NAVIGATOR_CHECKS_AHEAD_OF_RULES_JAWN"
+            for entry in entries_rules_jawn_now_agrees_with(figures)
+        )
     return applied, held
 
 
