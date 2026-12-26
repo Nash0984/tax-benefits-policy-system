@@ -130,3 +130,18 @@ def test_a_rate_quote_may_print_three_decimals() -> None:
 
     quote = "$ 342.00 plus 2.750% of the amount in excess of $ 26,050"
     assert any(quote_contains_literal(quote, lit) for lit in candidate_quote_literals(27_500, "ppm"))
+
+
+def test_rate_quotes_as_rate_tables_print_them() -> None:
+    from policy_system.persistence.repository_models import (
+        candidate_quote_literals,
+        quote_contains_literal,
+    )
+
+    for quote, ppm in (
+        ("$ 17,000 $ 720 + 5.75 % $ 17,000", 57_500),
+        ("Pay $0.00 plus .25% over $0.00.", 2_500),
+        ("$ 0 $ 20,000 .014", 14_000),
+        ("$ 40,000 $ 75,000 .05525", 55_250),
+    ):
+        assert any(quote_contains_literal(quote, lit) for lit in candidate_quote_literals(ppm, "ppm")), quote

@@ -374,6 +374,10 @@ def candidate_quote_literals(value_int: int, unit: ParameterUnit) -> list[str]:
                 f"{pct_ppm:g} percent",
                 f"{pct_ppm:.2f} percent",
                 f"{pct_ppm:.3f} percent",
+                # Rate tables print "5.75 %", ".25%" and ".014" too.
+                f"{pct_ppm:g} %",
+                f"{pct_ppm:g}%".lstrip("0") if pct_ppm < 1 else f"{pct_ppm:g}%",
+                f"{dec_ppm:g}".lstrip("0") if dec_ppm < 1 else f"{dec_ppm:g}",
                 f"{dec_ppm:g}",
                 f"{dec_ppm:.6f}".rstrip("0").rstrip("."),
                 f"x{dec_ppm:g}",
