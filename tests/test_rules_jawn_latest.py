@@ -290,3 +290,24 @@ def test_db_sync_with_pinned_never_reads_the_network() -> None:
         _migrated(connection)
         lines = sync_rules_jawn_figures(connection, APPROVED, pinned=True, get=forbidden)
         assert lines[0].startswith("Rules jawn pinned figures: ")
+
+
+def test_a_release_that_cannot_be_loaded_falls_back_to_the_pinned_commit(monkeypatch) -> None:
+    import contextlib
+
+    from policy_system.persistence import rules_jawn_latest as latest
+
+    class Connection:
+        def transaction(self):  # noqa: ANN202
+            return contextlib.nullcontext()
+
+    def broken(*_args, **_kwargs):  # noqa: ANN002, ANN003, ANN202
+        raise TypeError("unsupported operand type(s) for *: 'NoneType' and 'int'")
+
+    monkeypatch.setattr(latest, "fetch_latest_release", lambda *_a: _pack())
+    monkeypatch.setattr(latest, "apply_latest_to_postgres", broken)
+    monkeypatch.setattr(latest, "load_pinned_figures", lambda: [])
+    monkeypatch.setattr(latest, "apply_to_postgres", lambda _c, figures: len(figures))
+    lines = latest._sync_figures(Connection(), APPROVED, pinned=False, base_url="x", get=lambda _u: b"")
+    assert lines[0].startswith(f"WARNING: rules release {COMMIT[:8]} could not be loaded (TypeError")
+    assert lines[-1] == "Rules jawn pinned figures: 0 rows replaced."
