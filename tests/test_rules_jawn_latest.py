@@ -63,6 +63,8 @@ def _record(
                 "status": "active",
                 "value": value_cents,
                 "legal_basis": [{"citation": "Test citation", "quote": quote, "url": url}],
+                # A new release's change is checked after every Navigator and pinned row was.
+                "change": {"at": "2027-06-30"},
             }
         ],
     }
