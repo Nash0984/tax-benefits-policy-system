@@ -32,6 +32,8 @@ ENGINE_CORRECTION_FILES = (
     "032_arkansas_165_percent_limit_is_for_elderly_or_disabled_households.sql",
     "033_snap_utility_allowances_for_fy2027_from_each_agency.sql",
     "034_new_york_household_credit_for_the_earned_income_credit.sql",
+    "035_medicare_savings_program_figures_by_year.sql",
+    "036_ssi_state_supplements_by_year.sql",
     "038_maine_utility_allowances_until_its_next_rule_is_adopted.sql",
 )
 CORRECTION_RECORDED_AT = datetime(2026, 12, 12, tzinfo=UTC)
@@ -40,6 +42,7 @@ PERIOD_SPLIT_RECORDED_AT = datetime(2026, 12, 25, tzinfo=UTC)
 DIMENSION_MOVE_RECORDED_AT = datetime(2026, 12, 26, tzinfo=UTC)
 FIGURE_REPLACEMENT_RECORDED_AT = datetime(2026, 12, 26, tzinfo=UTC)
 RETIRED_FIGURE_RECORDED_AT = datetime(2026, 12, 26, tzinfo=UTC)
+YEARLY_FIGURE_RECORDED_AT = datetime(2026, 12, 26, tzinfo=UTC)
 _QUOTE_REPLACEMENTS = re.compile(
     r"^\s*WITH\s+corrected\s*\([^)]*\)\s*AS\s*\(VALUES\s+(.*?)\)\s*,\s*closed\s+AS\b",
     re.IGNORECASE | re.DOTALL,
@@ -58,6 +61,10 @@ _FIGURE_REPLACEMENTS = re.compile(
 )
 _RETIRED_FIGURES = re.compile(
     r"^\s*WITH\s+retired_figure\s*\([^)]*\)\s*AS\s*\(VALUES\s+(.*?)\)\s*UPDATE\b",
+    re.IGNORECASE | re.DOTALL,
+)
+_YEARLY_FIGURES = re.compile(
+    r"^\s*WITH\s+yearly_figure\s*\([^)]*\)\s*AS\s*\(VALUES\s+(.*?)\)\s*,\s*closed\s+AS\b",
     re.IGNORECASE | re.DOTALL,
 )
 _SOURCE_URL_UPDATE = re.compile(
@@ -95,6 +102,7 @@ class SeedFigureCorrectionsMixin:
             self._apply_dimension_moves(sql_text)
             self._apply_figure_replacements(sql_text)
             self._apply_retired_figures(sql_text)
+            self._apply_yearly_figures(sql_text)
 
     def _apply_quote_replacements(self, sql_text: str) -> None:
         """Replaces current parameter rows by a new row with the quote, citation and address of
@@ -290,6 +298,55 @@ class SeedFigureCorrectionsMixin:
                         dimension,
                     ) and (eff_from, eff_to) == dates:
                         self.parameters[index] = (param, eff_from, eff_to, start, RETIRED_FIGURE_RECORDED_AT)
+
+    def _apply_yearly_figures(self, sql_text: str) -> None:
+        """Replaces each current row of a `yearly_figure` tuple's series and old period, a figure
+        held for several years, by one row for each of its tuples: each year's own period, figure,
+        quote, citation and address. A series with no current row for the old period is left alone."""
+        from policy_system.persistence.repository_models import compute_sha256_hex
+        from policy_system.persistence.seed_repository import (
+            _parse_daterange,
+            _split_sql_statements,
+            _split_sql_tuples,
+        )
+
+        for statement in _split_sql_statements(sql_text):
+            match = _YEARLY_FIGURES.match(statement)
+            if match is None:
+                continue
+            years: dict[tuple[str, str, str, tuple[date, date | None]], list[list[str]]] = {}
+            for token_row in _split_sql_tuples(match.group(1)):
+                fields = [unquote_sql_literal(token) for token in token_row]
+                jurisdiction, key, dimension, old, *_rest, sha = fields
+                if compute_sha256_hex(fields[7]) != sha:
+                    raise ValueError(f"Migration quote_sha256 mismatch on ({jurisdiction}, {key}, {dimension})")
+                years.setdefault((jurisdiction, key, dimension, _parse_daterange(old)), []).append(fields)
+            for (jurisdiction, key, dimension, old_dates), rows in years.items():
+                for index, (param, eff_from, eff_to, start, end) in enumerate(list(self.parameters)):
+                    if end is not None or (param.jurisdiction_code, param.param_key, param.dimension) != (
+                        jurisdiction,
+                        key,
+                        dimension,
+                    ) or (eff_from, eff_to) != old_dates:
+                        continue
+                    self.parameters[index] = (param, eff_from, eff_to, start, YEARLY_FIGURE_RECORDED_AT)
+                    for fields in rows:
+                        _, _, _, _, period, value, citation, quote, url, checked, sha = fields
+                        year_from, year_to = _parse_daterange(period)
+                        year_row = param.model_copy(
+                            update={
+                                "param_id": f"param-{len(self.parameters)}",
+                                "value_int": int(value),
+                                "citation": citation,
+                                "source_quote": quote,
+                                "source_url": url,
+                                "checked_date": date.fromisoformat(checked),
+                                "quote_sha256": sha,
+                                "effective_from": year_from,
+                                "effective_to": year_to,
+                            }
+                        )
+                        self.parameters.append((year_row, year_from, year_to, YEARLY_FIGURE_RECORDED_AT, None))
 
     def _current_rows_to_replace(
         self,
