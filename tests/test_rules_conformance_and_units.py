@@ -669,7 +669,8 @@ class TestPrimarySourcePolicySystem(unittest.TestCase):
     def test_08_arch02_federal_regular_tax_senior_deduction_and_scope_gate(self) -> None:
         # 1. Single age-67 filer in TY2026 at $30,000 AGI:
         # TY2026 Single std ($16,100) + age-65+ senior ded ($6,000) = $22,100 -> taxable =
-        # $7,900 -> 10% tax = $790.00
+        # $7,900. Under $100,000 the tax comes from the IRS Tax Table: the $7,900 to $7,950
+        # row is taxed at its midpoint, $7,925 x 10% = $792.50, so $793.00.
         tax_1, taxable_1, _, err_1 = compute_federal_regular_tax_cents(
             repo=self.repo,
             jurisdiction="pa",
@@ -680,13 +681,15 @@ class TestPrimarySourcePolicySystem(unittest.TestCase):
         )
         self.assertIsNone(err_1)
         self.assertEqual(taxable_1, 790_000)
-        self.assertEqual(tax_1, 79_000)
+        self.assertEqual(tax_1, 79_300)
 
         # 2. Senior deduction 6% phase-out above $75,000: Single age-67 at $108,000 AGI:
         # Excess = $33,000 * 6% = $1,980 -> senior ded = $4,020 -> taxable = $108,000 -
         # $16,100 - $4,020 = $87,880.
         # TY2026 Single brackets: 10%*$12,400 ($1,240) + 12%*$38,000 ($4,560) +
-        # 22%*$37,480 ($8,245.60) = $14,045.60
+        # 22%*$37,480 ($8,245.60) = $14,045.60 by the brackets. Under $100,000 the IRS Tax
+        # Table taxes the $87,850 to $87,900 row at its midpoint, $87,875: $1,240 + $4,560 +
+        # 22%*$37,475 ($8,244.50) = $14,044.50, so $14,045.
         tax_2, taxable_2, _, err_2 = compute_federal_regular_tax_cents(
             repo=self.repo,
             jurisdiction="pa",
@@ -697,13 +700,14 @@ class TestPrimarySourcePolicySystem(unittest.TestCase):
         )
         self.assertIsNone(err_2)
         self.assertEqual(taxable_2, 8_788_000)
-        self.assertEqual(tax_2, 1_404_600)
+        self.assertEqual(tax_2, 1_404_500)
 
         # 3. HoH age-67 grandparent raising 1 grandchild (age 10) at $42,000/yr ($3,500/mo):
         # HoH std ($24,150) + senior ded ($6,000) = $30,150 -> taxable = $11,850 (<=
         # $17,700 10% HoH ceiling)
-        # Regular tax = $1,185.00; Max CTC = $2,200 -> Nonrefundable CTC = $1,185.00, ACTC
-        # = $1,015.00!
+        # Regular tax from the IRS Tax Table ($11,850 to $11,900 row, midpoint $11,875 x 10%
+        # = $1,187.50) = $1,188.00; Max CTC = $2,200 -> Nonrefundable CTC = $1,188.00, ACTC
+        # = $1,012.00
         senior_hoh = [
             PersonFact(
                 person_id="p1",
@@ -728,8 +732,8 @@ class TestPrimarySourcePolicySystem(unittest.TestCase):
         )
         ctc_hoh = next(r for r in ev_hoh.results if r.program == "Child Tax Credit")
         actc_hoh = next(r for r in ev_hoh.results if r.program == "Additional Child Tax Credit")
-        self.assertEqual(ctc_hoh.annual_amount_cents, 118_500)
-        self.assertEqual(actc_hoh.annual_amount_cents, 101_500)
+        self.assertEqual(ctc_hoh.annual_amount_cents, 118_800)
+        self.assertEqual(actc_hoh.annual_amount_cents, 101_200)
 
         # 4. ARCH-02 fail-closed: has_amt_qbi_cap_gains_or_itemized_deductions=True -> OUT_OF_SCOPE
         ev_oos = self.evaluator.evaluate_all(
