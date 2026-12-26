@@ -25,6 +25,11 @@ class DwellingAndCaseFacts(BaseModel):
     as_of_recorded: AwareDatetime | None = None
     monthly_rent_or_mortgage_cents: int | None = None
     has_heating_cooling_or_liheap_gt_20: bool | None = None
+    # True when the household's only claim to the heating and cooling utility allowance is an
+    # energy assistance (LIHEAP) payment over $20, with no heating or cooling cost of its own.
+    # Since P.L. 119-21 sec. 10103 (Food and Nutrition Act sec. 5(e)(6)(C)(iv)), that payment
+    # gives the allowance only to a household with an elderly or disabled member.
+    heating_cooling_only_from_energy_assistance: bool = False
     utility_allowance_tier: UtilityAllowanceTier | None = None
     is_homeless_with_shelter_costs: bool = False
     snap_application_day_of_month: int | None = None
