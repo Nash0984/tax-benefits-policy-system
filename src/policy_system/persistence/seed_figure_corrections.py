@@ -40,6 +40,8 @@ ENGINE_CORRECTION_FILES = (
     "040_paid_leave_figures_by_period_from_each_agency.sql",
     "041_state_median_income_by_fiscal_year.sql",
     "042_virgin_islands_gross_limit_start_date_is_not_confirmed.sql",
+    "043_figure_quotes_in_the_sources_own_words.sql",
+    "044_philadelphia_loop_2025_income_limits.sql",
 )
 CORRECTION_RECORDED_AT = datetime(2026, 12, 12, tzinfo=UTC)
 QUOTE_REPLACEMENT_RECORDED_AT = datetime(2026, 12, 19, tzinfo=UTC)
