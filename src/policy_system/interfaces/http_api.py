@@ -678,7 +678,7 @@ def create_app_and_mcp(
 
     @mcp.tool()
     def map_confirmed_documents_to_case(payload: DocumentMapToCaseRequest) -> dict[str, Any]:
-        """Maps confirmed documents onto household/case facts with IRC 7216 gating and evaluates all 15 programs."""
+        """Maps confirmed documents onto household/case facts with IRC 7216 gating and evaluates every program."""
         svc = service_provider()
         return cast(dict[str, Any], jsonable_encoder(svc.map_documents_to_case(payload)))
 
