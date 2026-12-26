@@ -243,7 +243,9 @@ vectors:
     jurisdiction: nyc
     as_of_date: 2026-11-27
     citation: "N.Y. Tax Law sec. 606(d), N.Y.C. Admin. Code sec. 11-1706(d) & Form IT-215 Worksheet C"
-    description: "NYC head-of-household with 2 children at $24,000 NYAGI receives $7,288 federal EITC plus $3,279.60 combined NYS (30% = $2,186.40) and NYC (15% band = $1,093.20) EITC."
+    # Form IT-215 line 16 subtracts the smaller of the NYS tax and the $70 household credit (IT-201
+    # table 2, $22,000 to $25,000, 3 people) from 30% of the federal credit: $2,186.40 - $70 = $2,116.40.
+    description: "NYC head-of-household with 2 children at $24,000 NYAGI receives $7,288 federal EITC plus $3,209.60 combined NYS (30% = $2,186.40, less the $70 household credit = $2,116.40) and NYC (15% band = $1,093.20) EITC."
     inputs:
       qualifying_children: 2
       monthly_wages_cents: 200000
@@ -251,7 +253,7 @@ vectors:
     expected:
       eitc_annual_cents: 728800
       actc_annual_cents: 322500
-      state_eitc_annual_cents: 327960
+      state_eitc_annual_cents: 320960
 
   # Vector 12: Philadelphia Homestead ($1,399.80 at 1.3998%) & LOOP (120% AMI + current taxes)
   - id: phl_homestead_and_loop_tenure_spike_ami_taxes

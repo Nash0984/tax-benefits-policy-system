@@ -53,6 +53,8 @@ POSTGRES_MIGRATIONS = (
     "032_arkansas_165_percent_limit_is_for_elderly_or_disabled_households.sql",
     # 033 splits SNAP utility allowances at October 1, 2026 and adds two Nassau and Suffolk rows.
     "033_snap_utility_allowances_for_fy2027_from_each_agency.sql",
+    # 034 adds 210 New York household credit rows.
+    "034_new_york_household_credit_for_the_earned_income_credit.sql",
 )
 CAN_RUN_POSTGRES = shutil.which("initdb") is not None and os.geteuid() != 0
 

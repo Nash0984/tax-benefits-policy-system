@@ -30,6 +30,10 @@ from policy_system.rules.ir_ast import (
     scale_expr,
     sub_expr,
 )
+from policy_system.rules.new_york_earned_income_credit_ir import (
+    new_york_eitc_less_household_credit,
+    nyc_exact_1bps_scaled_tree,
+)
 
 
 def build_federal_eitc_rule_ir(
@@ -349,45 +353,6 @@ def build_ctc_actc_rule_ir(
     return spec, param_values
 
 
-def _build_nyc_exact_1bps_scaled_tree(
-    nyagi_d_ref: IntExpr,
-    fed_eitc_ref: IntExpr,
-    lo_d: int,
-    hi_d: int,
-    base_bps: int,
-    t_start_minus_1: int,
-    slope_ppm: int,
-) -> IntExpr:
-    """
-    Partitions an NYC EITC $2,500 ramp [lo_d, hi_d] into exact 1-bps sub-intervals and emits
-    a balanced O(log K) QF_LIA IteInt tree returning `bps * fed_eitc_ref` (with zero FloorDivConst
-    nodes inside the tree so Z3 solves in <5 ms with exact single-cent parity!).
-    """
-    intervals: list[tuple[int, int, int]] = []
-    cur_lo = lo_d
-    cur_bps = base_bps - ((cur_lo - t_start_minus_1) * slope_ppm + 50) // 100
-    for d in range(lo_d + 1, hi_d + 1):
-        b = base_bps - ((d - t_start_minus_1) * slope_ppm + 50) // 100
-        if b != cur_bps:
-            intervals.append((cur_lo, d - 1, cur_bps))
-            cur_lo = d
-            cur_bps = b
-    intervals.append((cur_lo, hi_d, cur_bps))
-
-    def _rec(arr: list[tuple[int, int, int]]) -> IntExpr:
-        if len(arr) == 1:
-            return scale_expr(arr[0][2], fed_eitc_ref)
-        mid = len(arr) // 2
-        split_hi = arr[mid - 1][1]
-        return IteInt(
-            CompareOp("<=", nyagi_d_ref, ConstInt(split_hi)),
-            _rec(arr[:mid]),
-            _rec(arr[mid:]),
-        )
-
-    return _rec(intervals)
-
-
 def build_state_tax_credit_rule_ir(
     repo: PolicyRepositoryProtocol,
     jurisdiction: str,
@@ -630,6 +595,14 @@ def build_state_tax_credit_rule_ir(
             elif is_refundable == 0:
                 raw_base = MinExpr(raw_base, StepRef("estimated_state_income_tax"))
 
+        # New York: Form IT-215 line 16 takes off the household credit (new_york_earned_income_credit_ir).
+        ny_steps, ny_cites, raw_base = new_york_eitc_less_household_credit(
+            repo, jurisdiction, as_of_date, filing_status, num_qualifying_children, v_agi, raw_base, cite,
+            state_tax_liability_override_cents, as_of_recorded,
+        )
+        extra_steps.extend(ny_steps)
+        cites_set.update(ny_cites)
+
         has_nyc = all(spec_k in res for spec_k in nyc_specs)
         if has_nyc:
             nyc_cite = res[("nyc_eitc_rate_band_bps", "band:under_5000")].citation
@@ -650,10 +623,10 @@ def build_state_tax_credit_rule_ir(
             slope = res[("nyc_eitc_ramp_slope_ppm", "default")].value_int
 
             nyagi_ref = StepRef("agi_dollars")
-            ramp1 = _build_nyc_exact_1bps_scaled_tree(nyagi_ref, fed_ref, t1, t2 - 1, r30, t1 - 1, slope)
-            ramp2 = _build_nyc_exact_1bps_scaled_tree(nyagi_ref, fed_ref, t3, t4 - 1, r25, t3 - 1, slope)
-            ramp3 = _build_nyc_exact_1bps_scaled_tree(nyagi_ref, fed_ref, t5, t6 - 1, r20, t5 - 1, slope)
-            ramp4 = _build_nyc_exact_1bps_scaled_tree(nyagi_ref, fed_ref, t7, t8 - 1, r15, t7 - 1, slope)
+            ramp1 = nyc_exact_1bps_scaled_tree(nyagi_ref, fed_ref, t1, t2 - 1, r30, t1 - 1, slope)
+            ramp2 = nyc_exact_1bps_scaled_tree(nyagi_ref, fed_ref, t3, t4 - 1, r25, t3 - 1, slope)
+            ramp3 = nyc_exact_1bps_scaled_tree(nyagi_ref, fed_ref, t5, t6 - 1, r20, t5 - 1, slope)
+            ramp4 = nyc_exact_1bps_scaled_tree(nyagi_ref, fed_ref, t7, t8 - 1, r15, t7 - 1, slope)
 
             nyc_scaled_num: IntExpr = IteInt(
                 CompareOp("<", nyagi_ref, ConstInt(t1)),
