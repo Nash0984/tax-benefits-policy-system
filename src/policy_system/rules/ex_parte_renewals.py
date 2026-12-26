@@ -32,6 +32,7 @@ from policy_system.rules.change_reporting import (
 from policy_system.rules.evaluator import (
     DwellingAndCaseFacts,
 )
+from policy_system.rules.evaluator_params import resolve_chip_child_limit
 from policy_system.rules.ex_parte_models import (
     AUTHORIZATION_BOUNDARY_NOTICE,
     DEFAULT_AVS_PROXIMITY_BUFFER_CENTS,
@@ -424,11 +425,10 @@ def evaluate_ex_parte_renewal(
                 c_key = ("medicaid_child_6_18_magi_bps", "default")
             c_bps = params[c_key].value_int if c_key in params else 13_800
             limit_cents = ((fpl_base * c_bps) // 10_000) + five_pct_disregard_base
-            chip_bps = (
-                params[("chip_child_magi_limit_bps", "default")].value_int
-                if ("chip_child_magi_limit_bps", "default") in params
-                else 25_000
+            chip_rec = resolve_chip_child_limit(
+                repo, state_jur, case.as_of_date, m_age, case.as_of_recorded
             )
+            chip_bps = chip_rec.value_int if chip_rec is not None else 25_000
             chip_limit_cents = ((fpl_base * chip_bps) // 10_000) + five_pct_disregard_base
             cite = "42 CFR secs. 435.118 & 435.916(a)(2)"
         else:

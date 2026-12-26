@@ -42,6 +42,7 @@ ENGINE_CORRECTION_FILES = (
     "042_virgin_islands_gross_limit_start_date_is_not_confirmed.sql",
     "043_figure_quotes_in_the_sources_own_words.sql",
     "044_philadelphia_loop_2025_income_limits.sql",
+    "045_chip_limits_by_child_age.sql",
 )
 CORRECTION_RECORDED_AT = datetime(2026, 12, 12, tzinfo=UTC)
 QUOTE_REPLACEMENT_RECORDED_AT = datetime(2026, 12, 19, tzinfo=UTC)

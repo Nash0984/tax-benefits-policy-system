@@ -222,7 +222,18 @@ class NavigatorCheckAhead:
 
 # The one list of Navigator figures kept over rules jawn's copy. Release d95dabc holds the tax year
 # 2026 Philadelphia LOOP limits for tax year 2025 (migration 044); the city's 2025 flyer prints these.
+# It also holds California's 322 percent CHIP limit, which covers three counties only (migration 045).
 NAVIGATOR_CHECKS_AHEAD_OF_RULES_JAWN: tuple[NavigatorCheckAhead, ...] = (
+    NavigatorCheckAhead(
+        "register.chip-child-magi-limit-bps.default.ca", date(2025, 10, 1), 26_600,
+        "DHCS Program Income Eligibility Comparison (2025), note 3: OTLICP up to 266% FPL",
+        date(2026, 12, 26),
+    ),
+    NavigatorCheckAhead(
+        "register.chip-child-magi-limit-bps.default.ca", date(2026, 10, 1), 26_600,
+        "DHCS Program Descriptions by FPL, Enclosure 3 (April 27, 2026): 266% FPL, ACA OTLIC",
+        date(2026, 12, 26),
+    ),
     NavigatorCheckAhead(
         "register.phl-loop-income-limit-cents.hh-size-1.phl", date(2025, 1, 1), 10_030_000,
         "City of Philadelphia LOOP flyer 2025, Income Requirements table (1 person)",

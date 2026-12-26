@@ -369,6 +369,7 @@ def compile_household_ir_bundle(
             case.as_of_date,
             magi_sz,
             has_child_under_19=has_u19,
+            child_ages=tuple(_a for i in magi_ids if (_a := by_id[i].age) is not None and _a < 19),
             as_of_recorded=case.as_of_recorded,
         )
     except (ValueError, KeyError):

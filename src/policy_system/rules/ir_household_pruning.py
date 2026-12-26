@@ -178,6 +178,7 @@ def prune_household_program_unknowns(
             case.as_of_date,
             max(1, len(magi_ids)),
             has_child_under_19=has_u19,
+            child_ages=tuple(_a for pid in magi_ids if (_a := by_id[pid].age) is not None and _a < 19),
             as_of_recorded=case.as_of_recorded,
         )
         all_w = all(by_id[pid].monthly_wages_cents is not None for pid in magi_ids)

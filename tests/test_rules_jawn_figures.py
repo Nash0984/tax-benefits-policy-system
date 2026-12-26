@@ -82,11 +82,12 @@ def test_every_pinned_figure_is_the_navigators_current_figure() -> None:
     assert replacements_for(_current_rows(SEED), figures) == []
     # Rules jawn d95dabc holds the PA ($857) and DC ($384) FY2026 heating allowances the Navigator
     # checked at each agency. The only newer Navigator checks are the listed entries: Philadelphia
-    # LOOP's tax year 2025 limits for households of 1 to 8 (migration 044).
+    # LOOP's tax year 2025 limits for households of 1 to 8 (migration 044) and California's CHIP
+    # limit for FY2026 and FY2027 (migration 045).
     assert newer_navigator_checks == {
         (entry.rule_id, entry.effective_from.isoformat()) for entry in NAVIGATOR_CHECKS_AHEAD_OF_RULES_JAWN
     }
-    assert len(newer_navigator_checks) == 8
+    assert len(newer_navigator_checks) == 10
 
 
 def test_the_navigators_own_rows_stay_as_recorded_history() -> None:

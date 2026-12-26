@@ -75,6 +75,8 @@ POSTGRES_MIGRATIONS = (
     "043_figure_quotes_in_the_sources_own_words.sql",
     # 044 gives Philadelphia LOOP its 2025 income limits.
     "044_philadelphia_loop_2025_income_limits.sql",
+    # 045 sets California's CHIP limit to 266 percent and adds New Mexico's limit from age 6.
+    "045_chip_limits_by_child_age.sql",
 )
 CAN_RUN_POSTGRES = shutil.which("initdb") is not None and os.geteuid() != 0
 

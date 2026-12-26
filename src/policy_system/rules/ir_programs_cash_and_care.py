@@ -8,6 +8,7 @@ from policy_system.rules.evaluator import (
     _require_params,
     resolve_scaled_fpl_monthly_cents,
 )
+from policy_system.rules.evaluator_params import resolve_chip_child_limit
 from policy_system.rules.ir_ast import (
     AndExpr,
     CeilDivConst,
@@ -76,9 +77,14 @@ def build_chip_rule_ir(
     child_magi_unit_size: int,
     *,
     has_child_under_19: bool = True,
+    child_ages: tuple[int, ...] = (),
     as_of_recorded: datetime | None = None,
 ) -> tuple[ProgramRuleSpec, dict[tuple[str, str], int]]:
-    """Compiles Title XXI Children's Health Insurance Program (CHIP, 42 CFR sec. 457.310) into QF_LIA."""
+    """Compiles Title XXI Children's Health Insurance Program (CHIP, 42 CFR sec. 457.310) into QF_LIA.
+
+    Where the CHIP limit depends on age (New Mexico: 300% to age 5, 240% from age 6), the
+    household's highest limit among its children applies, since one child within it is enough.
+    """
     eff_size = max(1, child_magi_unit_size)
     fpl_100, fpl_cite, fpl_err = resolve_scaled_fpl_monthly_cents(
         repo, jurisdiction, as_of_date, eff_size, as_of_recorded
@@ -109,6 +115,13 @@ def build_chip_rule_ir(
         raise ValueError(err or f"Missing chip_child_magi_limit_bps for {jurisdiction}")
 
     lim_rec = params[("chip_child_magi_limit_bps", "default")]
+    by_age = [
+        rec
+        for age in child_ages
+        if (rec := resolve_chip_child_limit(repo, jurisdiction, as_of_date, age, as_of_recorded)) is not None
+    ]
+    if by_age:
+        lim_rec = max(by_age, key=lambda rec: rec.value_int)
     ceiling = (fpl_100 * lim_rec.value_int) // 10_000
     cite = lim_rec.citation
 

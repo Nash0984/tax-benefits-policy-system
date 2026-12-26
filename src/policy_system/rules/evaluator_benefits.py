@@ -8,6 +8,7 @@ from policy_system.rules.evaluator_models import (
 )
 from policy_system.rules.evaluator_params import (
     _require_params,
+    resolve_chip_child_limit,
     resolve_scaled_fpl_monthly_cents,
 )
 from policy_system.rules.evaluator_snap import EvaluatorSnapMixin
@@ -384,6 +385,7 @@ class EvaluatorBenefitsMixin(EvaluatorSnapMixin):
             )
             chip_children: list[str] = []
             medicaid_children: list[str] = []
+            chip_limits: dict[str, tuple[int, str]] = {}
             child_lines: list[WorksheetLine] = []
             for cid in children_u19:
                 unit_ids = units.magi_units_by_person_id.get(cid, units.magi_member_ids)
@@ -422,7 +424,13 @@ class EvaluatorBenefitsMixin(EvaluatorSnapMixin):
                     if child_magi <= medicaid_ceiling:
                         medicaid_children.append(cid)
                         continue
-                if child_magi <= (child_fpl * limit_bps) // 10_000:
+                # New Mexico's CHIP limit is lower from age 6 (300% to age 5, 240% from 6).
+                chip_rec = resolve_chip_child_limit(
+                    self._repo, case.jurisdiction, case.as_of_date, age, case.as_of_recorded
+                )
+                child_limit_bps = chip_rec.value_int if chip_rec is not None else limit_bps
+                chip_limits[cid] = (child_limit_bps, chip_rec.citation if chip_rec else cite)
+                if child_magi <= (child_fpl * child_limit_bps) // 10_000:
                     chip_children.append(cid)
             if not chip_children and medicaid_children:
                 return ProgramDetermination(
@@ -438,6 +446,8 @@ class EvaluatorBenefitsMixin(EvaluatorSnapMixin):
                 )
             if chip_children:
                 children_u19 = chip_children
+            if children_u19[0] in chip_limits:
+                limit_bps, cite = chip_limits[children_u19[0]]
 
             rep_child_id = children_u19[0]
             child_magi_ids = units.magi_units_by_person_id.get(rep_child_id, units.magi_member_ids)
