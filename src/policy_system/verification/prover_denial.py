@@ -58,6 +58,10 @@ class JointNetResourceSample(BaseModel):
     annual_tax_credits_cents: int
     annual_pa_phl_relief_cents: int
     federal_regular_tax_cents: int
+    state_income_tax_cents: int = 0
+    # Every other part of the yearly total: SSI, TANF, LIHEAP, child care, other food help,
+    # health coverage, housing and phone help, and local relief.
+    annual_other_help_cents: int = 0
     annual_net_resources_cents: int
     medicaid_eligible: bool
     chip_eligible: bool
