@@ -39,3 +39,11 @@ def test_a_household_uses_its_highest_limit_among_its_children() -> None:
     _, younger = build_chip_rule_ir(REPO, "nm", ON, 3, child_ages=(4, 12))
     _, older = build_chip_rule_ir(REPO, "nm", ON, 3, child_ages=(12,))
     assert younger[("chip_ceiling_cents", "resolved")] > older[("chip_ceiling_cents", "resolved")]
+
+
+def test_californias_three_counties_have_322_percent() -> None:
+    for fips in ("06075", "06081", "06085"):
+        rec = resolve_chip_child_limit(REPO, "ca", ON, 8, county_fips=fips)
+        assert rec is not None and rec.value_int == 32_200
+    other = resolve_chip_child_limit(REPO, "ca", ON, 8, county_fips="06037")
+    assert other is not None and other.value_int == 26_600

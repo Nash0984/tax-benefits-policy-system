@@ -426,7 +426,8 @@ def evaluate_ex_parte_renewal(
             c_bps = params[c_key].value_int if c_key in params else 13_800
             limit_cents = ((fpl_base * c_bps) // 10_000) + five_pct_disregard_base
             chip_rec = resolve_chip_child_limit(
-                repo, state_jur, case.as_of_date, m_age, case.as_of_recorded
+                repo, state_jur, case.as_of_date, m_age, case.as_of_recorded,
+                county_fips=case.county_fips,
             )
             chip_bps = chip_rec.value_int if chip_rec is not None else 25_000
             chip_limit_cents = ((fpl_base * chip_bps) // 10_000) + five_pct_disregard_base

@@ -424,9 +424,11 @@ class EvaluatorBenefitsMixin(EvaluatorSnapMixin):
                     if child_magi <= medicaid_ceiling:
                         medicaid_children.append(cid)
                         continue
-                # New Mexico's CHIP limit is lower from age 6 (300% to age 5, 240% from 6).
+                # New Mexico's CHIP limit is lower from age 6 (300% to age 5, 240% from 6), and
+                # California's is higher in three counties (322%, else 266%).
                 chip_rec = resolve_chip_child_limit(
-                    self._repo, case.jurisdiction, case.as_of_date, age, case.as_of_recorded
+                    self._repo, case.jurisdiction, case.as_of_date, age, case.as_of_recorded,
+                    county_fips=case.county_fips,
                 )
                 child_limit_bps = chip_rec.value_int if chip_rec is not None else limit_bps
                 chip_limits[cid] = (child_limit_bps, chip_rec.citation if chip_rec else cite)

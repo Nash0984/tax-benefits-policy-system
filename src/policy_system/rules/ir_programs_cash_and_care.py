@@ -78,6 +78,7 @@ def build_chip_rule_ir(
     *,
     has_child_under_19: bool = True,
     child_ages: tuple[int, ...] = (),
+    county_fips: str | None = None,
     as_of_recorded: datetime | None = None,
 ) -> tuple[ProgramRuleSpec, dict[tuple[str, str], int]]:
     """Compiles Title XXI Children's Health Insurance Program (CHIP, 42 CFR sec. 457.310) into QF_LIA.
@@ -118,7 +119,12 @@ def build_chip_rule_ir(
     by_age = [
         rec
         for age in child_ages
-        if (rec := resolve_chip_child_limit(repo, jurisdiction, as_of_date, age, as_of_recorded)) is not None
+        if (
+            rec := resolve_chip_child_limit(
+                repo, jurisdiction, as_of_date, age, as_of_recorded, county_fips=county_fips
+            )
+        )
+        is not None
     ]
     if by_age:
         lim_rec = max(by_age, key=lambda rec: rec.value_int)
