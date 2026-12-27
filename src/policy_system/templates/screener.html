@@ -65,7 +65,7 @@
   </div>
 
   <details class="collapsible-panel">
-    <summary>Convert a weekly or biweekly paycheck to monthly wages (USDA FNS QC / 7 CFR sec. 273.10(c)(2)(i))</summary>
+    <summary>Convert recurring pay to monthly wages</summary>
     <div class="form-row" style="margin-top:0.35rem; margin-bottom:0;">
       <div class="form-group">
         <label class="usa-label" for="conv-raw">Gross Paycheck ($)</label>
@@ -74,14 +74,21 @@
       <div class="form-group">
         <label class="usa-label" for="conv-freq">Pay Frequency</label>
         <select class="usa-select" id="conv-freq">
-          <option value="biweekly">Biweekly (x 2.15)</option>
-          <option value="weekly">Weekly (x 4.3)</option>
-          <option value="semimonthly">Semimonthly (x 2.0)</option>
-          <option value="monthly">Monthly (x 1.0)</option>
+          <option value="biweekly">Every two weeks</option>
+          <option value="weekly">Weekly</option>
+          <option value="semimonthly">Twice a month</option>
+          <option value="monthly">Monthly</option>
         </select>
       </div>
+      <div class="form-group" style="flex:1 1 100%;">
+        <label for="conv-federal-fallback">
+          <input type="checkbox" id="conv-federal-fallback" aria-describedby="conv-federal-help" />
+          Allow federal pay factors if no location-specific rule is recorded
+        </label>
+        <small id="conv-federal-help">Any verified location-specific factor takes precedence.</small>
+      </div>
       <button type="button" class="usa-button usa-button--outline btn-sm" id="btn-convert-pay">Convert &amp; Apply to Member 1</button>
-      <span class="mono muted" id="conv-result"></span>
+      <span class="mono muted" id="conv-result" role="status" aria-live="polite" aria-atomic="true"></span>
     </div>
   </details>
 
@@ -387,15 +394,35 @@
       syncRosterFromInputs();
       var rawCents = Math.round(Number(document.getElementById("conv-raw").value || 0) * 100);
       var freq = document.getElementById("conv-freq").value;
-      var jur = document.getElementById("ctx-jurisdiction").value; var asOf = document.getElementById("ctx-as-of").value; var res = await fetch("/api/v1/qc/convert-pay", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ raw_pay_cents: rawCents, frequency: freq, jurisdiction: jur, as_of_date: asOf, conversion_mode: "federal_273_10_default" }) });
-      if (res.ok) {
-        var data = await res.json();
-        document.getElementById("conv-result").textContent =
-          "Converted = " + PolicyApp.formatCents(data.monthly_converted_cents) + "/mo (" + data.citation + ")";
+      var jur = document.getElementById("ctx-jurisdiction").value;
+      var asOf = document.getElementById("ctx-as-of").value;
+      var result = document.getElementById("conv-result");
+      var payload = { raw_pay_cents: rawCents, frequency: freq, jurisdiction: jur, as_of_date: asOf };
+      if (document.getElementById("conv-federal-fallback").checked) {
+        payload.conversion_mode = "federal_273_10_default";
+      }
+      result.textContent = "Converting pay...";
+      try {
+        var response = await fetch("/api/v1/qc/convert-pay", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify(payload)
+        });
+        if (!response.ok) {
+          result.textContent =
+            "No verified conversion is available for this location and pay frequency. No wages were changed.";
+          return;
+        }
+        var data = await response.json();
+        result.textContent =
+          "Converted = " + PolicyApp.formatCents(data.monthly_converted_cents) + "/mo (" +
+          data.multiplier_display + "; " + data.citation + ")";
         if (roster[0]) {
           roster[0].monthly_wages_cents = data.monthly_converted_cents;
           renderRoster();
         }
+      } catch {
+        result.textContent = "The conversion service is unavailable. No wages were changed.";
       }
     });
 

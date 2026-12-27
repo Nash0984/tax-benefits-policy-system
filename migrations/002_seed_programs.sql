@@ -283,6 +283,23 @@ INSERT INTO pending_agency_publications (
     ('pend-ty2027-pa1000-cap', 'pa', 'pa1000_income_limit_cents', 'default', '2027-01-01', 'Early 2027 PA Dept. of Revenue PA-1000 Act 7 CPI Booklet Release', '72 P.S. sec. 4751-1304 (Act 7 of 2023 CPI indexing)', 'https://www.pa.gov/agencies/revenue/ptrr'),
     ('pend-ty2027-vita-sched-c', 'us', 'vita_schedule_c_expense_cap', 'default', '2027-01-01', 'Early 2027 IRS Publication 4012 VITA/TCE Scope of Service Release', 'IRS Publication 4012 (VITA/TCE Scope of Service, Schedule C)', 'https://www.irs.gov/pub/irs-pdf/p4012.pdf');
 
+INSERT INTO policy_chapters (
+    chapter_id, slug, program, jurisdiction_code, citation, title,
+    effective_period, public_summary, practitioner_guide, verbatim_authority, source_url
+) VALUES (
+    '91787344-d913-509d-8aa5-eedf712fa18c',
+    'pa-snap-pay-conversion',
+    'SNAP',
+    'pa',
+    'PA DHS SNAP Handbook secs. 567.2 & 567.22; 7 CFR sec. 273.10(c)(2)(i), (iii)',
+    'Pennsylvania SNAP Pay Conversion (FY2027)',
+    '[2026-10-01, 2027-10-01)',
+    'Pennsylvania converts weekly SNAP income by 4.0 and biweekly income by first converting it to a weekly amount; semimonthly and monthly income are counted on a monthly basis.',
+    'For weekly pay, multiply by 4.0. For biweekly pay, divide by two and multiply by 4.0 (monthly factor 2.0). Do not convert semimonthly pay to a weekly amount; count two scheduled checks per month. Count monthly pay once.',
+    'The CAO must convert income and expenses to a monthly amount if the income is received or the expense is billed either weekly or biweekly and is expected to continue for the whole month. Use the 4.0 multiplier to compute the monthly amount. ... The CAO must reduce amounts received every two weeks (biweekly) to a weekly amount before making the 4.0 conversion. ... The CAO must not change income received or expenses billed twice each month (semimonthly) to a weekly amount.',
+    'http://services.dpw.state.pa.us/oimpolicymanuals/snap/567_Prospective_Budgeting/567_2_At_Application.htm#567.22_Converting_Income_and_Expenses'
+);
+
 INSERT INTO parameters (
     chapter_id, jurisdiction_code, param_key, dimension, value_int, unit,
     citation, source_quote, source_url, checked_date, quote_sha256, effective_period
@@ -8819,3 +8836,12 @@ INSERT INTO parameters (chapter_id, jurisdiction_code, param_key, dimension, val
 INSERT INTO parameters (chapter_id, jurisdiction_code, param_key, dimension, value_int, unit, citation, source_quote, source_url, checked_date, quote_sha256, effective_period) VALUES ('65215253-9f98-5990-8808-025f7feac756', 'wv', 'state_pit_bracket_upper_cents', 'mfj:b4', 6000000, 'cents', 'W. Va. Code sec. 11-21-4e', 'W. Va. Code sec. 11-21-4e: WV joint bracket 4 upper threshold = $60,000.', 'https://taxfoundation.org/data/all/state/state-income-tax-rates-2026/', '2026-12-08', 'd5033747bdcd3b2d8df45a92768184b0f812f8382ba4f6f20f932894682d8f1e', '[2025-01-01,2028-10-01)');
 INSERT INTO parameters (chapter_id, jurisdiction_code, param_key, dimension, value_int, unit, citation, source_quote, source_url, checked_date, quote_sha256, effective_period) VALUES ('65215253-9f98-5990-8808-025f7feac756', 'wv', 'state_pit_bracket_rate_bps', 'b5', 482, 'bps', 'W. Va. Code sec. 11-21-4e', 'W. Va. Code sec. 11-21-4e: WV bracket 5 marginal rate = 4.82%.', 'https://taxfoundation.org/data/all/state/state-income-tax-rates-2026/', '2026-12-08', 'a7b19811fc47a7c24f09887cf5c6482ad84ff9901c2c9b1e85790e3b5b0aa46b', '[2025-01-01,2028-10-01)');
 -- === END EXPANSION_BLOCK_STATUTORY_DEPTH ===
+
+INSERT INTO parameters (chapter_id, jurisdiction_code, param_key, dimension, value_int, unit, citation, source_quote, source_url, checked_date, quote_sha256, effective_period)
+VALUES ('91787344-d913-509d-8aa5-eedf712fa18c', 'pa', 'snap_pay_conversion_ppm', 'weekly', 4000000, 'ppm', 'PA DHS SNAP Handbook sec. 567.22; 7 CFR sec. 273.10(c)(2)(i)', 'The CAO must convert income and expenses to a monthly amount if the income is received or the expense is billed either weekly or biweekly and is expected to continue for the whole month. Use the 4.0 multiplier to compute the monthly amount.', 'http://services.dpw.state.pa.us/oimpolicymanuals/snap/567_Prospective_Budgeting/567_2_At_Application.htm#567.22_Converting_Income_and_Expenses', '2026-12-27', '72a0afcfaddf53a8468be666f11c3b4d248cb23eb868a520d4567f455197c3c9', '[2026-10-01, 2027-10-01)');
+INSERT INTO parameters (chapter_id, jurisdiction_code, param_key, dimension, value_int, unit, citation, source_quote, source_url, checked_date, quote_sha256, effective_period)
+VALUES ('91787344-d913-509d-8aa5-eedf712fa18c', 'pa', 'snap_pay_conversion_ppm', 'biweekly', 2000000, 'ppm', 'PA DHS SNAP Handbook sec. 567.22; 7 CFR sec. 273.10(c)(2)(i)', 'The CAO must reduce amounts received every two weeks (biweekly) to a weekly amount before making the 4.0 conversion. [Derived monthly factor: 4.0 divided by 2 = 2.0.]', 'http://services.dpw.state.pa.us/oimpolicymanuals/snap/567_Prospective_Budgeting/567_2_At_Application.htm#567.22_Converting_Income_and_Expenses', '2026-12-27', '9b7b3c536cb34660dbcd32e727f6fa9906e6fb1a3fad7982d4549fb0583f6b8f', '[2026-10-01, 2027-10-01)');
+INSERT INTO parameters (chapter_id, jurisdiction_code, param_key, dimension, value_int, unit, citation, source_quote, source_url, checked_date, quote_sha256, effective_period)
+VALUES ('91787344-d913-509d-8aa5-eedf712fa18c', 'pa', 'snap_pay_conversion_ppm', 'semimonthly', 2000000, 'ppm', 'PA DHS SNAP Handbook sec. 567.22; 7 CFR sec. 273.10(c)(2)(iii)', 'The CAO must not change income received or expenses billed twice each month (semimonthly) to a weekly amount. [Two scheduled pay periods per month give a direct monthly factor of 2.0.]', 'http://services.dpw.state.pa.us/oimpolicymanuals/snap/567_Prospective_Budgeting/567_2_At_Application.htm#567.22_Converting_Income_and_Expenses', '2026-12-27', '6c411f7084448c02128d2ab0dd51ed03cc1600fb107167d66c02c9feb77ce471', '[2026-10-01, 2027-10-01)');
+INSERT INTO parameters (chapter_id, jurisdiction_code, param_key, dimension, value_int, unit, citation, source_quote, source_url, checked_date, quote_sha256, effective_period)
+VALUES ('91787344-d913-509d-8aa5-eedf712fa18c', 'pa', 'snap_pay_conversion_ppm', 'monthly', 1000000, 'ppm', 'PA DHS SNAP Handbook sec. 567.2', 'The CAO must count all payments, benefits, and income received monthly. [One scheduled pay period per month gives a direct monthly factor of 1.0.]', 'http://services.dpw.state.pa.us/oimpolicymanuals/snap/567_Prospective_Budgeting/567_2_At_Application.htm', '2026-12-27', 'ef3715243ef06bd049d9d413cf540aace53dc9050eef4b79d473cfd8084ccbd3', '[2026-10-01, 2027-10-01)');

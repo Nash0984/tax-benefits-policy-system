@@ -96,12 +96,16 @@ class TestPrimarySourcePolicySystem(unittest.TestCase):
 
     # Suite 2: 96 Chapters & 424 Parameters Quote/SHA-256 Attestation & Unified Keys
     def test_02_all_seed_parameters_have_verified_quotes_hashes_and_unified_keys(self) -> None:
-        self.assertEqual(sum(1 for _, _, end in self.repo.chapters if end is None), 1404)
+        self.assertEqual(sum(1 for _, _, end in self.repo.chapters if end is None), 1405)
         self.assertGreaterEqual(len(self.repo.parameters), 1470)
         for p_rec, eff_from, eff_to, _, _ in self.repo.parameters:
             ok, msg = verify_parameter_against_quote(p_rec)
             self.assertTrue(ok, msg)
-            self.assertTrue(p_rec.source_url.startswith("https://"))
+            self.assertTrue(
+                p_rec.source_url.startswith("https://")
+                or p_rec.source_url.startswith("http://services.dpw.state.pa.us/oimpolicymanuals/"),
+                p_rec.source_url,
+            )
             self.assertEqual(p_rec.quote_sha256, compute_sha256_hex(p_rec.source_quote))
             self.assertIsNotNone(eff_to)
             assert eff_to is not None
@@ -633,26 +637,46 @@ class TestPrimarySourcePolicySystem(unittest.TestCase):
         self.assertEqual(ny_wk.multiplier_ppm, 4_333_333)
         self.assertEqual(ny_wk.monthly_converted_cents, 259_999)
 
-        # ARCH-01 fail-closed: PA has no state-specific row -> raises ValueError in
-        # strict_jurisdiction
+        # Pennsylvania's manual section 567.22 requires weekly x4.0 and biweekly half-pay x4.0.
+        pa_weekly = convert_pay_to_monthly_cents(
+            100_000, "weekly", repo=self.repo, jurisdiction="pa", as_of_date=date(2026, 11, 27)
+        )
+        pa_biweekly = convert_pay_to_monthly_cents(
+            100_000, "biweekly", repo=self.repo, jurisdiction="pa", as_of_date=date(2026, 11, 27)
+        )
+        pa_semimonthly = convert_pay_to_monthly_cents(
+            100_000, "semimonthly", repo=self.repo, jurisdiction="pa",
+            as_of_date=date(2026, 11, 27),
+        )
+        pa_monthly = convert_pay_to_monthly_cents(
+            100_000, "monthly", repo=self.repo, jurisdiction="pa", as_of_date=date(2026, 11, 27)
+        )
+        self.assertEqual(pa_weekly.monthly_converted_cents, 400_000)
+        self.assertEqual(pa_biweekly.monthly_converted_cents, 200_000)
+        self.assertEqual(pa_semimonthly.monthly_converted_cents, 200_000)
+        self.assertEqual(pa_monthly.monthly_converted_cents, 100_000)
+        self.assertIn("PA DHS SNAP Handbook", pa_biweekly.citation)
+
+        # A jurisdiction without a recorded standard fails closed unless the federal
+        # default is explicitly selected.
         with self.assertRaisesRegex(ValueError, "ARCH-01 fail-closed"):
             convert_pay_to_monthly_cents(
                 100_000,
                 "biweekly",
                 repo=self.repo,
-                jurisdiction="pa",
+                jurisdiction="oh",
                 as_of_date=date(2026, 11, 27),
                 conversion_mode="strict_jurisdiction",
             )
-        pa_opt_in = convert_pay_to_monthly_cents(
+        federal_default = convert_pay_to_monthly_cents(
             100_000,
             "biweekly",
             repo=self.repo,
-            jurisdiction="pa",
+            jurisdiction="oh",
             as_of_date=date(2026, 11, 27),
             conversion_mode="federal_273_10_default",
         )
-        self.assertEqual(pa_opt_in.monthly_converted_cents, 215_000)
+        self.assertEqual(federal_default.monthly_converted_cents, 215_000)
 
         # Initial-month proration (7 CFR 273.10(a)(1)(ii)(C)):
         #   1. $808 full allotment on day 16 -> (80800 * 15) // 30 = $404.00 (40400c)
@@ -1353,7 +1377,7 @@ class TestPrimarySourcePolicySystem(unittest.TestCase):
         self.assertEqual(tx_conv.status_code, 200)
         self.assertEqual(tx_conv.json()["monthly_converted_cents"], 259800)
 
-        pa_fail_closed = client.get(
+        pa_state_rule = client.get(
             "/api/v1/qc/convert-pay",
             params={
                 "raw_pay_cents": 60000,
@@ -1362,7 +1386,9 @@ class TestPrimarySourcePolicySystem(unittest.TestCase):
                 "conversion_mode": "strict_jurisdiction",
             },
         )
-        self.assertEqual(pa_fail_closed.status_code, 400)
+        self.assertEqual(pa_state_rule.status_code, 200, pa_state_rule.text)
+        self.assertEqual(pa_state_rule.json()["monthly_converted_cents"], 240_000)
+        self.assertEqual(pa_state_rule.json()["multiplier_display"], "x4.0")
 
         prorate_api = client.post(
             "/api/v1/qc/prorate-initial",

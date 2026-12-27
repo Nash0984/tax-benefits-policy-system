@@ -287,6 +287,9 @@ class StaffWorkspaceTaskTests(unittest.TestCase):
             self.assertTrue(
                 all(
                     source["source_url"].startswith("https://")
+                    or source["source_url"].startswith(
+                        "http://services.dpw.state.pa.us/oimpolicymanuals/"
+                    )
                     for source in authority_sources
                 )
             )

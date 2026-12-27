@@ -115,6 +115,27 @@ class PayConversionPostTests(unittest.TestCase):
                          fetched.json()["monthly_converted_cents"])
         self.assertEqual(refused.status_code, 422)
 
+    def test_pennsylvania_conversion_uses_the_state_rule_by_default(self) -> None:
+        app, _ = create_app_and_mcp(lambda: PolicyService(REPO))
+        with TestClient(app) as client:
+            weekly = client.post(
+                "/api/v1/qc/convert-pay",
+                json={"raw_pay_cents": 100_000, "frequency": "weekly", "jurisdiction": "pa",
+                      "as_of_date": "2026-11-29"},
+            )
+            biweekly = client.post(
+                "/api/v1/qc/convert-pay",
+                json={"raw_pay_cents": 100_000, "frequency": "biweekly", "jurisdiction": "pa",
+                      "as_of_date": "2026-11-29"},
+            )
+        self.assertEqual(weekly.status_code, 200, weekly.text)
+        self.assertEqual(weekly.json()["monthly_converted_cents"], 400_000)
+        self.assertEqual(weekly.json()["multiplier_display"], "x4.0")
+        self.assertEqual(biweekly.status_code, 200, biweekly.text)
+        self.assertEqual(biweekly.json()["monthly_converted_cents"], 200_000)
+        self.assertEqual(biweekly.json()["multiplier_display"], "x2.0")
+        self.assertIn("PA DHS SNAP Handbook", biweekly.json()["citation"])
+
 
 class ApplicationResultCheckTests(unittest.TestCase):
     def test_every_program_result_gets_a_status_and_the_report_counts_them(self) -> None:
