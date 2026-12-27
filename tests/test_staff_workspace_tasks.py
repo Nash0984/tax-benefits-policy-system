@@ -135,7 +135,7 @@ class StaffWorkspaceTaskTests(unittest.TestCase):
                     "age": 32,
                     "spouse_id": "member-1",
                     "purchases_and_prepares_together": True,
-                    "monthly_wages_cents": 100_000,
+                    "monthly_wages_cents": 80_000,
                     "monthly_unearned_income_cents": 0,
                     "annual_investment_income_cents": 0,
                     "is_student": False,
@@ -300,11 +300,13 @@ class StaffWorkspaceTaskTests(unittest.TestCase):
                 for member in evaluation_request.members
             }
             self.assertEqual(wages_by_member["member-1"], 50_000)
-            self.assertEqual(wages_by_member["member-2"], 107_500)
+            self.assertEqual(wages_by_member["member-2"], 100_000)
             self.assertEqual(wages_by_member["child-1"], 0)
             saved = client.get("/api/v1/staff/documents")
             self.assertEqual(saved.status_code, 200)
             self.assertEqual(saved.json()[0]["state"], "ready_for_review")
+            self.assertEqual(saved.json()[0]["pay_conversion"]["monthly_converted_cents"], 100_000)
+            self.assertEqual(saved.json()[0]["pay_conversion"]["multiplier_display"], "x4.0")
         self.assertEqual(self.repo.audit_log, [])
 
     def test_staff_evaluation_rejects_unconfirmed_and_unassigned_document_pay(self) -> None:

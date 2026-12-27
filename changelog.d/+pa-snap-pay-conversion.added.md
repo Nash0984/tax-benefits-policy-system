@@ -1,0 +1,1 @@
+Pennsylvania SNAP pay conversion now uses the state manual's weekly 4.0 and biweekly 2.0 monthly factors from PA DHS SNAP Handbook secs. 567.2 and 567.22 (migration 050) for FY2027, and migrations 037, 045, and 046 skip exact active rows so `db-sync` can rerun them safely.
