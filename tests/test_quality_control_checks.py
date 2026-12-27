@@ -128,6 +128,11 @@ class PayConversionPostTests(unittest.TestCase):
                 json={"raw_pay_cents": 100_000, "frequency": "biweekly", "jurisdiction": "pa",
                       "as_of_date": "2026-11-29"},
             )
+            weekly_fy26 = client.post(
+                "/api/v1/qc/convert-pay",
+                json={"raw_pay_cents": 100_000, "frequency": "weekly", "jurisdiction": "pa",
+                      "as_of_date": "2026-03-15"},
+            )
         self.assertEqual(weekly.status_code, 200, weekly.text)
         self.assertEqual(weekly.json()["monthly_converted_cents"], 400_000)
         self.assertEqual(weekly.json()["multiplier_display"], "x4.0")
@@ -135,6 +140,9 @@ class PayConversionPostTests(unittest.TestCase):
         self.assertEqual(biweekly.json()["monthly_converted_cents"], 200_000)
         self.assertEqual(biweekly.json()["multiplier_display"], "x2.0")
         self.assertIn("PA DHS SNAP Handbook", biweekly.json()["citation"])
+        self.assertEqual(weekly_fy26.status_code, 200, weekly_fy26.text)
+        self.assertEqual(weekly_fy26.json()["monthly_converted_cents"], 400_000)
+        self.assertEqual(weekly_fy26.json()["multiplier_display"], "x4.0")
 
 
 class ApplicationResultCheckTests(unittest.TestCase):

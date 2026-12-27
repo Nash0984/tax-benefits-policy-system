@@ -56,7 +56,7 @@ class ProductUiAndWalkthroughTests(unittest.TestCase):
         self.assertEqual(overview.status_code, 200)
         self.assertIn("One set of dated rules with their sources. Three ways to use it.", overview.text)
         self.assertIn("Sample Household Scenarios", overview.text)
-        self.assertIn('<span class="brand-tag">v5.0.1</span>', overview.text)
+        self.assertIn('<span class="brand-tag">v5.1.0</span>', overview.text)
         self.assertNotIn("v4.4.0 Server-Rendered", overview.text)
         self.assertNotIn("15-Program", overview.text)
         self.assertNotIn("ANTHROPIC_API_KEY", overview.text)

@@ -23,24 +23,25 @@
       "value": 130500,
       "legal_basis": [
         {
-          "citation": "USDA FNS FY 2026 SNAP COLA Memo (Net Monthly Income Eligibility Standards, 100% FPL, 48 States & DC)",
+          "citation": "USDA FNA, SNAP Fiscal Year 2026 Income Eligibility Standards, Table 1: Net Monthly Income Limit (100% of Federal Poverty Level)",
           "role": "sets",
-          "url": "https://www.fna.usda.gov/snap/allotment/cola/fy26",
-          "quote": "Net Monthly Income Eligibility Standards (100 Percent of Poverty Level), 48 States and DC, hh_size:1: $1,305",
-          "quote_sha256": "1af6b531fc2c08d00064674a3d66cff2490a5be87ddfca97e76894990c19a457"
+          "url": "https://www.fna.usda.gov/sites/default/files/resource-files/snap-fy26-incomeEligibilityStandards.pdf",
+          "quote": "1 $1,305 $1,630 $1,500",
+          "quote_sha256": "c2bc43956bdb9f89b7a5435d4c9290419356a87246dbbb06957fe330e770bdbb",
+          "retrieved_at": "2026-12-26"
         }
       ],
       "evidence": {
-        "verified_by": "Quote-attested parameter register: each quote matched to its source page (2026-11-30)",
-        "verified_at": "2026-11-30"
+        "verified_by": "Claude Code session, 2026-12-26, for Graham O'Neill: read in the linked official source",
+        "verified_at": "2026-12-26"
       },
       "change": {
-        "by": "Quote-attested parameter register: each quote matched to its source page (2026-11-30)",
-        "at": "2026-11-30",
-        "reason": "Imported from Nash0984/graham-oneill-website artifacts/personal-portfolio/src/tools/rules-engine/loaded-rules at 896bff6."
+        "by": "Claude Code session, 2026-12-26, for Graham O'Neill",
+        "at": "2026-12-26",
+        "reason": "The quote was written by a machine. It now holds the source's own words."
       },
       "title": "US fpl_100_monthly_cents (hh_size:1)",
-      "notes": "Also in webflow_cms_parameters_449.csv. The source gives the end as the first day the value no longer applies; the engine stores the last day it applies. Proof task, 2026-12-06: supports; also quoted at https://www.fna.usda.gov/snap/allotment/cola/fy26."
+      "notes": "The amount for the 48 States and the District of Columbia is the first dollar column."
     },
     {
       "effective": {
@@ -51,24 +52,25 @@
       "value": 133000,
       "legal_basis": [
         {
-          "citation": "USDA FNS FY 2027 SNAP COLA Memo (Net Monthly Income Eligibility Standards, 100% FPL, 48 States & DC)",
+          "citation": "USDA FNA, SNAP COLA page, Fiscal Year 2027, Table 1. Net Monthly Income Limit (100% of Federal Poverty Level)",
           "role": "sets",
           "url": "https://www.fna.usda.gov/snap/allotment/cola",
-          "quote": "Net Monthly Income Eligibility Standards (100 Percent of Poverty Level), 48 States and DC, hh_size:1: $1,330",
-          "quote_sha256": "9289f74f0db3d2a249843029a802029aa26006b34a013cf25c84d7b102f94ee6"
+          "quote": "|1 |$1,330 |$1,663 |$1,530 |",
+          "quote_sha256": "a65341ddee34f6a33cfac5247f7dc69d1170673a12d93493e192b04b05da93fe",
+          "retrieved_at": "2026-12-26"
         }
       ],
       "evidence": {
-        "verified_by": "Quote-attested parameter register: each quote matched to its source page (2026-11-30)",
-        "verified_at": "2026-11-30"
+        "verified_by": "Claude Code session, 2026-12-26, for Graham O'Neill: read in the linked official source",
+        "verified_at": "2026-12-26"
       },
       "change": {
-        "by": "Quote-attested parameter register: each quote matched to its source page (2026-11-30)",
-        "at": "2026-11-30",
-        "reason": "Imported from Nash0984/graham-oneill-website artifacts/personal-portfolio/src/tools/rules-engine/loaded-rules at 896bff6."
+        "by": "Claude Code session, 2026-12-26, for Graham O'Neill",
+        "at": "2026-12-26",
+        "reason": "The quote was written by a machine. It now holds the source's own words."
       },
       "title": "US fpl_100_monthly_cents (hh_size:1)",
-      "notes": "Also in webflow_cms_parameters_449.csv. The source gives the end as the first day the value no longer applies; the engine stores the last day it applies. Proof task, 2026-12-06: supports; also quoted at https://www.fna.usda.gov/snap/allotment/cola/fy26."
+      "notes": "The amount for the 48 States and the District of Columbia is the first dollar column."
     }
   ],
   "origin": [

@@ -20,3 +20,5 @@
 - [User groups and integrations](user-groups-and-integrations.md)  -  JAWN serves multiple audiences and workflows; make its API and MCP integrations first-class.
 - [JAWN Google sign-in](jawn-google-sign-in.md)  -  Same Google sign-in pattern in every JAWN product, separate sessions, no stored staff passwords.
 - [Refactor oversized files](code-file-responsibilities.md)  -  Refactor God files as encountered in this project.
+- [External AI consent](external-ai-consent.md)  -  Raw document processing by an outside AI provider requires separate, explicit consent.
+- [Product wayfinding](product-wayfinding.md)  -  Three user journeys share policy rules, not case records, files, permissions, or authority.

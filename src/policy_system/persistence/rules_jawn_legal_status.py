@@ -15,6 +15,7 @@ from __future__ import annotations
 
 import hashlib
 import json
+import shutil
 from dataclasses import dataclass
 from datetime import date
 from pathlib import Path
@@ -141,3 +142,41 @@ def load_legal_statuses(
 def legal_statuses_for(rule_id: str, statuses: list[RuleLegalStatus]) -> list[RuleLegalStatus]:
     """The recorded statuses of one rule, by version; empty means none is recorded yet."""
     return [status for status in statuses if status.rule_id == rule_id]
+
+
+def pin_rules_jawn_legal_status(
+    checkout: Path,
+    repository: str,
+    commit: str,
+    commit_time: str,
+    out_dir: Path = RULES_JAWN_DIR,
+) -> int:
+    """Write legal-status-lock.json and copy every rules jawn record carrying legal_status."""
+    records_dir = out_dir / "legal-status-records"
+    if records_dir.exists():
+        shutil.rmtree(records_dir)
+    entries: list[dict[str, str]] = []
+    for path in sorted((checkout / "rules").rglob("*.json")):
+        data = path.read_bytes()
+        record = json.loads(data)
+        if not statuses_from_record(record):
+            continue
+        relative = path.relative_to(checkout)
+        target = records_dir / relative
+        target.parent.mkdir(parents=True, exist_ok=True)
+        target.write_bytes(data)
+        entries.append(
+            {
+                "path": relative.as_posix(),
+                "id": str(record["id"]),
+                "sha256": _sha256_hex(data),
+            }
+        )
+    lock = {
+        "repository": repository,
+        "commit": commit,
+        "commit_time": commit_time,
+        "records": entries,
+    }
+    (out_dir / "legal-status-lock.json").write_text(json.dumps(lock, indent=2) + "\n", encoding="utf-8")
+    return len(entries)

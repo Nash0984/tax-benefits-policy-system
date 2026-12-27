@@ -25,21 +25,21 @@
           "citation": "NYS OTDA GIS 25DC059 (FY 2026 NYC HCSUA)",
           "role": "sets",
           "url": "https://otda.ny.gov/policy/gis/2025/25DC059.pdf",
-          "quote": "NYC $1,062; Nassau & Suffolk $988; Rest of State $877.",
-          "quote_sha256": "9460b41f19af46f50ed281aa6f03c25da73511e72b37466b94f09b3615d9e9ff"
+          "quote": "Geographic Area HT/AC SUA* UTIL SUA* Phone SUA NYC $1,062 $419 $32",
+          "quote_sha256": "378f2c4b91ac5368fcfee9d3fa12bcb6099fbb28ef63d4e8b86370e02a50a1ba",
+          "retrieved_at": "2026-12-26"
         }
       ],
       "evidence": {
-        "verified_by": "Quote-attested parameter register: each quote matched to its source page (2026-11-30)",
-        "verified_at": "2026-11-30"
+        "verified_by": "Claude Code session, 2026-12-26, for Graham O'Neill: read in the linked official source",
+        "verified_at": "2026-12-26"
       },
       "change": {
-        "by": "Quote-attested parameter register: each quote matched to its source page (2026-11-30)",
-        "at": "2026-11-30",
-        "reason": "Imported from Nash0984/graham-oneill-website artifacts/personal-portfolio/src/tools/rules-engine/loaded-rules at 896bff6."
+        "by": "Claude Code session, 2026-12-26, for Graham O'Neill",
+        "at": "2026-12-26",
+        "reason": "The quote was written by a machine. It now holds the source's own words."
       },
-      "title": "NYC hcsua_cents (default)",
-      "notes": "Also in webflow_cms_parameters_449.csv. The source gives the end as the first day the value no longer applies; the engine stores the last day it applies. Proof task, 2026-12-06: supports; also quoted at https://otda.ny.gov/policy/gis/2025/25DC059.pdf."
+      "title": "NYC hcsua_cents (default)"
     },
     {
       "effective": {
@@ -53,21 +53,21 @@
           "citation": "NYS OTDA GIS 26DC045 (FY 2027 NYC HCSUA)",
           "role": "sets",
           "url": "https://otda.ny.gov/policy/gis/2026/26DC045.pdf",
-          "quote": "NYC $1,100; Nassau & Suffolk $1,023; Rest of State $908.",
-          "quote_sha256": "55573f0974ff8a29704913465ea2b71af8e375e780d1635d625f6e3c33b16f50"
+          "quote": "Geographic Area HT/AC SUA* UTIL SUA* Phone SUA NYC $1,100 $434 $33",
+          "quote_sha256": "8095984e66bfbd8dd9b6c3fd9fe110cea194d4914d6c56ff46de82254eadfd8f",
+          "retrieved_at": "2026-12-26"
         }
       ],
       "evidence": {
-        "verified_by": "Quote-attested parameter register: each quote matched to its source page (2026-11-30)",
-        "verified_at": "2026-11-30"
+        "verified_by": "Claude Code session, 2026-12-26, for Graham O'Neill: read in the linked official source",
+        "verified_at": "2026-12-26"
       },
       "change": {
-        "by": "Quote-attested parameter register: each quote matched to its source page (2026-11-30)",
-        "at": "2026-11-30",
-        "reason": "Imported from Nash0984/graham-oneill-website artifacts/personal-portfolio/src/tools/rules-engine/loaded-rules at 896bff6."
+        "by": "Claude Code session, 2026-12-26, for Graham O'Neill",
+        "at": "2026-12-26",
+        "reason": "The quote was written by a machine. It now holds the source's own words."
       },
-      "title": "NYC hcsua_cents (default)",
-      "notes": "Also in webflow_cms_parameters_449.csv. The source gives the end as the first day the value no longer applies; the engine stores the last day it applies. Proof task, 2026-12-06: supports; also quoted at https://otda.ny.gov/policy/gis/2025/25DC059.pdf."
+      "title": "NYC hcsua_cents (default)"
     }
   ],
   "origin": [

@@ -25,21 +25,22 @@
           "citation": "7 CFR Sec. 273.10(e)(2)(ii)(A)(1)",
           "role": "sets",
           "url": "https://www.ecfr.gov/current/title-7/section-273.10",
-          "quote": "Multiply the net monthly income by 30 percent; Round the product up to the next whole dollar if it ends in 1 through 99 cents.",
-          "quote_sha256": "4fd524a007d529c5101640e7d5afa059f6165bdb0043b6caf4baee02fed6d703"
+          "quote": "the household's monthly allotment shall be equal to the maximum SNAP allotment for the household's size reduced by 30 percent of the household's net monthly income as calculated in paragraph (e)(1) of this section",
+          "quote_sha256": "1b0e1047a4128f97a939b9a218f92744dd09a26e3521c19c00a45efc3bd2b5e5",
+          "retrieved_at": "2026-12-26"
         }
       ],
       "evidence": {
-        "verified_by": "Quote-attested parameter register: each quote matched to its source page (2026-11-30)",
-        "verified_at": "2026-11-30"
+        "verified_by": "Claude Code session, 2026-12-26, for Graham O'Neill: read in the linked official source",
+        "verified_at": "2026-12-26"
       },
       "change": {
-        "by": "Quote-attested parameter register: each quote matched to its source page (2026-11-30)",
-        "at": "2026-11-30",
-        "reason": "Imported from Nash0984/graham-oneill-website artifacts/personal-portfolio/src/tools/rules-engine/loaded-rules at 896bff6."
+        "by": "Claude Code session, 2026-12-26, for Graham O'Neill",
+        "at": "2026-12-26",
+        "reason": "The quote was written by a machine. It now holds the source's own words."
       },
       "title": "US benefit_reduction_rate_bps (default)",
-      "notes": "Unit in the source: bps. Also in webflow_cms_parameters_449.csv. The source gives the end as the first day the value no longer applies; the engine stores the last day it applies. Proof task, 2026-12-06: supports; also quoted at https://www.ecfr.gov/current/title-7/section-273.10."
+      "notes": "Unit in the source: bps."
     },
     {
       "effective": {
@@ -53,21 +54,22 @@
           "citation": "7 CFR Sec. 273.10(e)(2)(ii)(A)(1)",
           "role": "sets",
           "url": "https://www.ecfr.gov/current/title-7/section-273.10",
-          "quote": "Multiply the net monthly income by 30 percent; Round the product up to the next whole dollar if it ends in 1 through 99 cents.",
-          "quote_sha256": "4fd524a007d529c5101640e7d5afa059f6165bdb0043b6caf4baee02fed6d703"
+          "quote": "the household's monthly allotment shall be equal to the maximum SNAP allotment for the household's size reduced by 30 percent of the household's net monthly income as calculated in paragraph (e)(1) of this section",
+          "quote_sha256": "1b0e1047a4128f97a939b9a218f92744dd09a26e3521c19c00a45efc3bd2b5e5",
+          "retrieved_at": "2026-12-26"
         }
       ],
       "evidence": {
-        "verified_by": "Quote-attested parameter register: each quote matched to its source page (2026-11-30)",
-        "verified_at": "2026-11-30"
+        "verified_by": "Claude Code session, 2026-12-26, for Graham O'Neill: read in the linked official source",
+        "verified_at": "2026-12-26"
       },
       "change": {
-        "by": "Quote-attested parameter register: each quote matched to its source page (2026-11-30)",
-        "at": "2026-11-30",
-        "reason": "Imported from Nash0984/graham-oneill-website artifacts/personal-portfolio/src/tools/rules-engine/loaded-rules at 896bff6."
+        "by": "Claude Code session, 2026-12-26, for Graham O'Neill",
+        "at": "2026-12-26",
+        "reason": "The quote was written by a machine. It now holds the source's own words."
       },
       "title": "US benefit_reduction_rate_bps (default)",
-      "notes": "Unit in the source: bps. Also in webflow_cms_parameters_449.csv. The source gives the end as the first day the value no longer applies; the engine stores the last day it applies. Proof task, 2026-12-06: supports; also quoted at https://www.ecfr.gov/current/title-7/section-273.10."
+      "notes": "Unit in the source: bps."
     }
   ],
   "origin": [

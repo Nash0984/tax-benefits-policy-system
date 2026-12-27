@@ -23,24 +23,24 @@
       "value": 715200,
       "legal_basis": [
         {
-          "citation": "IRS Rev. Proc. 2024-40, Section 2.06(1)",
+          "citation": "Rev. Proc. 2024-40, section 2.06(1) (line breaks joined)",
           "role": "sets",
           "url": "https://www.irs.gov/pub/irs-drop/rp-24-40.pdf",
-          "quote": "Rev. Proc. 2024-40 Section 2.06(1) Maximum Amount of Credit (children:2): $7,152",
-          "quote_sha256": "2b4327a50f1a2b8987964fba2322fb99929c0ecf991f4c024a24503563875912"
+          "quote": "Number of Qualifying Children Item One Two Three or More None ... Maximum Amount of Credit $4,328 $7,152 $8,046 $649",
+          "quote_sha256": "a4cee12a0dce9e67464407c50a79367db00d9604ca358869af610530b79f838b",
+          "retrieved_at": "2026-12-26"
         }
       ],
       "evidence": {
-        "verified_by": "Quote-attested parameter register: each quote matched to its source page (2026-11-30)",
-        "verified_at": "2026-11-30"
+        "verified_by": "Claude Code session, 2026-12-26, for Graham O'Neill: read in the linked official source",
+        "verified_at": "2026-12-26"
       },
       "change": {
-        "by": "Quote-attested parameter register: each quote matched to its source page (2026-11-30)",
-        "at": "2026-11-30",
-        "reason": "Imported from Nash0984/graham-oneill-website artifacts/personal-portfolio/src/tools/rules-engine/loaded-rules at 896bff6."
+        "by": "Claude Code session, 2026-12-26, for Graham O'Neill",
+        "at": "2026-12-26",
+        "reason": "The quote was written by a machine. It now holds the source's own words."
       },
-      "title": "US eitc_max_credit_cents (children:2)",
-      "notes": "Also in webflow_cms_parameters_449.csv. The source gives the end as the first day the value no longer applies; the engine stores the last day it applies. Proof task, 2026-12-06: supports; also quoted at https://www.irs.gov/pub/irs-drop/rp-24-40.pdf."
+      "title": "US eitc_max_credit_cents (children:2)"
     },
     {
       "effective": {
@@ -51,24 +51,24 @@
       "value": 731600,
       "legal_basis": [
         {
-          "citation": "IRS Rev. Proc. 2025-32, Section 4.06(1)",
+          "citation": "Rev. Proc. 2025-32, section 4.06(1) (line breaks joined)",
           "role": "sets",
           "url": "https://www.irs.gov/pub/irs-drop/rp-25-32.pdf",
-          "quote": "Rev. Proc. 2025-32 Section 4.06(1) Maximum Amount of Credit (children:2): $7,316",
-          "quote_sha256": "fc1015583ca9664bb5d981eac6a17a2740c8c87d653a57032bb03c86c6e352a6"
+          "quote": "Number of Qualifying Children Item One Two Three or More None ... Maximum Amount of Credit $4,427 $7,316 $8,231 $664",
+          "quote_sha256": "84ac4524008617202b7f1a78df9222a8b646b36167d30d06241ebb2629540d37",
+          "retrieved_at": "2026-12-26"
         }
       ],
       "evidence": {
-        "verified_by": "Quote-attested parameter register: each quote matched to its source page (2026-11-30)",
-        "verified_at": "2026-11-30"
+        "verified_by": "Claude Code session, 2026-12-26, for Graham O'Neill: read in the linked official source",
+        "verified_at": "2026-12-26"
       },
       "change": {
-        "by": "Quote-attested parameter register: each quote matched to its source page (2026-11-30)",
-        "at": "2026-11-30",
-        "reason": "Imported from Nash0984/graham-oneill-website artifacts/personal-portfolio/src/tools/rules-engine/loaded-rules at 896bff6."
+        "by": "Claude Code session, 2026-12-26, for Graham O'Neill",
+        "at": "2026-12-26",
+        "reason": "The quote was written by a machine. It now holds the source's own words."
       },
-      "title": "US eitc_max_credit_cents (children:2)",
-      "notes": "Also in webflow_cms_parameters_449.csv. The source gives the end as the first day the value no longer applies; the engine stores the last day it applies. Proof task, 2026-12-06: supports; also quoted at https://www.irs.gov/pub/irs-drop/rp-24-40.pdf."
+      "title": "US eitc_max_credit_cents (children:2)"
     },
     {
       "effective": {

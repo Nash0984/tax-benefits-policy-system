@@ -19,6 +19,8 @@ def test_every_changelog_entry_is_named_for_a_keep_a_changelog_section() -> None
     types = _types()
     assert types == {"added", "changed", "deprecated", "removed", "fixed", "security"}
     for path in (ROOT / "changelog.d").iterdir():
+        if path.name == ".gitkeep":
+            continue
         match = FRAGMENT.match(path.name)
         assert match and match.group(1) in types, f"{path.name}: use +short-topic.<section>.md"
         assert path.read_text().strip(), f"{path.name} is empty"
@@ -27,4 +29,8 @@ def test_every_changelog_entry_is_named_for_a_keep_a_changelog_section() -> None
 def test_the_changelog_marks_where_towncrier_adds_a_release() -> None:
     text = (ROOT / "CHANGELOG.md").read_text()
     assert text.count("<!-- towncrier release notes start -->") == 1
-    assert text.index("<!-- towncrier release notes start -->") < text.index("## [Unreleased]")
+    assert (
+        text.index("## [Unreleased]")
+        < text.index("<!-- towncrier release notes start -->")
+        < text.index("## [5.1.0]")
+    )

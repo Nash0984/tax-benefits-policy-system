@@ -25,21 +25,21 @@
           "citation": "Phila. Code Sec. 19-1301.1",
           "role": "sets",
           "url": "https://www.phila.gov/services/payments-assistance-taxes/taxes/property-and-real-estate-taxes/get-real-estate-tax-relief/get-the-homestead-exemption/",
-          "quote": "If you qualify, the Homestead Exemption reduces the taxable portion of your property's assessed value by $100,000.",
-          "quote_sha256": "f441d96014e1038711a071f4d39b07b1e0329d3a3125a37867fbef1e901a0d51"
+          "quote": "With this exemption, the property's assessed value is reduced by $100,000.",
+          "quote_sha256": "fb3bc4577bbbfc4458603944b5f2c3e59d8bb4ca62d781f2abceb64a9a58ea49",
+          "retrieved_at": "2026-12-26"
         }
       ],
       "evidence": {
-        "verified_by": "Quote-attested parameter register: each quote matched to its source page (2026-11-30)",
-        "verified_at": "2026-11-30"
+        "verified_by": "Claude Code session, 2026-12-26, for Graham O'Neill: read in the linked official source",
+        "verified_at": "2026-12-26"
       },
       "change": {
-        "by": "Quote-attested parameter register: each quote matched to its source page (2026-11-30)",
-        "at": "2026-11-30",
-        "reason": "Imported from Nash0984/graham-oneill-website artifacts/personal-portfolio/src/tools/rules-engine/loaded-rules at 896bff6."
+        "by": "Claude Code session, 2026-12-26, for Graham O'Neill",
+        "at": "2026-12-26",
+        "reason": "The quote was written by a machine. It now holds the source's own words."
       },
-      "title": "PHL phl_homestead_exemption_cents (default)",
-      "notes": "Also in webflow_cms_parameters_449.csv. The source gives the end as the first day the value no longer applies; the engine stores the last day it applies. Proof task, 2026-12-06: supports; also quoted at https://www.phila.gov/services/payments-assistance-taxes/taxes/property-and-real-estate-taxes/get-real-estate-tax-relief/get-the-homestead-exemption/."
+      "title": "PHL phl_homestead_exemption_cents (default)"
     },
     {
       "effective": {
@@ -53,21 +53,21 @@
           "citation": "Phila. Code Sec. 19-1301.1",
           "role": "sets",
           "url": "https://www.phila.gov/services/payments-assistance-taxes/taxes/property-and-real-estate-taxes/get-real-estate-tax-relief/get-the-homestead-exemption/",
-          "quote": "If you qualify, the Homestead Exemption reduces the taxable portion of your property's assessed value by $100,000.",
-          "quote_sha256": "f441d96014e1038711a071f4d39b07b1e0329d3a3125a37867fbef1e901a0d51"
+          "quote": "With this exemption, the property's assessed value is reduced by $100,000.",
+          "quote_sha256": "fb3bc4577bbbfc4458603944b5f2c3e59d8bb4ca62d781f2abceb64a9a58ea49",
+          "retrieved_at": "2026-12-26"
         }
       ],
       "evidence": {
-        "verified_by": "Quote-attested parameter register: each quote matched to its source page (2026-11-30)",
-        "verified_at": "2026-11-30"
+        "verified_by": "Claude Code session, 2026-12-26, for Graham O'Neill: read in the linked official source",
+        "verified_at": "2026-12-26"
       },
       "change": {
-        "by": "Quote-attested parameter register: each quote matched to its source page (2026-11-30)",
-        "at": "2026-11-30",
-        "reason": "Imported from Nash0984/graham-oneill-website artifacts/personal-portfolio/src/tools/rules-engine/loaded-rules at 896bff6."
+        "by": "Claude Code session, 2026-12-26, for Graham O'Neill",
+        "at": "2026-12-26",
+        "reason": "The quote was written by a machine. It now holds the source's own words."
       },
-      "title": "PHL phl_homestead_exemption_cents (default)",
-      "notes": "Also in webflow_cms_parameters_449.csv. The source gives the end as the first day the value no longer applies; the engine stores the last day it applies. Proof task, 2026-12-06: supports; also quoted at https://www.phila.gov/services/payments-assistance-taxes/taxes/property-and-real-estate-taxes/get-real-estate-tax-relief/get-the-homestead-exemption/."
+      "title": "PHL phl_homestead_exemption_cents (default)"
     },
     {
       "effective": {

@@ -23,24 +23,24 @@
       "value": 1773000,
       "legal_basis": [
         {
-          "citation": "IRS Rev. Proc. 2024-40, Section 2.06(1)",
+          "citation": "Rev. Proc. 2024-40, section 2.06(1) (line breaks joined)",
           "role": "sets",
           "url": "https://www.irs.gov/pub/irs-drop/rp-24-40.pdf",
-          "quote": "Threshold Phaseout Amount (Married Filing Jointly), Qualifying Children None: $17,730",
-          "quote_sha256": "caa3504d4a407f3aae59ca3c34c85bcce4963297bf3e93f083554e39e9e02af8"
+          "quote": "Number of Qualifying Children Item One Two Three or More None ... Threshold Phaseout Amount (Married Filing Jointly) $30,470 $30,470 $30,470 $17,730",
+          "quote_sha256": "d7cf2b1950c226901c6f1695dc84a31c2c401eb6d831388f3ca031e22bbf6bd7",
+          "retrieved_at": "2026-12-26"
         }
       ],
       "evidence": {
-        "verified_by": "Quote-attested parameter register: each quote matched to its source page (2026-11-30)",
-        "verified_at": "2026-11-30"
+        "verified_by": "Claude Code session, 2026-12-26, for Graham O'Neill: read in the linked official source",
+        "verified_at": "2026-12-26"
       },
       "change": {
-        "by": "Quote-attested parameter register: each quote matched to its source page (2026-11-30)",
-        "at": "2026-11-30",
-        "reason": "Imported from Nash0984/graham-oneill-website artifacts/personal-portfolio/src/tools/rules-engine/loaded-rules at 896bff6."
+        "by": "Claude Code session, 2026-12-26, for Graham O'Neill",
+        "at": "2026-12-26",
+        "reason": "The quote was written by a machine. It now holds the source's own words."
       },
-      "title": "US eitc_phase_out_start_no_children_cents (mfj)",
-      "notes": "Also in webflow_cms_parameters_449.csv. The source gives the end as the first day the value no longer applies; the engine stores the last day it applies. Proof task, 2026-12-06: supports; also quoted at https://www.irs.gov/pub/irs-drop/rp-24-40.pdf."
+      "title": "US eitc_phase_out_start_no_children_cents (mfj)"
     },
     {
       "effective": {
@@ -51,24 +51,24 @@
       "value": 1814000,
       "legal_basis": [
         {
-          "citation": "IRS Rev. Proc. 2025-32, Section 4.06(1)",
+          "citation": "Rev. Proc. 2025-32, section 4.06(1) (line breaks joined)",
           "role": "sets",
           "url": "https://www.irs.gov/pub/irs-drop/rp-25-32.pdf",
-          "quote": "Threshold Phaseout Amount (Married Filing Jointly), Qualifying Children None: $18,140",
-          "quote_sha256": "b8a8aacd3042390b98cc8e4b50bf139893c68980389e8e99ac8cba1e89d6ac61"
+          "quote": "Number of Qualifying Children Item One Two Three or More None ... Threshold Phaseout Amount (Married Filing Jointly) $31,160 $31,160 $31,160 $18,140",
+          "quote_sha256": "4e43ce1cbad6839187ac0063d4e9108f63701e080791c900d470cb01a87b9b80",
+          "retrieved_at": "2026-12-26"
         }
       ],
       "evidence": {
-        "verified_by": "Quote-attested parameter register: each quote matched to its source page (2026-11-30)",
-        "verified_at": "2026-11-30"
+        "verified_by": "Claude Code session, 2026-12-26, for Graham O'Neill: read in the linked official source",
+        "verified_at": "2026-12-26"
       },
       "change": {
-        "by": "Quote-attested parameter register: each quote matched to its source page (2026-11-30)",
-        "at": "2026-11-30",
-        "reason": "Imported from Nash0984/graham-oneill-website artifacts/personal-portfolio/src/tools/rules-engine/loaded-rules at 896bff6."
+        "by": "Claude Code session, 2026-12-26, for Graham O'Neill",
+        "at": "2026-12-26",
+        "reason": "The quote was written by a machine. It now holds the source's own words."
       },
-      "title": "US eitc_phase_out_start_no_children_cents (mfj)",
-      "notes": "Also in webflow_cms_parameters_449.csv. The source gives the end as the first day the value no longer applies; the engine stores the last day it applies. Proof task, 2026-12-06: supports; also quoted at https://www.irs.gov/pub/irs-drop/rp-24-40.pdf."
+      "title": "US eitc_phase_out_start_no_children_cents (mfj)"
     },
     {
       "effective": {

@@ -1,1 +1,0 @@
-Nevada's Medicaid limit for pregnant individuals was 165 percent of poverty for every date. It is 190 percent through June 30, 2025 and 205 percent from July 1, 2025, each including the 5-point disregard (migration 047).

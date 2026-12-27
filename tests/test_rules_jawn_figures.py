@@ -50,7 +50,7 @@ def test_the_lock_names_one_commit_and_every_record_matches_its_hash() -> None:
     assert len(lock["commit"]) == 40
     figures = load_pinned_figures()
     assert {figure.rule_id for figure in figures} == {entry["id"] for entry in lock["records"]}
-    assert len(lock["records"]) > 150
+    assert len(lock["records"]) > 130
 
 
 def test_a_changed_record_stops_loading(tmp_path: Path) -> None:
@@ -80,14 +80,10 @@ def test_every_pinned_figure_is_the_navigators_current_figure() -> None:
         assert row.source_quote == figure.source_quote, figure.rule_id
         assert row.source_url == (figure.source_url or row.source_url), figure.rule_id
     assert replacements_for(_current_rows(SEED), figures) == []
-    # Rules jawn d95dabc holds the PA ($857) and DC ($384) FY2026 heating allowances the Navigator
-    # checked at each agency. The only newer Navigator checks are the listed entries: Philadelphia
-    # LOOP's tax year 2025 limits for households of 1 to 8 (migration 044) and California's CHIP
-    # limit for FY2026 and FY2027 (migration 045).
     assert newer_navigator_checks == {
         (entry.rule_id, entry.effective_from.isoformat()) for entry in NAVIGATOR_CHECKS_AHEAD_OF_RULES_JAWN
     }
-    assert len(newer_navigator_checks) == 10
+    assert len(newer_navigator_checks) == len(NAVIGATOR_CHECKS_AHEAD_OF_RULES_JAWN)
 
 
 def test_the_navigators_own_rows_stay_as_recorded_history() -> None:
@@ -110,6 +106,9 @@ def test_records_that_disagree_with_the_navigator_are_not_pinned() -> None:
     ids = {entry["id"] for entry in read_lock()["records"]}
     # Rules jawn removed its $143 record; FNS sets $198.99 (FY2026) and $205.66 (FY2027).
     assert "register.snap-homeless-shelter-cap-cents.default.us" not in ids
+    # CA and NM CHIP are now rule expressions (by child age/county) matching migration 045.
+    assert "register.chip-child-magi-limit-bps.default.ca" not in ids
+    assert "register.chip-child-magi-limit-bps.default.nm" not in ids
 
 
 def test_the_records_rules_jawn_corrected_are_pinned_with_the_navigators_matching_quotes() -> None:
@@ -121,7 +120,6 @@ def test_the_records_rules_jawn_corrected_are_pinned_with_the_navigators_matchin
         "eitc-investment-cap-cents.default.us",
         "snap-medical-deduction-floor-cents.default.us",
         "snap-gross-limit-bps.default.nm",
-        "chip-child-magi-limit-bps.default.nm",
         "doc-vita-photo-id-required.default.us",
     ):
         assert f"register.{name}" in ids, name

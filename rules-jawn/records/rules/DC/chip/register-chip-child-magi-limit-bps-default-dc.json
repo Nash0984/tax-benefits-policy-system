@@ -25,21 +25,22 @@
           "citation": "DC DHCF Infants & Children (0-18) Eligibility Schedule",
           "role": "sets",
           "url": "https://dhcf.dc.gov/service/infants-children-0-20",
-          "quote": "Infants and Children under Age 19 with income up to 319% FPL.",
-          "quote_sha256": "469d98a69fb0437f2654572f20a70ebb32cf9e35b8699a31126fed1bdb7e0228"
+          "quote": "The District covers this group with household income up to 319% and 216% of the Federal Poverty Level ... Children (0-18), 319%",
+          "quote_sha256": "62fb06ec4d90da2190c4211f9db570e845620c9bf45f99b1c73ca2b06fc72c50",
+          "retrieved_at": "2026-12-26"
         }
       ],
       "evidence": {
-        "verified_by": "Quote-attested parameter register: each quote matched to its source page (2026-11-30)",
-        "verified_at": "2026-11-30"
+        "verified_by": "Claude Code session, 2026-12-26, for Graham O'Neill: read in the linked official source",
+        "verified_at": "2026-12-26"
       },
       "change": {
-        "by": "Quote-attested parameter register: each quote matched to its source page (2026-11-30)",
-        "at": "2026-11-30",
-        "reason": "Imported from Nash0984/graham-oneill-website artifacts/personal-portfolio/src/tools/rules-engine/loaded-rules at 896bff6."
+        "by": "Claude Code session, 2026-12-26, for Graham O'Neill",
+        "at": "2026-12-26",
+        "reason": "The quote was written by a machine. It now holds the source's own words."
       },
       "title": "DC chip_child_magi_limit_bps (default)",
-      "notes": "Unit in the source: bps. Also in webflow_cms_parameters_449.csv. The source gives the end as the first day the value no longer applies; the engine stores the last day it applies. Proof task, 2026-12-06: supports; also quoted at https://dhcf.dc.gov/service/infants-children-0-20."
+      "notes": "Unit in the source: bps. The page adds a 5 point disregard to this limit, so income up to 324 percent passes. See medicaid.magi-income-standards.dc."
     },
     {
       "effective": {
@@ -53,21 +54,22 @@
           "citation": "DC DHCF Infants & Children (0-18) Eligibility Schedule",
           "role": "sets",
           "url": "https://dhcf.dc.gov/service/infants-children-0-20",
-          "quote": "Infants and Children under Age 19 with income up to 319% FPL.",
-          "quote_sha256": "469d98a69fb0437f2654572f20a70ebb32cf9e35b8699a31126fed1bdb7e0228"
+          "quote": "The District covers this group with household income up to 319% and 216% of the Federal Poverty Level ... Children (0-18), 319%",
+          "quote_sha256": "62fb06ec4d90da2190c4211f9db570e845620c9bf45f99b1c73ca2b06fc72c50",
+          "retrieved_at": "2026-12-26"
         }
       ],
       "evidence": {
-        "verified_by": "Quote-attested parameter register: each quote matched to its source page (2026-11-30)",
-        "verified_at": "2026-11-30"
+        "verified_by": "Claude Code session, 2026-12-26, for Graham O'Neill: read in the linked official source",
+        "verified_at": "2026-12-26"
       },
       "change": {
-        "by": "Quote-attested parameter register: each quote matched to its source page (2026-11-30)",
-        "at": "2026-11-30",
-        "reason": "Imported from Nash0984/graham-oneill-website artifacts/personal-portfolio/src/tools/rules-engine/loaded-rules at 896bff6."
+        "by": "Claude Code session, 2026-12-26, for Graham O'Neill",
+        "at": "2026-12-26",
+        "reason": "The quote was written by a machine. It now holds the source's own words."
       },
       "title": "DC chip_child_magi_limit_bps (default)",
-      "notes": "Unit in the source: bps. Also in webflow_cms_parameters_449.csv. The source gives the end as the first day the value no longer applies; the engine stores the last day it applies. Proof task, 2026-12-06: supports; also quoted at https://dhcf.dc.gov/service/infants-children-0-20."
+      "notes": "Unit in the source: bps. The page adds a 5 point disregard to this limit, so income up to 324 percent passes. See medicaid.magi-income-standards.dc."
     }
   ],
   "origin": [
