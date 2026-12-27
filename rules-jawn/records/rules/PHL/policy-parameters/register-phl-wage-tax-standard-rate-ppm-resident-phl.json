@@ -25,21 +25,22 @@
           "citation": "Phila. Dept. of Revenue Wage Tax Schedule (Eff. July 1, 2024)",
           "role": "sets",
           "url": "https://www.phila.gov/services/payments-assistance-taxes/taxes/business-taxes/business-taxes-by-type/wage-tax-employers/",
-          "quote": "Effective date July 1, 2024: Resident rate 3.75%; Non-resident rate 3.44%. A taxpayer (residents or non-resident) with PA tax forgiveness pays Wage Tax at a reduced 1.5% rate.",
-          "quote_sha256": "9287a6c473c5c95b28fc158b42816f50b7475785e582e74f9bca2113d20bf6be"
+          "quote": "Effective date Resident rate Non-resident rate ... July 1, 2024 3.75% 3.44%",
+          "quote_sha256": "9d5882d382e88b316e843eb09bbc6fa03fa112aa23e0fa089d752b2550675e27",
+          "retrieved_at": "2026-12-26"
         }
       ],
       "evidence": {
-        "verified_by": "Quote-attested parameter register: each quote matched to its source page (2026-11-30)",
-        "verified_at": "2026-11-30"
+        "verified_by": "Claude Code session, 2026-12-26, for Graham O'Neill: read in the linked official source",
+        "verified_at": "2026-12-26"
       },
       "change": {
-        "by": "Quote-attested parameter register: each quote matched to its source page (2026-11-30)",
-        "at": "2026-11-30",
-        "reason": "Imported from Nash0984/graham-oneill-website artifacts/personal-portfolio/src/tools/rules-engine/loaded-rules at 896bff6."
+        "by": "Claude Code session, 2026-12-26, for Graham O'Neill",
+        "at": "2026-12-26",
+        "reason": "The quote was written by a machine. It now holds the source's own words."
       },
       "title": "PHL phl_wage_tax_standard_rate_ppm (resident)",
-      "notes": "Unit in the source: ppm. The source gives the end as the first day the value no longer applies; the engine stores the last day it applies. Proof task, 2026-12-06: supports; also quoted at https://www.phila.gov/services/payments-assistance-taxes/taxes/business-taxes/business-taxes-by-type/wage-tax-employers/."
+      "notes": "Unit in the source: ppm."
     },
     {
       "effective": {
@@ -53,21 +54,22 @@
           "citation": "Phila. Dept. of Revenue Wage Tax Schedule (Eff. July 1, 2025)",
           "role": "sets",
           "url": "https://www.phila.gov/services/payments-assistance-taxes/taxes/business-taxes/business-taxes-by-type/wage-tax-employers/",
-          "quote": "Effective date July 1, 2025: Resident rate 3.74%; Non-resident rate 3.43%. A taxpayer (residents or non-resident) with PA tax forgiveness pays Wage Tax at a reduced 1.5% rate.",
-          "quote_sha256": "bbb3d8e877f622d5d964b49f22e6d08077e6c6371756ec7406d7bc9f91e0430d"
+          "quote": "Effective date Resident rate Non-resident rate ... July 1, 2025 3.74% 3.43%",
+          "quote_sha256": "130cf7002e7f8d137b17dd12431c9e0962ef3b87891f2302a11ff1085edba41f",
+          "retrieved_at": "2026-12-26"
         }
       ],
       "evidence": {
-        "verified_by": "Quote-attested parameter register: each quote matched to its source page (2026-11-30)",
-        "verified_at": "2026-11-30"
+        "verified_by": "Claude Code session, 2026-12-26, for Graham O'Neill: read in the linked official source",
+        "verified_at": "2026-12-26"
       },
       "change": {
-        "by": "Quote-attested parameter register: each quote matched to its source page (2026-11-30)",
-        "at": "2026-11-30",
-        "reason": "Imported from Nash0984/graham-oneill-website artifacts/personal-portfolio/src/tools/rules-engine/loaded-rules at 896bff6."
+        "by": "Claude Code session, 2026-12-26, for Graham O'Neill",
+        "at": "2026-12-26",
+        "reason": "The quote was written by a machine. It now holds the source's own words."
       },
       "title": "PHL phl_wage_tax_standard_rate_ppm (resident)",
-      "notes": "Unit in the source: ppm. The source gives the end as the first day the value no longer applies; the engine stores the last day it applies. Proof task, 2026-12-06: supports; also quoted at https://www.phila.gov/services/payments-assistance-taxes/taxes/business-taxes/business-taxes-by-type/wage-tax-employers/."
+      "notes": "Unit in the source: ppm."
     },
     {
       "effective": {
@@ -81,21 +83,22 @@
           "citation": "Phila. Dept. of Revenue Wage Tax Schedule (Eff. July 1, 2026)",
           "role": "sets",
           "url": "https://www.phila.gov/services/payments-assistance-taxes/taxes/business-taxes/business-taxes-by-type/wage-tax-employers/",
-          "quote": "Effective date July 1, 2026: Resident rate 3.735%; Non-resident rate 3.425%. A taxpayer (residents or non-resident) with PA tax forgiveness pays Wage Tax at a reduced 1.5% rate.",
-          "quote_sha256": "9fae2c220862490b4e7633456bc4272935d8d930236f3ccccc50521d64f2c328"
+          "quote": "Effective date Resident rate Non-resident rate July 1, 2026 3.735% 3.425%",
+          "quote_sha256": "cbd4fed1d5d7c56afa7268afb468e9b8da8c843b826b27c5c30f7e43feb45c11",
+          "retrieved_at": "2026-12-26"
         }
       ],
       "evidence": {
-        "verified_by": "Quote-attested parameter register: each quote matched to its source page (2026-11-30)",
-        "verified_at": "2026-11-30"
+        "verified_by": "Claude Code session, 2026-12-26, for Graham O'Neill: read in the linked official source",
+        "verified_at": "2026-12-26"
       },
       "change": {
-        "by": "Quote-attested parameter register: each quote matched to its source page (2026-11-30)",
-        "at": "2026-11-30",
-        "reason": "Imported from Nash0984/graham-oneill-website artifacts/personal-portfolio/src/tools/rules-engine/loaded-rules at 896bff6."
+        "by": "Claude Code session, 2026-12-26, for Graham O'Neill",
+        "at": "2026-12-26",
+        "reason": "The quote was written by a machine. It now holds the source's own words."
       },
       "title": "PHL phl_wage_tax_standard_rate_ppm (resident)",
-      "notes": "Unit in the source: ppm. The source gives the end as the first day the value no longer applies; the engine stores the last day it applies. Proof task, 2026-12-06: supports; also quoted at https://www.phila.gov/services/payments-assistance-taxes/taxes/business-taxes/business-taxes-by-type/wage-tax-employers/."
+      "notes": "Unit in the source: ppm."
     }
   ],
   "origin": [

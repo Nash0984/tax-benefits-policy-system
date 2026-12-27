@@ -1,4 +1,4 @@
-# Tax and Benefits Policy Navigator (`v5.0.1`): Screaming Domain Architecture
+# Tax and Benefits Policy Navigator (`v5.1.0`): Screaming Domain Architecture
 
 ## 1. Architectural Invariants (`ARCH-01` through `ARCH-06`)
 

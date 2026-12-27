@@ -22,24 +22,25 @@
       "value": 178900,
       "legal_basis": [
         {
-          "citation": "USDA FNS FY 2026 SNAP COLA Memo (Maximum SNAP Allotments, 48 States & DC)",
+          "citation": "USDA FNA, SNAP Fiscal Year 2026 Maximum Allotments and Deductions, Table 1: Maximum Monthly Allotment",
           "role": "sets",
-          "url": "https://www.fna.usda.gov/snap/allotment/cola/fy26",
-          "quote": "FY 2026 Maximum Monthly SNAP Allotments, 48 States and DC, hh_size:8: $1,789",
-          "quote_sha256": "8064253da6f8eba6cfdb31e52083b69a695c6c9ec926aabbe6756fcce648672e"
+          "url": "https://www.fna.usda.gov/sites/default/files/resource-files/snap-fy26maximumAllotments-deductions.pdf",
+          "quote": "8 $1,789 $2,314 $2,950 $3,591 $2,637 $3,040 $2,300",
+          "quote_sha256": "8ae34e11b4149fed508b602e4a874b582896fe94b4cbbfb091222dadc2772aec",
+          "retrieved_at": "2026-12-26"
         }
       ],
       "evidence": {
-        "verified_by": "Quote-attested parameter register: each quote matched to its source page (2026-11-30)",
-        "verified_at": "2026-11-30"
+        "verified_by": "Claude Code session, 2026-12-26, for Graham O'Neill: read in the linked official source",
+        "verified_at": "2026-12-26"
       },
       "change": {
-        "by": "Quote-attested parameter register: each quote matched to its source page (2026-11-30)",
-        "at": "2026-11-30",
-        "reason": "Imported from Nash0984/graham-oneill-website artifacts/personal-portfolio/src/tools/rules-engine/loaded-rules at 896bff6."
+        "by": "Claude Code session, 2026-12-26, for Graham O'Neill",
+        "at": "2026-12-26",
+        "reason": "The quote was written by a machine. It now holds the source's own words."
       },
       "title": "US max_allotment_cents (hh_size:8)",
-      "notes": "Also in webflow_cms_parameters_449.csv. The source gives the end as the first day the value no longer applies; the engine stores the last day it applies. Proof task, 2026-12-06: supports; also quoted at https://www.fna.usda.gov/snap/allotment/cola/fy26."
+      "notes": "The amount for the 48 States and the District of Columbia is the first dollar column."
     },
     {
       "effective": {
@@ -50,24 +51,25 @@
       "value": 184100,
       "legal_basis": [
         {
-          "citation": "USDA FNS FY 2027 SNAP COLA Memo (Maximum SNAP Allotments, 48 States & DC)",
+          "citation": "USDA FNA, SNAP COLA page, Fiscal Year 2027, Maximum Allotments, Table 1",
           "role": "sets",
           "url": "https://www.fna.usda.gov/snap/allotment/cola",
-          "quote": "FY 2027 Maximum Monthly SNAP Allotments, 48 States and DC, hh_size:8: $1,841",
-          "quote_sha256": "73ba16f1587226d16ff73bea81dd0ffa55099faf8c4df84167008a2e112a18c7"
+          "quote": "|8 |$1,841 |$2,352 |$2,999 |$3,650 |$2,714 |$2,979 |$2,367 |",
+          "quote_sha256": "6fb25df0f690f092d6b44b006b9c46d966c811421077563a596d8941885c2b4f",
+          "retrieved_at": "2026-12-26"
         }
       ],
       "evidence": {
-        "verified_by": "Quote-attested parameter register: each quote matched to its source page (2026-11-30)",
-        "verified_at": "2026-11-30"
+        "verified_by": "Claude Code session, 2026-12-26, for Graham O'Neill: read in the linked official source",
+        "verified_at": "2026-12-26"
       },
       "change": {
-        "by": "Quote-attested parameter register: each quote matched to its source page (2026-11-30)",
-        "at": "2026-11-30",
-        "reason": "Imported from Nash0984/graham-oneill-website artifacts/personal-portfolio/src/tools/rules-engine/loaded-rules at 896bff6."
+        "by": "Claude Code session, 2026-12-26, for Graham O'Neill",
+        "at": "2026-12-26",
+        "reason": "The quote was written by a machine. It now holds the source's own words."
       },
       "title": "US max_allotment_cents (hh_size:8)",
-      "notes": "Also in webflow_cms_parameters_449.csv. The source gives the end as the first day the value no longer applies; the engine stores the last day it applies. Proof task, 2026-12-06: supports; also quoted at https://www.fna.usda.gov/snap/allotment/cola/fy26."
+      "notes": "The amount for the 48 States and the District of Columbia is the first dollar column."
     }
   ],
   "origin": [

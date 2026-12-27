@@ -227,61 +227,10 @@ class NavigatorCheckAhead:
     checked: date
 
 
-# The one list of Navigator figures kept over rules jawn's copy. Release d95dabc holds the tax year
-# 2026 Philadelphia LOOP limits for tax year 2025 (migration 044); the city's 2025 flyer prints these.
-# It also holds California's 322 percent CHIP limit, which covers three counties only (migration 045).
-NAVIGATOR_CHECKS_AHEAD_OF_RULES_JAWN: tuple[NavigatorCheckAhead, ...] = (
-    NavigatorCheckAhead(
-        "register.chip-child-magi-limit-bps.default.ca", date(2025, 10, 1), 26_600,
-        "DHCS Program Income Eligibility Comparison (2025), note 3: OTLICP up to 266% FPL",
-        date(2026, 12, 26),
-    ),
-    NavigatorCheckAhead(
-        "register.chip-child-magi-limit-bps.default.ca", date(2026, 10, 1), 26_600,
-        "DHCS Program Descriptions by FPL, Enclosure 3 (April 27, 2026): 266% FPL, ACA OTLIC",
-        date(2026, 12, 26),
-    ),
-    NavigatorCheckAhead(
-        "register.phl-loop-income-limit-cents.hh-size-1.phl", date(2025, 1, 1), 10_030_000,
-        "City of Philadelphia LOOP flyer 2025, Income Requirements table (1 person)",
-        date(2026, 12, 26),
-    ),
-    NavigatorCheckAhead(
-        "register.phl-loop-income-limit-cents.hh-size-2.phl", date(2025, 1, 1), 11_460_000,
-        "City of Philadelphia LOOP flyer 2025, Income Requirements table (2 people)",
-        date(2026, 12, 26),
-    ),
-    NavigatorCheckAhead(
-        "register.phl-loop-income-limit-cents.hh-size-3.phl", date(2025, 1, 1), 12_895_000,
-        "City of Philadelphia LOOP flyer 2025, Income Requirements table (3 people)",
-        date(2026, 12, 26),
-    ),
-    NavigatorCheckAhead(
-        "register.phl-loop-income-limit-cents.hh-size-4.phl", date(2025, 1, 1), 14_325_000,
-        "City of Philadelphia LOOP flyer 2025, Income Requirements table (4 people)",
-        date(2026, 12, 26),
-    ),
-    NavigatorCheckAhead(
-        "register.phl-loop-income-limit-cents.hh-size-5.phl", date(2025, 1, 1), 15_475_000,
-        "City of Philadelphia LOOP flyer 2025, Income Requirements table (5 people)",
-        date(2026, 12, 26),
-    ),
-    NavigatorCheckAhead(
-        "register.phl-loop-income-limit-cents.hh-size-6.phl", date(2025, 1, 1), 16_620_000,
-        "City of Philadelphia LOOP flyer 2025, Income Requirements table (6 people)",
-        date(2026, 12, 26),
-    ),
-    NavigatorCheckAhead(
-        "register.phl-loop-income-limit-cents.hh-size-7.phl", date(2025, 1, 1), 17_765_000,
-        "City of Philadelphia LOOP flyer 2025, Income Requirements table (7 people)",
-        date(2026, 12, 26),
-    ),
-    NavigatorCheckAhead(
-        "register.phl-loop-income-limit-cents.hh-size-8.phl", date(2025, 1, 1), 18_910_000,
-        "City of Philadelphia LOOP flyer 2025, Income Requirements table (8 people)",
-        date(2026, 12, 26),
-    ),
-)
+# The one list of Navigator figures kept over rules jawn's copy. It is empty at commit a4d959c4:
+# CA and NM CHIP are now rule expressions and PHL LOOP uses June 30 periods, so all are held out
+# of release-lock.json and migrations 044 and 045 supply the Navigator's rows directly.
+NAVIGATOR_CHECKS_AHEAD_OF_RULES_JAWN: tuple[NavigatorCheckAhead, ...] = ()
 
 
 def listed_check_ahead(

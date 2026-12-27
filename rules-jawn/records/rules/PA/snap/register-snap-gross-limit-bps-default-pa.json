@@ -22,24 +22,25 @@
       "value": 200,
       "legal_basis": [
         {
-          "citation": "55 Pa. Code Sec. 501.7 & PA SNAP Handbook Sec. 512.2",
+          "citation": "USDA FNA, Broad-Based Categorical Eligibility table, Pennsylvania row (line breaks joined)",
           "role": "sets",
-          "url": "https://www.pa.gov/agencies/dhs/resources/snap",
-          "quote": "Most households must pass a gross income limit less than or equal to 200% of the Federal Poverty Income Guidelines (FPIG).",
-          "quote_sha256": "517c07420882cf9859bc34dabf9826162a6225fd5b58be6ebda1e0379afc3626"
+          "url": "https://www.fna.usda.gov/snap/broad-based-categorical-eligibility",
+          "quote": "Pennsylvania All households are eligible (pamphlet) No limit on assets 200%",
+          "quote_sha256": "15370c50380d1a04ed1e752c69c0ace824e31ba9a1ad66f4124e98729dab3960",
+          "retrieved_at": "2026-12-26"
         }
       ],
       "evidence": {
-        "verified_by": "Quote-attested parameter register: each quote matched to its source page (2026-11-30)",
-        "verified_at": "2026-11-30"
+        "verified_by": "Claude Code session, 2026-12-26, for Graham O'Neill: read in the linked official source",
+        "verified_at": "2026-12-26"
       },
       "change": {
-        "by": "Quote-attested parameter register: each quote matched to its source page (2026-11-30)",
-        "at": "2026-11-30",
-        "reason": "Imported from Nash0984/graham-oneill-website artifacts/personal-portfolio/src/tools/rules-engine/loaded-rules at 896bff6."
+        "by": "Claude Code session, 2026-12-26, for Graham O'Neill",
+        "at": "2026-12-26",
+        "reason": "The quote was written by a machine. It now holds the source's own words."
       },
       "title": "PA snap_gross_limit_bps (default)",
-      "notes": "Unit in the source: bps. Also in webflow_cms_parameters_449.csv. The source gives the end as the first day the value no longer applies; the engine stores the last day it applies. Proof task, 2026-12-06: supports; also quoted at https://www.pa.gov/agencies/dhs/resources/snap."
+      "notes": "Unit in the source: bps."
     },
     {
       "effective": {
@@ -50,24 +51,25 @@
       "value": 200,
       "legal_basis": [
         {
-          "citation": "55 Pa. Code Sec. 501.7 & PA SNAP Handbook Sec. 512.2",
+          "citation": "USDA FNA, Broad-Based Categorical Eligibility table, Pennsylvania row (line breaks joined)",
           "role": "sets",
-          "url": "https://www.pa.gov/agencies/dhs/resources/snap",
-          "quote": "Most households must pass a gross income limit less than or equal to 200% of the Federal Poverty Income Guidelines (FPIG).",
-          "quote_sha256": "517c07420882cf9859bc34dabf9826162a6225fd5b58be6ebda1e0379afc3626"
+          "url": "https://www.fna.usda.gov/snap/broad-based-categorical-eligibility",
+          "quote": "Pennsylvania All households are eligible (pamphlet) No limit on assets 200%",
+          "quote_sha256": "15370c50380d1a04ed1e752c69c0ace824e31ba9a1ad66f4124e98729dab3960",
+          "retrieved_at": "2026-12-26"
         }
       ],
       "evidence": {
-        "verified_by": "Quote-attested parameter register: each quote matched to its source page (2026-11-30)",
-        "verified_at": "2026-11-30"
+        "verified_by": "Claude Code session, 2026-12-26, for Graham O'Neill: read in the linked official source",
+        "verified_at": "2026-12-26"
       },
       "change": {
-        "by": "Quote-attested parameter register: each quote matched to its source page (2026-11-30)",
-        "at": "2026-11-30",
-        "reason": "Imported from Nash0984/graham-oneill-website artifacts/personal-portfolio/src/tools/rules-engine/loaded-rules at 896bff6."
+        "by": "Claude Code session, 2026-12-26, for Graham O'Neill",
+        "at": "2026-12-26",
+        "reason": "The quote was written by a machine. It now holds the source's own words."
       },
       "title": "PA snap_gross_limit_bps (default)",
-      "notes": "Unit in the source: bps. Also in webflow_cms_parameters_449.csv. The source gives the end as the first day the value no longer applies; the engine stores the last day it applies. Proof task, 2026-12-06: supports; also quoted at https://www.pa.gov/agencies/dhs/resources/snap."
+      "notes": "Unit in the source: bps."
     }
   ],
   "origin": [

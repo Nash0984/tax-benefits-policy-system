@@ -22,6 +22,7 @@ from policy_system.persistence.rules_jawn_figures import (
     pin_rules_jawn_release,
 )
 from policy_system.persistence.rules_jawn_latest import sync_rules_jawn_figures
+from policy_system.persistence.rules_jawn_legal_status import pin_rules_jawn_legal_status
 from policy_system.persistence.seed_repository import SeedSqlMemoryRepository
 from policy_system.quality_control.statutory_diff import run_statutory_diff_simulation
 from policy_system.rules.conformance import load_conformance_vectors
@@ -146,17 +147,26 @@ def _pin_rules_jawn(checkout_arg: str) -> int:
             ["git", "-C", str(checkout), *part], check=True, capture_output=True, text=True
         ).stdout.strip()
 
+    commit = git("rev-parse", "HEAD")
+    commit_time = git("log", "-1", "--format=%cI", "HEAD")
     seed = SeedSqlMemoryRepository(apply_rules_jawn=False)
     rows = [row for row, _, _, _, end in seed.parameters if end is None]
     left_out = pin_rules_jawn_release(
         checkout,
         rows,
         repository="Nash0984/rules-jawn",
-        commit=git("rev-parse", "HEAD"),
-        commit_time=git("log", "-1", "--format=%cI", "HEAD"),
+        commit=commit,
+        commit_time=commit_time,
         approved_hosts=read_approved_source_hosts_from_migration(),
     )
+    legal_count = pin_rules_jawn_legal_status(
+        checkout,
+        repository="Nash0984/rules-jawn",
+        commit=commit,
+        commit_time=commit_time,
+    )
     print(f"Pinned {len(load_pinned_figures())} figures from rules jawn.")
+    print(f"Pinned {legal_count} legal status records from rules jawn.")
     for reason in left_out:
         print(f"Left out: {reason}")
     return 0

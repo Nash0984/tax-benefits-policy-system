@@ -6,15 +6,40 @@ This file follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and
 Each pull request adds its entry as a file in [changelog.d](changelog.d), named
 `+short-topic.added.md`, `.changed.md`, `.fixed.md`, `.removed.md`, `.deprecated.md` or
 `.security.md`, so pull requests never edit this file at the same lines. At a release,
-`uvx towncrier build --version X.Y.Z` moves those files into a section here. The entries under
-[Unreleased] below were written before December 26, 2026, and move into the first such release.
-
-<!-- towncrier release notes start -->
+`uvx towncrier build --version X.Y.Z` moves those files into a section here.
 
 ## [Unreleased]
 
+<!-- towncrier release notes start -->
+
+## [5.1.0] - 2026-12-27
 
 ### Added
+
+- A test checks that Medicare Savings Programs and Part D Extra Help count wages after the $20 and
+  $65 exclusions and half of the rest. A test run that set the $65 exclusion to zero had passed every
+  test before; it was the one of eleven such changes to a key calculation that no test caught.
+- Backfilled Pennsylvania SNAP pay conversion (weekly 4.0 and biweekly 2.0 factors) for FY2026 ([2025-10-01, 2026-10-01)) in migration 051 and the seed baseline to match federal, Texas, and New York coverage.
+- Pages and results now say which year's amount a yearly figure uses when it may be out of date
+  (`rules/figure_years.py`). 1,752 figures that change every year by law, such as Medicare Savings
+  Program resource limits, state median income, state tax brackets and unemployment maximums, hold
+  one amount for several years. A result card, chapter page, chat source or rule map step dated
+  outside the year the figure's source names says "This uses the 2025 amount of ... The amount for
+  2026 is not confirmed."; this covers an earlier year's amount used for a later date and a later
+  year's amount used for an earlier date, such as the 2027 Medicare Savings resource limits stored
+  from 2025. Where the source names no year, the note gives the date the figure was last checked.
+  Every dollar figure is placed in one group: yearly by law, changed by a legislature or agency, or
+  fixed. Tests stop a new yearly figure from being stored without an end date or for several years.
+- Pennsylvania SNAP pay conversion now uses the state manual's weekly 4.0 and biweekly 2.0 monthly factors from PA DHS SNAP Handbook secs. 567.2 and 567.22 (migration 050) for FY2027, and migrations 037, 045, and 046 skip exact active rows so `db-sync` can rerun them safely.
+- State income tax schedules can now hold what several jurisdictions print and the bracket model
+  could not: rates finer than a basis point (`state_pit_bracket_rate_ppm`, for Ohio's 3.125% and New
+  Jersey's 5.525%), rates and bracket counts for one filing status (New Jersey's joint schedule has
+  8 brackets and its single schedule 7), the tax printed at a bracket's lower bound
+  (`state_pit_bracket_base_cents`, for Ohio's "$342.00 plus 2.750%"), and a dependent credit apart
+  from the personal credit (`state_pit_dependent_credit_cents`, for California). Taxes figured
+  from the current figures are unchanged, checked for every jurisdiction, filing status and six
+  incomes. The figures themselves follow by year.
+- The Navigator reads where a rule stands in law (proposed, made final, challenged in court, stopped by a court) from rules jawn's legal_status, pinned at commit 20a9d35 with a SHA-256 lock for its 12 records. The status on a day is the last step on or before it; a rule with no recorded step says so and never reads as unchallenged. The status never changes an answer. No page shows it yet.
 
 - `policy-system export-cms-tables` writes `exports/cms_policy_chapters.csv` and
   `exports/cms_policy_parameters.csv` from the current chapters and figures, the same ones
@@ -31,6 +56,30 @@ Each pull request adds its entry as a file in [changelog.d](changelog.d), named
   began in 1974; January 1, 2025 is the earliest SSI period the Navigator holds.
 
 ### Changed
+
+- A Navigator figure is kept over rules jawn's copy only while it is listed in
+  `NAVIGATOR_CHECKS_AHEAD_OF_RULES_JAWN`, with its source and the date it was checked. The list
+  is empty, since rules jawn release d95dabc agrees with the Pennsylvania and District of Columbia
+  FY2026 heating allowances the Navigator checked later. A test
+  fails once the pinned rules jawn figure equals the listed one, and `db-sync` prints "rules jawn
+  now agrees with ..." for the latest release, so each entry is removed when rules jawn catches
+  up. Before, any Navigator figure checked after rules jawn's copy was kept.
+- Aligned production docs and agent memory with the live Railway deployment (navigator.appliedpolicysystems.com and in-project Railway PostgreSQL 18), folded .agents/memory into docs/agent-memory, and removed retired .replit and .agents files.
+- Changelog entries now go in their own files in `changelog.d`, collected into `CHANGELOG.md` by
+  towncrier at a release. Seven open pull requests had each edited the same lines of
+  `CHANGELOG.md`, so every merge left the others in conflict.
+- The Navigator is pinned to rules jawn d95dabc (2026-12-26), 392 figures. Virginia's FY2027 heating
+  allowance is $388 for 1 to 3 people and $493 for 4 or more (DMAS transmittal 40), and rules jawn
+  now holds the Pennsylvania ($857) and DC ($384) FY2026 allowances the Navigator checked. A record
+  rules jawn marks not to be used in every version is left out of the pin, as `db-sync` already
+  skipped it; records that add 2027 periods the Navigator has no row for are held whole for review.
+- The rule map and chapter pages use plain words: "Worksheet steps in order", "How it is worked
+  out", "Comes after", "Feeds into" and "The final result" in place of "Topological Worksheet Nodes",
+  "Coded Formula", "Upstream Inputs", "Downstream Dependents" and "Terminal Determination", and
+  "Figures and their sources" in place of "Quote-Attested Parameter Schedule". The rule map now asks
+  whether the household pays heating or cooling costs; it counted the heating allowance for every
+  household before.
+- Updated `policy-system pin-rules-jawn` to refresh `rules-jawn/legal-status-lock.json` alongside `release-lock.json`, refreshed both pins to rules jawn commit `a4d959c4` (`140` figure records and `12` legal status records), and emptied `NAVIGATOR_CHECKS_AHEAD_OF_RULES_JAWN` now that CA and NM CHIP are rule expressions and PHL LOOP uses June 30 periods outside the pin.
 
 - Public pages answer from memory instead of reading whole tables. The current chapters, figures and
   jurisdictions are kept in memory and read again only when a small fingerprint query, run at most
@@ -141,6 +190,143 @@ Each pull request adds its entry as a file in [changelog.d](changelog.d), named
 - CI installs dependencies from wheels only (`--no-build`), then builds only this project.
 
 ### Fixed
+
+- 141 figure quotes now copy the source's own words (migration 043): IRS revenue procedures, the
+  United States Code, Federal Register tables, USDA's cost-of-living tables, SSA's fact sheet, the
+  Pennsylvania Code and statutes, and city and agency pages. Each held text the Navigator had written,
+  with internal names such as hh_size:3, under a label that calls it the source's verbatim words.
+  Seventy more come from rules jawn's register copies and change with its next release.
+  Philadelphia LOOP's 2025 income limits for households of 1 to 8 held the 2026 limits; they are now
+  the 2025 flyer's ($100,300 for one person, migration 044).
+  The eight 2025 LOOP limits are listed in `NAVIGATOR_CHECKS_AHEAD_OF_RULES_JAWN`, since rules jawn's
+  release d95dabc holds the 2026 amounts for 2025.
+- CHIP covers only children whose income is above the Medicaid limit for their age (42 CFR
+  457.310(b)(2)(i)): a child eligible for Medicaid is not a targeted low-income child. The screener
+  counted every child under the CHIP limit, so a Texas child at $250 a month was shown as CHIP
+  eligible though the child qualifies for Children's Medicaid. The CHIP result now reads each
+  child's Medicaid limit (under 1, 1 to 5, 6 to 18) with the child's own MAGI household and says
+  when the children qualify for Medicaid instead. Two Texas vectors expected CHIP for children
+  who qualify for Medicaid; one now expects Medicaid and the other uses $3,000, above the 138%
+  Medicaid limit and within the 206% CHIP limit.
+- CHIP limits now follow each child's age where the jurisdiction sets them by age (migration 045).
+  New Mexico's limit was 300 percent for every child; it is 300 percent to age 5 and 240 percent from
+  age 6. California's limit was 322 percent everywhere; children's Medi-Cal covers up to 266 percent
+  statewide, and 322 percent applies in Santa Clara, San Francisco and San Mateo counties only. A
+  case can give its county with `county_fips`; the screener does not ask for it yet.
+- Child care help no longer adds an amount to a household's total when no child care cost was given. It showed the provider rate for each child, $2,149.44 a month for the Pennsylvania sample family, and added it to the total. With a cost given, the help pays that cost up to the provider rate, minus the family co-payment. The explanation no longer claims a 7 percent cap that was rescinded on July 13, 2026.
+- Energy assistance alone gives SNAP's heating and cooling utility allowance only to a household
+  with an elderly or disabled member, from July 4, 2025 (P.L. 119-21 sec. 10103; USDA FNS,
+  "Treatment of Energy Assistance Payments"). The forms asked one question that joined paying for
+  heating or cooling with getting LIHEAP, so a household whose only reason was LIHEAP got the
+  allowance. The screener, the rule analysis form and the staff workspace now ask which applies,
+  and `heating_cooling_only_from_energy_assistance` carries the answer to the screener, the rule
+  map's calculation and the denial proof.
+- Federal regular tax on taxable income under $100,000 now comes from the IRS Tax Table, as the
+  Form 1040 instructions require: each row ($25 wide to $3,000, then $50 wide) is taxed at its
+  midpoint and rounded to the dollar. The Navigator taxed the exact amount, so a head of household
+  with $11,850 of taxable income owed $1,185 instead of $1,188, and the Child Tax Credit and
+  Additional Child Tax Credit split was off by $3. The screener and the rule map's calculation
+  share `tax_table_income_cents`; conformance vector 16 now expects $1,188 and $3,212.
+- Four test files checked figures that the site no longer uses. `test_rules_conformance_and_units`
+  (including the 20 hand-worked conformance vectors), `test_ex_parte_renewals`,
+  `test_z3_session_and_gcs` and `test_policy_studio_drafts_and_checks` built the repository from
+  the raw 002 seed, which skips every later correction (migrations 016 onward) and rules jawn's
+  pinned figures. A figure fixed in a migration could not show up in them, and a correction could
+  change the site without failing them. They now read the figures the site's seed mode uses. Two
+  expectations were checking old figures and are corrected: the homeless shelter deduction case
+  in `test_05` now uses FY2027's $205.66 cap ($468, was $466 with the $143 in 7 CFR
+  273.10(e)(1)(i)(G)), and `test_02` counts current chapters. A new test stops a test from loading
+  the raw seed again.
+- Maine's SNAP utility allowances from October 1, 2026 are back to its adopted FY2026 amounts, $1,096
+  heating and $598 non-heat (migration 038). Migration 033 had taken $1,183 and $646 from SNAP Rule
+  #248P, which Maine DHHS lists as proposed and not adopted. Maine adopts these amounts by rule, as
+  Rule #244 did for FY2026, retroactive to October 1, 2025. Pages say the current year's amount is
+  not confirmed until the next rule is adopted.
+- Medicare Savings Program resource limits and the Part B premium now hold one amount for each year
+  (migration 035). Every jurisdiction held the 2027 resource limits ($10,320 and $15,470) from
+  January 2025 to September 2028, and a Part B premium of $206.50 that no year had. Each year now
+  has its CMS amount: resource limits $9,660 and $14,470 for 2025, $9,950 and $14,910 for 2026, and
+  $10,320 and $15,470 for 2027; Part B $185.00, $202.90 and $209.40. January to September 2028 keeps
+  the 2027 amount, labelled on the page, until CMS publishes 2028. California had no MSP asset limit
+  in 2025 and limits of $130,000 and $195,000 from January 1, 2026 (DHCS ACWDL 25-27). A new
+  `yearly_figure` correction form replaces a figure held for several years by one row a year.
+- Nevada's Medicaid limit for pregnant individuals was 165 percent of poverty for every date. It is 190 percent through June 30, 2025 and 205 percent from July 1, 2025, each including the 5-point disregard (migration 047).
+- New York's earned income credit is now reduced by the household credit, as Form IT-215 line 16
+  does: 30% of the federal credit less the smaller of the New York State tax and the household
+  credit (N.Y. Tax Law sec. 606(b) and (d)). The Navigator paid the full 30%, so a New York City
+  head of household with two children at $24,000 got $2,186.40 instead of $2,116.40. Migration
+  034 holds household credit tables 1 and 2 from the IT-201-I (210 figures for tax years 2025 to
+  2027); a household that owes no state tax keeps the full 30%. Conformance vector 11 now expects
+  $3,209.60 with New York City's credit.
+- Paid family and medical leave figures now hold each agency's amount for each period, with its
+  words (migration 040, 71 series). Each was held at one amount from January 2025 to September 2028,
+  and every program was marked as paying benefits for that whole time: Delaware and Minnesota began
+  paying on January 1, 2026, Maine on May 1, 2026, and Maryland pays from January 1, 2028. Most
+  maximum weekly benefits rise each year (California $1,681 for 2025 and $1,765 for 2026; New York
+  $1,177.32, $1,228.53 and $1,287.91).
+- Partner organizations, their certifications and saved staff case workspaces now have row rules for the application's database role, so each agency, partner or user sees only its own rows (migration 048). The partner tables also get the grants that role needs.
+- Quality control calibration files work hours under Handbook 310 element 161 (time limit), not 170 (Social Security number), and utility fields under 364 (standard utility allowance). A test ties each element code to its handbook name.
+- SSI state supplements for a person in their own household now hold one amount for each year,
+  with the words of each agency's or SSA's source (migration 036, 39 supplements). Vermont was
+  $52.04 and $98.88, and is $55.68 and $105.80. Washington was $33.00 throughout, and was $35.50
+  until June 30, 2026. Wisconsin was $92.16 and $144.50 throughout; it was $83.78 and $132.05 until
+  April 30, 2026, and the couple amount is $145.26. Idaho, Utah, South Dakota, Oklahoma and New
+  Jersey also changed. Supplements paid by need minus income (Colorado, Connecticut, Illinois,
+  Nebraska, New Hampshire) and $0 rows whose source states no amount keep their rows.
+- State income tax schedules now hold one set of figures for each tax year, with the words of each
+  revenue department's own source (migration 037, 43 jurisdictions, 2025 to 2027). Each was held at
+  one set from January 2025 to September 2028, and many were wrong: California, Connecticut, DC,
+  Hawaii, Maryland, New Jersey and New York had too few brackets; head of household schedules in
+  Alabama, Kansas, New Mexico, North Dakota, Oklahoma, Oregon and Wisconsin were not the state's;
+  rates changed by law were missing (Georgia 4.99% for 2026, Kentucky 4.0% for 2025, Indiana,
+  Mississippi, North Carolina, West Virginia, Montana, Utah, Colorado from 2027); and indexed
+  deductions and exemptions held one year's amount. Ohio's schedule now starts each bracket at the
+  amount it prints. Rates are held in parts per million and the bracket count follows the rates. A
+  year whose source was not found uses the nearest year's figure and says so.
+- The Navigator no longer holds a federal SNAP heating and cooling allowance. It held $464 for the
+  United States for FY2026 and FY2027, quoted from the Texas Works Handbook, though each state agency
+  sets its own (7 CFR 273.9(d)(6)(iii)) and Guam, Hawaii and the Virgin Islands have none (USDA FNS
+  FY 2026 SUA table). Migration 038 ends those rows, and the utility allowance lookup no longer falls
+  back to a federal amount.
+- The Philadelphia wage tax refund now taxes each half of the tax year at its own rate. The City
+  changes the rate each July 1 (3.74% from July 1, 2025 and 3.735% from July 1, 2026 for
+  residents), and the refund used the rate on the case's date for the whole year. Wages paid
+  evenly through 2026 now have $807.30 withheld on $21,600, not $806.76. The screener and the rule
+  map's calculation share `resolve_phl_wage_tax_year_rates_ppm` and `phl_wage_tax_withheld_cents`;
+  conformance vector 19 now expects a $483.30 refund.
+- The Virgin Islands SNAP gross income limit of 200 percent now says that its start date is not
+  confirmed (migration 042). The agency's own table gives 175 percent through September 30, 2026, and
+  no agency page gives the date 200 percent began, so the Navigator keeps October 1, 2026.
+- The federal 7 percent cap on child care co-payments now runs from January 1, 2025 until July 13,
+  2026, when HHS rescinded it (91 FR 25796, migration 046). The Navigator held the cap for 2027 only
+  and used 7 percent for every other date; from July 13, 2026 a family's co-payment follows its
+  jurisdiction's schedule.
+- The home page counts 42 programs, credits and tax rules. It counted 44, including "Cross Program"
+  and "State Median Income", which are rules several programs share; those are now listed under
+  "Rules shared by several programs". The home page's "One policy foundation" now reads "One set of dated rules with their sources",
+  and "the same policy foundation" reads "the same rules".
+- The state median income, and 60 percent of it, now hold HHS's amount for each federal fiscal year
+  (migration 041, 96 series). Each was held at the FY2027 amount from January 2025 to September 2028,
+  though LIHEAP must use each year's table from October 1. Kentucky's 60 percent limit for a family of
+  four is $57,783 for FY2025, $60,554 for FY2026 and $62,479 for FY2027.
+- The yearly money total on the income changes page, and in the cliff checks behind it, now
+  subtracts each jurisdiction's income tax. Outside Pennsylvania it left state income tax out, so a
+  New York parent with one child and $5,000 a month in wages was shown $2,381.50 a year too much. The
+  page's table now lists federal and state income tax and an "Other help" column, so its parts add
+  up to the total, and its labels use plain words in place of "1-Cent Statutory Cliffs" and "Net
+  Resources".
+- Unemployment insurance figures now hold each agency's amount for each period it set (migration
+  039, 170 series). Each maximum weekly benefit, taxable wage base and maximum number of weeks was
+  held at one amount from January 2025 to September 2028, most of them July 2026's. Kentucky,
+  Montana, North Dakota, Texas, Massachusetts and the Virgin Islands had a maximum benefit out of
+  date; Nevada's wage base was the 2027 amount; and maximum weeks in Georgia, Kentucky, Louisiana, North
+  Carolina and Tennessee were the legal ceiling, though the unemployment rate sets fewer (14, 16, 12,
+  12 and 12). Idaho's maximum is 21 weeks at its 3.6% to 3.7% rate under Idaho Code 72-1367(3),
+  though its facts sheet says 20. Oregon's maximum benefit keeps its row until a source covers every
+  period.
+- `db-sync` now loads the pinned rules jawn commit, with a warning, when the latest release cannot
+  be loaded, such as a record shape the Navigator cannot read. Before, such a release stopped every
+  deploy at its database step, so no fix could go live.
 
 - SNAP utility allowances now change on October 1, 2026 (migration 033). 160 utility figures in 41
   jurisdictions held their FY2026 amount for FY2027 too, because the USDA FNS FY2026 table was the

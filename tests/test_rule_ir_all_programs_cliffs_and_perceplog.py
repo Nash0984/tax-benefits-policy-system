@@ -1,5 +1,5 @@
 """End-to-end QF_LIA Rule IR verification across all 61 jurisdictions:
-1. Primary-source SHA-256 quote attestation across all 1405 chapters and every stored parameter.
+1. Primary-source SHA-256 quote attestation across all 1406 chapters and every stored parameter.
 2. Unbounded symbolic functional uniqueness and Python-vs-Z3 equivalence proofs across CHIP, TANF, LIHEAP, CCDF family co-pay schedules, CTC/ACTC + 7-bracket regular tax, 61-jurisdiction State & Local EITCs (including CA CalEITC/YCTC, WA WFTC, MN WFC, PR Credito por Trabajo, NYC 1-bps exact sliding scale, DE dual option, and MO/OH/SC/UT nonrefundable caps), PA Schedule SP, PA-1000 PTRR, Philadelphia Wage Tax Refund, and CrossProgram_SSI_TANF_SNAP_DAG.
 3. Multi-Program Cliff Explorer (`compute_joint_cliff_schedule`) executing directly off `rule_ir.py` across all 61 jurisdictions (`us`, 50 states, `dc`, 5 territories, 4 local jurisdictions) with verified 1-cent transitions.
 4. PercepLog demand-driven target-field planner (`compute_demand_driven_target_fields`) driven directly by Z3 `QF_LIA` open-world `Unknown` pruning across states, territories, and municipalities.
@@ -94,11 +94,11 @@ class TestAllProgramsRuleIRCliffsAndPercepLog(unittest.TestCase):
         app, _ = create_app_and_mcp(lambda: cls.svc)
         cls.client = TestClient(app)
 
-    def test_01_corpus_integrity_1405_chapters_and_every_quote_verified_parameter(self) -> None:
+    def test_01_corpus_integrity_1406_chapters_and_every_quote_verified_parameter(self) -> None:
         self.assertEqual(len(self.repo.jurisdictions), 61)
         # Migration 016 replaces 4 chapter versions and their 55 parameter rows bi-temporally,
         # so the current (open recorded period) counts stay the same.
-        self.assertEqual(sum(1 for _, _, end in self.repo.chapters if end is None), 1405)
+        self.assertEqual(sum(1 for _, _, end in self.repo.chapters if end is None), 1406)
         # The current figures are the rows of the exported figure table, which a change to the
         # figures regenerates (`policy-system export-cms-tables`), so a lost or added row shows
         # there and here.

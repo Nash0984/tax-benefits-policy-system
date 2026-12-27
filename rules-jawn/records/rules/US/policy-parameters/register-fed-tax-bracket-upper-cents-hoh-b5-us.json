@@ -22,24 +22,24 @@
       "value": 25050000,
       "legal_basis": [
         {
-          "citation": "26 U.S.C. Sec. 1(j) & IRS Rev. Proc. 2024-40",
+          "citation": "26 U.S.C. 1(j); Rev. Proc. 2024-40, section 2.01, Table 2, heads of households, section 1(j)(2)(B) (line breaks joined)",
           "role": "sets",
-          "url": "https://www.irs.gov/filing/federal-income-tax-rates-and-brackets",
-          "quote": "2025 tax rates: Single 10% up to $11,925, 12% up to $48,475, 22% up to $103,350, 24% up to $197,300, 32% up to $250,525, 35% up to $626,350, 37% above. Head of household 10% up to $17,000, 12% up to $64,850, 22% up to $103,350, 24% up to $197,300, 32% up to $250,500, 35% up to $626,350, 37% above. Married filing jointly 10% up to $23,850, 12% up to $96,950, 22% up to $206,700, 24% up to $394,600, 32% up to $501,050, 35% up to $751,600, 37% above.",
-          "quote_sha256": "4154eac324bcb62959f5d2bba795e6fdcc7e2f69562c972c29a1d4513e36bd90"
+          "url": "https://www.irs.gov/pub/irs-drop/rp-24-40.pdf",
+          "quote": "Over $197,300 but not over $250,500 $38,460 plus 32% of the excess over $197,300",
+          "quote_sha256": "3a1cb86a0b4e110030628be940d07959640163eaf8e73827e339eadf9d2f0b92",
+          "retrieved_at": "2026-12-26"
         }
       ],
       "evidence": {
-        "verified_by": "Quote-attested parameter register: each quote matched to its source page (2026-11-30)",
-        "verified_at": "2026-11-30"
+        "verified_by": "Claude Code session, 2026-12-26, for Graham O'Neill: read in the linked official source",
+        "verified_at": "2026-12-26"
       },
       "change": {
-        "by": "Quote-attested parameter register: each quote matched to its source page (2026-11-30)",
-        "at": "2026-11-30",
-        "reason": "Imported from Nash0984/graham-oneill-website artifacts/personal-portfolio/src/tools/rules-engine/loaded-rules at 896bff6."
+        "by": "Claude Code session, 2026-12-26, for Graham O'Neill",
+        "at": "2026-12-26",
+        "reason": "The quote was written by a machine. It now holds the source's own words."
       },
-      "title": "US fed_tax_bracket_upper_cents (hoh:b5)",
-      "notes": "The source gives the end as the first day the value no longer applies; the engine stores the last day it applies. Proof task, 2026-12-06: supports; also quoted at https://www.irs.gov/pub/irs-prior/fw4s--2026.pdf."
+      "title": "US fed_tax_bracket_upper_cents (hoh:b5)"
     },
     {
       "effective": {
@@ -50,24 +50,24 @@
       "value": 25620000,
       "legal_basis": [
         {
-          "citation": "26 U.S.C. Sec. 1(j) & IRS Rev. Proc. 2025-32 (2026 Form W-4S)",
+          "citation": "26 U.S.C. 1(j); Rev. Proc. 2025-32, section 4.01, Table 2, heads of households, section 1(j)(2)(B) (line breaks joined)",
           "role": "sets",
-          "url": "https://www.irs.gov/pub/irs-prior/fw4s--2026.pdf",
-          "quote": "2026 Tax Rate Tables (Rev. Proc. 2025-32): Unmarried 10% not over $12,400, 12% not over $50,400, 22% not over $105,700, 24% not over $201,775, 32% not over $256,225, 35% not over $640,600, 37% over $640,600. Heads of Households 10% not over $17,700, 12% not over $67,450, 22% not over $105,700, 24% not over $201,750, 32% not over $256,200, 35% not over $640,600, 37% over $640,600. Married Filing Jointly 10% not over $24,800, 12% not over $100,800, 22% not over $211,400, 24% not over $403,550, 32% not over $512,450, 35% not over $768,700, 37% over $768,700.",
-          "quote_sha256": "9af788e9d9a5bcc0334005943a329775a00862e2393daf7dad26fbf007c1e200"
+          "url": "https://www.irs.gov/pub/irs-drop/rp-25-32.pdf",
+          "quote": "Over $201,750 but not over $256,200 $39,207 plus 32% of the excess over $201,750",
+          "quote_sha256": "bc5d4129b07b8b0bf86453f7f122e6c82ef1e488ffe5852efbe0870e3b1d2e4d",
+          "retrieved_at": "2026-12-26"
         }
       ],
       "evidence": {
-        "verified_by": "Quote-attested parameter register: each quote matched to its source page (2026-11-30)",
-        "verified_at": "2026-11-30"
+        "verified_by": "Claude Code session, 2026-12-26, for Graham O'Neill: read in the linked official source",
+        "verified_at": "2026-12-26"
       },
       "change": {
-        "by": "Quote-attested parameter register: each quote matched to its source page (2026-11-30)",
-        "at": "2026-11-30",
-        "reason": "Imported from Nash0984/graham-oneill-website artifacts/personal-portfolio/src/tools/rules-engine/loaded-rules at 896bff6."
+        "by": "Claude Code session, 2026-12-26, for Graham O'Neill",
+        "at": "2026-12-26",
+        "reason": "The quote was written by a machine. It now holds the source's own words."
       },
-      "title": "US fed_tax_bracket_upper_cents (hoh:b5)",
-      "notes": "The source gives the end as the first day the value no longer applies; the engine stores the last day it applies. Proof task, 2026-12-06: supports; also quoted at https://www.irs.gov/pub/irs-prior/fw4s--2026.pdf."
+      "title": "US fed_tax_bracket_upper_cents (hoh:b5)"
     },
     {
       "effective": {

@@ -96,7 +96,7 @@ class TestPrimarySourcePolicySystem(unittest.TestCase):
 
     # Suite 2: 96 Chapters & 424 Parameters Quote/SHA-256 Attestation & Unified Keys
     def test_02_all_seed_parameters_have_verified_quotes_hashes_and_unified_keys(self) -> None:
-        self.assertEqual(sum(1 for _, _, end in self.repo.chapters if end is None), 1405)
+        self.assertEqual(sum(1 for _, _, end in self.repo.chapters if end is None), 1406)
         self.assertGreaterEqual(len(self.repo.parameters), 1470)
         for p_rec, eff_from, eff_to, _, _ in self.repo.parameters:
             ok, msg = verify_parameter_against_quote(p_rec)
@@ -651,10 +651,14 @@ class TestPrimarySourcePolicySystem(unittest.TestCase):
         pa_monthly = convert_pay_to_monthly_cents(
             100_000, "monthly", repo=self.repo, jurisdiction="pa", as_of_date=date(2026, 11, 27)
         )
+        pa_weekly_fy26 = convert_pay_to_monthly_cents(
+            100_000, "weekly", repo=self.repo, jurisdiction="pa", as_of_date=date(2026, 3, 15)
+        )
         self.assertEqual(pa_weekly.monthly_converted_cents, 400_000)
         self.assertEqual(pa_biweekly.monthly_converted_cents, 200_000)
         self.assertEqual(pa_semimonthly.monthly_converted_cents, 200_000)
         self.assertEqual(pa_monthly.monthly_converted_cents, 100_000)
+        self.assertEqual(pa_weekly_fy26.monthly_converted_cents, 400_000)
         self.assertIn("PA DHS SNAP Handbook", pa_biweekly.citation)
 
         # A jurisdiction without a recorded standard fails closed unless the federal
@@ -1300,7 +1304,7 @@ class TestPrimarySourcePolicySystem(unittest.TestCase):
         # 1. Verify all 8 server-rendered workspaces return HTTP 200 & zero static files exist
         ov_res = client.get("/", params={"jurisdiction": "phl", "as_of": "2026-11-29"})
         self.assertEqual(ov_res.status_code, 200)
-        self.assertIn("v5.0.1", ov_res.text)
+        self.assertIn("v5.1.0", ov_res.text)
         self.assertIn("Every stored figure matches its quote", ov_res.text)
 
         self.assertEqual(

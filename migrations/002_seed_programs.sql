@@ -287,6 +287,23 @@ INSERT INTO policy_chapters (
     chapter_id, slug, program, jurisdiction_code, citation, title,
     effective_period, public_summary, practitioner_guide, verbatim_authority, source_url
 ) VALUES (
+    '91787344-d913-509d-8aa5-eedf712fa18b',
+    'pa-snap-pay-conversion',
+    'SNAP',
+    'pa',
+    'PA DHS SNAP Handbook secs. 567.2 & 567.22; 7 CFR sec. 273.10(c)(2)(i), (iii)',
+    'Pennsylvania SNAP Pay Conversion (FY2026)',
+    '[2025-10-01, 2026-10-01)',
+    'Pennsylvania converts weekly SNAP income by 4.0 and biweekly income by first converting it to a weekly amount; semimonthly and monthly income are counted on a monthly basis.',
+    'For weekly pay, multiply by 4.0. For biweekly pay, divide by two and multiply by 4.0 (monthly factor 2.0). Do not convert semimonthly pay to a weekly amount; count two scheduled checks per month. Count monthly pay once.',
+    'The CAO must convert income and expenses to a monthly amount if the income is received or the expense is billed either weekly or biweekly and is expected to continue for the whole month. Use the 4.0 multiplier to compute the monthly amount. ... The CAO must reduce amounts received every two weeks (biweekly) to a weekly amount before making the 4.0 conversion. ... The CAO must not change income received or expenses billed twice each month (semimonthly) to a weekly amount.',
+    'http://services.dpw.state.pa.us/oimpolicymanuals/snap/567_Prospective_Budgeting/567_2_At_Application.htm#567.22_Converting_Income_and_Expenses'
+);
+
+INSERT INTO policy_chapters (
+    chapter_id, slug, program, jurisdiction_code, citation, title,
+    effective_period, public_summary, practitioner_guide, verbatim_authority, source_url
+) VALUES (
     '91787344-d913-509d-8aa5-eedf712fa18c',
     'pa-snap-pay-conversion',
     'SNAP',
@@ -8845,3 +8862,12 @@ INSERT INTO parameters (chapter_id, jurisdiction_code, param_key, dimension, val
 VALUES ('91787344-d913-509d-8aa5-eedf712fa18c', 'pa', 'snap_pay_conversion_ppm', 'semimonthly', 2000000, 'ppm', 'PA DHS SNAP Handbook sec. 567.22; 7 CFR sec. 273.10(c)(2)(iii)', 'The CAO must not change income received or expenses billed twice each month (semimonthly) to a weekly amount. [Two scheduled pay periods per month give a direct monthly factor of 2.0.]', 'http://services.dpw.state.pa.us/oimpolicymanuals/snap/567_Prospective_Budgeting/567_2_At_Application.htm#567.22_Converting_Income_and_Expenses', '2026-12-27', '6c411f7084448c02128d2ab0dd51ed03cc1600fb107167d66c02c9feb77ce471', '[2026-10-01, 2027-10-01)');
 INSERT INTO parameters (chapter_id, jurisdiction_code, param_key, dimension, value_int, unit, citation, source_quote, source_url, checked_date, quote_sha256, effective_period)
 VALUES ('91787344-d913-509d-8aa5-eedf712fa18c', 'pa', 'snap_pay_conversion_ppm', 'monthly', 1000000, 'ppm', 'PA DHS SNAP Handbook sec. 567.2', 'The CAO must count all payments, benefits, and income received monthly. [One scheduled pay period per month gives a direct monthly factor of 1.0.]', 'http://services.dpw.state.pa.us/oimpolicymanuals/snap/567_Prospective_Budgeting/567_2_At_Application.htm', '2026-12-27', 'ef3715243ef06bd049d9d413cf540aace53dc9050eef4b79d473cfd8084ccbd3', '[2026-10-01, 2027-10-01)');
+
+INSERT INTO parameters (chapter_id, jurisdiction_code, param_key, dimension, value_int, unit, citation, source_quote, source_url, checked_date, quote_sha256, effective_period)
+VALUES ('91787344-d913-509d-8aa5-eedf712fa18b', 'pa', 'snap_pay_conversion_ppm', 'weekly', 4000000, 'ppm', 'PA DHS SNAP Handbook sec. 567.22; 7 CFR sec. 273.10(c)(2)(i)', 'The CAO must convert income and expenses to a monthly amount if the income is received or the expense is billed either weekly or biweekly and is expected to continue for the whole month. Use the 4.0 multiplier to compute the monthly amount.', 'http://services.dpw.state.pa.us/oimpolicymanuals/snap/567_Prospective_Budgeting/567_2_At_Application.htm#567.22_Converting_Income_and_Expenses', '2026-12-27', '72a0afcfaddf53a8468be666f11c3b4d248cb23eb868a520d4567f455197c3c9', '[2025-10-01, 2026-10-01)');
+INSERT INTO parameters (chapter_id, jurisdiction_code, param_key, dimension, value_int, unit, citation, source_quote, source_url, checked_date, quote_sha256, effective_period)
+VALUES ('91787344-d913-509d-8aa5-eedf712fa18b', 'pa', 'snap_pay_conversion_ppm', 'biweekly', 2000000, 'ppm', 'PA DHS SNAP Handbook sec. 567.22; 7 CFR sec. 273.10(c)(2)(i)', 'The CAO must reduce amounts received every two weeks (biweekly) to a weekly amount before making the 4.0 conversion. [Derived monthly factor: 4.0 divided by 2 = 2.0.]', 'http://services.dpw.state.pa.us/oimpolicymanuals/snap/567_Prospective_Budgeting/567_2_At_Application.htm#567.22_Converting_Income_and_Expenses', '2026-12-27', '9b7b3c536cb34660dbcd32e727f6fa9906e6fb1a3fad7982d4549fb0583f6b8f', '[2025-10-01, 2026-10-01)');
+INSERT INTO parameters (chapter_id, jurisdiction_code, param_key, dimension, value_int, unit, citation, source_quote, source_url, checked_date, quote_sha256, effective_period)
+VALUES ('91787344-d913-509d-8aa5-eedf712fa18b', 'pa', 'snap_pay_conversion_ppm', 'semimonthly', 2000000, 'ppm', 'PA DHS SNAP Handbook sec. 567.22; 7 CFR sec. 273.10(c)(2)(iii)', 'The CAO must not change income received or expenses billed twice each month (semimonthly) to a weekly amount. [Two scheduled pay periods per month give a direct monthly factor of 2.0.]', 'http://services.dpw.state.pa.us/oimpolicymanuals/snap/567_Prospective_Budgeting/567_2_At_Application.htm#567.22_Converting_Income_and_Expenses', '2026-12-27', '6c411f7084448c02128d2ab0dd51ed03cc1600fb107167d66c02c9feb77ce471', '[2025-10-01, 2026-10-01)');
+INSERT INTO parameters (chapter_id, jurisdiction_code, param_key, dimension, value_int, unit, citation, source_quote, source_url, checked_date, quote_sha256, effective_period)
+VALUES ('91787344-d913-509d-8aa5-eedf712fa18b', 'pa', 'snap_pay_conversion_ppm', 'monthly', 1000000, 'ppm', 'PA DHS SNAP Handbook sec. 567.2', 'The CAO must count all payments, benefits, and income received monthly. [One scheduled pay period per month gives a direct monthly factor of 1.0.]', 'http://services.dpw.state.pa.us/oimpolicymanuals/snap/567_Prospective_Budgeting/567_2_At_Application.htm', '2026-12-27', 'ef3715243ef06bd049d9d413cf540aace53dc9050eef4b79d473cfd8084ccbd3', '[2025-10-01, 2026-10-01)');

@@ -7,7 +7,7 @@ JAWN (Joint Access Welfare Net) is one current public-brand direction for this p
 
 **Why:** The owner wants alternatives to an all-JAWN presentation and explicitly approved combining existing brand elements by area, with new elements allowed when useful.
 
-**How to apply:** Keep multiple credible brand options available. Use neutral branding as the default across product areas. Keep the JAWN option, including its acronym and full expansion, editable in the Owner brand settings; do not switch all areas to JAWN unless the owner asks.
+**How to apply:** Keep multiple credible brand options available. Use neutral branding as the default across product areas. Keep the JAWN option available with acronym `JAWN` and expansion `Joint Access Welfare Net`, editable in the Owner brand settings; do not switch all areas to JAWN unless the owner asks.
 
 The single brand entry point for the JAWN repositories is the brand kit README in the jawn_the_younger repository (`docs/brand/README.md`). It is a proposal that the owner has not approved. The owner wants the JAWN acronym configured in production while keeping neutral as the default and making the brand configurable in the UI.
 

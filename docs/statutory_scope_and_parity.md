@@ -1,6 +1,6 @@
-# Statutory Scope, Primary-Source Parity, and Explicit Out-of-Scope Boundaries (`v5.0.1`)
+# Statutory Scope, Primary-Source Parity, and Explicit Out-of-Scope Boundaries (`v5.1.0`)
 
-## 1. Verified 61-Jurisdiction, 40-Program Coverage (`1,404` Chapters, `7,310` Parameters)
+## 1. Verified 61-Jurisdiction, 40-Program Coverage (`1,406` Chapters, `11,296` Parameters)
 
 - **Nutrition (`SNAP`, `Territory NAP/PAN`, `WIC`, `National School Lunch Program`, `Summer EBT`)**:
   - 53-jurisdiction USDA FY2026/FY2027 `SNAP` schedules (`mainland`, `AK` `urban`/`rural_1`/`rural_2` + 6 sub-state SUA regions, `HI`, `GU`, `VI`, Nov 2026 BBCE limits/asset waivers, state minimum supplements); consolidated block-grant `NAP/PAN` schedules for `PR` ADSEF PAN, `AS` ASNAP, and `MP` CNMI NAP (`7 U.S.C. sec. 2028`); `WIC` `185% FPL` + mandatory `SNAP`/`TANF`/`Medicaid` adjunct bypass (`7 CFR sec. 246.7(d)(2)(vi)(A)`); `NSLP` `130%/185% FPL` + `9` Universal Free School Meals states (`CA, CO, MA, ME, MI, MN, NM, NY, VT`); and `Summer EBT` `$120`/`$189`/`$180` schedules with `13` opt-out states (`42 U.S.C. sec. 1762`).
@@ -16,6 +16,6 @@
 - **Complex Federal Tax Schedules**: Returns flagging Alternative Minimum Tax, Section 199A QBI deductions, Schedule D capital-gain worksheets, or Schedule A itemized deductions halt cleanly with `OUT_OF_SCOPE` (`ARCH-02`).
 - **Institutional Long-Term Care & Non-MAGI Spend-Down Medicaid**: `rules/evaluator.py` and `rules/ir_programs.py` adjudicate MAGI Adult, Parent/Caretaker, Pregnant, Infant/Child, CHIP, BHP, MSP, Part D LIS, and Title XVI SSI + State SSP pathways; institutional nursing-facility resource spend-down pathways halt cleanly outside scope.
 
-## 3. Interface and Operational Parity (`v5.0.1`)
+## 3. Interface and Operational Parity (`v5.1.0`)
 
 - **1:1 HTTP and 38-Tool MCP Parity**: Core evaluation, Z3 interactive intake sessions (`create`, `turn`, `ambiguity`, `optimize`), `26 U.S.C. sec. 7216` consent (`issue`, `verify`), ex parte renewal, statutory diff simulation, Rule IR equivalence/recourse, 61-portal packet export, signed outbound agency submission adapters (`submission-adapters`, `submit-packet`, `submissions/{submission_id}`), and plain-language glossary endpoints are exposed identically over FastAPI REST and 38 JSON-RPC 2.0 MCP tools, alongside operational `/screener`, `/staff`, `/partners`, and `/sign-in` workspaces.

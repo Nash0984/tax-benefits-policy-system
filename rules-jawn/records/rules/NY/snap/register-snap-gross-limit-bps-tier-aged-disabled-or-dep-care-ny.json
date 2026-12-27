@@ -25,21 +25,22 @@
           "citation": "NYS OTDA GIS 25DC059",
           "role": "sets",
           "url": "https://otda.ny.gov/policy/gis/2025/25DC059.pdf",
-          "quote": "SNAP households containing any aged or disabled members, and households that pay out-of-pocket dependent care costs, that pass the 200% FPL gross income test are categorically eligible for SNAP.",
-          "quote_sha256": "d3361918dc12748c1401cfa3c22999a8a1c4ffd8106e52056e621a81fb222356"
+          "quote": "SNAP households containing any aged or disabled members, and households that pay out-of-pocket dependent care costs, that pass the 200% FPL gross income test and do not contain a SNAP-sanctioned or an Intentional Program Violation (IPV) member are categorically eligible for SNAP",
+          "quote_sha256": "311a341e9e67d4dd5bfdaa17c961be20014e332b7eee20f90dd8a22fcd19d314",
+          "retrieved_at": "2026-12-26"
         }
       ],
       "evidence": {
-        "verified_by": "Quote-attested parameter register: each quote matched to its source page (2026-11-30)",
-        "verified_at": "2026-11-30"
+        "verified_by": "Claude Code session, 2026-12-26, for Graham O'Neill: read in the linked official source",
+        "verified_at": "2026-12-26"
       },
       "change": {
-        "by": "Quote-attested parameter register: each quote matched to its source page (2026-11-30)",
-        "at": "2026-11-30",
-        "reason": "Imported from Nash0984/graham-oneill-website artifacts/personal-portfolio/src/tools/rules-engine/loaded-rules at 896bff6."
+        "by": "Claude Code session, 2026-12-26, for Graham O'Neill",
+        "at": "2026-12-26",
+        "reason": "The quote was written by a machine. It now holds the source's own words."
       },
       "title": "NY snap_gross_limit_bps (tier:aged_disabled_or_dep_care)",
-      "notes": "Unit in the source: bps. The source gives the end as the first day the value no longer applies; the engine stores the last day it applies. Proof task, 2026-12-06: supports; also quoted at https://otda.ny.gov/policy/gis/2026/26DC045.pdf."
+      "notes": "Unit in the source: bps."
     },
     {
       "effective": {
@@ -53,21 +54,22 @@
           "citation": "NYS OTDA GIS 26DC045",
           "role": "sets",
           "url": "https://otda.ny.gov/policy/gis/2026/26DC045.pdf",
-          "quote": "SNAP households containing any aged or disabled members, and households that pay out-of-pocket dependent care costs, that pass the 200% FPL gross income test are categorically eligible for SNAP.",
-          "quote_sha256": "d3361918dc12748c1401cfa3c22999a8a1c4ffd8106e52056e621a81fb222356"
+          "quote": "SNAP households containing any aged or disabled members, and households that pay out-of-pocket dependent care costs, that pass the 200% FPL gross income test and do not contain a SNAP-sanctioned or an Intentional Program Violation (IPV) member are categorically eligible for SNAP",
+          "quote_sha256": "311a341e9e67d4dd5bfdaa17c961be20014e332b7eee20f90dd8a22fcd19d314",
+          "retrieved_at": "2026-12-26"
         }
       ],
       "evidence": {
-        "verified_by": "Quote-attested parameter register: each quote matched to its source page (2026-11-30)",
-        "verified_at": "2026-11-30"
+        "verified_by": "Claude Code session, 2026-12-26, for Graham O'Neill: read in the linked official source",
+        "verified_at": "2026-12-26"
       },
       "change": {
-        "by": "Quote-attested parameter register: each quote matched to its source page (2026-11-30)",
-        "at": "2026-11-30",
-        "reason": "Imported from Nash0984/graham-oneill-website artifacts/personal-portfolio/src/tools/rules-engine/loaded-rules at 896bff6."
+        "by": "Claude Code session, 2026-12-26, for Graham O'Neill",
+        "at": "2026-12-26",
+        "reason": "The quote was written by a machine. It now holds the source's own words."
       },
       "title": "NY snap_gross_limit_bps (tier:aged_disabled_or_dep_care)",
-      "notes": "Unit in the source: bps. The source gives the end as the first day the value no longer applies; the engine stores the last day it applies. Proof task, 2026-12-06: supports; also quoted at https://otda.ny.gov/policy/gis/2026/26DC045.pdf."
+      "notes": "Unit in the source: bps."
     }
   ],
   "origin": [

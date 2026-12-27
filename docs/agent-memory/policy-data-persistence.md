@@ -15,14 +15,16 @@ The owner approved limited persistent partner-portal records: organization appro
 
 **How to apply:** Establish applicable retention and deletion periods before enabling persistent submissions. Keep general audit logging off; only the explicitly approved review-history fields belong to this exception. Original-document retention requires a separate decision.
 
-The owner separately approved persisting complete document metadata with ingestion jobs in Neon so another worker can resume processing. Keep document facts, effective date, and consent only while a job is active; delete them when the job reaches a terminal status, while retaining job status and known state history. Route older active jobs that lack the original metadata to human review instead of reconstructing facts.
+The owner separately approved persisting complete document metadata with ingestion jobs in the production PostgreSQL database so another worker can resume processing. Keep document facts, effective date, and consent only while a job is active; delete them when the job reaches a terminal status, while retaining job status and known state history. Route older active jobs that lack the original metadata to human review instead of reconstructing facts.
 
 **Why:** The owner approved this specific exception for cross-worker recovery and chose deletion at job completion to limit retention.
 
 **How to apply:** Keep original document inputs in the operational job record only during active processing. Do not add completed-job metadata retention or use created timestamps as substitutes for missing document facts without a separate owner decision.
 
-Neon migration preparation splits SQL on semicolons without respecting comments or quoted strings. Avoid semicolons inside migration comments and string literals passed to the preparer.
+Use an S3-compatible provider only when it supports customer-managed KMS encryption and S3 Object Lock COMPLIANCE retention. Railway buckets and Cloudflare R2 do not meet the current adapter's controls; AWS S3 is the verified compatible choice.
 
-**Why:** The migration preparer rejected valid SQL when it split text inside a comment and a string literal.
+**Why:** The owner selected S3-compatible storage, and the document controls require key management and immutable retention.
 
-**How to apply:** Before preparing a migration through Neon, check for semicolons beyond statement terminators and rewrite those phrases without semicolons.
+**How to apply:** Do not claim provider compatibility based only on S3 API support, and do not provision billable storage or keys without approval.
+
+Production runs on an in-project Railway PostgreSQL 18 service (`Postgres` on `postgres-volume`), replacing the retired Neon setup. When preparing migrations for any SQL runner that splits on semicolons without respecting comments or quoted strings, avoid extra semicolons inside comments or string literals where possible.

@@ -174,7 +174,7 @@ class ScreamingArchitectureAndHygieneGuardTests(unittest.TestCase):
     def test_single_canonical_version_and_zero_orphaned_modules(self) -> None:
         pyproject_data = tomllib.loads((REPO_ROOT / "pyproject.toml").read_text(encoding="utf-8"))
         self.assertEqual(pyproject_data["project"]["version"], __version__)
-        self.assertEqual(__version__, "5.0.1")
+        self.assertEqual(__version__, "5.1.0")
 
         repo = SeedSqlMemoryRepository()
         svc = PolicyService(repo)

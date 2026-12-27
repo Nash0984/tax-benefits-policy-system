@@ -613,7 +613,7 @@ class EndToEndStatutoryAndOperationalDepthTests(unittest.TestCase):
 
         _ = mcp
         _, jrpc_mcp = create_app_and_mcp(lambda: svc)
-        self.assertEqual(mcp_server_version(jrpc_mcp), "5.0.1")
+        self.assertEqual(mcp_server_version(jrpc_mcp), "5.1.0")
         mcp_pkt = call_mcp_tool(jrpc_mcp, "export_prefilled_portal_packet", {"payload": req_json})
         self.assertFalse(mcp_pkt.structured["auto_submission_supported"])
         mcp_lc = call_mcp_tool(

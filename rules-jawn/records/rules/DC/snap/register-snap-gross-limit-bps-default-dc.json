@@ -22,24 +22,25 @@
       "value": 200,
       "legal_basis": [
         {
-          "citation": "DC DHS ESA SNAP Schedule",
+          "citation": "D.C. Code 4-261.02(b)",
           "role": "sets",
-          "url": "https://dhs.dc.gov/service/snap-eligibility-elderly-and-disabled-residents",
-          "quote": "Categorically eligible households in the District of Columbia are subject to a 200% FPL gross income limit.",
-          "quote_sha256": "6d41c9b13524e986291e7134e03bd12f305cd1cde1b1c796e231d5e8719f7d55"
+          "url": "https://code.dccouncil.gov/us/dc/council/code/sections/4-261.02",
+          "quote": "Categorical eligibility shall be granted to all applicants with an income ... at or below 200% of the federal poverty level.",
+          "quote_sha256": "4e0cff9698d6ca7ba2a0fae8d1a0fe0568b2c284ea81820adb2e02815ecb876e",
+          "retrieved_at": "2026-12-26"
         }
       ],
       "evidence": {
-        "verified_by": "Quote-attested parameter register: each quote matched to its source page (2026-11-30)",
-        "verified_at": "2026-11-30"
+        "verified_by": "Claude Code session, 2026-12-26, for Graham O'Neill: read in the linked official source",
+        "verified_at": "2026-12-26"
       },
       "change": {
-        "by": "Quote-attested parameter register: each quote matched to its source page (2026-11-30)",
-        "at": "2026-11-30",
-        "reason": "Imported from Nash0984/graham-oneill-website artifacts/personal-portfolio/src/tools/rules-engine/loaded-rules at 896bff6."
+        "by": "Claude Code session, 2026-12-26, for Graham O'Neill",
+        "at": "2026-12-26",
+        "reason": "The quote was written by a machine. It now holds the source's own words."
       },
       "title": "DC snap_gross_limit_bps (default)",
-      "notes": "Unit in the source: bps. Also in webflow_cms_parameters_449.csv. The source gives the end as the first day the value no longer applies; the engine stores the last day it applies. Proof task, 2026-12-06: supports; also quoted at https://dhs.dc.gov/service/snap-eligibility-elderly-and-disabled-residents."
+      "notes": "Unit in the source: bps."
     },
     {
       "effective": {
@@ -50,24 +51,25 @@
       "value": 200,
       "legal_basis": [
         {
-          "citation": "DC DHS ESA SNAP Schedule",
+          "citation": "D.C. Code 4-261.02(b)",
           "role": "sets",
-          "url": "https://dhs.dc.gov/service/snap-eligibility-elderly-and-disabled-residents",
-          "quote": "Categorically eligible households in the District of Columbia are subject to a 200% FPL gross income limit.",
-          "quote_sha256": "6d41c9b13524e986291e7134e03bd12f305cd1cde1b1c796e231d5e8719f7d55"
+          "url": "https://code.dccouncil.gov/us/dc/council/code/sections/4-261.02",
+          "quote": "Categorical eligibility shall be granted to all applicants with an income ... at or below 200% of the federal poverty level.",
+          "quote_sha256": "4e0cff9698d6ca7ba2a0fae8d1a0fe0568b2c284ea81820adb2e02815ecb876e",
+          "retrieved_at": "2026-12-26"
         }
       ],
       "evidence": {
-        "verified_by": "Quote-attested parameter register: each quote matched to its source page (2026-11-30)",
-        "verified_at": "2026-11-30"
+        "verified_by": "Claude Code session, 2026-12-26, for Graham O'Neill: read in the linked official source",
+        "verified_at": "2026-12-26"
       },
       "change": {
-        "by": "Quote-attested parameter register: each quote matched to its source page (2026-11-30)",
-        "at": "2026-11-30",
-        "reason": "Imported from Nash0984/graham-oneill-website artifacts/personal-portfolio/src/tools/rules-engine/loaded-rules at 896bff6."
+        "by": "Claude Code session, 2026-12-26, for Graham O'Neill",
+        "at": "2026-12-26",
+        "reason": "The quote was written by a machine. It now holds the source's own words."
       },
       "title": "DC snap_gross_limit_bps (default)",
-      "notes": "Unit in the source: bps. Also in webflow_cms_parameters_449.csv. The source gives the end as the first day the value no longer applies; the engine stores the last day it applies. Proof task, 2026-12-06: supports; also quoted at https://dhs.dc.gov/service/snap-eligibility-elderly-and-disabled-residents."
+      "notes": "Unit in the source: bps."
     }
   ],
   "origin": [

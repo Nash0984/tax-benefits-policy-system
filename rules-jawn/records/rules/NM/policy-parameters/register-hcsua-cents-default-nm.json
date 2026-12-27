@@ -50,24 +50,24 @@
       "value": 43400,
       "legal_basis": [
         {
-          "citation": "NM HCA ISD FY 2027 SUA Schedule",
+          "citation": "New Mexico HCA, ISD 017, FFY 2027 Income Eligibility Guidelines for SNAP and Cash (line breaks joined)",
           "role": "sets",
-          "url": "https://www.kanw.org/new-mexico-news/2025-10-10/nm-health-agency-warns-of-upcoming-change-for-some-snap-recipients",
-          "quote": "FY 2027 Heating and Cooling Standard Utility Allowance (HCSUA) of $434.",
-          "quote_sha256": "8076258139ae01be7ee88b8f5606c3dadd37103dffeb2e1f5fac31a749900a64"
+          "url": "https://www.hca.nm.gov/wp-content/uploads/ISD-017-FPG-Form-FY-2027-10.01.26-to-09.30.2027-SNAP-and-Cash.pdf",
+          "quote": "Heating and Cooling Standard Utility Allowance (HCSUA) ... 1-3 $217 $769 $434",
+          "quote_sha256": "0896369496af2de9543f36bf9c15f18e2092cd8f0cc881f73b439b23ca94c9b2",
+          "retrieved_at": "2026-12-26"
         }
       ],
       "evidence": {
-        "verified_by": "Quote-attested parameter register: each quote matched to its source page (2026-11-30)",
-        "verified_at": "2026-11-30"
+        "verified_by": "Claude Code session, 2026-12-26, for Graham O'Neill: read in the linked official source",
+        "verified_at": "2026-12-26"
       },
       "change": {
-        "by": "Quote-attested parameter register: each quote matched to its source page (2026-11-30)",
-        "at": "2026-11-30",
-        "reason": "Imported from Nash0984/graham-oneill-website artifacts/personal-portfolio/src/tools/rules-engine/loaded-rules at 896bff6."
+        "by": "Claude Code session, 2026-12-26, for Graham O'Neill",
+        "at": "2026-12-26",
+        "reason": "The quote was written by a machine. It now holds the source's own words."
       },
-      "title": "NM hcsua_cents (default)",
-      "notes": "Also in webflow_cms_parameters_449.csv. The source gives the end as the first day the value no longer applies; the engine stores the last day it applies. Proof task, 2026-12-06: supports; also quoted at https://www.kanw.org/new-mexico-news/2025-10-10/nm-health-agency-warns-of-upcoming-change-for-some-snap-recipients."
+      "title": "NM hcsua_cents (default)"
     }
   ],
   "tests": [

@@ -1,20 +1,12 @@
 {
   "repository": "Nash0984/rules-jawn",
-  "commit": "d95dabc3c07ccba4e9e42bf7548ae28d34b82b1a",
-  "commit_time": "2026-12-25T22:45:26-05:00",
+  "commit": "a4d959c42466d5ef6bb841747ebb98606ed628f9",
+  "commit_time": "2026-12-27T14:02:59-05:00",
   "records": [
-    {
-      "path": "rules/CA/chip/register-chip-child-magi-limit-bps-default-ca.json",
-      "id": "register.chip-child-magi-limit-bps.default.ca",
-      "sha256": "70025b9a7ddf165534c05a66fe283c5ae847696987b43fdc904caba3cc886285",
-      "jurisdiction_code": "ca",
-      "param_key": "chip_child_magi_limit_bps",
-      "dimension": "default"
-    },
     {
       "path": "rules/CA/policy-parameters/register-hcsua-cents-default-ca.json",
       "id": "register.hcsua-cents.default.ca",
-      "sha256": "dfef6bb24053ccc531f6bd6ed1276d10fe677fa1711cf6df3153558cbb053063",
+      "sha256": "ed73d5bdfcfc2ee35fd9016b874d91cb88be940362f1145d80636c2a018a2f89",
       "jurisdiction_code": "ca",
       "param_key": "hcsua_cents",
       "dimension": "default"
@@ -22,7 +14,7 @@
     {
       "path": "rules/CA/snap/register-snap-gross-limit-bps-default-ca.json",
       "id": "register.snap-gross-limit-bps.default.ca",
-      "sha256": "fd804750064df520b2c4dc6206050e49ec74f2a4a49154934cd698c808929184",
+      "sha256": "992ef000b11849ceaf6a533483c9b646d4ed6587adbfcd080b3f3fb3754642c7",
       "jurisdiction_code": "ca",
       "param_key": "snap_gross_limit_bps",
       "dimension": "default"
@@ -30,7 +22,7 @@
     {
       "path": "rules/DC/chip/register-chip-child-magi-limit-bps-default-dc.json",
       "id": "register.chip-child-magi-limit-bps.default.dc",
-      "sha256": "62f18d6034b5853a46b498c93378ad89112a68a7395f530d151ba26e5df2f76e",
+      "sha256": "8f3227fb29ebd51625d2bf482faeae2768d14d88f2a983d3b82be0982488255e",
       "jurisdiction_code": "dc",
       "param_key": "chip_child_magi_limit_bps",
       "dimension": "default"
@@ -38,7 +30,7 @@
     {
       "path": "rules/DC/medicaid/register-medicaid-adult-magi-limit-bps-default-dc.json",
       "id": "register.medicaid-adult-magi-limit-bps.default.dc",
-      "sha256": "9f4e9a72f42549d9034bbe819d5f7e816545b702019c86e1bed54d72a045b330",
+      "sha256": "339b5d09260e59d81c49793a46eba11ea01fa480e3ae8518b1a7f45e96fde59a",
       "jurisdiction_code": "dc",
       "param_key": "medicaid_adult_magi_limit_bps",
       "dimension": "default"
@@ -54,23 +46,15 @@
     {
       "path": "rules/DC/snap/register-snap-gross-limit-bps-default-dc.json",
       "id": "register.snap-gross-limit-bps.default.dc",
-      "sha256": "8013f8d8b815114e8ee9c0f9b1229c725a940eb2d11ec7337cb458264275b4dd",
+      "sha256": "7c05b936993df543f0affadfd1a42390bfc4da01be6dea206d7aebd447aacf97",
       "jurisdiction_code": "dc",
       "param_key": "snap_gross_limit_bps",
       "dimension": "default"
     },
     {
-      "path": "rules/NM/chip/register-chip-child-magi-limit-bps-default-nm.json",
-      "id": "register.chip-child-magi-limit-bps.default.nm",
-      "sha256": "7ffcf20038d049f6a77675885ea60700f97bfe9373e53ebb4973a25a0d11a1ce",
-      "jurisdiction_code": "nm",
-      "param_key": "chip_child_magi_limit_bps",
-      "dimension": "default"
-    },
-    {
       "path": "rules/NM/policy-parameters/register-hcsua-cents-default-nm.json",
       "id": "register.hcsua-cents.default.nm",
-      "sha256": "6ab930b54f63f2b54a4b64564e903c360394d89e29a699442ee40971afff5f6e",
+      "sha256": "0f6f5fca911c3d643f6c85bb2192d7600525ae1a10ca7c5144a266b8cbb095f1",
       "jurisdiction_code": "nm",
       "param_key": "hcsua_cents",
       "dimension": "default"
@@ -94,7 +78,7 @@
     {
       "path": "rules/NY/policy-parameters/register-hcsua-cents-default-ny.json",
       "id": "register.hcsua-cents.default.ny",
-      "sha256": "a26104bfb9f2de7a463128de37b5093892c83cb778f393f69faaa186d3c0c29b",
+      "sha256": "076a08000e84b7feadb3dc352ee6bc0a6b5392e9b89a81ea692120ffbcdbb970",
       "jurisdiction_code": "ny",
       "param_key": "hcsua_cents",
       "dimension": "default"
@@ -102,7 +86,7 @@
     {
       "path": "rules/NY/snap/register-snap-gross-limit-bps-tier-aged-disabled-or-dep-care-ny.json",
       "id": "register.snap-gross-limit-bps.tier-aged-disabled-or-dep-care.ny",
-      "sha256": "7c869556b7363af0c27479970fc7280ed1fd042d0afac95bac305b402db65004",
+      "sha256": "431ed381d4ba9d0b2205d1097dc58edeec1f2ebcbdaebf1e089ad9f814be7782",
       "jurisdiction_code": "ny",
       "param_key": "snap_gross_limit_bps",
       "dimension": "tier:aged_disabled_or_dep_care"
@@ -110,7 +94,7 @@
     {
       "path": "rules/NY/snap/register-snap-gross-limit-bps-tier-earned-income-ny.json",
       "id": "register.snap-gross-limit-bps.tier-earned-income.ny",
-      "sha256": "dbc65c898b916301eea72532eb9bf6c9b26fc51741ba7b0be7918da34d85f373",
+      "sha256": "532b5f7142b2716fe7b3b697bd9ed0d821baf40b1a9d3c21769ceadb90c5ba11",
       "jurisdiction_code": "ny",
       "param_key": "snap_gross_limit_bps",
       "dimension": "tier:earned_income"
@@ -118,7 +102,7 @@
     {
       "path": "rules/NY/snap/register-snap-gross-limit-bps-tier-general-ny.json",
       "id": "register.snap-gross-limit-bps.tier-general.ny",
-      "sha256": "227bdbb93a82ec5cc1e77272be5d39ee860c2c98bf55798b8627514f2704c709",
+      "sha256": "21fbc97809a187e0535759ae54fb8b1ff7539ccc6039f5ce31dc4cdfe42632af",
       "jurisdiction_code": "ny",
       "param_key": "snap_gross_limit_bps",
       "dimension": "tier:general"
@@ -134,7 +118,7 @@
     {
       "path": "rules/NY/snap/register-snap-separate-unit-limit-bps-default-ny.json",
       "id": "register.snap-separate-unit-limit-bps.default.ny",
-      "sha256": "2804a797446e14eb8798470edd7ee6244fdeb0f8e3ad6f510376d2db70557107",
+      "sha256": "c99223ad9f31b1ec7eada51e911d5f898104d9a3d312f1f3fb0926713f76f648",
       "jurisdiction_code": "ny",
       "param_key": "snap_separate_unit_limit_bps",
       "dimension": "default"
@@ -142,7 +126,7 @@
     {
       "path": "rules/NYC/policy-parameters/register-hcsua-cents-default-nyc.json",
       "id": "register.hcsua-cents.default.nyc",
-      "sha256": "3e22db2a369c3eb5b934006525262c455d3cbabfe6155589f93fecf015ca9ca5",
+      "sha256": "cf2247555aac8317012dbe10895bc8e821136c9178abf3f056fba9bff04dfd10",
       "jurisdiction_code": "nyc",
       "param_key": "hcsua_cents",
       "dimension": "default"
@@ -150,7 +134,7 @@
     {
       "path": "rules/NYC/policy-parameters/register-lua-cents-default-nyc.json",
       "id": "register.lua-cents.default.nyc",
-      "sha256": "791c5d503ecd8bf620bb7725b48815886faf0565f8eea96fc9ed2052e43d9750",
+      "sha256": "cf7601f561b69d4a7f5f9303d09a94e966fd76502b03c58893ce4e6c2070aad2",
       "jurisdiction_code": "nyc",
       "param_key": "lua_cents",
       "dimension": "default"
@@ -158,7 +142,7 @@
     {
       "path": "rules/NYC/policy-parameters/register-tua-cents-default-nyc.json",
       "id": "register.tua-cents.default.nyc",
-      "sha256": "9e2afb010a7b5bff2e96c0e30f26c4ab6c5a040daf97a25203f48728ada85a5e",
+      "sha256": "07fa2a939b8822c224303232b524f38f6b3b6f5977f2f84380a092a1f7a9870d",
       "jurisdiction_code": "nyc",
       "param_key": "tua_cents",
       "dimension": "default"
@@ -206,7 +190,7 @@
     {
       "path": "rules/PA/snap/register-snap-gross-limit-bps-default-pa.json",
       "id": "register.snap-gross-limit-bps.default.pa",
-      "sha256": "de9712708fe958163492c78dde7fe0ae474bf1aa6754c12b2d82ff651bb39685",
+      "sha256": "dc555d6985f7b9f4dae7592809f5b7e73efd40a6e1444060b5958cd540985ca1",
       "jurisdiction_code": "pa",
       "param_key": "snap_gross_limit_bps",
       "dimension": "default"
@@ -214,7 +198,7 @@
     {
       "path": "rules/PHL/policy-parameters/register-doc-phl-w2-reduced-rate-check-bps-default-phl.json",
       "id": "register.doc-phl-w2-reduced-rate-check-bps.default.phl",
-      "sha256": "11e8adedd09e06bd138a5c0f8ee1748bf4cc09447130b4104f554f99752b5bad",
+      "sha256": "2ff9415635b2061a52cfb868f8ada0ba5df297eb15900ba26e63a87ce105a8fc",
       "jurisdiction_code": "phl",
       "param_key": "doc_phl_w2_reduced_rate_check_bps",
       "dimension": "default"
@@ -222,95 +206,15 @@
     {
       "path": "rules/PHL/policy-parameters/register-phl-homestead-exemption-cents-default-phl.json",
       "id": "register.phl-homestead-exemption-cents.default.phl",
-      "sha256": "76876492b9df3e499145561197a5a0f6a794e3acf3fd914f132eb0851611dcf4",
+      "sha256": "a3faeececb7fa0caf804a4007cd942fd06e5690739b222c0b344e399013f3b31",
       "jurisdiction_code": "phl",
       "param_key": "phl_homestead_exemption_cents",
       "dimension": "default"
     },
     {
-      "path": "rules/PHL/policy-parameters/register-phl-loop-income-limit-cents-hh-size-1-phl.json",
-      "id": "register.phl-loop-income-limit-cents.hh-size-1.phl",
-      "sha256": "446fcfd5b0ee5782b8f9bde93297db73c1161869650acfd51002440e8dbe25f9",
-      "jurisdiction_code": "phl",
-      "param_key": "phl_loop_income_limit_cents",
-      "dimension": "hh_size:1"
-    },
-    {
-      "path": "rules/PHL/policy-parameters/register-phl-loop-income-limit-cents-hh-size-10-phl.json",
-      "id": "register.phl-loop-income-limit-cents.hh-size-10.phl",
-      "sha256": "3fd149d84ae12464dbb14c99ac227f56413a809e7b702a50a171c2a5daf63c2c",
-      "jurisdiction_code": "phl",
-      "param_key": "phl_loop_income_limit_cents",
-      "dimension": "hh_size:10"
-    },
-    {
-      "path": "rules/PHL/policy-parameters/register-phl-loop-income-limit-cents-hh-size-2-phl.json",
-      "id": "register.phl-loop-income-limit-cents.hh-size-2.phl",
-      "sha256": "44b01cba4e7f69ac311851c8eaeef88d32ca127c46cbf58bf4cabc54a6bf23b3",
-      "jurisdiction_code": "phl",
-      "param_key": "phl_loop_income_limit_cents",
-      "dimension": "hh_size:2"
-    },
-    {
-      "path": "rules/PHL/policy-parameters/register-phl-loop-income-limit-cents-hh-size-3-phl.json",
-      "id": "register.phl-loop-income-limit-cents.hh-size-3.phl",
-      "sha256": "7c0d219cbb6113cd7a7e7832fcd6e69c171656f1dd90992974b80fc47a2db856",
-      "jurisdiction_code": "phl",
-      "param_key": "phl_loop_income_limit_cents",
-      "dimension": "hh_size:3"
-    },
-    {
-      "path": "rules/PHL/policy-parameters/register-phl-loop-income-limit-cents-hh-size-4-phl.json",
-      "id": "register.phl-loop-income-limit-cents.hh-size-4.phl",
-      "sha256": "a1e8471002b489190334a2296057b885f54265bfcda883ee50e285e9300f0f21",
-      "jurisdiction_code": "phl",
-      "param_key": "phl_loop_income_limit_cents",
-      "dimension": "hh_size:4"
-    },
-    {
-      "path": "rules/PHL/policy-parameters/register-phl-loop-income-limit-cents-hh-size-5-phl.json",
-      "id": "register.phl-loop-income-limit-cents.hh-size-5.phl",
-      "sha256": "cca7abc729849ea6a2e95e042e747c0c846d91e290d2e2d9bafbc00644985290",
-      "jurisdiction_code": "phl",
-      "param_key": "phl_loop_income_limit_cents",
-      "dimension": "hh_size:5"
-    },
-    {
-      "path": "rules/PHL/policy-parameters/register-phl-loop-income-limit-cents-hh-size-6-phl.json",
-      "id": "register.phl-loop-income-limit-cents.hh-size-6.phl",
-      "sha256": "ab72bbd4570213b342d96f3c075c19ac8fd152476f4404a6c3bfd7dc52ae83ab",
-      "jurisdiction_code": "phl",
-      "param_key": "phl_loop_income_limit_cents",
-      "dimension": "hh_size:6"
-    },
-    {
-      "path": "rules/PHL/policy-parameters/register-phl-loop-income-limit-cents-hh-size-7-phl.json",
-      "id": "register.phl-loop-income-limit-cents.hh-size-7.phl",
-      "sha256": "1108e210811d252c7beeab8491e6b9868171afe0be79b3f0c6700a15ab9443dc",
-      "jurisdiction_code": "phl",
-      "param_key": "phl_loop_income_limit_cents",
-      "dimension": "hh_size:7"
-    },
-    {
-      "path": "rules/PHL/policy-parameters/register-phl-loop-income-limit-cents-hh-size-8-phl.json",
-      "id": "register.phl-loop-income-limit-cents.hh-size-8.phl",
-      "sha256": "e231ef5e20a8d60048ab786f3c779d8b2d404b66f5843d5d2ba748c27289e67f",
-      "jurisdiction_code": "phl",
-      "param_key": "phl_loop_income_limit_cents",
-      "dimension": "hh_size:8"
-    },
-    {
-      "path": "rules/PHL/policy-parameters/register-phl-loop-income-limit-cents-hh-size-9-phl.json",
-      "id": "register.phl-loop-income-limit-cents.hh-size-9.phl",
-      "sha256": "4f8a38e937dd4b779a8ad33887f3d7da6c2f1478ef0620337a08895580d646f0",
-      "jurisdiction_code": "phl",
-      "param_key": "phl_loop_income_limit_cents",
-      "dimension": "hh_size:9"
-    },
-    {
       "path": "rules/PHL/policy-parameters/register-phl-real-estate-tax-rate-ppm-default-phl.json",
       "id": "register.phl-real-estate-tax-rate-ppm.default.phl",
-      "sha256": "e945c1d70b2b9bc378ed24d45cecc1890840a9c49093a3d410af8452ba4a27ee",
+      "sha256": "2ee290ce89871876681380ea788d2525aed888ebba175204b43dcf7266668e6a",
       "jurisdiction_code": "phl",
       "param_key": "phl_real_estate_tax_rate_ppm",
       "dimension": "default"
@@ -318,7 +222,7 @@
     {
       "path": "rules/PHL/policy-parameters/register-phl-wage-tax-standard-rate-ppm-nonresident-phl.json",
       "id": "register.phl-wage-tax-standard-rate-ppm.nonresident.phl",
-      "sha256": "58d88d2ef7bb14f69b40be43dc4b0101dc4299a4612b39ff9421d37ed536ec7c",
+      "sha256": "5239020ff4ded3e706d6e6abb7923fb155779faaca5d16538ceb7947fbef4cdd",
       "jurisdiction_code": "phl",
       "param_key": "phl_wage_tax_standard_rate_ppm",
       "dimension": "nonresident"
@@ -326,7 +230,7 @@
     {
       "path": "rules/PHL/policy-parameters/register-phl-wage-tax-standard-rate-ppm-resident-phl.json",
       "id": "register.phl-wage-tax-standard-rate-ppm.resident.phl",
-      "sha256": "7eb8b8967bb5d389ae79c2db32e94c9c86262d904be0766f40c64faef3ee3be0",
+      "sha256": "18b453b8989ba1394ef9878a50d1d11d2771c0f5b73a476421287b5fff67d03b",
       "jurisdiction_code": "phl",
       "param_key": "phl_wage_tax_standard_rate_ppm",
       "dimension": "resident"
@@ -364,214 +268,6 @@
       "dimension": "default"
     },
     {
-      "path": "rules/TX/medicaid/register-medicaid-adult-magi-limit-bps-default-tx.json",
-      "id": "register.medicaid-adult-magi-limit-bps.default.tx",
-      "sha256": "175b88f85a5349dcf311ab5ec93f8708bee31e92caaa0a66969882f84e9084af",
-      "jurisdiction_code": "tx",
-      "param_key": "medicaid_adult_magi_limit_bps",
-      "dimension": "default"
-    },
-    {
-      "path": "rules/TX/medicaid/register-medicaid-magi-disregard-cents-each-additional-tx.json",
-      "id": "register.medicaid-magi-disregard-cents.each-additional.tx",
-      "sha256": "97b31138db38d37d0cbffa94cf75b6202a5917e718b3b528b9f040105dd5a3a4",
-      "jurisdiction_code": "tx",
-      "param_key": "medicaid_magi_disregard_cents",
-      "dimension": "each_additional"
-    },
-    {
-      "path": "rules/TX/medicaid/register-medicaid-magi-disregard-cents-hh-size-1-tx.json",
-      "id": "register.medicaid-magi-disregard-cents.hh-size-1.tx",
-      "sha256": "b2ad22d9e7c45c487c7dc177dfbf61df106ee88defb380996be1c6e3654ad214",
-      "jurisdiction_code": "tx",
-      "param_key": "medicaid_magi_disregard_cents",
-      "dimension": "hh_size:1"
-    },
-    {
-      "path": "rules/TX/medicaid/register-medicaid-magi-disregard-cents-hh-size-2-tx.json",
-      "id": "register.medicaid-magi-disregard-cents.hh-size-2.tx",
-      "sha256": "92fcc12add82e7e2d511f8a0f4476edf3490811220ba536f8552d1de52b31628",
-      "jurisdiction_code": "tx",
-      "param_key": "medicaid_magi_disregard_cents",
-      "dimension": "hh_size:2"
-    },
-    {
-      "path": "rules/TX/medicaid/register-medicaid-magi-disregard-cents-hh-size-3-tx.json",
-      "id": "register.medicaid-magi-disregard-cents.hh-size-3.tx",
-      "sha256": "615c36ba4c474d684f5255a448a0ae73f37741dc7eb00d9c3817b734fc055cbd",
-      "jurisdiction_code": "tx",
-      "param_key": "medicaid_magi_disregard_cents",
-      "dimension": "hh_size:3"
-    },
-    {
-      "path": "rules/TX/medicaid/register-medicaid-magi-disregard-cents-hh-size-4-tx.json",
-      "id": "register.medicaid-magi-disregard-cents.hh-size-4.tx",
-      "sha256": "56b65b79259313f6c86c11b5d07725da5aea29104bf32811f340de1be6040912",
-      "jurisdiction_code": "tx",
-      "param_key": "medicaid_magi_disregard_cents",
-      "dimension": "hh_size:4"
-    },
-    {
-      "path": "rules/TX/medicaid/register-medicaid-magi-disregard-cents-hh-size-5-tx.json",
-      "id": "register.medicaid-magi-disregard-cents.hh-size-5.tx",
-      "sha256": "283e3a2feb7c41c2f38af176822be26c1a59777b921c37ff77cb126f25e77fc7",
-      "jurisdiction_code": "tx",
-      "param_key": "medicaid_magi_disregard_cents",
-      "dimension": "hh_size:5"
-    },
-    {
-      "path": "rules/TX/medicaid/register-medicaid-magi-disregard-cents-hh-size-6-tx.json",
-      "id": "register.medicaid-magi-disregard-cents.hh-size-6.tx",
-      "sha256": "2c91939313037520a8f090aa8a3ba7f93c16a28972f2e3edc5b3332c53bc3b0e",
-      "jurisdiction_code": "tx",
-      "param_key": "medicaid_magi_disregard_cents",
-      "dimension": "hh_size:6"
-    },
-    {
-      "path": "rules/TX/medicaid/register-medicaid-magi-disregard-cents-hh-size-7-tx.json",
-      "id": "register.medicaid-magi-disregard-cents.hh-size-7.tx",
-      "sha256": "e3b0dc1645367ab7cb547b9312291956f1209f2ceab571d74225b91b5fe72e20",
-      "jurisdiction_code": "tx",
-      "param_key": "medicaid_magi_disregard_cents",
-      "dimension": "hh_size:7"
-    },
-    {
-      "path": "rules/TX/medicaid/register-medicaid-magi-disregard-cents-hh-size-8-tx.json",
-      "id": "register.medicaid-magi-disregard-cents.hh-size-8.tx",
-      "sha256": "1716bf7babd5ec75cedac8640b0840c2b3abc4e88da1b7b4432443254925d41d",
-      "jurisdiction_code": "tx",
-      "param_key": "medicaid_magi_disregard_cents",
-      "dimension": "hh_size:8"
-    },
-    {
-      "path": "rules/TX/medicaid/register-medicaid-parent-caretaker-limit-cents-each-additional-tx.json",
-      "id": "register.medicaid-parent-caretaker-limit-cents.each-additional.tx",
-      "sha256": "21728f730635ed1df8b70a0131aa4aae5f18d3e6e47b2add67be5e26fa15f64d",
-      "jurisdiction_code": "tx",
-      "param_key": "medicaid_parent_caretaker_limit_cents",
-      "dimension": "each_additional"
-    },
-    {
-      "path": "rules/TX/medicaid/register-medicaid-parent-caretaker-limit-cents-one-parent-hh-1-tx.json",
-      "id": "register.medicaid-parent-caretaker-limit-cents.one-parent-hh-1.tx",
-      "sha256": "8c90466d8bc2be893fe8d39ecdb85e520ccd10bf45d80d3ac8be349c79b636d2",
-      "jurisdiction_code": "tx",
-      "param_key": "medicaid_parent_caretaker_limit_cents",
-      "dimension": "one_parent_hh:1"
-    },
-    {
-      "path": "rules/TX/medicaid/register-medicaid-parent-caretaker-limit-cents-one-parent-hh-2-tx.json",
-      "id": "register.medicaid-parent-caretaker-limit-cents.one-parent-hh-2.tx",
-      "sha256": "bc3361e7cbb3aa58ad8d38b819cf37f867dd4e35db1d681b4a2580bfa0df7632",
-      "jurisdiction_code": "tx",
-      "param_key": "medicaid_parent_caretaker_limit_cents",
-      "dimension": "one_parent_hh:2"
-    },
-    {
-      "path": "rules/TX/medicaid/register-medicaid-parent-caretaker-limit-cents-one-parent-hh-3-tx.json",
-      "id": "register.medicaid-parent-caretaker-limit-cents.one-parent-hh-3.tx",
-      "sha256": "9a2b5a072e84a8ffe02df95b099c99ff509d4f92bb6ee39eaaf6f17bd46c0f52",
-      "jurisdiction_code": "tx",
-      "param_key": "medicaid_parent_caretaker_limit_cents",
-      "dimension": "one_parent_hh:3"
-    },
-    {
-      "path": "rules/TX/medicaid/register-medicaid-parent-caretaker-limit-cents-one-parent-hh-4-tx.json",
-      "id": "register.medicaid-parent-caretaker-limit-cents.one-parent-hh-4.tx",
-      "sha256": "05d5977b58bba4c1e53be105e61fd41ce1b2313dffb535eb4c46805f2feb5fc0",
-      "jurisdiction_code": "tx",
-      "param_key": "medicaid_parent_caretaker_limit_cents",
-      "dimension": "one_parent_hh:4"
-    },
-    {
-      "path": "rules/TX/medicaid/register-medicaid-parent-caretaker-limit-cents-one-parent-hh-5-tx.json",
-      "id": "register.medicaid-parent-caretaker-limit-cents.one-parent-hh-5.tx",
-      "sha256": "c8bb6560b65db1fa48186694c923198ea3840509cb1b6bc5dbff8ab58f5c77ac",
-      "jurisdiction_code": "tx",
-      "param_key": "medicaid_parent_caretaker_limit_cents",
-      "dimension": "one_parent_hh:5"
-    },
-    {
-      "path": "rules/TX/medicaid/register-medicaid-parent-caretaker-limit-cents-one-parent-hh-6-tx.json",
-      "id": "register.medicaid-parent-caretaker-limit-cents.one-parent-hh-6.tx",
-      "sha256": "e5b94acfd348751e0056a1d2be5a155470dfbffd278ce15dd163914995b3d184",
-      "jurisdiction_code": "tx",
-      "param_key": "medicaid_parent_caretaker_limit_cents",
-      "dimension": "one_parent_hh:6"
-    },
-    {
-      "path": "rules/TX/medicaid/register-medicaid-parent-caretaker-limit-cents-one-parent-hh-7-tx.json",
-      "id": "register.medicaid-parent-caretaker-limit-cents.one-parent-hh-7.tx",
-      "sha256": "dadf0792703ea4816794245ac371e36ffa8a77fec570e36fba3f6cc7af35f19a",
-      "jurisdiction_code": "tx",
-      "param_key": "medicaid_parent_caretaker_limit_cents",
-      "dimension": "one_parent_hh:7"
-    },
-    {
-      "path": "rules/TX/medicaid/register-medicaid-parent-caretaker-limit-cents-one-parent-hh-8-tx.json",
-      "id": "register.medicaid-parent-caretaker-limit-cents.one-parent-hh-8.tx",
-      "sha256": "5a5a9e8fa5fb29cbba9eaff71e32f9b9bd0b38226650e38fea38ed7bd4465bfe",
-      "jurisdiction_code": "tx",
-      "param_key": "medicaid_parent_caretaker_limit_cents",
-      "dimension": "one_parent_hh:8"
-    },
-    {
-      "path": "rules/TX/medicaid/register-medicaid-parent-caretaker-limit-cents-two-parent-hh-2-tx.json",
-      "id": "register.medicaid-parent-caretaker-limit-cents.two-parent-hh-2.tx",
-      "sha256": "4661d0beee96d7004e5d0b158128124bde502539119ea35f71acf86bc5da25b6",
-      "jurisdiction_code": "tx",
-      "param_key": "medicaid_parent_caretaker_limit_cents",
-      "dimension": "two_parent_hh:2"
-    },
-    {
-      "path": "rules/TX/medicaid/register-medicaid-parent-caretaker-limit-cents-two-parent-hh-3-tx.json",
-      "id": "register.medicaid-parent-caretaker-limit-cents.two-parent-hh-3.tx",
-      "sha256": "5ceb28fa18c31f86d3f5792d371cba9e56df9a2e351649ec183fe410b05c2a57",
-      "jurisdiction_code": "tx",
-      "param_key": "medicaid_parent_caretaker_limit_cents",
-      "dimension": "two_parent_hh:3"
-    },
-    {
-      "path": "rules/TX/medicaid/register-medicaid-parent-caretaker-limit-cents-two-parent-hh-4-tx.json",
-      "id": "register.medicaid-parent-caretaker-limit-cents.two-parent-hh-4.tx",
-      "sha256": "87d20866736ed96b2c1199443e5f2605f98ec18bcefee26e16c7fe3d41a50631",
-      "jurisdiction_code": "tx",
-      "param_key": "medicaid_parent_caretaker_limit_cents",
-      "dimension": "two_parent_hh:4"
-    },
-    {
-      "path": "rules/TX/medicaid/register-medicaid-parent-caretaker-limit-cents-two-parent-hh-5-tx.json",
-      "id": "register.medicaid-parent-caretaker-limit-cents.two-parent-hh-5.tx",
-      "sha256": "467b0e76f8b4abe211a8273bde4fbc7a457467c9f9f6e4c09eefd7094992e663",
-      "jurisdiction_code": "tx",
-      "param_key": "medicaid_parent_caretaker_limit_cents",
-      "dimension": "two_parent_hh:5"
-    },
-    {
-      "path": "rules/TX/medicaid/register-medicaid-parent-caretaker-limit-cents-two-parent-hh-6-tx.json",
-      "id": "register.medicaid-parent-caretaker-limit-cents.two-parent-hh-6.tx",
-      "sha256": "4350b88566f202c7a79ed54b320aef6fe99f46fd3bf8864fb5b9fb9128a203e6",
-      "jurisdiction_code": "tx",
-      "param_key": "medicaid_parent_caretaker_limit_cents",
-      "dimension": "two_parent_hh:6"
-    },
-    {
-      "path": "rules/TX/medicaid/register-medicaid-parent-caretaker-limit-cents-two-parent-hh-7-tx.json",
-      "id": "register.medicaid-parent-caretaker-limit-cents.two-parent-hh-7.tx",
-      "sha256": "600d520fdcd8159fc63495e64160407c8c834708076c3c3f0f2c2b01005d76b3",
-      "jurisdiction_code": "tx",
-      "param_key": "medicaid_parent_caretaker_limit_cents",
-      "dimension": "two_parent_hh:7"
-    },
-    {
-      "path": "rules/TX/medicaid/register-medicaid-parent-caretaker-limit-cents-two-parent-hh-8-tx.json",
-      "id": "register.medicaid-parent-caretaker-limit-cents.two-parent-hh-8.tx",
-      "sha256": "6bf62c66d967103464ccc80693bf421d52ba7296cbe3d04ba3128db641ddfafa",
-      "jurisdiction_code": "tx",
-      "param_key": "medicaid_parent_caretaker_limit_cents",
-      "dimension": "two_parent_hh:8"
-    },
-    {
       "path": "rules/TX/policy-parameters/register-doc-earned-income-lookback-days-default-tx.json",
       "id": "register.doc-earned-income-lookback-days.default.tx",
       "sha256": "d2652f40105f2fa74654e4dfb12d4f0687aeaf1b0f264bcb6b36736988ae8fa6",
@@ -598,23 +294,15 @@
     {
       "path": "rules/TX/snap/register-snap-pay-conversion-ppm-biweekly-tx.json",
       "id": "register.snap-pay-conversion-ppm.biweekly.tx",
-      "sha256": "f81a7c56cb5e1bb0dbcfa1082daa2d807681440ddf0ecbe9fe23fcb041137378",
+      "sha256": "76751d37c034322e287ace8379ec67389b11dc879d398cbf910bc85a8a626aa4",
       "jurisdiction_code": "tx",
       "param_key": "snap_pay_conversion_ppm",
       "dimension": "biweekly"
     },
     {
-      "path": "rules/TX/snap/register-snap-pay-conversion-ppm-monthly-tx.json",
-      "id": "register.snap-pay-conversion-ppm.monthly.tx",
-      "sha256": "dd7be867ea7237dab35207ba1d249fc58dab98e158660f51e77009910dca8cb0",
-      "jurisdiction_code": "tx",
-      "param_key": "snap_pay_conversion_ppm",
-      "dimension": "monthly"
-    },
-    {
       "path": "rules/TX/snap/register-snap-pay-conversion-ppm-semimonthly-tx.json",
       "id": "register.snap-pay-conversion-ppm.semimonthly.tx",
-      "sha256": "4d2e6d7ff6d80aa2d641e11f1dd42904af56fb053c194a854187ddc42fe8a3c1",
+      "sha256": "06a063d3aa75d78362768594d278948a7118411c07fffd32e7c330f07090b9c8",
       "jurisdiction_code": "tx",
       "param_key": "snap_pay_conversion_ppm",
       "dimension": "semimonthly"
@@ -622,7 +310,7 @@
     {
       "path": "rules/TX/snap/register-snap-pay-conversion-ppm-weekly-tx.json",
       "id": "register.snap-pay-conversion-ppm.weekly.tx",
-      "sha256": "2633bdbb8578751f94705405192251f36b6905a2260e9f4f57703b75dde94556",
+      "sha256": "508edc3581c9851d8f1a3d6a94e2f4596e43a16f1611adc9e26b2af66ddcef5a",
       "jurisdiction_code": "tx",
       "param_key": "snap_pay_conversion_ppm",
       "dimension": "weekly"
@@ -654,7 +342,7 @@
     {
       "path": "rules/US/earned-income-tax-credit/register-eitc-completed-phaseout-cents-mfj-children-0-us.json",
       "id": "register.eitc-completed-phaseout-cents.mfj-children-0.us",
-      "sha256": "146ed1352bfd6f8b7c28644c5dc1ad4817e0a0a7968504cf9b06e5aed332da6d",
+      "sha256": "fdeb6ad1044cce480cb29165fe7d197c063ef10b198313b2f1d243449671b666",
       "jurisdiction_code": "us",
       "param_key": "eitc_completed_phaseout_cents",
       "dimension": "mfj:children:0"
@@ -662,7 +350,7 @@
     {
       "path": "rules/US/earned-income-tax-credit/register-eitc-completed-phaseout-cents-mfj-children-1-us.json",
       "id": "register.eitc-completed-phaseout-cents.mfj-children-1.us",
-      "sha256": "75a5dd57f9ce4facb7a2c34f05c8340841888bd31e59587902db9f185f6de4d6",
+      "sha256": "67cfd407e202e2a8df4edc07e51824f3eed00db0fde744938ec7928825a98704",
       "jurisdiction_code": "us",
       "param_key": "eitc_completed_phaseout_cents",
       "dimension": "mfj:children:1"
@@ -670,7 +358,7 @@
     {
       "path": "rules/US/earned-income-tax-credit/register-eitc-completed-phaseout-cents-mfj-children-2-us.json",
       "id": "register.eitc-completed-phaseout-cents.mfj-children-2.us",
-      "sha256": "bf0a2f894763569145c409c8cb042525e00cc1970c7a7259418d5c1f173fe9af",
+      "sha256": "6154dd62e40a23e714ad39d909684b8a5ab14ce3d37f11e0cf2194c572777ff8",
       "jurisdiction_code": "us",
       "param_key": "eitc_completed_phaseout_cents",
       "dimension": "mfj:children:2"
@@ -678,7 +366,7 @@
     {
       "path": "rules/US/earned-income-tax-credit/register-eitc-completed-phaseout-cents-mfj-children-3-us.json",
       "id": "register.eitc-completed-phaseout-cents.mfj-children-3.us",
-      "sha256": "c5790a8b79b05a4f886d5065b1c53e0e47b27ade1d66f388cced75f76c03913c",
+      "sha256": "b22b88be9e32e9c37320bbf22e12108ccdefd08a5d5df3ec05f1030d5bd96b9d",
       "jurisdiction_code": "us",
       "param_key": "eitc_completed_phaseout_cents",
       "dimension": "mfj:children:3"
@@ -686,7 +374,7 @@
     {
       "path": "rules/US/earned-income-tax-credit/register-eitc-completed-phaseout-cents-other-children-0-us.json",
       "id": "register.eitc-completed-phaseout-cents.other-children-0.us",
-      "sha256": "daab26670ee0ef30c487684d4404f5ce3a5948273f13da9a3e0c3d0ecf3525b6",
+      "sha256": "262b51ba5a19d25612d6018f9f5642a99a4f0da4445396d2a07f215e10895932",
       "jurisdiction_code": "us",
       "param_key": "eitc_completed_phaseout_cents",
       "dimension": "other:children:0"
@@ -694,7 +382,7 @@
     {
       "path": "rules/US/earned-income-tax-credit/register-eitc-completed-phaseout-cents-other-children-1-us.json",
       "id": "register.eitc-completed-phaseout-cents.other-children-1.us",
-      "sha256": "ebcd9985bde815b6a2d723a60cd0e66c2c5c729c5c4297bfb3c98da77f56061c",
+      "sha256": "fc5eb14fdb65a573dee2a5de9d5a3174aa089dd991381c78593a82fc18a18e77",
       "jurisdiction_code": "us",
       "param_key": "eitc_completed_phaseout_cents",
       "dimension": "other:children:1"
@@ -702,7 +390,7 @@
     {
       "path": "rules/US/earned-income-tax-credit/register-eitc-completed-phaseout-cents-other-children-2-us.json",
       "id": "register.eitc-completed-phaseout-cents.other-children-2.us",
-      "sha256": "0efc3ba59f4c7b4f881f68284eb5798e482da920063ecbbe8ed30f46e3ee7ba3",
+      "sha256": "b6fa5d531a8f2527fa6ad6c2aba1b74b600f14c1db0a79fbec46415e7391f421",
       "jurisdiction_code": "us",
       "param_key": "eitc_completed_phaseout_cents",
       "dimension": "other:children:2"
@@ -710,7 +398,7 @@
     {
       "path": "rules/US/earned-income-tax-credit/register-eitc-completed-phaseout-cents-other-children-3-us.json",
       "id": "register.eitc-completed-phaseout-cents.other-children-3.us",
-      "sha256": "c9a545575eda8f6427f4aeaca783680416abb2ca83f35e8ed18b8520e09bb998",
+      "sha256": "cf7171f810e9b1535e25ad37e387c4a24b7db8b22cd8b216dc151e660f2ff236",
       "jurisdiction_code": "us",
       "param_key": "eitc_completed_phaseout_cents",
       "dimension": "other:children:3"
@@ -726,7 +414,7 @@
     {
       "path": "rules/US/earned-income-tax-credit/register-eitc-max-credit-cents-children-0-us.json",
       "id": "register.eitc-max-credit-cents.children-0.us",
-      "sha256": "c95e8b7a2ca1a6a235939160d971260e7b8bc9c08391b326adf4db5ce393891c",
+      "sha256": "511394951b56eb7326a622e20371110b9919485871ad886d54e0fb3b1f9fcb62",
       "jurisdiction_code": "us",
       "param_key": "eitc_max_credit_cents",
       "dimension": "children:0"
@@ -734,7 +422,7 @@
     {
       "path": "rules/US/earned-income-tax-credit/register-eitc-max-credit-cents-children-1-us.json",
       "id": "register.eitc-max-credit-cents.children-1.us",
-      "sha256": "506f368467c61ad488277e178b8feab2f24a3bfd04ed627c63ebdd4fb817e704",
+      "sha256": "7227d4b1291bf1ab5d2527de59f1f735de3f1c8b460db49a42eb939591193be1",
       "jurisdiction_code": "us",
       "param_key": "eitc_max_credit_cents",
       "dimension": "children:1"
@@ -742,7 +430,7 @@
     {
       "path": "rules/US/earned-income-tax-credit/register-eitc-max-credit-cents-children-2-us.json",
       "id": "register.eitc-max-credit-cents.children-2.us",
-      "sha256": "6d32e05ac928d068feb913c1060350681b9da90e14d16b0fa5545d5d92c756d5",
+      "sha256": "f1c60d1dea47d8b3c1145dcada022b1a7f9455d07a579d16971470b3c37c149a",
       "jurisdiction_code": "us",
       "param_key": "eitc_max_credit_cents",
       "dimension": "children:2"
@@ -750,7 +438,7 @@
     {
       "path": "rules/US/earned-income-tax-credit/register-eitc-max-credit-cents-children-3-us.json",
       "id": "register.eitc-max-credit-cents.children-3.us",
-      "sha256": "c005a98eeb2a74e75985487af4da0b0bffb8cac5131f7ff7ddf7e462940302ce",
+      "sha256": "661c5eed2260dcfe84002b1c02111bd8084b82dd367984f28abd4935b11f22e3",
       "jurisdiction_code": "us",
       "param_key": "eitc_max_credit_cents",
       "dimension": "children:3"
@@ -758,7 +446,7 @@
     {
       "path": "rules/US/earned-income-tax-credit/register-eitc-phase-out-start-no-children-cents-mfj-us.json",
       "id": "register.eitc-phase-out-start-no-children-cents.mfj.us",
-      "sha256": "91ad47a283c8d092942e5cb7ce5767a328d7099aee562d71acc9aa744d9ee781",
+      "sha256": "b7ac4c4ed3e0a74eca2e03ea312a7da0fb96bcc9c9eb25721ce0e917f138ec10",
       "jurisdiction_code": "us",
       "param_key": "eitc_phase_out_start_no_children_cents",
       "dimension": "mfj"
@@ -766,7 +454,7 @@
     {
       "path": "rules/US/earned-income-tax-credit/register-eitc-phase-out-start-no-children-cents-other-us.json",
       "id": "register.eitc-phase-out-start-no-children-cents.other.us",
-      "sha256": "dee247e1c23bc1a73771487ac12a2c7bbb2932e6b1e269eeb06ee4ed69ff01ed",
+      "sha256": "ec01062ef59ccc93528065c53e96c7992d59c2ab6b26926bf638774cc9c80fee",
       "jurisdiction_code": "us",
       "param_key": "eitc_phase_out_start_no_children_cents",
       "dimension": "other"
@@ -774,7 +462,7 @@
     {
       "path": "rules/US/earned-income-tax-credit/register-eitc-phase-out-start-with-children-cents-mfj-us.json",
       "id": "register.eitc-phase-out-start-with-children-cents.mfj.us",
-      "sha256": "6a22aa4c460f4c52879b5d149275f2070929c36aed18fd29eecc453037a549f2",
+      "sha256": "f7bb96b735847a09b8b65a7dcd911462b46fd09f7c80bd1f8f63ec91484ef767",
       "jurisdiction_code": "us",
       "param_key": "eitc_phase_out_start_with_children_cents",
       "dimension": "mfj"
@@ -782,7 +470,7 @@
     {
       "path": "rules/US/earned-income-tax-credit/register-eitc-phase-out-start-with-children-cents-other-us.json",
       "id": "register.eitc-phase-out-start-with-children-cents.other.us",
-      "sha256": "e516bc92422b505fce4c6424c6b447993e8248f4afd1137a8ecb4c0a210c125e",
+      "sha256": "9fdcc077016c2b77630a657c29f41d97b68c87757a6b830fd324e5a120de3db8",
       "jurisdiction_code": "us",
       "param_key": "eitc_phase_out_start_with_children_cents",
       "dimension": "other"
@@ -790,7 +478,7 @@
     {
       "path": "rules/US/federal-poverty-guidelines/register-fpl-100-monthly-cents-each-additional-us.json",
       "id": "register.fpl-100-monthly-cents.each-additional.us",
-      "sha256": "7c50578e2993ba0a33036e2da5ee52b46bbc71a3baccca17e3d73081af9aad4b",
+      "sha256": "514ea52405b9e11c61fd85d7db034eb35668b1bce5dea373f59d340bc9966d66",
       "jurisdiction_code": "us",
       "param_key": "fpl_100_monthly_cents",
       "dimension": "each_additional"
@@ -798,7 +486,7 @@
     {
       "path": "rules/US/federal-poverty-guidelines/register-fpl-100-monthly-cents-hh-size-1-us.json",
       "id": "register.fpl-100-monthly-cents.hh-size-1.us",
-      "sha256": "934b255e28f122a81b816a912e1fa0768a83f11ba02f18e2631acc7592c70cf3",
+      "sha256": "69a05ef5d176523f2fbeecc57653ae67366be98c6c3618ed7230e94b6d2e9278",
       "jurisdiction_code": "us",
       "param_key": "fpl_100_monthly_cents",
       "dimension": "hh_size:1"
@@ -806,7 +494,7 @@
     {
       "path": "rules/US/federal-poverty-guidelines/register-fpl-100-monthly-cents-hh-size-2-us.json",
       "id": "register.fpl-100-monthly-cents.hh-size-2.us",
-      "sha256": "f54c4f0b44c9bc4d624df2a96ede2ac5b9f1cf01ca64651c42247a0e884b3e37",
+      "sha256": "54d6d69369661fd4e021606fdb02f6c2394df6837dc339389963366c2ec356a1",
       "jurisdiction_code": "us",
       "param_key": "fpl_100_monthly_cents",
       "dimension": "hh_size:2"
@@ -814,7 +502,7 @@
     {
       "path": "rules/US/federal-poverty-guidelines/register-fpl-100-monthly-cents-hh-size-3-us.json",
       "id": "register.fpl-100-monthly-cents.hh-size-3.us",
-      "sha256": "9d58ebd91efd0a1f1a2f3289b40af25e2b0fb4225a3898174f823dd58435aa23",
+      "sha256": "28c2ed2bb3b7f2fe1a807528192a062075d09c865095fd88bfe465e82eeb2dee",
       "jurisdiction_code": "us",
       "param_key": "fpl_100_monthly_cents",
       "dimension": "hh_size:3"
@@ -822,7 +510,7 @@
     {
       "path": "rules/US/federal-poverty-guidelines/register-fpl-100-monthly-cents-hh-size-4-us.json",
       "id": "register.fpl-100-monthly-cents.hh-size-4.us",
-      "sha256": "982e8781b1b4f86014307aedaec7e7a8acf8c13c4e6ceb8c1c4331ce89a03583",
+      "sha256": "242b469c802315bcab01a2bc11e3269366e1a19e9fb24c79dac4044b7b295f92",
       "jurisdiction_code": "us",
       "param_key": "fpl_100_monthly_cents",
       "dimension": "hh_size:4"
@@ -830,7 +518,7 @@
     {
       "path": "rules/US/federal-poverty-guidelines/register-fpl-100-monthly-cents-hh-size-5-us.json",
       "id": "register.fpl-100-monthly-cents.hh-size-5.us",
-      "sha256": "6111b90d8c618fb0ff03485bf0904f6b3c048a9a37cb701182cf53fddca61803",
+      "sha256": "9bb51733f27b64cb53f792d330d5e27039bc547d92d7bd23fc71d701d6bea419",
       "jurisdiction_code": "us",
       "param_key": "fpl_100_monthly_cents",
       "dimension": "hh_size:5"
@@ -838,7 +526,7 @@
     {
       "path": "rules/US/federal-poverty-guidelines/register-fpl-100-monthly-cents-hh-size-6-us.json",
       "id": "register.fpl-100-monthly-cents.hh-size-6.us",
-      "sha256": "f73061896b5d93ff9feeef9ce48e8b1bb6d1dcf429fa30126bc2738143ffd1b8",
+      "sha256": "a896a6bf2d5e3e1f2ded62cc5c5f1f6c8c7de37ae15db6f55604acbcdff041b8",
       "jurisdiction_code": "us",
       "param_key": "fpl_100_monthly_cents",
       "dimension": "hh_size:6"
@@ -846,7 +534,7 @@
     {
       "path": "rules/US/federal-poverty-guidelines/register-fpl-100-monthly-cents-hh-size-7-us.json",
       "id": "register.fpl-100-monthly-cents.hh-size-7.us",
-      "sha256": "7044d2f3e1d16fa41fc87b24348b6984b6e92d3db2eb875fabb9d28b24b072d6",
+      "sha256": "302824ded6655f1451af62ef6ab04289feeefc4775d28c68fe89b2118b315161",
       "jurisdiction_code": "us",
       "param_key": "fpl_100_monthly_cents",
       "dimension": "hh_size:7"
@@ -854,7 +542,7 @@
     {
       "path": "rules/US/federal-poverty-guidelines/register-fpl-100-monthly-cents-hh-size-8-us.json",
       "id": "register.fpl-100-monthly-cents.hh-size-8.us",
-      "sha256": "a93e48ed7556532246852f9b879e25767e31fcaeac8a0da58f25a133bbe018bb",
+      "sha256": "61250b51dddc991c04316129e0c0c6fc8d098f47108d4b41c73a0c85208b483a",
       "jurisdiction_code": "us",
       "param_key": "fpl_100_monthly_cents",
       "dimension": "hh_size:8"
@@ -868,17 +556,9 @@
       "dimension": "default"
     },
     {
-      "path": "rules/US/medicaid/register-medicaid-adult-magi-limit-bps-default-us.json",
-      "id": "register.medicaid-adult-magi-limit-bps.default.us",
-      "sha256": "3e9964fa3e1e3416d2d868b460ce79d06f5971cea84fe157a342e05a4c66d5a7",
-      "jurisdiction_code": "us",
-      "param_key": "medicaid_adult_magi_limit_bps",
-      "dimension": "default"
-    },
-    {
       "path": "rules/US/policy-parameters/register-benefit-reduction-rate-bps-default-us.json",
       "id": "register.benefit-reduction-rate-bps.default.us",
-      "sha256": "7cbe2a7bc4a8d6f8764f6417be3c2d19d58fdf3021470db85d04a07b696af6b4",
+      "sha256": "310b885501f4de14a5ee703397fccf61f6f8fc89c09826e42c109e4ba64b4d72",
       "jurisdiction_code": "us",
       "param_key": "benefit_reduction_rate_bps",
       "dimension": "default"
@@ -1006,7 +686,7 @@
     {
       "path": "rules/US/policy-parameters/register-earned-income-deduction-bps-default-us.json",
       "id": "register.earned-income-deduction-bps.default.us",
-      "sha256": "089214a6cbef5dc4b7816e86c26dffc95a0bce5d277b802717e3881c378493dd",
+      "sha256": "a63a3c88503346af5947003ed2d4311dc56ed9fdebc0aaf0d7f091892e7a438f",
       "jurisdiction_code": "us",
       "param_key": "earned_income_deduction_bps",
       "dimension": "default"
@@ -1014,7 +694,7 @@
     {
       "path": "rules/US/policy-parameters/register-excess-shelter-cap-cents-default-us.json",
       "id": "register.excess-shelter-cap-cents.default.us",
-      "sha256": "ab2d7f605af636b34fafecf64f488197042153f4a669135b7498a6ea60b50f39",
+      "sha256": "bb103b73ca58499feba6e3baecd9ccb16de23d8520b1a2ada5730534fb7d1c90",
       "jurisdiction_code": "us",
       "param_key": "excess_shelter_cap_cents",
       "dimension": "default"
@@ -1022,7 +702,7 @@
     {
       "path": "rules/US/policy-parameters/register-fed-standard-deduction-cents-hoh-us.json",
       "id": "register.fed-standard-deduction-cents.hoh.us",
-      "sha256": "63547994eeddd77475691fd65d7fc2f1de2869b236fd2ac3f141345e8ff86e5a",
+      "sha256": "7826be2c9b21ac7cb1eac00493b4deb67ce9b712c8f61dc47e7d8e6c8eb83041",
       "jurisdiction_code": "us",
       "param_key": "fed_standard_deduction_cents",
       "dimension": "hoh"
@@ -1030,7 +710,7 @@
     {
       "path": "rules/US/policy-parameters/register-fed-standard-deduction-cents-mfj-us.json",
       "id": "register.fed-standard-deduction-cents.mfj.us",
-      "sha256": "71baa4117bb54d57909286b793fe4e1e89bb8fe149a59f0462fd3a1f7ad67266",
+      "sha256": "dc2ca2d44c56d258304913ac073909ff8e15426ca8cf3e9f67d91a688d581c89",
       "jurisdiction_code": "us",
       "param_key": "fed_standard_deduction_cents",
       "dimension": "mfj"
@@ -1038,7 +718,7 @@
     {
       "path": "rules/US/policy-parameters/register-fed-standard-deduction-cents-single-us.json",
       "id": "register.fed-standard-deduction-cents.single.us",
-      "sha256": "da0e03b7ec66e43ebcce1846f1bfd8c0df9b5caeaa83dd9ea735dcba62909eb6",
+      "sha256": "87dbfea0c3cee6b9cfe2ec75a7f4dc7af650d4317663843865019626f9bb52b8",
       "jurisdiction_code": "us",
       "param_key": "fed_standard_deduction_cents",
       "dimension": "single"
@@ -1046,7 +726,7 @@
     {
       "path": "rules/US/policy-parameters/register-fed-tax-bracket-upper-cents-hoh-b1-us.json",
       "id": "register.fed-tax-bracket-upper-cents.hoh-b1.us",
-      "sha256": "30ef9eaf418d4614b7f55fcfc474f6373fa11d1dd940d995ec1bc6f1c08f66c5",
+      "sha256": "2f45bdcfcac1d6bd6f7a9ad42d91fbe2c019cee5cbedcaf96901d9b0d1fe7a26",
       "jurisdiction_code": "us",
       "param_key": "fed_tax_bracket_upper_cents",
       "dimension": "hoh:b1"
@@ -1054,7 +734,7 @@
     {
       "path": "rules/US/policy-parameters/register-fed-tax-bracket-upper-cents-hoh-b2-us.json",
       "id": "register.fed-tax-bracket-upper-cents.hoh-b2.us",
-      "sha256": "b8aa9e65066354c37075e61837beb8db82d04beb35c5035d37d25dd2103cb670",
+      "sha256": "1439af170a68c28be808482731475f5d19978e16d4076210065c7d3bfa4af159",
       "jurisdiction_code": "us",
       "param_key": "fed_tax_bracket_upper_cents",
       "dimension": "hoh:b2"
@@ -1062,7 +742,7 @@
     {
       "path": "rules/US/policy-parameters/register-fed-tax-bracket-upper-cents-hoh-b3-us.json",
       "id": "register.fed-tax-bracket-upper-cents.hoh-b3.us",
-      "sha256": "6dbd8b078d4995d23d793588c7d4a4eb3db34c8bb1a2bf1fc27c1997fb1f8a2d",
+      "sha256": "7c463f7111f108bbc9b25f73671e3121220a98322e44e550e1a3d36f65d0742c",
       "jurisdiction_code": "us",
       "param_key": "fed_tax_bracket_upper_cents",
       "dimension": "hoh:b3"
@@ -1070,7 +750,7 @@
     {
       "path": "rules/US/policy-parameters/register-fed-tax-bracket-upper-cents-hoh-b4-us.json",
       "id": "register.fed-tax-bracket-upper-cents.hoh-b4.us",
-      "sha256": "4ce11229d2b1224c89219252017e88b6bfbb3e4f352680e36a30b63de2221b19",
+      "sha256": "bef7ade38dfacd371f42ae3cd07205bd2240db2da955b604282fba254a09c2c5",
       "jurisdiction_code": "us",
       "param_key": "fed_tax_bracket_upper_cents",
       "dimension": "hoh:b4"
@@ -1078,7 +758,7 @@
     {
       "path": "rules/US/policy-parameters/register-fed-tax-bracket-upper-cents-hoh-b5-us.json",
       "id": "register.fed-tax-bracket-upper-cents.hoh-b5.us",
-      "sha256": "40b6f609bf15a81538f7168d05ba101d37ef3a2f563c38326182f8bae2194e81",
+      "sha256": "878dfd5590d9c847b2fc538ca989c974ccf39648c1b012cb92a19a2268297113",
       "jurisdiction_code": "us",
       "param_key": "fed_tax_bracket_upper_cents",
       "dimension": "hoh:b5"
@@ -1086,7 +766,7 @@
     {
       "path": "rules/US/policy-parameters/register-fed-tax-bracket-upper-cents-hoh-b6-us.json",
       "id": "register.fed-tax-bracket-upper-cents.hoh-b6.us",
-      "sha256": "17199fd415adec5d486a223d80dc77020bb14c883298c214aea73fc2319841c4",
+      "sha256": "79f05eb8e6432ed35ccd85e69ad17e1651414ff7ede2981ee9ac875f00e33971",
       "jurisdiction_code": "us",
       "param_key": "fed_tax_bracket_upper_cents",
       "dimension": "hoh:b6"
@@ -1094,7 +774,7 @@
     {
       "path": "rules/US/policy-parameters/register-fed-tax-bracket-upper-cents-mfj-b1-us.json",
       "id": "register.fed-tax-bracket-upper-cents.mfj-b1.us",
-      "sha256": "f201213916909e6e76224372b260049cfe0569b194f94dc626045b8a4b54a8ae",
+      "sha256": "c1033bce217ce31d80e9c03dce9101ed4a9024bf9f22e9ec45939ce88db7f87b",
       "jurisdiction_code": "us",
       "param_key": "fed_tax_bracket_upper_cents",
       "dimension": "mfj:b1"
@@ -1102,7 +782,7 @@
     {
       "path": "rules/US/policy-parameters/register-fed-tax-bracket-upper-cents-mfj-b2-us.json",
       "id": "register.fed-tax-bracket-upper-cents.mfj-b2.us",
-      "sha256": "f4d22128c5e7313bdaa9fae600a1ae515ce042e93a34b2aeb787460649e57fe4",
+      "sha256": "55afd764f18e21092b222bd11a73467397f9b86ab5e4e882c5405d169948aca5",
       "jurisdiction_code": "us",
       "param_key": "fed_tax_bracket_upper_cents",
       "dimension": "mfj:b2"
@@ -1110,7 +790,7 @@
     {
       "path": "rules/US/policy-parameters/register-fed-tax-bracket-upper-cents-mfj-b3-us.json",
       "id": "register.fed-tax-bracket-upper-cents.mfj-b3.us",
-      "sha256": "9fe27be84292c37ba6b3f4d66223fbeb8030a023a2b44df1c06fc3ed6aaa69aa",
+      "sha256": "abee982be52b4e37d4055b51f3accbd61ec19458ffaa036a4e5c7459d83d4f80",
       "jurisdiction_code": "us",
       "param_key": "fed_tax_bracket_upper_cents",
       "dimension": "mfj:b3"
@@ -1118,7 +798,7 @@
     {
       "path": "rules/US/policy-parameters/register-fed-tax-bracket-upper-cents-mfj-b4-us.json",
       "id": "register.fed-tax-bracket-upper-cents.mfj-b4.us",
-      "sha256": "d7086c0e2209eb58cc26a7022f5a58f7ae422e0997a2e109dc548996cc993fe4",
+      "sha256": "71bfa9cd27611759c094962d98fd22c7887c2e753b5a61ef5f21c06d1370feda",
       "jurisdiction_code": "us",
       "param_key": "fed_tax_bracket_upper_cents",
       "dimension": "mfj:b4"
@@ -1126,7 +806,7 @@
     {
       "path": "rules/US/policy-parameters/register-fed-tax-bracket-upper-cents-mfj-b5-us.json",
       "id": "register.fed-tax-bracket-upper-cents.mfj-b5.us",
-      "sha256": "e611d6c77a5759ebdf67b5fad440a248fe09281401eed5fab3188df44258ef0d",
+      "sha256": "1abedc606ecc1ac71b10e18afc6d3978a5292176ad3b9f55dc2000573c38c09b",
       "jurisdiction_code": "us",
       "param_key": "fed_tax_bracket_upper_cents",
       "dimension": "mfj:b5"
@@ -1134,7 +814,7 @@
     {
       "path": "rules/US/policy-parameters/register-fed-tax-bracket-upper-cents-mfj-b6-us.json",
       "id": "register.fed-tax-bracket-upper-cents.mfj-b6.us",
-      "sha256": "476c518a3586d745dc018fa0292fca4d57fd65547cc53eea1090b73334de78c6",
+      "sha256": "ab0a40047b99eb25c74a5c14fae62796ca6c29d9a5c28c007192e6cdb4aa85df",
       "jurisdiction_code": "us",
       "param_key": "fed_tax_bracket_upper_cents",
       "dimension": "mfj:b6"
@@ -1142,7 +822,7 @@
     {
       "path": "rules/US/policy-parameters/register-fed-tax-bracket-upper-cents-single-b1-us.json",
       "id": "register.fed-tax-bracket-upper-cents.single-b1.us",
-      "sha256": "3a23d3bdc7b1b0fb38363e602bcce1ab175e22e3944916d72a2ee98f87ac09f8",
+      "sha256": "4806324e1f6f7fd971eefc98cbc393ae262e22cc4ea0b6056871beef0d8b0056",
       "jurisdiction_code": "us",
       "param_key": "fed_tax_bracket_upper_cents",
       "dimension": "single:b1"
@@ -1150,7 +830,7 @@
     {
       "path": "rules/US/policy-parameters/register-fed-tax-bracket-upper-cents-single-b2-us.json",
       "id": "register.fed-tax-bracket-upper-cents.single-b2.us",
-      "sha256": "145cce32ef7110d3b1a615f0109442f716c266f82e126a44870e83054b9ffe13",
+      "sha256": "8650b5ed11a1780222b877ae9d60a4328a1a125ffe0d42951c1472d9e2e11fb5",
       "jurisdiction_code": "us",
       "param_key": "fed_tax_bracket_upper_cents",
       "dimension": "single:b2"
@@ -1158,7 +838,7 @@
     {
       "path": "rules/US/policy-parameters/register-fed-tax-bracket-upper-cents-single-b3-us.json",
       "id": "register.fed-tax-bracket-upper-cents.single-b3.us",
-      "sha256": "1bfa4fb9d22aba2e5742d1cc20ff6c862e0b7a6d532ad7035847b989fa70c206",
+      "sha256": "b7b908f30a44f6c1d311db1ebac96ba973190c4b50700e56c93beac3aba08f67",
       "jurisdiction_code": "us",
       "param_key": "fed_tax_bracket_upper_cents",
       "dimension": "single:b3"
@@ -1166,7 +846,7 @@
     {
       "path": "rules/US/policy-parameters/register-fed-tax-bracket-upper-cents-single-b4-us.json",
       "id": "register.fed-tax-bracket-upper-cents.single-b4.us",
-      "sha256": "74158c7f2f77aff0af26b8eafcdacfe37f596569b52eb0e17d2e1dcd45dc5260",
+      "sha256": "17fd29c28034e60bc8a017fa0622242e5f16f2f93881b0ed2aebac70a29ab858",
       "jurisdiction_code": "us",
       "param_key": "fed_tax_bracket_upper_cents",
       "dimension": "single:b4"
@@ -1174,7 +854,7 @@
     {
       "path": "rules/US/policy-parameters/register-fed-tax-bracket-upper-cents-single-b5-us.json",
       "id": "register.fed-tax-bracket-upper-cents.single-b5.us",
-      "sha256": "000ade4e05bd46da33fe792d83cd656584d8cf65a3e55ee2acec4327f0b81b20",
+      "sha256": "1a8b28825400abfc828aba5bbd35175ec3040971565b68a167c06cd88047f8e4",
       "jurisdiction_code": "us",
       "param_key": "fed_tax_bracket_upper_cents",
       "dimension": "single:b5"
@@ -1182,7 +862,7 @@
     {
       "path": "rules/US/policy-parameters/register-fed-tax-bracket-upper-cents-single-b6-us.json",
       "id": "register.fed-tax-bracket-upper-cents.single-b6.us",
-      "sha256": "3ed620dcb9d89f40c89d35b6878e840df5cd5f1d9ae1ca5fe36c665c9fc1b634",
+      "sha256": "bc8dcca0d2127a3b285b10a003800f8156b8a0b5a55fa5038b028cff72468561",
       "jurisdiction_code": "us",
       "param_key": "fed_tax_bracket_upper_cents",
       "dimension": "single:b6"
@@ -1190,7 +870,7 @@
     {
       "path": "rules/US/policy-parameters/register-max-allotment-cents-each-additional-us.json",
       "id": "register.max-allotment-cents.each-additional.us",
-      "sha256": "522254d707f1d6389dda83d7da996b42b3373750f278e98dff48a44da1ad9359",
+      "sha256": "31d829b9f2dc3cb24399d9f85d94a1661212970de53bc47ddac9708933fa37ec",
       "jurisdiction_code": "us",
       "param_key": "max_allotment_cents",
       "dimension": "each_additional"
@@ -1198,7 +878,7 @@
     {
       "path": "rules/US/policy-parameters/register-max-allotment-cents-hh-size-1-us.json",
       "id": "register.max-allotment-cents.hh-size-1.us",
-      "sha256": "2eb883db8ca06a2869bbe6917571d0688335419455a99e7c3f5869146dfcc466",
+      "sha256": "90ab248ddf654776ec96bdf7cab8d702f25e526d2aeee7df0c5d91ccbbe3d756",
       "jurisdiction_code": "us",
       "param_key": "max_allotment_cents",
       "dimension": "hh_size:1"
@@ -1206,7 +886,7 @@
     {
       "path": "rules/US/policy-parameters/register-max-allotment-cents-hh-size-2-us.json",
       "id": "register.max-allotment-cents.hh-size-2.us",
-      "sha256": "04468a40c7c6c1a1c6faab820385389ad17f5555ab12228318e77571c5028e31",
+      "sha256": "4fcdae05181f25023bd98b103d8fc39e2a13a8b31ff84f7854eab0055cfe3430",
       "jurisdiction_code": "us",
       "param_key": "max_allotment_cents",
       "dimension": "hh_size:2"
@@ -1214,7 +894,7 @@
     {
       "path": "rules/US/policy-parameters/register-max-allotment-cents-hh-size-3-us.json",
       "id": "register.max-allotment-cents.hh-size-3.us",
-      "sha256": "8048a4ef66f723fe9eaaed33d70f40453052fd251026fbf4f08a7532e7cb8bd6",
+      "sha256": "4892ef06cb9ce7a580265a9837f6a75057c47582a731a644d7174ff4b51fe206",
       "jurisdiction_code": "us",
       "param_key": "max_allotment_cents",
       "dimension": "hh_size:3"
@@ -1222,7 +902,7 @@
     {
       "path": "rules/US/policy-parameters/register-max-allotment-cents-hh-size-4-us.json",
       "id": "register.max-allotment-cents.hh-size-4.us",
-      "sha256": "0dced70b25db28a3f6d676ecdba4c2d2b167954a88eed0075061bde363f90f48",
+      "sha256": "60a7754bbf1dad4357ae6dbcdfbe68d46a092dffb295aad331831c9fc6c72a94",
       "jurisdiction_code": "us",
       "param_key": "max_allotment_cents",
       "dimension": "hh_size:4"
@@ -1230,7 +910,7 @@
     {
       "path": "rules/US/policy-parameters/register-max-allotment-cents-hh-size-5-us.json",
       "id": "register.max-allotment-cents.hh-size-5.us",
-      "sha256": "dcf88b1635838d78877cf1451fbdbf0235c799fb7cd2986054a5212669af9c1c",
+      "sha256": "fd9a211c451e2bfe2d2305e10e824d4deba667c127c4cfdd4fa4f1c5dccc1000",
       "jurisdiction_code": "us",
       "param_key": "max_allotment_cents",
       "dimension": "hh_size:5"
@@ -1238,7 +918,7 @@
     {
       "path": "rules/US/policy-parameters/register-max-allotment-cents-hh-size-6-us.json",
       "id": "register.max-allotment-cents.hh-size-6.us",
-      "sha256": "7402b240a95deaf38f9b90497df1429c3bceffcb6cf2fc013b75948592064528",
+      "sha256": "212bdf49f65db89a380e6c43c40378b33a99b646e73760512042ef0aaea5e2cf",
       "jurisdiction_code": "us",
       "param_key": "max_allotment_cents",
       "dimension": "hh_size:6"
@@ -1246,7 +926,7 @@
     {
       "path": "rules/US/policy-parameters/register-max-allotment-cents-hh-size-7-us.json",
       "id": "register.max-allotment-cents.hh-size-7.us",
-      "sha256": "ea8a3d68bc4f3d148f439873847561314748b43fc2942768b2b301ac2da72e58",
+      "sha256": "192c9eec11c58caeb908e7adff0d0dbbed0f22fc65ef17bdd024f272e17ee70d",
       "jurisdiction_code": "us",
       "param_key": "max_allotment_cents",
       "dimension": "hh_size:7"
@@ -1254,7 +934,7 @@
     {
       "path": "rules/US/policy-parameters/register-max-allotment-cents-hh-size-8-us.json",
       "id": "register.max-allotment-cents.hh-size-8.us",
-      "sha256": "8b86e7fe15271d828276ba7b117ba9cb98c5929edf6de883381d65fff9decf38",
+      "sha256": "2197291d16be60542c51670196570fc65cb6fb29f847e58b7ce6fd643a128dbe",
       "jurisdiction_code": "us",
       "param_key": "max_allotment_cents",
       "dimension": "hh_size:8"
@@ -1262,7 +942,7 @@
     {
       "path": "rules/US/policy-parameters/register-min-allotment-1-2-cents-default-us.json",
       "id": "register.min-allotment-1-2-cents.default.us",
-      "sha256": "6c4ed3350059e95ea148fc9257352d3d7ea7231090a75545da25cef2dd7abda7",
+      "sha256": "fa618d0164f1e2a6f06c49f96cf74066b1a23d75855999ec7d53f5bf3d5e6adf",
       "jurisdiction_code": "us",
       "param_key": "min_allotment_1_2_cents",
       "dimension": "default"
@@ -1270,7 +950,7 @@
     {
       "path": "rules/US/policy-parameters/register-standard-deduction-cents-hh-size-1-us.json",
       "id": "register.standard-deduction-cents.hh-size-1.us",
-      "sha256": "a6c573e73d1b08375739d03b713db4e815262ae2d05c613ed6540a1890de39be",
+      "sha256": "9d68a23b8f5c7762c6708aaa325ec6ca8e9c931648c6de5736fc8178f8cb778e",
       "jurisdiction_code": "us",
       "param_key": "standard_deduction_cents",
       "dimension": "hh_size:1"
@@ -1278,7 +958,7 @@
     {
       "path": "rules/US/policy-parameters/register-standard-deduction-cents-hh-size-2-us.json",
       "id": "register.standard-deduction-cents.hh-size-2.us",
-      "sha256": "c474d0749aadd93d60856224757a709afd713ab9b966ee4ff554934177fe42b8",
+      "sha256": "3fddb6788a3c1f2825e51e9aba54e06fa5205a099b122f93648b67785dc515eb",
       "jurisdiction_code": "us",
       "param_key": "standard_deduction_cents",
       "dimension": "hh_size:2"
@@ -1286,7 +966,7 @@
     {
       "path": "rules/US/policy-parameters/register-standard-deduction-cents-hh-size-3-us.json",
       "id": "register.standard-deduction-cents.hh-size-3.us",
-      "sha256": "17042325bd831ba47aa60de8a8ca6a686dd0450418439ff5199ea7a0f8d1cb38",
+      "sha256": "3231c52e4960537f202f93c085580b4ba7c205314ee36888451f94d72b9e5385",
       "jurisdiction_code": "us",
       "param_key": "standard_deduction_cents",
       "dimension": "hh_size:3"
@@ -1294,7 +974,7 @@
     {
       "path": "rules/US/policy-parameters/register-standard-deduction-cents-hh-size-4-us.json",
       "id": "register.standard-deduction-cents.hh-size-4.us",
-      "sha256": "380ab5680e233aeccdac32c8aed0115b30c2d8fde496375cbb55df5832eea90f",
+      "sha256": "e58199cc3214c3c65055dafa14417ad74780c01bda2b0089855ef9d415775bf5",
       "jurisdiction_code": "us",
       "param_key": "standard_deduction_cents",
       "dimension": "hh_size:4"
@@ -1302,7 +982,7 @@
     {
       "path": "rules/US/policy-parameters/register-standard-deduction-cents-hh-size-5-us.json",
       "id": "register.standard-deduction-cents.hh-size-5.us",
-      "sha256": "e2e5b3819325d34c16b5101e68980d26ead3ad043eeb466fc70573dcabbda3e6",
+      "sha256": "070d62c51b0d3c889f099877d594d0d36e4d0e2d3ebe5cb186083f1bb23feeb6",
       "jurisdiction_code": "us",
       "param_key": "standard_deduction_cents",
       "dimension": "hh_size:5"
@@ -1310,7 +990,7 @@
     {
       "path": "rules/US/policy-parameters/register-standard-deduction-cents-hh-size-6-us.json",
       "id": "register.standard-deduction-cents.hh-size-6.us",
-      "sha256": "0f82d31a8a821b4af7ca87080c8c5c66cb355040ffef0982e6df24774d699dce",
+      "sha256": "371d6236f09da7c4dfd0b0e1000abdf0f093b52e395c413c060f3efa5989a438",
       "jurisdiction_code": "us",
       "param_key": "standard_deduction_cents",
       "dimension": "hh_size:6"
@@ -1318,7 +998,7 @@
     {
       "path": "rules/US/snap/register-snap-gross-limit-bps-default-us.json",
       "id": "register.snap-gross-limit-bps.default.us",
-      "sha256": "d23f019ef47e1c4e77422339f49093411b5241726d8aa6c4360fc01d8c668be8",
+      "sha256": "f148897e32d30f2fb2ea198297773881555b2791ab9663dcbb4d9779528df551",
       "jurisdiction_code": "us",
       "param_key": "snap_gross_limit_bps",
       "dimension": "default"
@@ -1342,23 +1022,15 @@
     {
       "path": "rules/US/snap/register-snap-pay-conversion-ppm-biweekly-us.json",
       "id": "register.snap-pay-conversion-ppm.biweekly.us",
-      "sha256": "bbbf70514ea5d4faea52ef3d74e8b7052b6ce1fda9e755f619acd2db15e1424d",
+      "sha256": "c651d71edfcd494a9076f92c052c6c0d6f4c39e8817d95a4ca3e21444b746dd1",
       "jurisdiction_code": "us",
       "param_key": "snap_pay_conversion_ppm",
       "dimension": "biweekly"
     },
     {
-      "path": "rules/US/snap/register-snap-pay-conversion-ppm-monthly-us.json",
-      "id": "register.snap-pay-conversion-ppm.monthly.us",
-      "sha256": "7fecca324924608759dc39ab5d8f43662d23a27ef69daa5293cad41989d5c8a4",
-      "jurisdiction_code": "us",
-      "param_key": "snap_pay_conversion_ppm",
-      "dimension": "monthly"
-    },
-    {
       "path": "rules/US/snap/register-snap-pay-conversion-ppm-semimonthly-us.json",
       "id": "register.snap-pay-conversion-ppm.semimonthly.us",
-      "sha256": "7ce05ebbc4f459f5010beeeaebfdb41483b31cd8a8ab54bf651f74e3239aaa16",
+      "sha256": "afb79d9c71544c140bdb9fc7e1a2e255b05f39d5020da014f1cf95356ab69a9b",
       "jurisdiction_code": "us",
       "param_key": "snap_pay_conversion_ppm",
       "dimension": "semimonthly"
@@ -1366,7 +1038,7 @@
     {
       "path": "rules/US/snap/register-snap-pay-conversion-ppm-weekly-us.json",
       "id": "register.snap-pay-conversion-ppm.weekly.us",
-      "sha256": "eafd3ec23c0cea194703a62e5c749618760cd9cc3dc668ef31097b53275bd36d",
+      "sha256": "61561ed0fd88812abe4b5fec3501164969da91940fb0d5356eff98877d50ca71",
       "jurisdiction_code": "us",
       "param_key": "snap_pay_conversion_ppm",
       "dimension": "weekly"
@@ -1374,7 +1046,7 @@
     {
       "path": "rules/US/snap/register-snap-qc-error-tolerance-cents-default-us.json",
       "id": "register.snap-qc-error-tolerance-cents.default.us",
-      "sha256": "fac842ab3ae2eccede2ec884e3c2c8302a08e899dc7bc9c62bc70cb3e9b9f109",
+      "sha256": "c3a0e44d5af05138053706dbde73307444892899bda82e03a9719a947c946c90",
       "jurisdiction_code": "us",
       "param_key": "snap_qc_error_tolerance_cents",
       "dimension": "default"
@@ -1446,7 +1118,7 @@
     {
       "path": "rules/VA/snap/register-snap-gross-limit-bps-default-va.json",
       "id": "register.snap-gross-limit-bps.default.va",
-      "sha256": "6cdc60cf1da62abbebf7c647d0266bc6afc26443269bde0ceb4c30170c27fc4f",
+      "sha256": "8dbf379ba9a178f73d9f5c1b3fd5e598f864a9572035d9ffe566e55d8e03442d",
       "jurisdiction_code": "va",
       "param_key": "snap_gross_limit_bps",
       "dimension": "default"
