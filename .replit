@@ -21,3 +21,7 @@ outputType = "webview"
 task = "shell.exec"
 args = "LD_LIBRARY_PATH=\"$(find .venv/lib -type d -path '*/site-packages/z3/lib' -print -quit):$(dirname \"$(gcc -print-file-name=libstdc++.so.6)\")${LD_LIBRARY_PATH:+:$LD_LIBRARY_PATH}\" env -u DATABASE_URL -u POLICY_SYSTEM_DATABASE_URL -u FTI_DATABASE_URL .venv/bin/policy-system serve --seed-sql-dev --host 0.0.0.0 --port 5000"
 waitForPort = 5000
+
+[[ports]]
+localPort = 5000
+externalPort = 80
