@@ -17,6 +17,7 @@ from policy_system.intake.documents import (
     build_required_documents_checklist,
     map_confirmed_documents_to_case,
 )
+from policy_system.interfaces.chapter_addresses import DEFAULT_AUDIENCE
 from policy_system.interfaces.http_api import (
     DocumentChecklistRequest,
     DocumentMapToCaseRequest,
@@ -72,7 +73,7 @@ def register_web_intake_and_staff_routes(
     def page_documents(
         jurisdiction: str = Query("phl"),
         as_of: date = Depends(as_of_or_today),
-        audience: str = Query("caseworker"),
+        audience: str = Query(DEFAULT_AUDIENCE),
         scenario: str = Query("phl_w2_wage_tax_refund"),
         uploader: DocumentUploaderPrincipal | None = Depends(optional_document_uploader),
         svc: PolicyService = Depends(service_provider),
@@ -106,7 +107,7 @@ def register_web_intake_and_staff_routes(
     async def page_documents_submit(
         jurisdiction: str = Query("phl"),
         as_of: date = Depends(as_of_or_today),
-        audience: str = Query("caseworker"),
+        audience: str = Query(DEFAULT_AUDIENCE),
         scenario: str = Form("phl_w2_wage_tax_refund"),
         document_type: str = Form("paystub"),
         application_stage: str = Form("initial"),

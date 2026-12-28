@@ -128,6 +128,21 @@ def test_product_journeys_connect_tasks_and_legacy_sections_redirect():
             assert response.status_code == 307
             assert response.headers["location"] == f"{destination}?jurisdiction=pa"
         assert http.get("/not-a-goal-section").status_code == 404
+
+
+def test_document_task_access_labels_match_each_action():
+    cards = {card["href"]: card for card in TOOL_CARDS}
+    scan = cards["/document-scan"]
+    assert scan["access_type"] == "mixed"
+    assert scan["access"] == "Sign-in required to scan; pay conversion is public"
+    documents = cards["/documents"]
+    assert documents["access_type"] == "mixed"
+    assert documents["access"] == "Sign-in required only to upload"
+
+    with client() as http:
+        tasks = http.get("/tasks").text
+        assert "Sign-in required to scan; pay conversion is public" in tasks
+        assert "Sign-in required only to upload" in tasks
         for route, (title, view) in STAFF_PAGES.items():
             page = http.get(route)
             assert page.status_code == 200

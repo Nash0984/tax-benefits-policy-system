@@ -175,6 +175,25 @@ def test_scan_privacy_instructions_stay_visible_outside_optional_explanation():
     assert ">How to use scan results</button>" in scanner
 
 
+def test_upload_disclosures_distinguish_public_checks_from_saved_upload_records(http):
+    footer = (UI / "layout.html").read_text()
+    assert "For public calculators, enter only the facts they need" in footer
+    assert "Before uploading a file, read that page&rsquo;s data-handling notice" in footer
+
+    documents = http.get("/documents").text
+    for statement in (
+        "Uploads require sign-in; samples and manual checks are public.",
+        "The original file is processed for this request and is not retained as a stored file.",
+        "Extracted document information and its review record are saved in the service database",
+        "This page does not show a retention period or provide a delete control",
+    ):
+        assert statement in documents
+
+    scan = (UI / "analysis.html").read_text()
+    assert "Document scanning requires" in scan
+    assert "Pay conversion remains public and does not require an upload." in scan
+
+
 def test_page_templates_stay_plain_ascii_with_html_entities():
     for path in UI.glob("*.html"):
         assert path.read_bytes().isascii(), path.name

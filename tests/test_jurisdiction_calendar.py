@@ -96,8 +96,8 @@ def test_chapter_links_carry_a_date_only_when_it_is_not_today(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
     _set_now(monkeypatch, NEW_YEARS_EVE_EASTERN)
-    assert chapter_path("pa", "x", "2026-12-31", "caseworker") == "/navigator/pa/x"
-    assert chapter_path("gu", "x", "2026-12-31", "caseworker") == "/navigator/gu/x?as_of=2026-12-31"
+    assert chapter_path("pa", "x", "2026-12-31", "public") == "/navigator/pa/x"
+    assert chapter_path("gu", "x", "2026-12-31", "public") == "/navigator/gu/x?as_of=2026-12-31"
 
 
 def test_api_calls_with_no_date_read_today_in_their_jurisdiction(

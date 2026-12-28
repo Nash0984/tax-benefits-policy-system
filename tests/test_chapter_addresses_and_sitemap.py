@@ -29,13 +29,16 @@ def _client(repo: Any) -> TestClient:
 
 
 def test_chapter_path_keeps_a_query_string_only_for_a_non_default_view() -> None:
-    assert chapter_path("phl", "us-actc-refundable", DEFAULT, "caseworker") == (
+    assert chapter_path("phl", "us-actc-refundable", DEFAULT, "public") == (
         "/navigator/phl/us-actc-refundable"
     )
-    assert chapter_path("pa", "a b", "2026-06-15", "public") == (
-        "/navigator/pa/a%20b?as_of=2026-06-15&audience=public"
+    assert chapter_path("phl", "us-actc-refundable", DEFAULT, "caseworker") == (
+        "/navigator/phl/us-actc-refundable?audience=caseworker"
     )
-    assert chapter_path("pa", "x", DEFAULT, "public") == "/navigator/pa/x?audience=public"
+    assert chapter_path("pa", "a b", "2026-06-15", "public") == (
+        "/navigator/pa/a%20b?as_of=2026-06-15"
+    )
+    assert chapter_path("pa", "x", DEFAULT, "public") == "/navigator/pa/x"
 
 
 def test_navigator_links_each_chapter_by_its_plain_address() -> None:

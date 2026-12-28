@@ -34,11 +34,24 @@ class HomeJurisdictionTableTests(unittest.TestCase):
         app, _ = create_app_and_mcp(lambda: svc)
         cls.client = TestClient(app)
 
-    def test_default_home_lists_philadelphia_then_the_jurisdictions_above_it(self) -> None:
+    def test_default_home_lists_pennsylvania_then_the_jurisdictions_above_it(self) -> None:
         home = self.client.get("/")
         self.assertEqual(home.status_code, 200)
-        self.assertIn("Where the rules for Philadelphia come from", home.text)
-        self.assertEqual(_table_codes(home.text), ["phl", "pa", "us"])
+        self.assertIn("Where the rules for Pennsylvania come from", home.text)
+        self.assertEqual(_table_codes(home.text), ["pa", "us", "phl"])
+
+    def test_public_pages_share_pennsylvania_and_public_defaults(self) -> None:
+        for path in ("/", "/navigator", "/chat", "/rule-map", "/screener", "/cliffs", "/notices"):
+            page = self.client.get(path)
+            self.assertEqual(page.status_code, 200, path)
+            self.assertRegex(page.text, r'<option value="pa"\s+selected>')
+            self.assertRegex(page.text, r'<option value="public"\s+selected>')
+
+    def test_document_check_keeps_its_philadelphia_example_and_public_audience(self) -> None:
+        page = self.client.get("/documents")
+        self.assertEqual(page.status_code, 200)
+        self.assertRegex(page.text, r'<option value="phl"\s+selected>')
+        self.assertRegex(page.text, r'<option value="public"\s+selected>')
 
     def test_default_home_names_maryland_only_in_the_jurisdiction_menu(self) -> None:
         home = self.client.get("/").text
@@ -49,6 +62,11 @@ class HomeJurisdictionTableTests(unittest.TestCase):
         home = self.client.get("/?jurisdiction=pa").text
         self.assertIn("Where the rules for Pennsylvania come from", home)
         self.assertEqual(_table_codes(home), ["pa", "us", "phl"])
+
+    def test_explicit_philadelphia_selection_keeps_its_own_rule_chain(self) -> None:
+        home = self.client.get("/?jurisdiction=phl").text
+        self.assertIn("Where the rules for Philadelphia come from", home)
+        self.assertEqual(_table_codes(home), ["phl", "pa", "us"])
 
     def test_unknown_jurisdiction_falls_back_to_pennsylvania(self) -> None:
         home = self.client.get("/?jurisdiction=nowhere").text

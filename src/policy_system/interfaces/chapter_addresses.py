@@ -10,9 +10,10 @@ from policy_system.rules.jurisdiction_calendar import today_in
 if TYPE_CHECKING:
     from policy_system.interfaces.api_models import AudienceLens
 
-# The audience every page opens with when the address names none. Pages open on today's date
-# in their jurisdiction when the address names no date.
-DEFAULT_AUDIENCE: AudienceLens = "caseworker"
+# Shared defaults for public entry points. Pages open on today's date in their jurisdiction when
+# the address names no date; staff-only pages keep their role-specific audience.
+DEFAULT_JURISDICTION = "pa"
+DEFAULT_AUDIENCE: AudienceLens = "public"
 
 
 def chapter_path(jurisdiction: str, slug: str, as_of: str, audience: str) -> str:

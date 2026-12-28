@@ -16,9 +16,7 @@ from policy_system.intake.documents import (
     inspect_upload_bytes_zero_ocr,
     mask_tin_to_last4,
 )
-from policy_system.interfaces.chapter_addresses import (
-    chapter_path,
-)
+from policy_system.interfaces.chapter_addresses import DEFAULT_JURISDICTION, chapter_path
 from policy_system.interfaces.http_api import (
     AudienceLens,
     PolicyService,
@@ -430,7 +428,7 @@ def _base_template_context(
 ) -> dict[str, Any]:
     jurs = svc._repo.list_jurisdictions()
     jur_codes = {j.code for j in jurs}
-    resolved_jur = jurisdiction if jurisdiction in jur_codes else "pa"
+    resolved_jur = jurisdiction if jurisdiction in jur_codes else DEFAULT_JURISDICTION
     prov = svc.provenance_summary(as_of=as_of)
     chat_st = svc.chat_status()
     chain = svc._repo.jurisdiction_chain(resolved_jur)

@@ -75,12 +75,12 @@ INSERT INTO ui_product_journey_steps VALUES
     ),
     (
         'benefits-help', 2, 'Check document requirements',
-        'Use the separate program proof checker to see what a document may satisfy and what is missing. Its upload notice explains whether a configured outside AI model reads the file.',
+        'Use samples or entered facts without sign-in. File uploads require staff sign-in or a resident invitation. The original file is not retained; extracted information and a review record are saved without linking them to an application.',
         '/documents', 'step'
     ),
     (
         'benefits-help', 3, 'Read a document on this service',
-        'Local OCR reads the file in memory; files and results are not saved to the database. Correct recognized text here; scanning does not decide eligibility or move facts into another tool.',
+        'Sign in before scanning. Local OCR reads the file for this request; the file and scan result are not saved to the database. Pay conversion remains public. Scanning does not decide eligibility or move facts into another tool.',
         '/document-scan', 'related'
     ),
     (

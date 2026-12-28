@@ -479,7 +479,7 @@ class TestUnifiedDocumentIntelligence(unittest.TestCase):
         self.assertNotIn('capture="environment"', doc_page.text)
         self.assertIn("Staff sign-in to upload", doc_page.text)
         self.assertNotIn("View Review Queue", doc_page.text)
-        self.assertIn("This page does not send files to outside AI.", doc_page.text)
+        self.assertIn("No outside AI is used.", doc_page.text)
         self.assertNotIn("Outside AI model in use.", doc_page.text)
         self.assertIn("Plain-language glossary check passed", doc_page.text)
 
@@ -516,7 +516,7 @@ class TestUnifiedDocumentIntelligence(unittest.TestCase):
             )
         self.assertEqual(form_upload.status_code, 200)
         external_extractor.assert_not_called()
-        self.assertIn("This page does not send files to outside AI.", form_upload.text)
+        self.assertIn("No outside AI is used.", form_upload.text)
         self.assertIn('capture="environment"', ui_client.get("/documents").text)
         self.assertNotIn("View Review Queue", ui_client.get("/documents").text)
 

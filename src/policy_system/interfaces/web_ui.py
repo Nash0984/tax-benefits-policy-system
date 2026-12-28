@@ -9,7 +9,11 @@ from typing import Any
 from fastapi import APIRouter, Depends, HTTPException, Query, Request
 from fastapi.responses import HTMLResponse
 
-from policy_system.interfaces.chapter_addresses import DEFAULT_AUDIENCE, chapter_path
+from policy_system.interfaces.chapter_addresses import (
+    DEFAULT_AUDIENCE,
+    DEFAULT_JURISDICTION,
+    chapter_path,
+)
 from policy_system.interfaces.chat_models import ChatTurnResponse
 from policy_system.interfaces.http_api import (
     EvaluationRequest,
@@ -115,9 +119,9 @@ def create_web_router(service_provider: Callable[[], PolicyService]) -> APIRoute
     @router.get("/", response_class=HTMLResponse)
     def page_overview(
         request: Request,
-        jurisdiction: str = Query("phl"),
+        jurisdiction: str = Query(DEFAULT_JURISDICTION),
         as_of: date = Depends(as_of_or_today),
-        audience: str = Query("caseworker"),
+        audience: str = Query(DEFAULT_AUDIENCE),
         svc: PolicyService = Depends(service_provider),
     ) -> HTMLResponse:
         aud = _normalize_audience(audience)
@@ -176,7 +180,7 @@ def create_web_router(service_provider: Callable[[], PolicyService]) -> APIRoute
     @router.get("/navigator", response_class=HTMLResponse)
     def page_navigator(
         request: Request,
-        jurisdiction: str = Query("phl"),
+        jurisdiction: str = Query(DEFAULT_JURISDICTION),
         as_of: date = Depends(as_of_or_today),
         audience: str = Query(DEFAULT_AUDIENCE),
         program: str = Query(""),
@@ -263,9 +267,9 @@ def create_web_router(service_provider: Callable[[], PolicyService]) -> APIRoute
     @router.get("/navigator/partial/chapter", response_class=HTMLResponse)
     def partial_navigator_chapter(
         slug: str = Query(..., min_length=1),
-        jurisdiction: str = Query("phl"),
+        jurisdiction: str = Query(DEFAULT_JURISDICTION),
         as_of: date = Depends(as_of_or_today),
-        audience: str = Query("caseworker"),
+        audience: str = Query(DEFAULT_AUDIENCE),
         svc: PolicyService = Depends(service_provider),
     ) -> HTMLResponse:
         aud = _normalize_audience(audience)
@@ -309,9 +313,9 @@ def create_web_router(service_provider: Callable[[], PolicyService]) -> APIRoute
 
     @router.get("/chat", response_class=HTMLResponse)
     def page_chat(
-        jurisdiction: str = Query("phl"),
+        jurisdiction: str = Query(DEFAULT_JURISDICTION),
         as_of: date = Depends(as_of_or_today),
-        audience: str = Query("caseworker"),
+        audience: str = Query(DEFAULT_AUDIENCE),
         q: str = Query(""),
         preset: str = Query("snap_pa_bbce_working_family_3p_fy2027"),
         attach_case: bool = Query(True),
@@ -382,10 +386,10 @@ def create_web_router(service_provider: Callable[[], PolicyService]) -> APIRoute
 
     @router.get("/rule-map", response_class=HTMLResponse)
     def page_rule_map(
-        jurisdiction: str = Query("pa"),
+        jurisdiction: str = Query(DEFAULT_JURISDICTION),
         as_of: date = Depends(as_of_or_today),
         compare_as_of: date | None = Query(None),
-        audience: str = Query("caseworker"),
+        audience: str = Query(DEFAULT_AUDIENCE),
         program: str = Query("SNAP"),
         wages_dollars: int = Query(2600, ge=0),
         rent_dollars: int = Query(1100, ge=0),
@@ -481,9 +485,9 @@ def create_web_router(service_provider: Callable[[], PolicyService]) -> APIRoute
 
     @router.get("/screener", response_class=HTMLResponse)
     def page_screener(
-        jurisdiction: str = Query(""),
+        jurisdiction: str = Query(DEFAULT_JURISDICTION),
         as_of: date | None = Query(None),
-        audience: str = Query("caseworker"),
+        audience: str = Query(DEFAULT_AUDIENCE),
         preset: str = Query("snap_pa_bbce_working_family_3p_fy2027"),
         svc: PolicyService = Depends(service_provider),
     ) -> HTMLResponse:
@@ -542,9 +546,9 @@ def create_web_router(service_provider: Callable[[], PolicyService]) -> APIRoute
 
     @router.get("/cliffs", response_class=HTMLResponse)
     def page_cliffs(
-        jurisdiction: str = Query("phl"),
+        jurisdiction: str = Query(DEFAULT_JURISDICTION),
         as_of: date = Depends(as_of_or_today),
-        audience: str = Query("caseworker"),
+        audience: str = Query(DEFAULT_AUDIENCE),
         preset: str = Query("snap_pa_bbce_working_family_3p_fy2027"),
         max_monthly_dollars: int = Query(5500, ge=1000, le=20000),
         step_dollars: int = Query(250, ge=50, le=2500),
@@ -578,9 +582,9 @@ def create_web_router(service_provider: Callable[[], PolicyService]) -> APIRoute
 
     @router.get("/notices", response_class=HTMLResponse)
     def page_notices(
-        jurisdiction: str = Query("phl"),
+        jurisdiction: str = Query(DEFAULT_JURISDICTION),
         as_of: date = Depends(as_of_or_today),
-        audience: str = Query("public"),
+        audience: str = Query(DEFAULT_AUDIENCE),
         preset: str = Query("snap_pa_bbce_working_family_3p_fy2027"),
         program: str = Query("SNAP"),
         lang: str = Query("en"),
