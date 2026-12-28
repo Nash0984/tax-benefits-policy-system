@@ -119,6 +119,15 @@ def test_product_journeys_connect_tasks_and_legacy_sections_redirect():
             assert "entered facts do not carry forward" in page.text
             for step in journey["steps"]:
                 assert f'href="{step["href"]}"' in page.text
+        benefits = next(
+            journey for journey in DIRECTORY.product_journeys
+            if journey["path"] == "/journeys/benefits-help"
+        )
+        benefits_page = http.get(benefits["path"]).text
+        assert "File uploads require staff sign-in or a resident invitation." in benefits_page
+        assert "The original file is not retained" in benefits_page
+        assert "Sign in before scanning." in benefits_page
+        assert "Pay conversion remains public." in benefits_page
         for section in GOAL_SECTIONS:
             response = http.get(
                 section["path"] + "?jurisdiction=pa",

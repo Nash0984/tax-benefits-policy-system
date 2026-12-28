@@ -183,7 +183,7 @@ def test_upload_disclosures_distinguish_public_checks_from_saved_upload_records(
     documents = http.get("/documents").text
     for statement in (
         "Uploads require sign-in; samples and manual checks are public.",
-        "The original file is processed for this request and is not retained as a stored file.",
+        "Original file:</strong> Processed for this request and not retained as a stored file.",
         "Extracted document information and its review record are saved in the service database",
         "This page does not show a retention period or provide a delete control",
     ):
