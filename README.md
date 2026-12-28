@@ -2,6 +2,8 @@
 
 Bi-temporal Rules-as-Code, formal neurosymbolic `QF_LIA` verification, and tax-to-benefits decision engine covering **all 61 US jurisdictions** (`50` states, `DC`, `5` territories, `4` municipal/county jurisdictions, and the federal baseline), **`40` declarative `QF_LIA` Rule IR programs**, **`1,406` bi-temporal policy chapters**, and **`11,296` SHA-256 primary-source quote-attested parameters**.
 
+**Live site:** https://navigator.appliedpolicysystems.com (deployed on Railway via `railway.json`).
+
 ## Where this version came from
 
 Version 5.0.0 combines the GitHub 2.0.0 line with the 4.4.0 package from Drive, with 4.4.0
