@@ -114,6 +114,9 @@ class PolicyRepository(
 
         resolved_max = max_size or max(1, int(os.environ.get("POLICY_DB_POOL_MAX_SIZE", "6")))
         eff_min = min(min_size, resolved_max)
+        idle_tx_ms = max(1, int(os.environ.get("POLICY_DB_IDLE_TX_TIMEOUT_MS", "30000")))
+        lock_ms = max(1, int(os.environ.get("POLICY_DB_LOCK_TIMEOUT_MS", "10000")))
+        pool_opts = f"-c idle_in_transaction_session_timeout={idle_tx_ms} -c lock_timeout={lock_ms}"
         op_pool: psycopg_pool.ConnectionPool[Any] = psycopg_pool.ConnectionPool(
             conninfo=db_url,
             min_size=eff_min,
@@ -122,7 +125,7 @@ class PolicyRepository(
             max_lifetime=1800.0,
             max_idle=300.0,
             check=psycopg_pool.ConnectionPool.check_connection,
-            kwargs={"autocommit": True},
+            kwargs={"autocommit": True, "application_name": "policy_system_operational", "options": pool_opts},
             open=True,
         )
         fti_pool: psycopg_pool.ConnectionPool[Any] | None = None
@@ -135,7 +138,7 @@ class PolicyRepository(
                 max_lifetime=1800.0,
                 max_idle=300.0,
                 check=psycopg_pool.ConnectionPool.check_connection,
-                kwargs={"autocommit": True},
+                kwargs={"autocommit": True, "application_name": "policy_system_fti", "options": pool_opts},
                 open=True,
             )
         return cls(op_pool, fti_conn=fti_pool, allow_single_db_dev=allow_single_db_dev)

@@ -1,5 +1,8 @@
 {% extends "base.html" %}
 {% block title %}Propose a rule change ({{ ctx_jurisdiction | upper }}){% endblock %}
+{% block meta %}
+  <meta name="description" content="Check policy effective dates, draft dated rule revisions, test consistency against program limits, and publish new versions." />
+{% endblock %}
 {% block extra_context_inputs %}
 <input type="hidden" name="slug" value="{{ selected_chapter.slug if selected_chapter else '' }}" />
 {% endblock %}

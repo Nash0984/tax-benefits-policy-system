@@ -1,5 +1,8 @@
 {% extends "base.html" %}
 {% block title %}Compare rule versions ({{ selected_program }}, {{ ctx_jurisdiction | upper }}){% endblock %}
+{% block meta %}
+  <meta name="description" content="Compare tax and benefit rule versions, effective dates, and source-verified figures across two selected policy dates." />
+{% endblock %}
 {% block extra_context_inputs %}
 <input type="hidden" name="program" value="{{ selected_program }}" />
 <input type="hidden" name="compare_as_of" value="{{ compare_as_of }}" />

@@ -1,6 +1,9 @@
 {% extends "layout.html" %}
 {# A protected workspace whose sign-in is not set up in this environment. It stays closed. #}
 {% block title %}{{ page_title }}{% endblock %}
+{% block meta %}
+  <meta name="description" content="This protected workspace requires configured identity provider sign-in before it can be opened." />
+{% endblock %}
 {% block content %}
 <div class="workspace-unavailable">
   <h1>{{ heading }}</h1>

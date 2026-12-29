@@ -17,17 +17,32 @@ from collections.abc import Callable, Hashable
 # and quote hash. A new version, a closed version, a delete or an in-place edit changes it.
 PROVENANCE_FINGERPRINT_SQL = """
 SELECT
-    (SELECT count(*) FROM parameters) AS parameter_rows,
-    (SELECT max(lower(recorded_period)) FROM parameters) AS parameter_newest,
-    (SELECT max(upper(recorded_period)) FROM parameters WHERE NOT upper_inf(recorded_period))
-        AS parameter_last_closed,
-    (SELECT coalesce(sum(hashtextextended(
-        param_id::text || ':' || value_int::text || ':' || coalesce(quote_sha256, ''), 0
-    )::numeric), 0) FROM parameters) AS parameter_checksum,
-    (SELECT count(*) FROM policy_chapters) AS chapter_rows,
-    (SELECT max(lower(recorded_period)) FROM policy_chapters) AS chapter_newest,
-    (SELECT max(upper(recorded_period)) FROM policy_chapters WHERE NOT upper_inf(recorded_period))
-        AS chapter_last_closed;
+    (p.parameter_rows) AS parameter_rows,
+    p.parameter_newest,
+    p.parameter_last_closed,
+    p.parameter_checksum,
+    c.chapter_rows,
+    c.chapter_newest,
+    c.chapter_last_closed
+FROM (
+    SELECT
+        count(*) AS parameter_rows,
+        max(lower(recorded_period)) AS parameter_newest,
+        max(upper(recorded_period)) FILTER (WHERE NOT upper_inf(recorded_period))
+            AS parameter_last_closed,
+        coalesce(sum(hashtextextended(
+            param_id::text || ':' || value_int::text || ':' || coalesce(quote_sha256, ''), 0
+        )::numeric), 0) AS parameter_checksum
+    FROM parameters
+) AS p
+CROSS JOIN (
+    SELECT
+        count(*) AS chapter_rows,
+        max(lower(recorded_period)) AS chapter_newest,
+        max(upper(recorded_period)) FILTER (WHERE NOT upper_inf(recorded_period))
+            AS chapter_last_closed
+    FROM policy_chapters
+) AS c;
 """
 
 

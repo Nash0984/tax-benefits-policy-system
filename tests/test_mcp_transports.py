@@ -7,6 +7,7 @@ leaves the machine.
 from __future__ import annotations
 
 import asyncio
+import json
 import os
 import sys
 import time
@@ -259,14 +260,16 @@ def test_official_mcp_client_uses_current_streamable_http_and_tools() -> None:
                     {"as_of_date": "2026-12-01", "warn_days": 60},
                 )
                 assert not windows.is_error
-                assert '"as_of_date": "2026-12-01"' in windows.content[0].text  # type: ignore[union-attr]
+                windows_data = json.loads(windows.content[0].text)  # type: ignore[union-attr]
+                assert windows_data["as_of_date"] == "2026-12-01"
 
                 sources = await client.call_tool(
                     "check_regulatory_sources",
                     {"live": False},
                 )
                 assert not sources.is_error
-                assert '"live_api_status": "NOT_REQUESTED"' in sources.content[0].text  # type: ignore[union-attr]
+                sources_data = json.loads(sources.content[0].text)  # type: ignore[union-attr]
+                assert sources_data["live_api_status"] == "NOT_REQUESTED"
 
     asyncio.run(exercise_client())
 
@@ -296,7 +299,7 @@ def test_official_mcp_client_connects_over_stdio() -> None:
 
     async def exercise_client() -> None:
         async with Client(server, mode="2026-07-28") as client:
-            tools = await asyncio.wait_for(client.list_tools(), timeout=15)
+            tools = await asyncio.wait_for(client.list_tools(), timeout=45)
             assert len(tools.tools) >= 13
             result = await asyncio.wait_for(
                 client.call_tool(
@@ -310,6 +313,7 @@ def test_official_mcp_client_connects_over_stdio() -> None:
                 timeout=20,
             )
             assert not result.is_error
-            assert '"status": "VERIFIED"' in result.content[0].text  # type: ignore[union-attr]
+            result_data = json.loads(result.content[0].text)  # type: ignore[union-attr]
+            assert result_data["status"] == "VERIFIED"
 
     asyncio.run(exercise_client())

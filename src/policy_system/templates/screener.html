@@ -1,5 +1,8 @@
 {% extends "base.html" %}
 {% block title %}Household screener ({{ ctx_jurisdiction | upper }}){% endblock %}
+{% block meta %}
+  <meta name="description" content="Compare tax credits and benefit programs for a household using dated rules, unit definitions, and cited source calculations." />
+{% endblock %}
 {% block extra_context_inputs %}
 <input type="hidden" name="preset" value="{{ selected_preset }}" />
 {% endblock %}
@@ -47,17 +50,17 @@
     <div class="usa-table-container--scrollable" role="region" aria-label="Household members"><table class="usa-table usa-table--compact usa-table--borderless data-table" id="roster-table">
       <thead>
         <tr>
-          <th>ID</th>
-          <th>Age</th>
-          <th>Spouse ID</th>
-          <th>Parent IDs</th>
-          <th>Claimed By</th>
-          <th>SNAP P&amp;P</th>
-          <th>Elderly/Disab.</th>
-          <th>Monthly Wages ($)</th>
-          <th>Invest. ($/yr)</th>
-          <th>Sched C Exp ($/yr)</th>
-          <th></th>
+          <th scope="col">ID</th>
+          <th scope="col">Age</th>
+          <th scope="col">Spouse ID</th>
+          <th scope="col">Parent IDs</th>
+          <th scope="col">Claimed By</th>
+          <th scope="col">SNAP P&amp;P</th>
+          <th scope="col">Elderly/Disab.</th>
+          <th scope="col">Monthly Wages ($)</th>
+          <th scope="col">Invest. ($/yr)</th>
+          <th scope="col">Sched C Exp ($/yr)</th>
+          <th scope="col"><span class="usa-sr-only">Actions</span></th>
         </tr>
       </thead>
       <tbody id="roster-tbody"></tbody>
@@ -514,7 +517,7 @@
           PolicyApp.escapeHtml(phl.citation) + "</span></div>";
       } else {
         document.getElementById("sc-phl-card").className = "";
-        document.getElementById("sc-phl-card").innerHTML = "";
+        document.getElementById("sc-phl-card").replaceChildren();
       }
 
       document.getElementById("sc-program-cards").innerHTML = ev.program_cards.map(function(c) {

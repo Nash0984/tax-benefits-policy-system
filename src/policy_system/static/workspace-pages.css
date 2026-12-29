@@ -13,9 +13,9 @@
   --text: #1b1b1b;          /* gray-90 */
   --primary-hover: var(--primary-dark);
   --ok-bg: #ecf3ec;         /* green-cool-5 */
-  --ok-fg: #00a91c;
+  --ok-fg: #216e1f;         /* green-60v (5.61:1 on #ecf3ec) */
   --warn-bg: #faf3d1;       /* yellow-5 */
-  --warn-fg: #936f38;
+  --warn-fg: #70521e;       /* gold-70 (6.45:1 on #faf3d1) */
   --err-bg: #f4e3db;        /* red-warm-10 */
   --err-fg: #b50909;        /* red-60v */
   --info-bg: #e7f6f8;       /* cyan-5 */
@@ -79,7 +79,7 @@
   background: #dfe1e2;
   color: #1b1b1b;
 }
-.badge.ok { background: #00a91c; color: #ffffff; }
+.badge.ok { background: #216e1f; color: #ffffff; }
 .badge.warn { background: #ffbe2e; color: #1b1b1b; }
 .badge.err { background: #b50909; color: #ffffff; }
 .badge.info { background: #1a4480; color: #ffffff; }

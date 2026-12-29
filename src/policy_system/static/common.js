@@ -731,7 +731,7 @@
         try {
           var jurs = await getJurisdictions();
           var order = { state: 0, municipal: 1, territory: 2, federal: 3 };
-          jurs = jurs.slice().sort(function (a, b) {
+          jurs = jurs.toSorted(function (a, b) {
             var oa = order[a.level] == null ? 9 : order[a.level];
             var ob = order[b.level] == null ? 9 : order[b.level];
             return oa - ob || a.name.localeCompare(b.name);

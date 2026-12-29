@@ -1,5 +1,8 @@
 {% extends "base.html" %}
 {% block title %}Compare income changes ({{ ctx_jurisdiction | upper }}){% endblock %}
+{% block meta %}
+  <meta name="description" content="See how incremental monthly wage changes affect SNAP, Medicaid, CHIP, and tax credit amounts under dated rules." />
+{% endblock %}
 {% block extra_context_inputs %}
 <input type="hidden" name="preset" value="{{ selected_preset }}" />
 {% endblock %}
