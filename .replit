@@ -23,3 +23,7 @@ outputType = "webview"
 task = "shell.exec"
 args = "env -u DATABASE_URL -u FTI_DATABASE_URL PYTHONPATH=src Z3_LIBRARY_PATH=.venv/lib/python3.12/site-packages/z3/lib LD_LIBRARY_PATH=.venv/lib/python3.12/site-packages/z3/lib:/nix/store/cc0ijkfyazlb8irp94pfd44ay8c8vjv6-cpplibs/lib POLICY_SYSTEM_ALLOW_SEED_SQL_DEV=1 .venv/bin/policy-system serve --seed-sql-dev --host 0.0.0.0 --port 5000"
 waitForPort = 5000
+
+[[ports]]
+localPort = 5000
+externalPort = 80
