@@ -29,8 +29,32 @@ ACTIVE_JURISDICTION_CODES = frozenset(
     {'cook', 'nd', 'nm', 'id', 'or', 'ct', 'la', 'mt', 'mo', 'fl', 'ar', 'nh', 'va', 'wa', 'dc', 'ca', 'ny', 'us', 'wi', 'ky', 'as', 'mp', 'vt', 'ga', 'wv', 'nj', 'ma', 'me', 'nv', 'ok', 'pa', 'vi', 'chi', 'ia', 'nyc', 'phl', 'tn', 'gu', 'wy', 'al', 'in', 'ak', 'nc', 'ri', 'oh', 'de', 'il', 'ms', 'sd', 'md', 'ks', 'ut', 'sc', 'tx', 'hi', 'mi', 'mn', 'ne', 'pr', 'az', 'co'}
 )
 
-NoticeDecisionType = Literal["APPROVAL", "DENIAL", "MORE_PROOF_NEEDED", "OUT_OF_SCOPE"]
+NoticeDecisionType = Literal[
+    "APPROVAL",
+    "DENIAL",
+    "MORE_PROOF_NEEDED",
+    "OUT_OF_SCOPE",
+    "NO_VERIFIED_AUTHORITY",
+]
 NoticeLanguageMode = Literal["en", "es", "bilingual"]
+
+_TAX_NOTICE_PROGRAMS = frozenset({
+    "EITC",
+    "Child Tax Credit",
+    "Additional Child Tax Credit",
+    "VITA",
+    "State Earned Income Tax Credit",
+    "PA Schedule SP Tax Forgiveness",
+    "Pennsylvania Property Tax Rent Rebate Program",
+    "Philadelphia Longtime Owner Occupants Program",
+    "Philadelphia Homestead Exemption",
+    "Philadelphia Wage Tax Refund",
+    "Dependent Care Credit",
+    "AOTC",
+    "Savers Credit",
+    "PTC",
+})
+_BENEFIT_90_DAY_PROGRAMS = frozenset({"SNAP", "Medicaid", "CHIP"})
 
 _PLACEHOLDER_RX = re.compile(r"\{[a-z0-9_]+\}")
 _WORD_RX = re.compile(r"(?:[^\W_]|')+")
@@ -54,52 +78,80 @@ _DATE_WORDS_RX = re.compile(r"^([A-Za-z]+)\.?\s+(\d{1,2})(?:st|nd|rd|th)?(?:,?\s
 _DATE_ISO_RX = re.compile(r"^(\d{4})-(\d{2})-(\d{2})$")
 _DATE_SLASH_RX = re.compile(r"^(\d{1,2})/(\d{1,2})(?:/(\d{2,4}))?$")
 
-# Dynamic notice templates (zero hardcoded threshold digits outside {placeholder} slots per Glossary v3)
+# Dynamic notice templates (zero hardcoded threshold digits outside {placeholder} slots per Glossary v4)
 _TEMPLATES_EN: dict[str, str] = {
-    "approval_headline": "{program_name} approved as of {as_of_iso}.",
-    "approval_monthly": "Your home gets {monthly_benefit} each month starting {as_of_iso}.",
-    "approval_annual": "You get {annual_benefit} for the year as of {as_of_iso}.",
-    "approval_general": "Your home meets the rules for {program_name} on {as_of_iso}.",
-    "approval_steps": "We checked your pay and bills with the rule steps below.",
-    "missing_headline": "We need more proof to check {program_name}.",
-    "missing_lead": "We cannot finish your {program_name} check yet.",
-    "missing_items": "Please send proof within {cure_days} days for: {missing_fields}.",
+    "approval_headline": "Draft check: your home may qualify for {program_name} on {as_of_iso}.",
+    "approval_monthly": "With your facts, your home may get {monthly_benefit} a month as of {as_of_iso}.",
+    "approval_annual": "With your facts, you may get {annual_benefit} for the year as of {as_of_iso}.",
+    "approval_general": "With your facts, your home meets the rules for {program_name} on {as_of_iso}.",
+    "approval_steps": "This draft is for review and is not an agency notice. See the rule steps below.",
+    "missing_headline": "More proof needed to check {program_name}.",
+    "missing_lead": "This draft check for {program_name} is not done yet.",
+    "missing_items": "Send proof within {cure_days} days for: {missing_fields}.",
     "scope_headline": "Extra step needed for {program_name}.",
     "scope_consent": "Please sign the tax consent form before we check other help.",
     "scope_vita": "Your tax return has items outside free site limits on {as_of_iso}.",
-    "denial_headline": "{program_name} not approved on {as_of_iso}.",
-    "denial_lead": "Your pay or home facts are over the {program_name} limit on {as_of_iso}.",
-    "denial_gross": "Your monthly pay is {gross_income}. The limit is {gross_limit}.",
-    "denial_net": "Your net pay after bills is {net_income}. The limit is {net_limit}.",
-    "denial_steps": "See the math steps and rule links below.",
-    "hearing_rights": (
-        "You can ask for a fair hearing within {appeal_days} days if you disagree with this choice. "
-        "Call your local office or free legal aid for help. "
-        "If you ask before the change date, your current help may stay the same."
+    "scope_general": "This tool does not cover all rules for {program_name} on {as_of_iso}. Check with your local office.",
+    "unverified_headline": "No verified rule for {program_name} on {as_of_iso}.",
+    "unverified_lead": "This tool has no verified rule for {program_name} on {as_of_iso}. This is not a denial. Check with your state or local agency.",
+    "denial_headline": "Draft check: not eligible for {program_name} on {as_of_iso}.",
+    "denial_lead_income": "With your facts, your home is not eligible for {program_name} on {as_of_iso} because income is over the limit.",
+    "denial_lead_general": "With your facts, your home is not eligible for {program_name} on {as_of_iso} because a program rule is not met.",
+    "denial_gross": "Your monthly income is {gross_income}. The limit is {gross_limit}.",
+    "denial_net": "Your net income after bills is {net_income}. The limit is {net_limit}.",
+    "denial_steps": "This draft is for review and is not an agency notice. See the math steps and rule links below.",
+    "hearing_rights_benefit": (
+        "This draft is not an agency notice. If an agency sends a notice you disagree with, "
+        "you have up to {appeal_days} days to ask for a fair hearing. "
+        "Call your local office for free interpreter help, disability help, or free legal aid. "
+        "If you ask before the change date, you may keep your current benefits while you appeal."
+    ),
+    "hearing_rights_tax": (
+        "This draft is not a tax agency notice. Check your numbers before you file. "
+        "If a tax agency sends a notice you disagree with, follow its review steps or call free legal aid."
+    ),
+    "hearing_rights_other_benefit": (
+        "This draft is not an agency notice. If an agency sends a notice you disagree with, "
+        "check that notice for the appeal time limit. "
+        "Call your local office for free interpreter help, disability help, or free legal aid."
     ),
 }
 
 _TEMPLATES_ES: dict[str, str] = {
-    "approval_headline": "{program_name_es} aprobado el {as_of_iso}.",
-    "approval_monthly": "Su hogar recibe {monthly_benefit} cada mes desde el {as_of_iso}.",
-    "approval_annual": "Usted recibe {annual_benefit} por el ano al {as_of_iso}.",
-    "approval_general": "Su hogar cumple las reglas de {program_name_es} el {as_of_iso}.",
-    "approval_steps": "Revisamos sus ingresos y gastos con los pasos de abajo.",
+    "approval_headline": "Borrador: cumple las reglas de {program_name_es} el {as_of_iso}.",
+    "approval_monthly": "Con sus datos, su hogar puede recibir {monthly_benefit} al mes desde el {as_of_iso}.",
+    "approval_annual": "Con sus datos, usted puede recibir {annual_benefit} por el a\u00f1o al {as_of_iso}.",
+    "approval_general": "Con sus datos, su hogar cumple las reglas de {program_name_es} el {as_of_iso}.",
+    "approval_steps": "Este borrador es de revisi\u00f3n y no es un aviso oficial. Vea los pasos de abajo.",
     "missing_headline": "Faltan pruebas para revisar {program_name_es}.",
-    "missing_lead": "Aun no podemos terminar su revision de {program_name_es}.",
-    "missing_items": "Envie pruebas dentro de {cure_days} dias para: {missing_fields}.",
+    "missing_lead": "A\u00fan no se puede terminar esta revisi\u00f3n de {program_name_es}.",
+    "missing_items": "Env\u00ede pruebas dentro de {cure_days} d\u00edas para: {missing_fields}.",
     "scope_headline": "Paso extra para {program_name_es}.",
     "scope_consent": "Firme el permiso fiscal antes de revisar otra ayuda.",
-    "scope_vita": "Su declaracion tiene datos fuera del sitio gratis el {as_of_iso}.",
-    "denial_headline": "{program_name_es} no aprobado el {as_of_iso}.",
-    "denial_lead": "Sus ingresos o datos superan el limite de {program_name_es} el {as_of_iso}.",
-    "denial_gross": "Su pago mensual es {gross_income}. El limite es {gross_limit}.",
-    "denial_net": "Su ingreso neto tras gastos es {net_income}. El limite es {net_limit}.",
-    "denial_steps": "Vea los pasos de calculo y las reglas abajo.",
-    "hearing_rights": (
-        "Puede pedir una vista justa dentro de {appeal_days} dias si no acepta esta decision. "
-        "Llame a su oficina local o ayuda legal gratis. "
-        "Si pide la vista a tiempo, su ayuda actual puede seguir igual."
+    "scope_vita": "Su declaraci\u00f3n tiene datos fuera del sitio gratis el {as_of_iso}.",
+    "scope_general": "Esta herramienta no cubre todas las reglas de {program_name_es} el {as_of_iso}. Consulte con su oficina local.",
+    "unverified_headline": "Sin regla verificada para {program_name_es} el {as_of_iso}.",
+    "unverified_lead": "Esta herramienta no tiene una regla verificada para {program_name_es} el {as_of_iso}. Esto no es una negativa. Consulte con su agencia local.",
+    "denial_headline": "Borrador: no cumple las reglas de {program_name_es} el {as_of_iso}.",
+    "denial_lead_income": "Con sus datos, su hogar no cumple las reglas de {program_name_es} el {as_of_iso} porque sus ingresos superan el l\u00edmite.",
+    "denial_lead_general": "Con sus datos, su hogar no cumple las reglas de {program_name_es} el {as_of_iso} porque falta cumplir una regla.",
+    "denial_gross": "Su ingreso mensual es {gross_income}. El l\u00edmite es {gross_limit}.",
+    "denial_net": "Su ingreso neto tras gastos es {net_income}. El l\u00edmite es {net_limit}.",
+    "denial_steps": "Este borrador es de revisi\u00f3n y no es un aviso oficial. Vea los pasos de c\u00e1lculo y las reglas abajo.",
+    "hearing_rights_benefit": (
+        "Este borrador no es un aviso oficial. Si la agencia env\u00eda una decisi\u00f3n y usted no est\u00e1 de acuerdo, "
+        "tiene hasta {appeal_days} d\u00edas para pedir una vista justa. "
+        "Llame a su oficina local para pedir int\u00e9rprete gratis, ayuda por discapacidad o ayuda legal gratis. "
+        "Si apela antes de la fecha de cambio, puede mantener sus beneficios mientras apela."
+    ),
+    "hearing_rights_tax": (
+        "Este borrador no es un aviso fiscal oficial. Revise sus datos antes de declarar. "
+        "Si la agencia fiscal env\u00eda un aviso y no est\u00e1 de acuerdo, siga sus pasos o llame a ayuda legal gratis."
+    ),
+    "hearing_rights_other_benefit": (
+        "Este borrador no es un aviso oficial. Si la agencia env\u00eda un aviso y no est\u00e1 de acuerdo, "
+        "vea el plazo en ese aviso. "
+        "Llame a su oficina local para pedir int\u00e9rprete gratis, ayuda por discapacidad o ayuda legal gratis."
     ),
 }
 
@@ -182,14 +234,14 @@ def load_verified_glossary_subset() -> dict[str, Any]:
     if raw.get("upstream_schema_version") != "4.0.0" or raw.get("lint_spec", {}).get("schema_version") != "4.0.0":
         raise RuntimeError("Glossary subset schema_version must be '4.0.0'.")
     if "jurisdiction_overrides" in raw:
-        raise RuntimeError("Legacy jurisdiction_overrides found in Glossary v3 subset; peer entries required.")
+        raise RuntimeError("Legacy jurisdiction_overrides found in Glossary v4 subset; peer entries required.")
     expected_sha = str(raw["subset_sha256"])
     check_copy = {k: v for k, v in raw.items() if k != "subset_sha256"}
     canonical = json.dumps(check_copy, indent=2, sort_keys=True, ensure_ascii=True).encode("utf-8")
     actual_sha = hashlib.sha256(canonical).hexdigest()
     if actual_sha != expected_sha:
         raise RuntimeError(
-            f"Glossary v3 subset SHA-256 mismatch (expected {expected_sha}, got {actual_sha})."
+            f"Glossary v4 subset SHA-256 mismatch (expected {expected_sha}, got {actual_sha})."
         )
     return dict(raw)
 
@@ -206,7 +258,7 @@ def resolve_peer_entry_v3(entry_id: str, jurisdiction: str) -> dict[str, Any]:
         bindings_by_entry.setdefault(b["entry_id"], []).append(b)
 
     if entry_id not in entries_by_id:
-        raise KeyError(f"Unknown Glossary v3 entry_id: {entry_id}")
+        raise KeyError(f"Unknown Glossary v4 entry_id: {entry_id}")
 
     base_entry = entries_by_id[entry_id]
     if base_entry.get("verification_status") != "verified":
@@ -330,7 +382,7 @@ def extract_preserved_tokens(text: str, spec: dict[str, Any]) -> dict[str, list[
 def normalize_preserved_token(group: str, value: str) -> str:
     v = re.sub(r"\s+", " ", value.strip())
     if group == "citations":
-        return re.sub(r"C\.F\.R\.", "CFR", v).replace("Section ", "").replace("sec. ", "").replace("sec. ", "")
+        return re.sub(r"C\.F\.R\.", "CFR", v).replace("Section ", "").replace("sec. ", "")
     if group == "numbers":
         return v.replace(",", "")
     if group == "dates":
@@ -418,7 +470,7 @@ def lint_notice_text(
                             message=(
                                 f"'{m.group(0)}' does not apply in '{jurisdiction}'. "
                                 "Use 'Programa de Asistencia Nutricional (PAN)' under 7 U.S.C. 2028."
-                                if jurisdiction == "pr"
+                                if jurisdiction == "pr" and entry.get("canonical_domain") == "SNAP"
                                 else f"'{m.group(0)}' does not apply in '{jurisdiction}'."
                             ),
                         )
@@ -557,7 +609,7 @@ def lint_notice_text(
     errors = [i for i in issues if i.severity == "error"]
     return NoticeLintReport(
         passed=(len(errors) == 0),
-        schema_version="3.0.0",
+        schema_version="4.0.0",
         language="es" if is_es else "en",
         flesch_kincaid_grade=fk_grade,
         fernandez_huerta_score=float(fh_score) if fh_score is not None else None,
@@ -682,7 +734,7 @@ def generate_statutory_notice(
     """
     if case.jurisdiction not in ACTIVE_JURISDICTION_CODES:
         raise ValueError(
-            f"Jurisdiction '{case.jurisdiction}' is outside the 11 verified jurisdictions; "
+            f"Jurisdiction '{case.jurisdiction}' is outside the {len(ACTIVE_JURISDICTION_CODES)} verified jurisdictions; "
             "notice generation failed closed."
         )
 
@@ -744,9 +796,9 @@ def generate_statutory_notice(
         "SNAP": "Ayuda de Alimentos",
         "Medicaid": "Salud Medicaid",
         "CHIP": "Salud Infantil",
-        "LIHEAP": "Ayuda de Energia",
-        "EITC": "Credito por Ingreso del Trabajo",
-        "State Earned Income Tax Credit": "Credito Estatal del Trabajo",
+        "LIHEAP": "Ayuda de Energ\u00eda",
+        "EITC": "Cr\u00e9dito por Ingreso del Trabajo",
+        "State Earned Income Tax Credit": "Cr\u00e9dito Estatal del Trabajo",
         "PA Schedule SP Tax Forgiveness": "Alivio Fiscal de PA",
         "Pennsylvania Property Tax Rent Rebate Program": "Reembolso de Propiedad de PA",
         "Philadelphia Longtime Owner Occupants Program": "Tope Fiscal de Filadelfia",
@@ -754,9 +806,17 @@ def generate_statutory_notice(
         "Philadelphia Wage Tax Refund": "Reembolso Salarial de Filadelfia",
     }
 
-    extra_cites: set[str] = {"7 CFR sec. 273.10(g)", "42 CFR sec. 431.210", cure_cite}
-    if language in {"es", "bilingual"}:
-        extra_cites.update({"7 CFR sec. 272.4(b)", "42 CFR sec. 435.905(b)"})
+    extra_cites: set[str] = set()
+    if program == "SNAP" and case.jurisdiction != "pr":
+        extra_cites.update({"7 CFR sec. 273.10(g)", cure_cite})
+        if language in {"es", "bilingual"}:
+            extra_cites.add("7 CFR sec. 272.4(b)")
+    elif program in {"Medicaid", "CHIP"}:
+        extra_cites.add("42 CFR sec. 431.210")
+        if language in {"es", "bilingual"}:
+            extra_cites.add("42 CFR sec. 435.905(b)")
+    elif program not in _TAX_NOTICE_PROGRAMS and det.status == "MISSING_FACTS":
+        extra_cites.add(cure_cite)
 
     if case.jurisdiction == "pr" and program == "SNAP":
         peer_pr = resolve_peer_entry_v3("snap-allotment", "pr")
@@ -768,7 +828,7 @@ def generate_statutory_notice(
     elif case.jurisdiction in {"pa", "phl"} and program == "State Earned Income Tax Credit":
         peer_pa = resolve_peer_entry_v3("tax-eitc", "pa")
         prog_en = str(peer_pa["entry"]["term"])
-        prog_es = "Credito para Trabajadores de PA"
+        prog_es = "Cr\u00e9dito para Trabajadores de PA"
     else:
         prog_en = short_prog_en_map.get(program, program)
         prog_es = short_prog_es_map.get(program, program)
@@ -796,61 +856,50 @@ def generate_statutory_notice(
         notice_type: NoticeDecisionType = "APPROVAL"
         en_head = render_template_placeholders(_TEMPLATES_EN["approval_headline"], ctx)
         es_head = render_template_placeholders(_TEMPLATES_ES["approval_headline"], ctx)
-        if det.monthly_amount_cents > 0 and program in {"SNAP"}:
-            en_paras.append(render_template_placeholders(_TEMPLATES_EN["approval_monthly"], ctx))
-            es_paras.append(render_template_placeholders(_TEMPLATES_ES["approval_monthly"], ctx))
-        elif det.annual_amount_cents > 0:
-            en_paras.append(render_template_placeholders(_TEMPLATES_EN["approval_annual"], ctx))
-            es_paras.append(render_template_placeholders(_TEMPLATES_ES["approval_annual"], ctx))
-        else:
-            en_paras.append(render_template_placeholders(_TEMPLATES_EN["approval_general"], ctx))
-            es_paras.append(render_template_placeholders(_TEMPLATES_ES["approval_general"], ctx))
-        en_paras.append(render_template_placeholders(_TEMPLATES_EN["approval_steps"], ctx))
-        es_paras.append(render_template_placeholders(_TEMPLATES_ES["approval_steps"], ctx))
+        body_key = "approval_monthly" if det.monthly_amount_cents > 0 else ("approval_annual" if det.annual_amount_cents > 0 else "approval_general")
+        en_paras.extend([render_template_placeholders(_TEMPLATES_EN[body_key], ctx), render_template_placeholders(_TEMPLATES_EN["approval_steps"], ctx)])
+        es_paras.extend([render_template_placeholders(_TEMPLATES_ES[body_key], ctx), render_template_placeholders(_TEMPLATES_ES["approval_steps"], ctx)])
     elif det.status == "MISSING_FACTS":
         notice_type = "MORE_PROOF_NEEDED"
         en_head = render_template_placeholders(_TEMPLATES_EN["missing_headline"], ctx)
         es_head = render_template_placeholders(_TEMPLATES_ES["missing_headline"], ctx)
-        en_paras.append(render_template_placeholders(_TEMPLATES_EN["missing_lead"], ctx))
-        en_paras.append(render_template_placeholders(_TEMPLATES_EN["missing_items"], ctx))
-        es_paras.append(render_template_placeholders(_TEMPLATES_ES["missing_lead"], ctx))
-        es_paras.append(render_template_placeholders(_TEMPLATES_ES["missing_items"], ctx))
+        en_paras.extend([render_template_placeholders(_TEMPLATES_EN["missing_lead"], ctx), render_template_placeholders(_TEMPLATES_EN["missing_items"], ctx)])
+        es_paras.extend([render_template_placeholders(_TEMPLATES_ES["missing_lead"], ctx), render_template_placeholders(_TEMPLATES_ES["missing_items"], ctx)])
     elif det.status in {"OUT_OF_SCOPE", "CONSENT_REQUIRED"}:
         notice_type = "OUT_OF_SCOPE"
         en_head = render_template_placeholders(_TEMPLATES_EN["scope_headline"], ctx)
         es_head = render_template_placeholders(_TEMPLATES_ES["scope_headline"], ctx)
-        if det.status == "CONSENT_REQUIRED":
-            en_paras.append(render_template_placeholders(_TEMPLATES_EN["scope_consent"], ctx))
-            es_paras.append(render_template_placeholders(_TEMPLATES_ES["scope_consent"], ctx))
-        else:
-            en_paras.append(render_template_placeholders(_TEMPLATES_EN["scope_vita"], ctx))
-            es_paras.append(render_template_placeholders(_TEMPLATES_ES["scope_vita"], ctx))
+        scope_key = "scope_consent" if det.status == "CONSENT_REQUIRED" else ("scope_vita" if program == "VITA" else "scope_general")
+        en_paras.append(render_template_placeholders(_TEMPLATES_EN[scope_key], ctx))
+        es_paras.append(render_template_placeholders(_TEMPLATES_ES[scope_key], ctx))
+    elif det.status == "NO_VERIFIED_AUTHORITY":
+        notice_type = "NO_VERIFIED_AUTHORITY"
+        en_head = render_template_placeholders(_TEMPLATES_EN["unverified_headline"], ctx)
+        es_head = render_template_placeholders(_TEMPLATES_ES["unverified_headline"], ctx)
+        en_paras.append(render_template_placeholders(_TEMPLATES_EN["unverified_lead"], ctx))
+        es_paras.append(render_template_placeholders(_TEMPLATES_ES["unverified_lead"], ctx))
     else:
         notice_type = "DENIAL"
         en_head = render_template_placeholders(_TEMPLATES_EN["denial_headline"], ctx)
         es_head = render_template_placeholders(_TEMPLATES_ES["denial_headline"], ctx)
-        en_paras.append(render_template_placeholders(_TEMPLATES_EN["denial_lead"], ctx))
-        es_paras.append(render_template_placeholders(_TEMPLATES_ES["denial_lead"], ctx))
-        if "gross_income" in ws_map and "gross_limit" in ws_map and ws_map["gross_income"] > ws_map["gross_limit"]:
-            en_paras.append(render_template_placeholders(_TEMPLATES_EN["denial_gross"], ctx))
-            es_paras.append(render_template_placeholders(_TEMPLATES_ES["denial_gross"], ctx))
-        elif (
-            "net_income" in ws_map
-            and "net_limit" in ws_map
-            and ws_map["net_income"] > ws_map["net_limit"]
-            and "categorical_eligibility" not in ws_map
-        ):
-            en_paras.append(render_template_placeholders(_TEMPLATES_EN["denial_net"], ctx))
-            es_paras.append(render_template_placeholders(_TEMPLATES_ES["denial_net"], ctx))
-        else:
-            en_paras.append(render_template_placeholders(_TEMPLATES_EN["denial_steps"], ctx))
-            es_paras.append(render_template_placeholders(_TEMPLATES_ES["denial_steps"], ctx))
+        over_gross = "gross_income" in ws_map and "gross_limit" in ws_map and ws_map["gross_income"] > ws_map["gross_limit"]
+        over_net = "net_income" in ws_map and "net_limit" in ws_map and ws_map["net_income"] > ws_map["net_limit"] and "categorical_eligibility" not in ws_map
+        lead_key = "denial_lead_income" if (over_gross or over_net) else "denial_lead_general"
+        detail_key = "denial_gross" if over_gross else ("denial_net" if over_net else "denial_steps")
+        en_paras.extend([render_template_placeholders(_TEMPLATES_EN[lead_key], ctx), render_template_placeholders(_TEMPLATES_EN[detail_key], ctx)])
+        es_paras.extend([render_template_placeholders(_TEMPLATES_ES[lead_key], ctx), render_template_placeholders(_TEMPLATES_ES[detail_key], ctx)])
 
-    en_hearing = render_template_placeholders(_TEMPLATES_EN["hearing_rights"], ctx)
-    es_hearing = render_template_placeholders(_TEMPLATES_ES["hearing_rights"], ctx)
+    if program in _TAX_NOTICE_PROGRAMS:
+        hearing_key = "hearing_rights_tax"
+    elif program in _BENEFIT_90_DAY_PROGRAMS and not (program == "SNAP" and case.jurisdiction == "pr") and det.status != "NO_VERIFIED_AUTHORITY":
+        hearing_key = "hearing_rights_benefit"
+    else:
+        hearing_key = "hearing_rights_other_benefit"
+    en_hearing = render_template_placeholders(_TEMPLATES_EN[hearing_key], ctx)
+    es_hearing = render_template_placeholders(_TEMPLATES_ES[hearing_key], ctx)
 
     en_lint = lint_notice_text(
-        [*en_paras, en_hearing],
+        [en_head, *en_paras, en_hearing],
         language="en",
         jurisdiction=case.jurisdiction,
     )
@@ -865,10 +914,10 @@ def generate_statutory_notice(
     if enforce_lint_gate:
         if language in {"en", "bilingual"} and not en_lint.passed:
             err_summary = "; ".join(f"{i.rule_id}: {i.message}" for i in en_lint.issues)
-            raise ValueError(f"English notice failed Glossary v3 lint gate: {err_summary}")
+            raise ValueError(f"English notice failed Glossary v4 lint gate: {err_summary}")
         if language in {"es", "bilingual"} and not es_lint.passed:
             err_summary = "; ".join(f"{i.rule_id}: {i.message}" for i in es_lint.issues)
-            raise ValueError(f"Spanish notice failed Glossary v3 lint gate: {err_summary}")
+            raise ValueError(f"Spanish notice failed Glossary v4 lint gate: {err_summary}")
 
     cites = sorted(
         set(det.citations)

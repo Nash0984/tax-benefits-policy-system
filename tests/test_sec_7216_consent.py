@@ -31,8 +31,16 @@ class TestSec7216ConsentFlow(unittest.TestCase):
         self.assertIn("separate from Form 8879 e-file authorization", html)
         self.assertIn("1-800-366-4484", html)
         self.assertIn("complaints@tigta.treas.gov", html)
-        self.assertNotIn('name="consent_to_use" value="1"\n                   checked', html)
-        self.assertNotIn('name="consent_to_disclose" value="1"\n                   checked', html)
+        self.assertIn(
+            "Federal law may not protect your tax return information from further use or distribution.",
+            html,
+        )
+        self.assertNotIn('type="hidden" name="standalone_after_8879_confirmed"', html)
+        self.assertIn("2A. Standalone Consent to Use", html)
+        self.assertIn("2B. Standalone Consent to Disclose", html)
+        self.assertEqual(html.count('<form method="post" action="/tax-consent?'), 2)
+        self.assertNotIn('name="consent_to_use" value="1"\n                 checked', html)
+        self.assertNotIn('name="consent_to_disclose" value="1"\n                 checked', html)
 
     def test_02_decline_consent_ui_allows_tax_prep_without_penalty(self) -> None:
         resp = self.client.post(
@@ -59,7 +67,6 @@ class TestSec7216ConsentFlow(unittest.TestCase):
                 "recipient_name": "PA COMPASS Benefits Navigator",
                 "tax_year": "2026",
                 "duration_days": "365",
-                "consent_to_use": "1",
                 "consent_to_disclose": "1",
                 "taxpayer_electronic_signature": "Jordan Rivera",
                 "standalone_after_8879_confirmed": "1",
@@ -77,13 +84,27 @@ class TestSec7216ConsentFlow(unittest.TestCase):
             "/api/v1/tax-consent/issue",
             json={
                 "taxpayer_name": "Jordan Rivera",
-                "consent_to_use": True,
+                "consent_to_use": False,
                 "consent_to_disclose": True,
                 "taxpayer_electronic_signature": "Jordan Rivera",
                 "standalone_after_8879_confirmed": False,
             },
         )
         self.assertEqual(bad_bundle.status_code, 400)
+
+        # 1b. Combining Consent to Use + Consent to Disclose in one consent is rejected
+        bad_combined = self.client.post(
+            "/api/v1/tax-consent/issue",
+            json={
+                "taxpayer_name": "Jordan Rivera",
+                "consent_to_use": True,
+                "consent_to_disclose": True,
+                "taxpayer_electronic_signature": "Jordan Rivera",
+                "standalone_after_8879_confirmed": True,
+            },
+        )
+        self.assertEqual(bad_combined.status_code, 400)
+        self.assertIn("301.7216-3(a)(3)(iii)", bad_combined.json()["detail"])
 
         # 2. Use-only token is valid for internal use, but blocks benefits disclosure in Oracle
         use_only_resp = self.client.post(
@@ -135,12 +156,12 @@ class TestSec7216ConsentFlow(unittest.TestCase):
         self.assertEqual(oracle_use_only.status_code, 200)
         self.assertTrue(oracle_use_only.json()["fti_purged_from_benefit_payload"])
 
-        # 3. Full Use + Disclose token authorizes FTI benefits transfer and verifies offline via JWKS
+        # 3. Standalone Consent to Disclose token authorizes FTI benefits transfer and verifies offline via JWKS
         full_resp = self.client.post(
             "/api/v1/tax-consent/issue",
             json={
                 "taxpayer_name": "Jordan Rivera",
-                "consent_to_use": True,
+                "consent_to_use": False,
                 "consent_to_disclose": True,
                 "taxpayer_electronic_signature": "Jordan Rivera",
                 "signed_date": "2026-12-08",

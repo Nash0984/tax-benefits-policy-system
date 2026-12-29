@@ -41,6 +41,7 @@ from policy_system.rules.evaluator import (
     DwellingAndCaseFacts,
     MultiProgramEvaluation,
     MultiProgramEvaluator,
+    resolve_scaled_fpl_monthly_cents,
 )
 from policy_system.rules.household_units import PersonFact
 from policy_system.verification.prover_denial import (
@@ -114,10 +115,30 @@ def build_required_documents_checklist(
     )
 
     total_wages = sum((m.monthly_wages_cents or 0) for m in members)
+    med_jur = case.jurisdiction if case.jurisdiction != "pr" else "us"
+    fpl_100, _, fpl_err = resolve_scaled_fpl_monthly_cents(
+        repo, med_jur, case.as_of_date, max(1, len(members))
+    )
+    med_res = repo.resolve_parameters(
+        jurisdiction=med_jur,
+        as_of=case.as_of_date,
+        keys_and_dimensions=[("medicaid_adult_magi_limit_bps", "default")],
+    )
+    lim_bps = (
+        med_res[("medicaid_adult_magi_limit_bps", "default")].value_int
+        if ("medicaid_adult_magi_limit_bps", "default") in med_res
+        else 13_800
+    )
+    magi_cap = (
+        (fpl_100 * lim_bps) // 10_000
+        if (fpl_err is None and fpl_100 is not None and lim_bps > 0)
+        else None
+    )
     med_electronic_waived = (
         case.electronic_wage_match_monthly_cents is not None
-        and total_wages <= 250_000
-        and case.electronic_wage_match_monthly_cents <= 250_000
+        and magi_cap is not None
+        and total_wages <= magi_cap
+        and case.electronic_wage_match_monthly_cents <= magi_cap
     )
     inc_status: Literal[
         "REQUIRED", "WAIVED_ELECTRONIC", "WAIVED_NOT_QUESTIONABLE", "POSTPONED_EXPEDITED"
@@ -157,6 +178,16 @@ def build_required_documents_checklist(
     )
 
     pa_waived = ("pa" in chain) and not case.shelter_is_questionable
+    shelter_cite = (
+        "PA DHS SNAP Handbook sec. 578.32, 7 CFR sec. 273.2(f)(3)(ii) & P.L. 119-21 sec. 10104"
+        if "pa" in chain
+        else "7 CFR sec. 273.2(f)(3)(ii) & P.L. 119-21 sec. 10104"
+    )
+    shelter_url = (
+        "https://services.dpw.state.pa.us/oimpolicymanuals/snap/578_Verification_Requirements/578_3_County_Assistance_Office_Responsibility.htm"
+        if "pa" in chain
+        else "https://www.ecfr.gov/current/title-7/subtitle-B/chapter-II/subchapter-C/part-273/subpart-A/section-273.2"
+    )
     items.append(
         DocumentRequirementCard(
             template_id="tpl_shelter_and_heating",
@@ -180,8 +211,8 @@ def build_required_documents_checklist(
             status="POSTPONED_EXPEDITED"
             if is_expedited
             else ("WAIVED_NOT_QUESTIONABLE" if pa_waived else "REQUIRED"),
-            citation="PA DHS SNAP Handbook sec. 578.32, 7 CFR sec. 273.2(f)(3)(ii) & P.L. 119-21 sec. 10104",
-            source_url="https://services.dpw.state.pa.us/oimpolicymanuals/snap/578_Verification_Requirements/578_3_County_Assistance_Office_Responsibility.htm",
+            citation=shelter_cite,
+            source_url=shelter_url,
         )
     )
 
@@ -192,7 +223,7 @@ def build_required_documents_checklist(
                 proof_type="tax_document",
                 plain_language_title="Form W-2 (Boxes 18-20) or Philadelphia Property Proof",
                 why_needed=(
-                    "Form W-2 Box 18 and Box 19 show Philadelphia Wage Tax taken from your pay so you can claim the 1.5% refund rate. "
+                    "Form W-2 Box 18 and Box 19 show Philadelphia Wage Tax taken from your pay so you can claim the low-income refund down to the 1.5% reduced tax rate. "
                     "Homeowners can send a deed or OPA tax bill for Homestead or LOOP relief."
                 ),
                 accepted_examples=[
@@ -216,6 +247,11 @@ def build_required_documents_checklist(
         )
 
     if any((m.age is not None and m.age < 19) for m in members):
+        child_cite = (
+            "26 U.S.C. sec. 24(h)(7), 7 CFR sec. 273.2(f)(1)(v) & PA SNAP Handbook sec. 578.3"
+            if "pa" in chain
+            else "26 U.S.C. sec. 24(h)(7) & 7 CFR sec. 273.2(f)(1)(v)"
+        )
         items.append(
             DocumentRequirementCard(
                 template_id="tpl_child_ssn_and_birth",
@@ -234,7 +270,7 @@ def build_required_documents_checklist(
                 ],
                 counts_for_programs=["Child Tax Credit", "Additional Child Tax Credit", "EITC", "CHIP"],
                 status="POSTPONED_EXPEDITED" if is_expedited else "REQUIRED",
-                citation="26 U.S.C. sec. 24(e), 7 CFR sec. 273.2(f)(1)(v) & PA SNAP Handbook sec. 578.3",
+                citation=child_cite,
                 source_url="https://www.irs.gov/pub/irs-pdf/p4012.pdf",
             )
         )
@@ -244,7 +280,7 @@ def build_required_documents_checklist(
         f"For pay proof, send papers from the last {rec_days} days. One clear photo can count for food, health, and tax help.",
         "If you cannot get a paper from a boss or landlord, tell us right away and we will help you get proof.",
     ]
-    lint_rep = lint_notice_text(resident_paragraphs)
+    lint_rep = lint_notice_text(resident_paragraphs, jurisdiction=case.jurisdiction)
     if not lint_rep.passed:
         raise ValueError(
             "RequiredDocumentChecklist failed Glossary lint gate: "
@@ -277,6 +313,7 @@ def map_confirmed_documents_to_case(
     applied_ids: list[str] = []
     skipped_unconfirmed: list[str] = []
     pay_notes: list[str] = []
+    fti_docs_used: list[str] = []
     fti_blocked = False
 
     by_id: dict[str, PersonFact] = {m.person_id: clone_person_with_updates(m) for m in members}
@@ -327,6 +364,7 @@ def map_confirmed_documents_to_case(
             if suff.overall_verdict != "SAT":
                 continue
             applied_ids.append(rec_tag)
+            fti_docs_used.append(doc.document_type)
             consent_ok = bool(case.irc_7216_consent_signed or doc.irc_7216_consent_signed)
 
             if doc.document_type == "W-2":
@@ -550,18 +588,22 @@ def map_confirmed_documents_to_case(
 
     if not fti_blocked:
         merged_eval = evaluator.evaluate_all(benefits_members, benefits_case)
-        fti_msg = (
-            "IRC sec. 7216 taxpayer consent signed (or no FTI documents used): confirmed facts "
-            "applied across all eligible tax and benefit programs."
-        )
+        if fti_docs_used:
+            docs_label = ", ".join(sorted(set(fti_docs_used)))
+            fti_msg = (
+                f"IRC sec. 7216 taxpayer consent signed: confirmed tax-form facts ({docs_label}) "
+                "applied across eligible tax and benefit programs."
+            )
+        else:
+            fti_msg = (
+                "No federal tax information (FTI) documents were applied: confirmed non-tax "
+                "facts applied across eligible programs."
+            )
         final_members = benefits_members
         final_case = benefits_case
     else:
         ben_eval = evaluator.evaluate_all(benefits_members, benefits_case)
-        tax_eval = evaluator.evaluate_all(
-            tax_members,
-            clone_case_with_updates(tax_case, irc_7216_consent_signed=True),
-        )
+        tax_eval = evaluator.evaluate_all(tax_members, tax_case)
         tax_prog_names = {
             "EITC",
             "Child Tax Credit",
@@ -580,10 +622,11 @@ def map_confirmed_documents_to_case(
             units=ben_eval.units,
             results=combined_results,
         )
+        docs_label = ", ".join(sorted(set(fti_docs_used)))
         fti_msg = (
-            "IRC sec. 7216 consent is NOT signed: Form W-2 / 1099 FTI extractions populated VITA, "
-            "PA Schedule SP, and Philadelphia Wage Tax Refund only, and were blocked from SNAP, "
-            "Medicaid, CHIP, and LIHEAP per 26 U.S.C. secs. 6103 & 7216."
+            f"IRC sec. 7216 consent is NOT signed: confirmed tax-form facts ({docs_label}) "
+            "populated tax-credit checks only and were blocked from non-tax benefit programs "
+            "(such as SNAP, Medicaid, CHIP, and LIHEAP) per 26 U.S.C. secs. 6103 & 7216."
         )
         final_members = benefits_members
         final_case = benefits_case

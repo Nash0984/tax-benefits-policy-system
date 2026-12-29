@@ -1214,7 +1214,7 @@ class TestPrimarySourcePolicySystem(unittest.TestCase):
         self.assertIn("banned_buzzword:unified", rule_ids)
 
         # Out-of-scope jurisdiction fails closed
-        with self.assertRaisesRegex(ValueError, "outside the 11 verified jurisdictions"):
+        with self.assertRaisesRegex(ValueError, "outside the 61 verified jurisdictions"):
             generate_statutory_notice(
                 self.repo,
                 "SNAP",

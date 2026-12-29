@@ -63,8 +63,8 @@
           <p><strong>Files:</strong> PDF, PNG, JPEG, or TIFF; up to 12 MiB and 12 PDF pages. Text recognition checks the selected source rule for relevant facts. It does not determine agency acceptance or household eligibility.</p>
           <form id="upload-form">
             <fieldset>
-              <legend>Transient intake</legend>
-              <p>Keep documents for one household together. These numbered intakes and their evidence remain only in the active memory workspace.</p>
+              <legend>Workspace intake</legend>
+              <p>Keep documents for one household together. Numbered intakes and their evidence are stored in the shared organization workspace until cleared or expired after 30 minutes of inactivity.</p>
               <div class="field">
                 <label for="staff-document-intake">Intake</label>
                 <select id="staff-document-intake" required>
@@ -168,7 +168,7 @@
                 <input id="confirm-replace-wages" type="checkbox" required />
                 <label id="confirm-replace-wages-label" for="confirm-replace-wages">I confirm the reviewed pay amount replaces the selected member&rsquo;s monthly wages for this calculation only.</label>
               </div>
-              <button type="submit" id="evaluate-button">Run household rules without saving</button>
+              <button type="submit" id="evaluate-button">Run household rules for this document</button>
             </form>
             <div id="evaluation-result" class="section" aria-live="polite"></div>
           </section>
@@ -1658,7 +1658,7 @@
         if (!this.reportValidity()) return;
         var button = document.getElementById("upload-button");
         button.disabled = true;
-        showMessage("Reading the document locally and checking for facts relevant to the selected stored rule. This may take a short time.", "alert-info");
+        showMessage("Reading the document on this service's server and checking for facts relevant to the selected stored rule. This may take a short time.", "alert-info");
         try {
           var bytes = await file.arrayBuffer();
           var params = new URLSearchParams({
@@ -1679,7 +1679,7 @@
           fileInput.value = "";
           clearEvaluationResult("New evidence was added. Review any conflicts before calculating again.");
           await loadDocuments();
-          showMessage("Document was processed in the active session. Review the extracted text and confirm facts before evaluation.", "alert-success");
+          showMessage("Document was processed in the shared organization workspace. Review the extracted text and confirm facts before evaluation.", "alert-success");
         } catch (error) {
           fileInput.value = "";
           showMessage(error.message, "alert-error");
@@ -1695,7 +1695,7 @@
         var button = document.getElementById("evaluate-button");
         button.disabled = true;
         var result = document.getElementById("evaluation-result");
-        result.replaceChildren(el("p", "Running existing rules without writing to the audit ledger.", "loading"));
+        result.replaceChildren(el("p", "Running household rules and saving the review result to the shared workspace (not written to the audit ledger).", "loading"));
         try {
           if (!householdMemberIds.length) throw new Error("Add at least one household member.");
           if (!document.getElementById("staff-primary-applicant").value) throw new Error("Choose the primary applicant.");

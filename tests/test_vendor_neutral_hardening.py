@@ -537,7 +537,7 @@ class VendorNeutralHardeningTests(unittest.TestCase):
                     "purpose": "benefits_cross_screening",
                     "jurisdiction_code": "pa",
                     "tax_year": 2026,
-                    "consent_to_use": True,
+                    "consent_to_use": False,
                     "consent_to_disclose": True,
                     "duration_days": 365,
                     "signed_date": "2026-12-09",
