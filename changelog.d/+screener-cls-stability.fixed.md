@@ -1,0 +1,1 @@
+- Prevented the 0.147 Cumulative Layout Shift on `/screener` by preloading critical Source Sans Pro fonts, adding metric-matched fallback `@font-face` rules, removing the `66ch` line-width cap on `.context-chain`, and server-rendering initial household roster rows.
