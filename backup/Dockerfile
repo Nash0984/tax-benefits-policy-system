@@ -1,4 +1,4 @@
-FROM amazon/aws-cli:2 AS aws-cli
+FROM public.ecr.aws/aws-cli/aws-cli:2.44.8 AS aws-cli
 
 FROM postgres:18-bookworm
 
@@ -7,8 +7,8 @@ RUN apt-get update \
     && rm -rf /var/lib/apt/lists/*
 
 COPY --from=aws-cli /usr/local/aws-cli /usr/local/aws-cli
-COPY --from=aws-cli /usr/local/bin/aws /usr/local/bin/aws
-COPY backup/job.py /opt/policy-system-backup/job.py
+RUN ln -s /usr/local/aws-cli/v2/current/bin/aws /usr/local/bin/aws
+COPY job.py /opt/policy-system-backup/job.py
 
 USER postgres
 
