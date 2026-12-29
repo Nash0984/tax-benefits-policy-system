@@ -386,7 +386,7 @@ def register_web_intake_and_staff_routes(
             duration_days=365,
             signed_date=as_of,
             taxpayer_electronic_signature="",
-            standalone_after_8879_confirmed=True,
+            standalone_after_8879_confirmed=False,
             action="grant",
         )
         base.update(

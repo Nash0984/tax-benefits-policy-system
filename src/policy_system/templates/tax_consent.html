@@ -30,52 +30,62 @@
       {% endfor %}
     </div>
 
-    <h3 style="margin-top:1rem;">2. Separate Consent Choices (Unbundled)</h3>
+    <div class="usa-alert usa-alert--info usa-alert--slim" style="margin-top:0.85rem;">
+      <div class="usa-alert__body">
+        <p class="usa-alert__text">
+          <strong>Privacy &amp; Data Handling:</strong>
+          Unlike the anonymous public calculators, 26 CFR sec. 301.7216-3 requires your name and
+          signature to record consent. Your name is hashed (<code>taxpayer_ref_sha256</code>) inside
+          the signed token, and both your name and signature are omitted from the operational audit
+          ledger.
+        </p>
+      </div>
+    </div>
+
+    <h3 style="margin-top:1rem;">2. Separate Standalone Consent Forms (26 CFR sec. 301.7216-3(a)(3)(iii))</h3>
+    <p class="muted" style="margin-top:0;">
+      Consent to Use and Consent to Disclose must be signed separately. Do not combine them.
+    </p>
     {% if error_message %}
     <div class="notice-bar" style="background:var(--err-bg); color:var(--err-fg); border-color:#f5c2c2;">
       <strong>Could not issue consent:</strong> {{ error_message }}
     </div>
     {% endif %}
 
-    <form method="post" action="/tax-consent?{{ ctx_qs }}">
-      <input type="hidden" name="standalone_after_8879_confirmed" value="1" />
+    <form method="post" action="/tax-consent?{{ ctx_qs }}" class="card" style="background:var(--surface-alt); margin-bottom:0.9rem;">
+      <h4 style="margin-top:0;">2A. Standalone Consent to Use (Internal Tax-Site Use Only)</h4>
       <div class="form-row">
         <div class="form-group">
-          <label class="usa-label" for="tc-taxpayer">Taxpayer Full Name</label>
-          <input class="usa-input" type="text" id="tc-taxpayer" name="taxpayer_name" required
+          <label class="usa-label" for="tc-use-taxpayer">Taxpayer Full Name</label>
+          <input class="usa-input" type="text" id="tc-use-taxpayer" name="taxpayer_name" required
                  value="{{ form_data.taxpayer_name }}" placeholder="e.g., Jordan Rivera" />
         </div>
         <div class="form-group">
-          <label class="usa-label" for="tc-year">Tax Year</label>
-          <input class="usa-input" type="number" id="tc-year" name="tax_year" min="2020" max="2035"
+          <label class="usa-label" for="tc-use-year">Tax Year</label>
+          <input class="usa-input" type="number" id="tc-use-year" name="tax_year" min="2020" max="2035"
                  value="{{ form_data.tax_year }}" />
         </div>
       </div>
 
       <div class="form-row">
         <div class="form-group">
-          <label class="usa-label" for="tc-site">Tax Preparer or VITA Site Name</label>
-          <input class="usa-input" type="text" id="tc-site" name="preparer_or_site_name" required
+          <label class="usa-label" for="tc-use-site">Tax Preparer or VITA Site Name</label>
+          <input class="usa-input" type="text" id="tc-use-site" name="preparer_or_site_name" required
                  value="{{ form_data.preparer_or_site_name }}" />
         </div>
+      </div>
+
+      <div class="form-row">
         <div class="form-group">
-          <label class="usa-label" for="tc-recipient">Recipient (For Consent to Disclose)</label>
-          <input class="usa-input" type="text" id="tc-recipient" name="recipient_name" required
-                 value="{{ form_data.recipient_name }}" />
+          <label class="usa-label" for="tc-use-purpose">Specific Purpose of Internal Use</label>
+          <textarea class="usa-textarea" id="tc-use-purpose" name="purpose" rows="2" required>{{ form_data.purpose }}</textarea>
         </div>
       </div>
 
       <div class="form-row">
         <div class="form-group">
-          <label class="usa-label" for="tc-purpose">Specific Purpose of Use or Disclosure</label>
-          <textarea class="usa-textarea" id="tc-purpose" name="purpose" rows="2" required>{{ form_data.purpose }}</textarea>
-        </div>
-      </div>
-
-      <div class="form-row">
-        <div class="form-group">
-          <label class="usa-label" for="tc-duration">Consent Duration</label>
-          <select class="usa-select" id="tc-duration" name="duration_days">
+          <label class="usa-label" for="tc-use-duration">Consent Duration</label>
+          <select class="usa-select" id="tc-use-duration" name="duration_days">
             <option value="365" {{ 'selected' if form_data.duration_days == 365 else '' }}>365 days (1 year statutory default)</option>
             <option value="90" {{ 'selected' if form_data.duration_days == 90 else '' }}>90 days</option>
             <option value="180" {{ 'selected' if form_data.duration_days == 180 else '' }}>180 days</option>
@@ -83,39 +93,120 @@
           </select>
         </div>
         <div class="form-group">
-          <label class="usa-label" for="tc-sig">Taxpayer Electronic Signature (Required Only If Granting)</label>
-          <input class="usa-input" type="text" id="tc-sig" name="taxpayer_electronic_signature"
-                 value="{{ form_data.taxpayer_electronic_signature }}"
+          <label class="usa-label" for="tc-use-sig">Taxpayer Electronic Signature (Required Only If Granting)</label>
+          <input class="usa-input" type="text" id="tc-use-sig" name="taxpayer_electronic_signature"
+                 value="{{ form_data.taxpayer_electronic_signature if form_data.consent_to_use else '' }}"
                  placeholder="Type full name to sign" />
         </div>
       </div>
 
-      <div class="card" style="background:var(--surface-alt); margin-bottom:0.8rem;">
-        <div class="stack" style="gap:0.65rem;">
-          <label class="usa-label" style="display:flex; align-items:flex-start; gap:0.5rem; font-size:0.88rem;">
-            <input type="checkbox" name="consent_to_use" value="1"
-                   {{ 'checked' if form_data.consent_to_use else '' }} />
-            <span>
-              <strong>Consent to Use (Optional):</strong>
-              I authorize the tax preparer/site named above to <em>use</em> my tax return
-              information internally to screen for benefits and state/local tax credits.
-            </span>
-          </label>
-          <label class="usa-label" style="display:flex; align-items:flex-start; gap:0.5rem; font-size:0.88rem;">
-            <input type="checkbox" name="consent_to_disclose" value="1"
-                   {{ 'checked' if form_data.consent_to_disclose else '' }} />
-            <span>
-              <strong>Consent to Disclose (Optional):</strong>
-              I authorize the tax preparer/site named above to <em>disclose</em> my tax return
-              information to the recipient named above for benefits screening and portal packet
-              preparation.
-            </span>
-          </label>
-        </div>
+      <div class="stack" style="gap:0.65rem; margin-bottom:0.8rem;">
+        <label class="usa-label" style="display:flex; align-items:flex-start; gap:0.5rem; font-size:0.88rem;">
+          <input type="checkbox" name="consent_to_use" value="1"
+                 {{ 'checked' if form_data.consent_to_use else '' }} />
+          <span>
+            <strong>Consent to Use (Optional):</strong>
+            I authorize the tax preparer/site named above to <em>use</em> my tax return
+            information internally to screen for benefits and state/local tax credits.
+          </span>
+        </label>
+        <label class="usa-label" style="display:flex; align-items:flex-start; gap:0.5rem; font-size:0.88rem;">
+          <input type="checkbox" name="standalone_after_8879_confirmed" value="1" required
+                 {{ 'checked' if form_data.consent_to_use and form_data.standalone_after_8879_confirmed else '' }} />
+          <span>
+            I confirm this form is presented separately from Form 8879 e-file authorization and Terms of Service.
+          </span>
+        </label>
       </div>
 
       <div style="display:flex; gap:0.6rem; flex-wrap:wrap;">
-        <button class="usa-button" type="submit" name="action" value="grant">Grant Selected Consent &amp; Issue Token</button>
+        <button class="usa-button" type="submit" name="action" value="grant">Grant Consent to Use &amp; Issue Token</button>
+        <button type="submit" name="action" value="decline" class="usa-button usa-button--outline">
+          Decline Consent (Continue Tax Prep Only)
+        </button>
+      </div>
+    </form>
+
+    <form method="post" action="/tax-consent?{{ ctx_qs }}" class="card" style="background:var(--surface-alt); margin-bottom:0.2rem;">
+      <h4 style="margin-top:0;">2B. Standalone Consent to Disclose (External Disclosure to Named Recipient)</h4>
+      <div class="quote-box" style="margin-bottom:0.75rem;">
+        <strong>Required Warning (Rev. Proc. 2013-14 sec. 5.04(1)(a)):</strong>
+        If you agree to the disclosure of your tax return information, Federal law may not protect
+        your tax return information from further use or distribution.
+      </div>
+      <div class="form-row">
+        <div class="form-group">
+          <label class="usa-label" for="tc-disc-taxpayer">Taxpayer Full Name</label>
+          <input class="usa-input" type="text" id="tc-disc-taxpayer" name="taxpayer_name" required
+                 value="{{ form_data.taxpayer_name }}" placeholder="e.g., Jordan Rivera" />
+        </div>
+        <div class="form-group">
+          <label class="usa-label" for="tc-disc-year">Tax Year</label>
+          <input class="usa-input" type="number" id="tc-disc-year" name="tax_year" min="2020" max="2035"
+                 value="{{ form_data.tax_year }}" />
+        </div>
+      </div>
+
+      <div class="form-row">
+        <div class="form-group">
+          <label class="usa-label" for="tc-disc-site">Tax Preparer or VITA Site Name</label>
+          <input class="usa-input" type="text" id="tc-disc-site" name="preparer_or_site_name" required
+                 value="{{ form_data.preparer_or_site_name }}" />
+        </div>
+        <div class="form-group">
+          <label class="usa-label" for="tc-disc-recipient">Named Recipient</label>
+          <input class="usa-input" type="text" id="tc-disc-recipient" name="recipient_name" required
+                 value="{{ form_data.recipient_name }}" />
+        </div>
+      </div>
+
+      <div class="form-row">
+        <div class="form-group">
+          <label class="usa-label" for="tc-disc-purpose">Specific Purpose of Disclosure</label>
+          <textarea class="usa-textarea" id="tc-disc-purpose" name="purpose" rows="2" required>{{ form_data.purpose }}</textarea>
+        </div>
+      </div>
+
+      <div class="form-row">
+        <div class="form-group">
+          <label class="usa-label" for="tc-disc-duration">Consent Duration</label>
+          <select class="usa-select" id="tc-disc-duration" name="duration_days">
+            <option value="365" {{ 'selected' if form_data.duration_days == 365 else '' }}>365 days (1 year statutory default)</option>
+            <option value="90" {{ 'selected' if form_data.duration_days == 90 else '' }}>90 days</option>
+            <option value="180" {{ 'selected' if form_data.duration_days == 180 else '' }}>180 days</option>
+            <option value="730" {{ 'selected' if form_data.duration_days == 730 else '' }}>730 days (2 years)</option>
+          </select>
+        </div>
+        <div class="form-group">
+          <label class="usa-label" for="tc-disc-sig">Taxpayer Electronic Signature (Required Only If Granting)</label>
+          <input class="usa-input" type="text" id="tc-disc-sig" name="taxpayer_electronic_signature"
+                 value="{{ form_data.taxpayer_electronic_signature if form_data.consent_to_disclose else '' }}"
+                 placeholder="Type full name to sign" />
+        </div>
+      </div>
+
+      <div class="stack" style="gap:0.65rem; margin-bottom:0.8rem;">
+        <label class="usa-label" style="display:flex; align-items:flex-start; gap:0.5rem; font-size:0.88rem;">
+          <input type="checkbox" name="consent_to_disclose" value="1"
+                 {{ 'checked' if form_data.consent_to_disclose else '' }} />
+          <span>
+            <strong>Consent to Disclose (Optional):</strong>
+            I authorize the tax preparer/site named above to <em>disclose</em> my tax return
+            information to the recipient named above for benefits screening and portal packet
+            preparation.
+          </span>
+        </label>
+        <label class="usa-label" style="display:flex; align-items:flex-start; gap:0.5rem; font-size:0.88rem;">
+          <input type="checkbox" name="standalone_after_8879_confirmed" value="1" required
+                 {{ 'checked' if form_data.consent_to_disclose and form_data.standalone_after_8879_confirmed else '' }} />
+          <span>
+            I confirm this form is presented separately from Form 8879 e-file authorization and Terms of Service.
+          </span>
+        </label>
+      </div>
+
+      <div style="display:flex; gap:0.6rem; flex-wrap:wrap;">
+        <button class="usa-button" type="submit" name="action" value="grant">Grant Consent to Disclose &amp; Issue Token</button>
         <button type="submit" name="action" value="decline" class="usa-button usa-button--outline">
           Decline Consent (Continue Tax Prep Only)
         </button>

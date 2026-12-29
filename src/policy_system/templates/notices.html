@@ -91,7 +91,7 @@
 
     {% if notice.language == 'bilingual' and notice.spanish_action_headline %}
     <div class="quote-box" style="margin-top:0.75rem;">
-      <strong>Aviso en Espanol (FH {{ notice.spanish_lint_report.fernandez_huerta_score if notice.spanish_lint_report else '' }}): {{ notice.spanish_action_headline }}</strong>
+      <strong>Aviso en Espa&ntilde;ol (FH {{ notice.spanish_lint_report.fernandez_huerta_score if notice.spanish_lint_report else '' }}): {{ notice.spanish_action_headline }}</strong>
       {% for sp_para in notice.spanish_reason_paragraphs %}
       <p style="margin:0.35rem 0 0 0;">{{ sp_para }}</p>
       {% endfor %}
@@ -131,7 +131,7 @@
     {% endif %}
 
     <div class="quote-box">
-      <strong>Your Fair Hearing &amp; Appeal Rights</strong><br />
+      <strong>Review, Fair Hearing &amp; Appeal Information</strong><br />
       {{ notice.fair_hearing_and_appeal_rights }}
     </div>
 

@@ -192,7 +192,17 @@ class TestNoticesGlossaryAndQualityControl(unittest.TestCase):
         self.assertGreaterEqual(bi_notice.spanish_lint_report.fernandez_huerta_score or 0.0, 60.0)
         self.assertEqual(bi_notice.spanish_lint_report.dropped_facts, [])
         self.assertIn("7 CFR sec. 272.4(b)", bi_notice.statutory_citations)
-        self.assertIn("42 CFR sec. 435.905(b)", bi_notice.statutory_citations)
+        self.assertNotIn("42 CFR sec. 435.905(b)", bi_notice.statutory_citations)
+
+        med_bi_notice = generate_statutory_notice(
+            self.repo,
+            "Medicaid",
+            members,
+            pa_case,
+            language="bilingual",
+        )
+        self.assertIn("42 CFR sec. 435.905(b)", med_bi_notice.statutory_citations)
+        self.assertNotIn("7 CFR sec. 272.4(b)", med_bi_notice.statutory_citations)
 
         # Puerto Rico ('pr') blocks mainland SNAP / ABAWD acronyms in resident copy and uses PAN under 7 U.S.C. 2028
         pr_bad = lint_notice_text(
@@ -227,7 +237,7 @@ class TestNoticesGlossaryAndQualityControl(unittest.TestCase):
         # Verify /notices HTML route renders bilingual mode cleanly
         resp = self.client.get("/notices?jurisdiction=phl&program=SNAP&lang=bilingual")
         self.assertEqual(resp.status_code, 200)
-        self.assertIn("Aviso en Espanol", resp.text)
+        self.assertIn("Aviso en Espa&ntilde;ol", resp.text)
 
     # Suite 36: Offline SQL Parameter Window Auditor (check-windows) Across 449+ Parameters
     def test_36_offline_sql_parameter_window_auditor_and_cli(self) -> None:

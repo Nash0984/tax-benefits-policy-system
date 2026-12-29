@@ -251,6 +251,10 @@ class PolicyService:
         )
 
     def issue_tax_consent(self, req: IRC7216ConsentRequest) -> IRC7216ConsentReceipt:
+        receipt = issue_irc_7216_consent(
+            req,
+            key_manager=self.oracle_keys,
+        )
         audit_sha = self._repo.record_audit_event(
             workflow_role="vita_preparer",
             jurisdiction=req.jurisdiction_code.strip().lower(),
@@ -264,14 +268,10 @@ class PolicyService:
                 "duration_days": req.duration_days,
                 "standalone_after_8879_confirmed": req.standalone_after_8879_confirmed,
             },
-            decision_output={"status": "DECLINED_NO_PENALTY" if req.action == "decline" else "ISSUED"},
+            decision_output={"status": receipt.status},
             citations_used=["26 U.S.C. sec. 7216", "26 CFR sec. 301.7216-3", "Rev. Proc. 2013-14"],
         )
-        return issue_irc_7216_consent(
-            req,
-            key_manager=self.oracle_keys,
-            audit_event_sha256=audit_sha,
-        )
+        return receipt.model_copy(update={"audit_event_sha256": audit_sha})
 
     def verify_tax_consent(self, token: str, as_of_date: date) -> IRC7216ConsentVerification:
         return verify_irc_7216_consent_token(

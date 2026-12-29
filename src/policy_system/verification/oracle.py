@@ -14,6 +14,7 @@ import hashlib
 import json
 import math
 import os
+import re
 import uuid
 from datetime import UTC, date, datetime
 from typing import Any, Literal
@@ -27,7 +28,7 @@ from pydantic import BaseModel, ConfigDict, Field
 
 from policy_system import __version__
 from policy_system.intake.calibration import CalibrationDecisionAudit, CalibrationPolicy
-from policy_system.notices.generator import generate_statutory_notice
+from policy_system.notices.generator import generate_statutory_notice, lint_notice_text
 from policy_system.notices.glossary import audit_notice_caper_v4, lint_notice_v4
 from policy_system.persistence.repository import PolicyRepositoryProtocol, segregate_fti_payload
 from policy_system.rules.evaluator import (
@@ -368,14 +369,16 @@ def prove_and_notice_bundle(
             "Confirm current eligibility rules with your state or local benefits agency."
         )
         appeal_en = (
-            "You have 90 days to ask for a fair hearing under 7 CFR 273.15. "
-            "You can call, write, or visit your local benefits office and bring a helper."
+            "This jurisdiction is outside the loaded rule catalog. "
+            "Check with your state or local benefits agency for eligibility rules and any appeal rights."
         )
+        out_lint = lint_notice_text([summary_en, appeal_en], language="en", jurisdiction="ALL")
         notice_block = OracleStatutoryNoticeBlock(
-            goldberg_v_kelly_compliant=True,
-            caper_elements_verified=7,
-            readability_fk_grade=5.5,
-            lint_passed=True,
+            goldberg_v_kelly_compliant=False,
+            caper_elements_verified=0,
+            caper_missing_elements=["jurisdiction_out_of_scope"],
+            readability_fk_grade=float(out_lint.flesch_kincaid_grade),
+            lint_passed=bool(out_lint.passed),
             plain_language_summary=summary_en,
             appeal_rights_block=appeal_en,
         )
@@ -399,6 +402,7 @@ def prove_and_notice_bundle(
 
         det_list = []
         primary_notice_prog = selected_dets[0].program
+        first_denied_selected = False
         for d in selected_dets:
             proof_block: OracleFormalProofBlock | None = None
             if d.status == "INELIGIBLE":
@@ -427,7 +431,9 @@ def prove_and_notice_bundle(
                     violated_citations=list(z3p.violated_citations),
                     abductive_recourse=list(rec.actions),
                 )
-                primary_notice_prog = d.program
+                if not first_denied_selected:
+                    primary_notice_prog = d.program
+                    first_denied_selected = True
 
             det_list.append(
                 OracleProgramDetermination(
@@ -453,27 +459,36 @@ def prove_and_notice_bundle(
             notice_case,
             language="bilingual",
         )
-        summary_en = " ".join(stat_notice.plain_reason_paragraphs)
-        summary_es = (
-            " ".join(stat_notice.spanish_reason_paragraphs)
-            if stat_notice.spanish_reason_paragraphs
-            else None
+        base_summary_en = " ".join(
+            [stat_notice.action_headline, *stat_notice.plain_reason_paragraphs]
+        ).strip()
+        cites_str = ", ".join(
+            re.sub(r"\b[Ss]ec\.\s+", "", c) for c in stat_notice.statutory_citations
         )
-        cites_str = ", ".join(stat_notice.statutory_citations) or "7 CFR sec. 273.9"
-        full_en_notice = (
-            f"Action: {'Denied' if stat_notice.notice_type == 'DENIAL' else 'Approved'}. {stat_notice.action_headline} as of {req.as_of_date.isoformat()} under {cites_str} because "
-            f"{summary_en} {stat_notice.fair_hearing_and_appeal_rights} "
-            f"If you appeal before {req.as_of_date.isoformat()}, your current benefits continue "
-            "while you wait for a hearing decision. Call 1-800-692-7462 for free interpreter, "
-            "disability accommodation, and free legal aid help."
+        summary_en = f"{base_summary_en} Rules: {cites_str}." if cites_str else base_summary_en
+        summary_es = (
+            " ".join(
+                [
+                    *(
+                        [stat_notice.spanish_action_headline]
+                        if stat_notice.spanish_action_headline
+                        else []
+                    ),
+                    *stat_notice.spanish_reason_paragraphs,
+                ]
+            ).strip()
+            or None
+        )
+        returned_en_notice = (
+            f"{summary_en} {stat_notice.fair_hearing_and_appeal_rights}".strip()
         )
         caper_rep = audit_notice_caper_v4(
-            full_en_notice,
+            returned_en_notice,
             jurisdiction_code=jur,
             is_adverse=(stat_notice.notice_type == "DENIAL"),
         )
         v4_lint = lint_notice_v4(
-            summary_en,
+            base_summary_en,
             language="en",
             jurisdiction_code=jur,
             as_of_date=req.as_of_date.isoformat(),

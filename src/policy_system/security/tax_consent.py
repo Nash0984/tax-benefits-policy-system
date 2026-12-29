@@ -31,6 +31,8 @@ REV_PROC_2013_14_MANDATORY_NOTICES: tuple[str, ...] = (
     "services on your consent, your consent will not be valid.",
     "Your consent is valid for the amount of time that you specify. If you do not specify the "
     "duration of your consent, your consent is valid for one year from the date of signature.",
+    "If you agree to the disclosure of your tax return information, Federal law may not protect "
+    "your tax return information from further use or distribution.",
     "If you believe your tax return information has been disclosed or used improperly in a "
     "manner unauthorized by law or without your permission, you may contact the Treasury "
     "Inspector General for Tax Administration (TIGTA) by telephone at 1-800-366-4484, or by "
@@ -163,6 +165,12 @@ def issue_irc_7216_consent(
             ),
         )
 
+    if req.consent_to_use and req.consent_to_disclose:
+        raise ValueError(
+            "26 CFR sec. 301.7216-3(a)(3)(iii) violation: Consent to Use and Consent to Disclose "
+            "cannot be combined in one signed consent document; submit each consent separately."
+        )
+
     if not req.taxpayer_electronic_signature.strip():
         raise ValueError(
             "Taxpayer electronic signature is required when granting sec. 7216 consent."
@@ -194,12 +202,21 @@ def issue_irc_7216_consent(
     sig = key_manager._priv.sign(jcs_bytes)
     token = f"irc7216.v1.{_b64u_encode(jcs_bytes)}.{_b64u_encode(sig)}"
 
-    scopes: list[str] = []
-    if req.consent_to_use:
-        scopes.append("Consent to Use")
+    site_label = req.preparer_or_site_name.strip()
+    purpose_label = req.purpose.strip()
     if req.consent_to_disclose:
-        scopes.append("Consent to Disclose")
-    scope_desc = " and ".join(scopes)
+        summary_text = (
+            f"Voluntary Consent to Disclose recorded for {site_label} to share TY{req.tax_year} "
+            f"tax return information with {req.recipient_name.strip()} through "
+            f"{expires_dt.isoformat()} for: {purpose_label}"
+        )
+    else:
+        summary_text = (
+            f"Voluntary Consent to Use recorded for {site_label} to use TY{req.tax_year} "
+            f"tax return information internally through {expires_dt.isoformat()} for: "
+            f"{purpose_label} Consent to Disclose was NOT checked; FTI remains restricted "
+            "to internal tax-site use."
+        )
 
     return IRC7216ConsentReceipt(
         status="GRANTED",
@@ -214,15 +231,7 @@ def issue_irc_7216_consent(
         kid=key_manager.kid,
         audit_event_sha256=audit_event_sha256,
         mandatory_notices=list(REV_PROC_2013_14_MANDATORY_NOTICES),
-        plain_language_summary=(
-            f"Voluntary {scope_desc} recorded for TY{req.tax_year} through "
-            f"{expires_dt.isoformat()}."
-            + (
-                " Cross-program FTI benefits transfer is authorized."
-                if req.consent_to_disclose
-                else " Consent to Disclose was NOT checked; FTI remains restricted to internal tax-site use."
-            )
-        ),
+        plain_language_summary=summary_text,
     )
 
 
@@ -289,7 +298,6 @@ def verify_irc_7216_consent_token(
         reason="Verified Ed25519 sec. 7216 consent token.",
         consent_to_use=payload.consent_to_use,
         consent_to_disclose=payload.consent_to_disclose,
-        allows_benefits_disclosure=(payload.consent_to_use and payload.consent_to_disclose)
-        or payload.consent_to_disclose,
+        allows_benefits_disclosure=payload.consent_to_disclose,
         payload=payload,
     )

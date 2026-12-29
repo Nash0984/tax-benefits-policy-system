@@ -28,7 +28,7 @@
   <div class="card">
     <h2>1. Upload a Document or Confirm Its Details</h2>
     <p class="muted">
-      Upload a PDF or take a phone photo. Files are checked for blur, contrast, and readability before program proof rules are applied.
+      Upload a PDF or take a phone photo (when signed in) to run blur, contrast, and readability checks; proof rules run on the document fields entered below (no OCR is performed on this page).
     </p>
     <div class="usa-alert usa-alert--info usa-alert--slim margin-bottom-2" id="document-reader-notice">
       <div class="usa-alert__body">
@@ -36,7 +36,7 @@
         <ul class="usa-list">
           <li><strong>Access:</strong> Uploads require sign-in; samples and manual checks are public.</li>
           <li><strong>Original file:</strong> Processed for this request and not retained as a stored file.</li>
-          <li><strong>Saved information:</strong> Extracted document information and its review record are saved in the service database without linking them to an application.</li>
+          <li><strong>Saved information:</strong> Extracted document information and its review record are saved in the service database without linking them to an application, including public manual check submissions on this form. Do not enter real names or sensitive personal identifiers in public checks.</li>
           <li><strong>Retention:</strong> This page does not show a retention period or provide a delete control. Ask your organization about retention before uploading sensitive records.</li>
         </ul>
       </div>
@@ -236,8 +236,9 @@
       {% if eval_result.cure_notice %}
       <div class="quote-box" style="margin-top:0.75rem;">
         <strong>{{ eval_result.cure_notice.headline }}</strong>
-        <span class="badge ok" style="margin-left:0.4rem;">
-          FK Grade {{ eval_result.cure_notice.lint_report.flesch_kincaid_grade }} &lt;= 6.0
+        {% set cure_fk = eval_result.cure_notice.lint_report.flesch_kincaid_grade %}
+        <span class="badge {{ 'ok' if cure_fk <= 6.0 else 'err' }}" style="margin-left:0.4rem;">
+          FK Grade {{ cure_fk }} {{ '&lt;= 6.0' | safe if cure_fk <= 6.0 else '&gt; 6.0' | safe }}
         </span>
         {% for p in eval_result.cure_notice.resident_paragraphs %}
         <p style="margin:0.35rem 0;">{{ p }}</p>
@@ -292,8 +293,9 @@
     <span class="badge {{ 'ok' if checklist.lint_report.passed else 'err' }}">
       {{ 'Plain-language glossary check passed' if checklist.lint_report.passed else 'Plain-language glossary check failed' }}
     </span>
-    <span class="badge ok">
-      Reading Level Passed (Grade {{ checklist.lint_report.flesch_kincaid_grade }} &lt;= 6.0)
+    {% set chk_fk = checklist.lint_report.flesch_kincaid_grade %}
+    <span class="badge {{ 'ok' if chk_fk <= 6.0 else 'err' }}">
+      {{ ('Reading Level Passed (Grade ' ~ chk_fk ~ ' <= 6.0)') if chk_fk <= 6.0 else ('Reading Level Exceeded (Grade ' ~ chk_fk ~ ' > 6.0)') }}
     </span>
   </div>
   <p style="margin:0.4rem 0;"><strong>{{ checklist.resident_headline }}</strong></p>

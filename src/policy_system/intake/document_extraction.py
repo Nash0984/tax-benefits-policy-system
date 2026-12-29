@@ -558,65 +558,122 @@ def _build_cure_notice(
     paragraphs = [
         f"We checked your {clean_doc} on {as_of_date.isoformat()}.",
     ]
+    es_paras = [
+        f"Revisamos su archivo ({clean_doc}) el {as_of_date.isoformat()}.",
+    ]
     recourse_by_var = {a.variable_name: a for a in sufficiency.abductive_recourse}
 
     if sufficiency.gate_code == "DOC-010":
         paragraphs.append(
             "Your file was hard to read or incomplete. Please take a clear photo in good light."
         )
+        es_paras.append(
+            "No pudimos leer bien su archivo o faltan datos. Tome una foto clara con buena luz."
+        )
     elif sufficiency.overall_verdict == "NEEDS_REVIEW":
         paragraphs.append(
             "A worker will check your file to confirm the numbers before changing your case."
+        )
+        es_paras.append(
+            "Una persona revisar\u00e1 su archivo para confirmar los datos antes de cambiar su caso."
         )
     elif "verified_monthly_hours" in recourse_by_var:
         act = recourse_by_var["verified_monthly_hours"]
         paragraphs.append(
             f"Your work log shows {act.current_value} hours. Send proof for {act.signed_delta} more hours to reach {act.target_value} hours, or send an exemption note."
         )
+        es_paras.append(
+            f"Su registro muestra {act.current_value} horas. Env\u00ede prueba de {act.signed_delta} horas m\u00e1s para llegar a {act.target_value} horas, o una nota de exenci\u00f3n."
+        )
     elif "document_age_days" in recourse_by_var:
         act = recourse_by_var["document_age_days"]
         paragraphs.append(
             f"The date on your pay proof is {act.current_value} days old. Please send a pay stub from the last {act.target_value} days or a boss letter."
         )
+        es_paras.append(
+            f"La fecha de su prueba de pago tiene {act.current_value} d\u00edas. Env\u00ede un tal\u00f3n de los \u00faltimos {act.target_value} d\u00edas o una carta del jefe."
+        )
     elif document_type == "pr_birth_certificate":
         paragraphs.append(
-            "Puerto Rico birth records must have an issue date on or after July 1, 2010."
+            "Puerto Rico birth records must have an issue date on or after 2010-07-01."
+        )
+        es_paras.append(
+            "Las actas de nacimiento de Puerto Rico deben tener fecha del 2010-07-01 o despu\u00e9s."
         )
     elif any("vita_photo_id_unexpired" in r for r in sufficiency.unsat_core):
-        paragraphs.append(
-            "Your ID works for food help, but free tax prep needs a photo ID that is not past its end date."
-        )
+        snap_v = sufficiency.per_program_verdicts.get("SNAP")
+        snap_ok = snap_v is not None and snap_v.status == "SAT"
+        if snap_ok:
+            paragraphs.append(
+                "Your ID works for food help, but free tax prep needs a photo ID that is not past its end date."
+            )
+            es_paras.append(
+                "Su tarjeta sirve para ayuda de alimentos, pero los impuestos gratis piden una foto vigente."
+            )
+        else:
+            paragraphs.append(
+                "Free tax prep needs a photo ID that is not past its end date."
+            )
+            es_paras.append(
+                "Los impuestos gratis piden una foto con fecha vigente."
+            )
     else:
         paragraphs.append(
             "Your file is missing a required date, name, or number for this program."
         )
+        es_paras.append(
+            "A su archivo le falta una fecha, un nombre o un n\u00famero para este programa."
+        )
 
-    paragraphs.append(
-        f"You have at least {days} days from today to send new proof. Call us if you need help getting it."
-    )
+    if sufficiency.overall_verdict == "NEEDS_REVIEW":
+        paragraphs.append(
+            f"You do not need to send a new file right now. If we need more proof after review, you will have at least {days} days to send it."
+        )
+        es_paras.append(
+            f"No tiene que enviar otro archivo ahora. Si falta m\u00e1s prueba tras la revisi\u00f3n, tendr\u00e1 al menos {days} d\u00edas."
+        )
+    else:
+        paragraphs.append(
+            f"You have at least {days} days from today to send new proof. Call us if you need help getting it."
+        )
+        es_paras.append(
+            f"Tiene al menos {days} d\u00edas desde hoy para enviar nueva prueba. Ll\u00e1menos si necesita ayuda."
+        )
+
     lint_rep = lint_notice_text(paragraphs, language="en", jurisdiction=jurisdiction)
     if not lint_rep.passed:
         raise ValueError(
-            "DeficiencyCureNotice failed Glossary v3 lint gate: "
+            "DeficiencyCureNotice failed Glossary v4 lint gate: "
             + "; ".join(f"{i.rule_id}:{i.message}" for i in lint_rep.issues)
         )
 
     es_head = (
-        f"Revision en fila para su archivo ({as_of_date.isoformat()})."
+        f"Revisi\u00f3n en fila para su archivo ({as_of_date.isoformat()})."
         if sufficiency.overall_verdict == "NEEDS_REVIEW"
-        else f"Envie nueva prueba dentro de {days} dias."
+        else f"Env\u00ede nueva prueba dentro de {days} d\u00edas."
     )
-    es_paras = [
-        f"Revisamos su archivo el {as_of_date.isoformat()}.",
-        f"Tiene al menos {days} dias desde hoy para enviar nueva prueba. Llamenos si necesita ayuda.",
-    ]
-    es_lint = lint_notice_text(es_paras, language="es", jurisdiction=jurisdiction)
+    es_lint = lint_notice_text(
+        es_paras,
+        language="es",
+        jurisdiction=jurisdiction,
+        reference_source_text=" ".join(paragraphs),
+    )
+    if not es_lint.passed:
+        raise ValueError(
+            "DeficiencyCureNotice Spanish text failed Glossary v4 lint gate: "
+            + "; ".join(f"{i.rule_id}:{i.message}" for i in es_lint.issues)
+        )
 
-    cites = sorted(
+    cite_set = (
         set(sufficiency.accepted_citations)
-        | {sufficiency.cure_citation, "7 CFR sec. 273.2(c)(5)", "7 CFR sec. 272.4(b)"}
+        | {sufficiency.cure_citation}
         | {a.citation for a in sufficiency.abductive_recourse}
     )
+    if "SNAP" in sufficiency.per_program_verdicts and jurisdiction != "pr":
+        cite_set.update({"7 CFR sec. 273.2(c)(5)", "7 CFR sec. 272.4(b)"})
+    if "Medicaid" in sufficiency.per_program_verdicts or "CHIP" in sufficiency.per_program_verdicts:
+        cite_set.add("42 CFR sec. 435.905(b)")
+    cites = sorted(cite_set)
     return DeficiencyCureNotice(
         jurisdiction=jurisdiction,
         as_of_date=as_of_date,
