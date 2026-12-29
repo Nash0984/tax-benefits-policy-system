@@ -63,7 +63,24 @@
           <th scope="col"><span class="usa-sr-only">Actions</span></th>
         </tr>
       </thead>
-      <tbody id="roster-tbody"></tbody>
+      <tbody id="roster-tbody">
+        {% for m in initial_members %}
+        {% set who = m.person_id or ('person ' ~ loop.index) %}
+        <tr data-idx="{{ loop.index0 }}">
+          <td><input class="usa-input" type="text" data-f="person_id" aria-label="ID for {{ who }}" value="{{ m.person_id }}" style="width:74px;" /></td>
+          <td><input class="usa-input" type="number" data-f="age" aria-label="Age for {{ who }}" value="{{ 30 if m.age is none else m.age }}" min="0" max="110" style="width:58px;" /></td>
+          <td><input class="usa-input" type="text" data-f="spouse_id" aria-label="Spouse ID for {{ who }}" value="{{ m.spouse_id or '' }}" placeholder="none" style="width:72px;" /></td>
+          <td><input class="usa-input" type="text" data-f="parent_ids" aria-label="Parent IDs for {{ who }}" value="{{ (m.parent_ids or []) | join(',') }}" placeholder="p1" style="width:74px;" /></td>
+          <td><input class="usa-input" type="text" data-f="claimed_as_dependent_by" aria-label="Claimed by for {{ who }}" value="{{ m.claimed_as_dependent_by or '' }}" placeholder="none" style="width:72px;" /></td>
+          <td><input type="checkbox" data-f="purchases_and_prepares_together" aria-label="Buys and prepares food with the household (SNAP) for {{ who }}" {{ 'checked' if m.purchases_and_prepares_together is not sameas false else '' }} /></td>
+          <td><input type="checkbox" data-f="is_elderly_or_disabled" aria-label="Elderly or disabled for {{ who }}" {{ 'checked' if m.is_elderly_or_disabled else '' }} /></td>
+          <td><input class="usa-input" type="text" data-f="wages" aria-label="Monthly wages in dollars for {{ who }}" value="{{ '' if m.monthly_wages_cents is none else '%.2f' | format(m.monthly_wages_cents / 100) }}" placeholder="Leave blank if unknown" style="width:92px;" /></td>
+          <td><input class="usa-input" type="number" data-f="invest" aria-label="Investment income in dollars per year for {{ who }}" value="{{ '%.0f' | format((m.annual_investment_income_cents or 0) / 100) }}" min="0" style="width:82px;" /></td>
+          <td><input class="usa-input" type="number" data-f="schedc" aria-label="Schedule C expenses in dollars per year for {{ who }}" value="{{ '%.0f' | format((m.schedule_c_expenses_cents or 0) / 100) }}" min="0" style="width:86px;" /></td>
+          <td>{% if initial_members | length > 1 %}<button type="button" class="usa-button usa-button--outline btn-sm" data-remove="{{ loop.index0 }}">Remove</button>{% endif %}</td>
+        </tr>
+        {% endfor %}
+      </tbody>
     </table></div>
   </div>
 
@@ -299,12 +316,16 @@
           '</tr>';
       }).join("");
 
+      bindRosterRemoveHandlers();
+    }
+
+    function bindRosterRemoveHandlers() {
       tbody.querySelectorAll("[data-remove]").forEach(function(btn) {
         btn.addEventListener("click", function() {
           syncRosterFromInputs();
           roster.splice(Number(btn.getAttribute("data-remove")), 1);
           if (roster.length) roster[0].is_primary_applicant = true;
-      
+
           renderRoster();
         });
       });
@@ -746,7 +767,11 @@
       }
     });
 
-    renderRoster();
+    if (tbody.querySelectorAll("tr[data-idx]").length === roster.length) {
+      bindRosterRemoveHandlers();
+    } else {
+      renderRoster();
+    }
   })();
 </script>
 {% endblock %}

@@ -41,7 +41,7 @@
 .context-field .usa-label { margin-top: 0; }
 .context-field .usa-select, .context-field .usa-input { max-width: none; }
 .context-apply .usa-button { margin-top: 0.5rem; }
-.context-chain { margin: 0.75rem 0 0.5rem; }
+.context-chain { margin: 0.75rem 0 0.5rem; max-width: none; }
 
 /* Layout helpers kept from the 4.4.0 pages, on the USWDS spacing scale. */
 .workspace-page .grid-2 { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 24rem), 1fr)); gap: 1.5rem; }

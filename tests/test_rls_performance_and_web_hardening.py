@@ -294,3 +294,36 @@ def test_accessibility_contrast_roster_headers_and_meta_descriptions() -> None:
     ):
         template_text = (TEMPLATES_DIR / template_name).read_text(encoding="utf-8")
         assert '<meta name="description"' in template_text, template_name
+
+
+def test_screener_cls_mitigations_font_preload_fallback_and_ssr_roster() -> None:
+    layout = (TEMPLATES_DIR / "layout.html").read_text(encoding="utf-8")
+    for font_file in (
+        "sourcesanspro-regular-webfont.woff2",
+        "sourcesanspro-bold-webfont.woff2",
+    ):
+        expected = (
+            f'<link rel="preload" href="/static/uswds/fonts/source-sans-pro/{font_file}" '
+            'as="font" type="font/woff2" crossorigin />'
+        )
+        assert expected in layout
+
+    project_css = (STATIC_DIR / "project.css").read_text(encoding="utf-8")
+    assert 'font-family: "Source Sans Pro Fallback";' in project_css
+    assert "size-adjust:" in project_css
+    assert "--font-sans:" in project_css and '"Source Sans Pro Fallback"' in project_css
+
+    workspace_css = (STATIC_DIR / "workspace-pages.css").read_text(encoding="utf-8")
+    assert ".context-chain { margin: 0.75rem 0 0.5rem; max-width: none; }" in workspace_css
+
+    service = PolicyService(SeedSqlMemoryRepository())
+    app, _ = create_app_and_mcp(lambda: service)
+    client = TestClient(app)
+    resp = client.get("/screener")
+    assert resp.status_code == 200
+    assert '<tbody id="roster-tbody">' in resp.text
+    tbody = resp.text.split('<tbody id="roster-tbody">', 1)[1].split("</tbody>", 1)[0]
+    assert '<tr data-idx="0">' in tbody
+    assert 'data-f="person_id"' in tbody
+    assert 'data-remove="0"' in tbody
+

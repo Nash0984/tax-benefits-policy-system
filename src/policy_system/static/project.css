@@ -7,7 +7,29 @@
   Self-hosted. It loads no fonts, scripts or styles from other sites.
 */
 
+@font-face {
+  font-family: "Source Sans Pro Fallback";
+  src: local("Arial"), local("Liberation Sans"), local("Helvetica Neue"), local("Helvetica"), local("DejaVu Sans");
+  font-weight: 400;
+  font-style: normal;
+  size-adjust: 94%;
+  ascent-override: 104.7%;
+  descent-override: 29.0%;
+  line-gap-override: 0%;
+}
+@font-face {
+  font-family: "Source Sans Pro Fallback";
+  src: local("Arial Bold"), local("Liberation Sans Bold"), local("Helvetica Neue Bold"), local("Helvetica Bold"), local("DejaVu Sans Bold");
+  font-weight: 700;
+  font-style: normal;
+  size-adjust: 91.5%;
+  ascent-override: 107.5%;
+  descent-override: 29.8%;
+  line-gap-override: 0%;
+}
+
 :root {
+  --font-sans: "Source Sans Pro Web", "Source Sans Pro Fallback", "Helvetica Neue", Helvetica, Roboto, Arial, sans-serif;
   --ink: #1b1b1b; /* gray-90 */
   --ink-muted: #565c65; /* gray-60 */
   --bg: #f7f4ec;
@@ -26,8 +48,24 @@
   --content: 75rem;
 }
 
+body,
+.usa-nav,
+.usa-nav__link,
+.usa-form,
+.usa-label,
+.usa-input,
+.usa-select,
+.usa-textarea,
+.usa-button,
+.usa-table,
+.usa-hint,
+.usa-intro,
+.usa-alert,
+.usa-footer {
+  font-family: var(--font-sans);
+}
+
 body {
-  font-family: "Source Sans Pro Web", "Helvetica Neue", Helvetica, Roboto, Arial, sans-serif;
   font-size: 1.0625rem;
   line-height: 1.5;
   color: var(--ink);
