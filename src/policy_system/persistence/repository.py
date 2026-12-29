@@ -56,6 +56,8 @@ class _RequestSnapshotCache:
     """Per-request cache for jurisdiction chains, parameters, and published rules."""
 
     default_recorded_ts: datetime
+    explicit_recorded_ts: datetime | None = None
+    pinned_rows: CurrentRows | None = None
     chains: dict[str, list[str]] = field(default_factory=dict)
     params: dict[tuple[tuple[str, ...], date, datetime], dict[tuple[str, str], ParameterRecord]] = (
         field(default_factory=dict)
@@ -193,6 +195,14 @@ class PolicyRepository(
         """
         import psycopg.errors
 
+        req_cache = _PARAMETER_SNAPSHOT_CACHE.get()
+        pin_live = (
+            as_of_recorded is None
+            and req_cache is not None
+            and req_cache.explicit_recorded_ts is None
+        )
+        if pin_live and req_cache is not None and req_cache.pinned_rows is not None:
+            return req_cache.pinned_rows
         cache: CurrentRowsCache | None = getattr(self, "_current_rows", None)
         if cache is None:
             return None
@@ -201,9 +211,11 @@ class PolicyRepository(
         except psycopg.errors.InsufficientPrivilege:
             # A role that may read only some of the tables reads each one from the database.
             return None
-        if as_of_recorded is None or as_of_recorded >= rows.loaded_at:
+        if as_of_recorded is None:
+            if pin_live and req_cache is not None:
+                req_cache.pinned_rows = rows
             return rows
-        return None
+        return rows if as_of_recorded >= rows.loaded_at else None
 
     def current_data_version(self) -> int:
         """Changes whenever the current chapters, figures or jurisdictions change."""
@@ -241,7 +253,10 @@ class PolicyRepository(
         if _PARAMETER_SNAPSHOT_CACHE.get() is not None:
             yield
             return
-        cache = _RequestSnapshotCache(default_recorded_ts=recorded_ts or datetime.now(UTC))
+        cache = _RequestSnapshotCache(
+            default_recorded_ts=recorded_ts or datetime.now(UTC),
+            explicit_recorded_ts=recorded_ts,
+        )
         token: Token[_RequestSnapshotCache | None] = _PARAMETER_SNAPSHOT_CACHE.set(cache)
         try:
             yield
@@ -546,7 +561,7 @@ class PolicyRepository(
             return ResolvedParameters(jurisdiction=jurisdiction, as_of=as_of)
         cache = _PARAMETER_SNAPSHOT_CACHE.get()
         current = self._current(
-            as_of_recorded or (cache.default_recorded_ts if cache is not None else None)
+            as_of_recorded or (cache.explicit_recorded_ts if cache is not None else None)
         )
         if current is not None:
             return ResolvedParameters(
@@ -600,6 +615,7 @@ class PolicyRepository(
 
         recorded_ts = as_of_recorded or datetime.now(UTC)
         wanted_keys = sorted({k for k, _ in keys_and_dimensions})
+        wanted_dims = sorted({d for _, d in keys_and_dimensions})
         sql = """
         SELECT DISTINCT ON (p.param_key, p.dimension)
             p.param_id::text AS param_id,
@@ -620,16 +636,14 @@ class PolicyRepository(
         JOIN policy_chapters c ON c.chapter_id = p.chapter_id
         WHERE p.jurisdiction_code = ANY(%s::text[])
           AND p.param_key = ANY(%s::text[])
+          AND p.dimension = ANY(%s::text[])
           AND p.effective_period @> %s::date
           AND p.recorded_period @> %s::timestamptz
           AND c.recorded_period @> %s::timestamptz
-        ORDER BY
-            p.param_key ASC,
-            p.dimension ASC,
-            array_position(%s::text[], p.jurisdiction_code) ASC;
+        ORDER BY p.param_key ASC, p.dimension ASC, array_position(%s::text[], p.jurisdiction_code) ASC;
         """
         with self._checkout() as conn, conn.cursor(row_factory=dict_row) as cur:
-            cur.execute(sql, (chain, wanted_keys, as_of, recorded_ts, recorded_ts, chain))
+            cur.execute(sql, (chain, wanted_keys, wanted_dims, as_of, recorded_ts, recorded_ts, chain))
             rows = [ParameterRecord(**row) for row in cur.fetchall()]
         wanted = set(keys_and_dimensions)
         return ResolvedParameters(

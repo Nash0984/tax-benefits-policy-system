@@ -327,3 +327,99 @@ def test_screener_cls_mitigations_font_preload_fallback_and_ssr_roster() -> None
     assert 'data-f="person_id"' in tbody
     assert 'data-remove="0"' in tbody
 
+
+def test_migration_053_parameter_resolution_indexes_and_sql_equivalence(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    from datetime import UTC, date, datetime, timedelta
+
+    from policy_system.interfaces.cli import main
+    from policy_system.persistence.repository import PolicyRepository
+
+    with isolated_postgres(
+        "param-res-perf-",
+        "PostgreSQL server tools are required for parameter index checks.",
+        port=55479,
+    ) as conn:
+        monkeypatch.setenv("DATABASE_URL", conn.info.dsn)
+        monkeypatch.delenv("FTI_DATABASE_URL", raising=False)
+        monkeypatch.delenv("POLICY_SYSTEM_DATABASE_URL", raising=False)
+
+        assert main(["db-sync", "--pinned"]) == 0
+        # Migration 053 must be repeatable on every deploy.
+        migration_053 = (REPO_ROOT / "migrations" / "053_parameter_resolution_indexes.sql").read_text(
+            encoding="utf-8"
+        )
+        conn.execute(migration_053, prepare=False)
+        conn.execute("VACUUM ANALYZE policy_chapters, parameters;")
+
+        rows = conn.execute(
+            """
+            SELECT i.relname, ix.indisvalid
+            FROM pg_index ix
+            JOIN pg_class i ON i.oid = ix.indexrelid
+            WHERE i.relname = ANY(%s)
+            ORDER BY i.relname;
+            """,
+            (["idx_parameters_key_dim_jur", "idx_policy_chapters_id_recorded"],),
+        ).fetchall()
+        assert rows == [
+            ("idx_parameters_key_dim_jur", True),
+            ("idx_policy_chapters_id_recorded", True),
+        ]
+
+        as_of = date(2026, 11, 15)
+        now_ts = datetime.now(UTC)
+        plan = "\n".join(
+            r[0]
+            for r in conn.execute(
+                """
+                EXPLAIN (ANALYZE, BUFFERS)
+                SELECT DISTINCT ON (p.param_key, p.dimension) p.param_id
+                FROM parameters p
+                JOIN policy_chapters c ON c.chapter_id = p.chapter_id
+                WHERE p.jurisdiction_code = ANY(%s::text[])
+                  AND p.effective_period @> %s::date
+                  AND p.recorded_period @> %s::timestamptz
+                  AND c.recorded_period @> %s::timestamptz
+                ORDER BY p.param_key ASC, p.dimension ASC, array_position(%s::text[], p.jurisdiction_code) ASC;
+                """,
+                (["phl", "pa", "us"], as_of, now_ts, now_ts, ["phl", "pa", "us"]),
+            ).fetchall()
+        )
+        assert "Index Only Scan using idx_policy_chapters_id_recorded" in plan
+
+        repo = PolicyRepository.from_urls(conn.info.dsn, allow_single_db_dev=True)
+        try:
+            snapshot = repo._current_rows.get(repo._checkout)
+            just_before = snapshot.loaded_at - timedelta(microseconds=1)
+            # Single-key, multi-key, and cross-product pairs (k1, d1), (k2, d2)
+            # where (k1, d2) and (k2, d1) may also exist in parameters.
+            pair_sets = [
+                [("fpl_100_monthly_cents", "hh_size:3")],
+                [("aca_age_curve_factor_millis", "age:0_14")],
+                [
+                    ("fed_tax_bracket_rate_bps", "b1"),
+                    ("fed_tax_bracket_upper_cents", "hoh:b1"),
+                    ("eitc_max_credit_cents", "children:2"),
+                    ("eitc_completed_phaseout_cents", "mfj:children:0"),
+                ],
+            ]
+            for pairs in pair_sets:
+                mem_res = dict(repo.resolve_parameters("phl", as_of, pairs))
+                db_res = dict(repo.resolve_parameters("phl", as_of, pairs, as_of_recorded=just_before))
+                assert mem_res == db_res
+                assert set(mem_res).issubset(set(pairs))
+
+            # Inside parameter_snapshot_cache(recorded_ts=None), a live read must stay
+            # pinned to CurrentRows even if snapshot.loaded_at is ahead of the scope's clock.
+            with repo.parameter_snapshot_cache(recorded_ts=None):
+                pinned = repo._current()
+                assert pinned is snapshot
+                assert dict(repo.resolve_parameters("phl", as_of, pair_sets[0])) == dict(
+                    repo.resolve_parameters("phl", as_of, pair_sets[0], as_of_recorded=None)
+                )
+        finally:
+            repo.close()
+
+
