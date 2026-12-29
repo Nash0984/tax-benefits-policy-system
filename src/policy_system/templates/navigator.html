@@ -1,6 +1,9 @@
 {% extends "base.html" %}
 {% block title %}{% if chapter_title %}{{ chapter_title }} ({{ ctx_jurisdiction | upper }}){% else %}Policy manual ({{ ctx_jurisdiction | upper }}){% endif %}{% endblock %}
-{% block meta %}{% if canonical_url %}<link rel="canonical" href="{{ canonical_url }}" />{% endif %}{% endblock %}
+{% block meta %}
+  <meta name="description" content="Search and read dated tax and benefit policy manual chapters, parameter tables, plain-language guides, and primary-source quotes." />
+  {% if canonical_url %}<link rel="canonical" href="{{ canonical_url }}" />{% endif %}
+{% endblock %}
 {% block extra_context_inputs %}
 <input type="hidden" name="program" value="{{ filter_program }}" />
 <input type="hidden" name="q" value="{{ filter_q }}" />

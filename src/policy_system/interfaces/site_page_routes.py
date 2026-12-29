@@ -7,6 +7,7 @@ the same paths (/, /navigator, /chat, /screener, /cliffs, /notices, /studio, /st
 
 from __future__ import annotations
 
+import hashlib
 from collections.abc import Callable
 from typing import Any
 
@@ -173,8 +174,10 @@ def create_site_page_router(service_provider: Callable[[], Any]) -> APIRouter:
     def ui_imported_source_comparison() -> HTMLResponse:
         return page("imported_source_comparison.html", "/studio/imported-sources", no_store=True)
 
+    etag_cache: dict[tuple[str, int, int], str] = {}
+
     @router.get("/static/{asset_name:path}")
-    def ui_static_asset(asset_name: str) -> Response:
+    def ui_static_asset(asset_name: str, request: Request) -> Response:
         # The path may reach into subfolders (the vendored USWDS package), never out of the root.
         static_root = STATIC_DIR.resolve()
         asset_path = (static_root / asset_name).resolve()
@@ -182,12 +185,37 @@ def create_site_page_router(service_provider: Callable[[], Any]) -> APIRouter:
             raise HTTPException(status_code=404, detail=f"Asset not found: {asset_name}")
         suffix = asset_path.suffix.lower()
         media_type = _STATIC_MIME_TYPES.get(suffix, "text/plain; charset=utf-8")
-        content = (
-            asset_path.read_text(encoding="utf-8").encode("utf-8")
-            if suffix in _TEXT_SUFFIXES or suffix not in _STATIC_MIME_TYPES
-            else asset_path.read_bytes()
+        stat = asset_path.stat()
+        cache_key = (str(asset_path), stat.st_mtime_ns, stat.st_size)
+        etag = etag_cache.get(cache_key)
+        content: bytes | None = None
+        if etag is None:
+            content = (
+                asset_path.read_text(encoding="utf-8").encode("utf-8")
+                if suffix in _TEXT_SUFFIXES or suffix not in _STATIC_MIME_TYPES
+                else asset_path.read_bytes()
+            )
+            etag = f'"{hashlib.sha256(content).hexdigest()[:16]}"'
+            if len(etag_cache) >= 256:
+                etag_cache.clear()
+            etag_cache[cache_key] = etag
+        cache_control = (
+            "public, max-age=86400"
+            if "/" in asset_name
+            else "public, max-age=3600, must-revalidate"
         )
-        headers = {"Cache-Control": "public, max-age=86400"} if "/" in asset_name else {}
+        headers = {"Cache-Control": cache_control, "ETag": etag}
+        if_none_match = request.headers.get("if-none-match", "")
+        if if_none_match:
+            candidates = [tag.strip().removeprefix("W/") for tag in if_none_match.split(",")]
+            if "*" in candidates or etag in candidates:
+                return Response(status_code=304, headers=headers)
+        if content is None:
+            content = (
+                asset_path.read_text(encoding="utf-8").encode("utf-8")
+                if suffix in _TEXT_SUFFIXES or suffix not in _STATIC_MIME_TYPES
+                else asset_path.read_bytes()
+            )
         return Response(content=content, media_type=media_type, headers=headers)
 
     return router

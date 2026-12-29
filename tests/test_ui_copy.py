@@ -122,7 +122,7 @@ def test_task_pages_explain_their_purpose_before_requesting_rule_settings(http):
         assert page.index('<main id="main-content"') < page.index("<h1>"), path
         assert page.index("<h1>") < page.index('id="settings-heading"'), path
     home = http.get("/").text
-    assert "One set of dated rules with their sources. Three ways to use it." in home
+    assert "One set of benefit rules with their sources. Three ways to use it." in home
     assert "programs are recorded" not in home
     assert 'href="/capabilities#service-coverage"' in home
     assert 'href="/developer"' in home

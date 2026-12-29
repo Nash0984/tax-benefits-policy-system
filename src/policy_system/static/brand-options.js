@@ -244,7 +244,7 @@
   }
 
   function readForm() {
-    var next = JSON.parse(JSON.stringify(currentConfiguration));
+    var next = structuredClone(currentConfiguration);
     ["neutral", "jawn", "agency"].forEach(function (key) {
       ["service_name", "tagline", "agency_name", "acronym", "expanded_name", "description",
         "palette", "typography", "treatment"].forEach(function (field) {

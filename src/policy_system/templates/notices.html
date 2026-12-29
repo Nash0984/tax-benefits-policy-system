@@ -1,5 +1,8 @@
 {% extends "base.html" %}
 {% block title %}Draft plain-language notices ({{ ctx_jurisdiction | upper }}){% endblock %}
+{% block meta %}
+  <meta name="description" content="Draft English, Spanish, or side-by-side plain-language benefit notice text with reading-level and citation checks for review." />
+{% endblock %}
 {% block extra_context_inputs %}
 <input type="hidden" name="preset" value="{{ selected_preset }}" />
 <input type="hidden" name="program" value="{{ selected_program }}" />
