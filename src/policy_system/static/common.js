@@ -16,6 +16,12 @@
     return localTime.toISOString().slice(0, 10);
   }
 
+  function isValidDate(value) {
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(value || "")) return false;
+    var date = new Date(value + "T00:00:00Z");
+    return !Number.isNaN(date.getTime()) && date.toISOString().slice(0, 10) === value;
+  }
+
   /* ---------- Settings kept in this browser ---------- */
 
   function getStoredContext() {
@@ -28,7 +34,10 @@
     } catch (_err) {
       // Private windows can block storage. The defaults still work.
     }
-    if (!/^\d{4}-\d{2}-\d{2}$/.test(ctx.as_of_date || "")) {
+    if (!/^[a-z0-9_-]{2,12}$/i.test(ctx.jurisdiction || "")) {
+      ctx.jurisdiction = DEFAULT_CONTEXT.jurisdiction;
+    }
+    if (!isValidDate(ctx.as_of_date)) {
       ctx.as_of_date = currentLocalDate();
     }
     if (!["public", "caseworker", "navigator", "vita_preparer", "policy_editor"].includes(ctx.audience)) {
@@ -45,6 +54,68 @@
       // Ignore storage errors; the page keeps working for this visit.
     }
     return merged;
+  }
+
+  function getPageContext() {
+    var context = getStoredContext();
+    var params = new URLSearchParams(window.location.search);
+    var form = document.getElementById("global-context-form");
+    var jurisdiction = form && form.elements.namedItem("jurisdiction");
+    var asOf = form && form.elements.namedItem("as_of");
+    var audience = form && form.elements.namedItem("audience");
+    var queryJurisdiction = params.get("jurisdiction");
+    var queryDate = params.get("as_of");
+    var queryAudience = params.get("audience");
+    if (params.has("jurisdiction") && /^[a-z0-9_-]{2,12}$/i.test(queryJurisdiction || "")) {
+      context.jurisdiction = queryJurisdiction.toLowerCase();
+    }
+    else if (jurisdiction && jurisdiction.value) context.jurisdiction = jurisdiction.value;
+    if (params.has("as_of") && isValidDate(queryDate)) {
+      context.as_of_date = queryDate;
+    }
+    else if (asOf && asOf.value) context.as_of_date = asOf.value;
+    if (params.has("audience") &&
+        ["public", "caseworker", "navigator", "vita_preparer", "policy_editor"].includes(queryAudience)) {
+      context.audience = queryAudience;
+    }
+    else if (audience && audience.value) context.audience = audience.value;
+    return context;
+  }
+
+  function initContextLinkPreservation() {
+    if (typeof document === "undefined" || !document.documentElement) return;
+    if (document.documentElement.dataset.contextLinksReady === "true") return;
+    document.documentElement.dataset.contextLinksReady = "true";
+    document.addEventListener("click", function (event) {
+      var target = event.target;
+      var link = target && typeof target.closest === "function"
+        ? target.closest("a[href]") : null;
+      if (!link || link.hasAttribute("download")) return;
+
+      var destination;
+      try {
+        destination = new URL(link.href, window.location.href);
+      } catch (_error) {
+        return;
+      }
+      if (destination.origin !== window.location.origin ||
+          /^\/(api|auth|static)(\/|$)/.test(destination.pathname) ||
+          destination.pathname === "/docs" ||
+          destination.pathname === "/openapi.json") return;
+
+      var params = destination.searchParams;
+      if (["jurisdiction", "as_of", "audience"].some(function (key) {
+        return params.has(key);
+      })) return;
+
+      var context = getPageContext();
+      if (!context.jurisdiction || !/^\d{4}-\d{2}-\d{2}$/.test(context.as_of_date || "") ||
+          !context.audience) return;
+      params.set("jurisdiction", context.jurisdiction);
+      params.set("as_of", context.as_of_date);
+      params.set("audience", context.audience);
+      link.href = destination.pathname + "?" + params.toString() + destination.hash;
+    }, true);
   }
 
   /* ---------- Text and number formatting ---------- */
@@ -689,7 +760,13 @@
     initMenuState();
     initBrandExplainers();
     initScrollableTables();
-    var ctx = getStoredContext();
+    var ctx = getPageContext();
+    var locationParams = new URLSearchParams(window.location.search);
+    if (["jurisdiction", "as_of", "audience"].some(function (key) {
+      return locationParams.has(key);
+    })) {
+      saveStoredContext(ctx);
+    }
     var jurSel = document.getElementById("ctx-jurisdiction");
     var dateInput = document.getElementById("ctx-as-of");
     var audSel = document.getElementById("ctx-audience");
@@ -876,6 +953,7 @@
 
   window.PolicyUI = {
     getStoredContext: getStoredContext,
+    getPageContext: getPageContext,
     saveStoredContext: saveStoredContext,
     escapeHtml: escapeHtml,
     formatDollars: formatDollars,
@@ -916,5 +994,7 @@
     initBrandExplainers: initBrandExplainers,
     initScrollableTables: initScrollableTables,
     initGlobalHeader: initGlobalHeader,
+    initContextLinkPreservation: initContextLinkPreservation,
   };
+  initContextLinkPreservation();
 })();

@@ -154,6 +154,33 @@ footer a:not([class]):hover { color: #1a4480; }
   font-size: 1.25rem;
   max-width: calc(100% - 5rem);
 }
+.site-header .site-jawn-wordmark {
+  display: block;
+  width: fit-content;
+  margin-top: 0.1rem;
+  font-size: 0.7rem;
+  line-height: 1.2;
+  --jawn-name: #ffffff;
+  --jawn-accent: #ffffff;
+  --jawn-note-ink: #1b1b1b;
+  --jawn-note-bg: #ffffff;
+  --jawn-note-border: var(--primary-dark);
+}
+.site-header .site-jawn-wordmark .jawn-wordmark__name,
+.site-header .site-jawn-wordmark .jawn-wordmark__name:hover,
+.site-header .site-jawn-wordmark .jawn-wordmark__word {
+  color: #ffffff;
+}
+.site-header .site-jawn-wordmark .jawn-wordmark__word {
+  min-width: 24px;
+  min-height: 24px;
+  font-size: 0.72em;
+  background: transparent;
+}
+.site-header .site-jawn-wordmark .jawn-wordmark__word:focus-visible {
+  outline: 3px solid #ffffff;
+  outline-offset: 3px;
+}
 .site-header .usa-logo a,
 .site-header .usa-logo a:visited {
   color: #fff;

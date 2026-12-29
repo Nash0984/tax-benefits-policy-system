@@ -103,6 +103,27 @@ def _identity_markup(branding: BrandConfiguration, area: str) -> Markup:
     )
 
 
+def _jawn_wordmark_markup(branding: BrandConfiguration, area: str) -> Markup:
+    """Render the small, product-derived JAWN wordmark with a safe text fallback."""
+    service_name = branding.for_area(area).service_name
+    product_word = next(
+        (word for word in reversed(service_name.split()) if word.casefold() != "jawn"),
+        "",
+    )
+    name_attribute = (
+        ' name="' + escape(product_word, quote=True) + '"' if product_word else ""
+    )
+    href_attribute = ' href="/"' if product_word else ""
+    fallback = (
+        '<a href="/">' + escape(product_word) + "</a> " if product_word else ""
+    )
+    return Markup(
+        '<jawn-wordmark class="site-jawn-wordmark"'
+        + name_attribute + href_attribute + ">"
+        + fallback + "JAWN</jawn-wordmark>"
+    )
+
+
 def build_site_shell(
     repo: object,
     active_path: str,
@@ -116,6 +137,7 @@ def build_site_shell(
     directory = directory if directory is not None else load_tool_directory(repo)
     area = area_for_path(active_path)
     identity = branding.for_area(area)
+    show_jawn_wordmark = getattr(branding.composition, area).show_jawn_wordmark
     active_journey = directory.journey_for_path(active_path)
 
     def link(
@@ -201,6 +223,8 @@ def build_site_shell(
         "service_name": identity.service_name,
         "html_attributes": html_attributes,
         "identity_markup": _identity_markup(branding, area),
+        "show_jawn_wordmark": show_jawn_wordmark,
+        "jawn_wordmark_markup": _jawn_wordmark_markup(branding, area),
         "journey_links": journey_links,
         "task_directory_link": task_directory_link,
         "active_journey": active_journey,

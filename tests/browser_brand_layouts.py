@@ -7,6 +7,7 @@ Chromium comes from PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH, or from "chromium" on t
 from __future__ import annotations
 
 import os
+import re
 import shutil
 import sys
 
@@ -21,6 +22,8 @@ ROUTES = (
     "/denial-proof", "/pre-issuance", "/property-relief", "/admin/brand-options",
     "/documents", "/tax-consent", "/review-queue", "/sign-in", "/benefits",
     "/staff/documents", "/staff/case-reviews", "/staff/qc-exports", "/studio/imported-sources",
+    "/journeys/benefits-help", "/journeys/casework", "/journeys/policy-rules",
+    "/journeys/software-integration", "/journeys/rules-and-integrations",
 )
 
 
@@ -52,6 +55,12 @@ def verify_layouts(origin: str) -> None:
                     ), (width, route)
                 print(f"PASS: all {len(ROUTES)} route layouts and active navigation at {width}px",
                       flush=True)
+
+            page.goto(origin + "/navigator?jurisdiction=ca&as_of=2026-06-15&audience=caseworker")
+            page.locator("#site-nav a[href='/journeys/benefits-help']").click()
+            expect(page).to_have_url(
+                re.compile(r"/journeys/benefits-help\?jurisdiction=ca&as_of=2026-06-15&audience=caseworker")
+            )
 
             page.goto(origin + "/admin/brand-options")
             # Signed out, the editor stays hidden; nothing protected is in the page shell.

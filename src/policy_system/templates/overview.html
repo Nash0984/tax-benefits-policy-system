@@ -7,15 +7,15 @@
 {% block page_header %}
 <div class="page-intro home-intro">
   <p class="eyebrow">Tax and benefits policy workbench</p>
-  <h1>One set of benefit rules with their sources. Three ways to use it.</h1>
-  <p class="usa-intro">Explore options for a household, review supporting records with your team, or connect your software directly to the rules and their citations.</p>
+  <h1>One shared rules catalog. {{ site.directory.product_journeys | length }} workspaces by audience.</h1>
+  <p class="usa-intro">Explore household options, review authorized casework, understand or maintain policy rules, or connect software. Every workspace uses the same dated rules and sources.</p>
 </div>
 
 <section class="home-wayfinding" aria-labelledby="wayfinding-heading">
-  <h2 id="wayfinding-heading">Choose the work you need to do</h2>
+  <h2 id="wayfinding-heading">Choose a workspace by audience</h2>
   <ul class="usa-card-group product-journey-list">
     {% for journey in site.directory.product_journeys %}
-    <li class="usa-card tablet:grid-col-6 desktop:grid-col-4">
+    <li class="usa-card tablet:grid-col-6 desktop:grid-col-6">
       <div class="usa-card__container product-journey-card">
         <div class="usa-card__header">
           <p class="eyebrow">{{ journey.audience }}</p>
@@ -31,7 +31,7 @@
           <p class="product-journey-outcome"><strong>Outcome:</strong> {{ journey.outcome }}</p>
         </div>
         <div class="usa-card__footer">
-          <a class="usa-button usa-button--outline" href="{{ journey.path }}">Explore this journey</a>
+          <a class="usa-button usa-button--outline" href="{{ journey.path }}">Open this workspace</a>
         </div>
       </div>
     </li>
@@ -39,7 +39,7 @@
   </ul>
   <div class="usa-alert usa-alert--info usa-alert--slim margin-top-2">
     <div class="usa-alert__body">
-      <p class="usa-alert__text">These tools use the same rules, but they do not automatically share a case, uploaded file, or entered facts. Check each tool&rsquo;s access and data-handling instructions. Results are not official agency decisions.</p>
+      <p class="usa-alert__text">All workspaces use the same dated policy rules and source citations. Each task explains its access, data handling, and handoffs; case details, files, and entered facts do not carry forward unless the task says they do. Results are not official agency decisions.</p>
     </div>
   </div>
 </section>
@@ -102,12 +102,11 @@
     <p class="eyebrow">More ways to use the same rules</p>
     <h2 class="usa-summary-box__heading margin-top-0" id="home-more-heading">Find a task or check coverage</h2>
     <div class="usa-summary-box__text">
-      <p>Use the task directory for a focused tool, check dated program coverage, or connect software to supported policy services.</p>
-      <nav class="home-supporting-links" aria-label="More service areas">
+      <p>Use the task directory when you know the result you need, or check which programs have dated coverage.</p>
+      <nav class="home-supporting-links" aria-label="Task and coverage links">
         <ul class="usa-list">
           <li><a class="usa-link" href="/tasks">Find a specific task</a></li>
           <li><a class="usa-link" href="/capabilities">Check dated program coverage</a></li>
-          <li><a class="usa-link" href="/developer">Use API and MCP access</a></li>
         </ul>
       </nav>
     </div>

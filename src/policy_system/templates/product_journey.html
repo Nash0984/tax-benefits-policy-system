@@ -15,8 +15,8 @@
   </div>
 </div>
 <section class="journey-steps" aria-labelledby="journey-steps-heading">
-  <h2 id="journey-steps-heading">Start with the task that fits</h2>
-  <p>These tasks use related policy information, but they remain separate tools. Follow a link when you need that task; entered facts do not carry forward unless the tool explicitly says so.</p>
+  <h2 id="journey-steps-heading">Tasks in this workspace</h2>
+  <p>Start with the first task if it fits; related tasks are optional. The workspaces share the same dated rules and source citations, while each task keeps its own access and data-handling boundaries. Case details, files, and entered facts do not carry forward unless the task says they do.</p>
   {% set primary_steps = journey.steps | selectattr("step_kind", "equalto", "step") | list %}
   {% if primary_steps %}
   <ol class="journey-step-list">
@@ -53,8 +53,8 @@
 {% set separate_steps = journey.steps | selectattr("step_kind", "equalto", "separate") | list %}
 {% if separate_steps %}
 <section class="journey-separate margin-top-4" aria-labelledby="journey-separate-heading">
-  <h2 id="journey-separate-heading">A separate organization workflow</h2>
-  <p>These tasks have different access, records, or authority from the main journey.</p>
+  <h2 id="journey-separate-heading">Separate paths</h2>
+  <p>These tasks have different audiences, access, records, or authority from the main workspace.</p>
   <ul class="usa-list">
     {% for step in separate_steps %}
     <li><a href="{{ step.href }}">{{ step.title }}</a> &mdash; {{ step.description }}</li>
@@ -69,7 +69,7 @@
 </section>
 
 <section class="journey-crosslinks margin-top-4" aria-labelledby="other-journeys-heading">
-  <h2 id="other-journeys-heading">Other work in this product</h2>
+  <h2 id="other-journeys-heading">Other workspaces</h2>
   <ul class="usa-list">
     {% for other in site.directory.product_journeys if other.journey_key != journey.journey_key %}
     <li><a href="{{ other.path }}">{{ other.nav_label }}</a> &mdash; {{ other.description }}</li>
@@ -78,4 +78,7 @@
   <p><a class="usa-link" href="/tasks">Find a specific task</a></p>
 </section>
 </main>
+{% endblock %}
+{% block scripts %}
+  <script src="/static/common.js"></script>
 {% endblock %}

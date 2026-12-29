@@ -1,0 +1,59 @@
+/*
+ * Adapted for this product from Nash0984/rules-jawn/rule-browser/jawn-wordmark.css.
+ * Changes: bundled as a local asset and styled in the shared product header.
+ * Licensed under Apache-2.0; see LICENSES/Apache-2.0.txt.
+ */
+jawn-wordmark { display: inline-block; }
+.jawn-wordmark { display: inline-flex; align-items: baseline; gap: .35rem; }
+.jawn-wordmark__name,
+.jawn-wordmark__name:hover {
+  color: var(--jawn-name, var(--navy, #162e51));
+  text-decoration: none;
+}
+a.jawn-wordmark__name:hover {
+  color: var(--jawn-accent, var(--primary, #005ea2));
+}
+.jawn-wordmark__jawn {
+  position: relative;
+  display: inline-block;
+}
+.jawn-wordmark__word {
+  font: inherit;
+  font-size: .72em;
+  font-weight: 700;
+  letter-spacing: .06em;
+  color: var(--jawn-accent, var(--primary, #005ea2));
+  background: none;
+  border: 0;
+  padding: .4rem .5rem;
+  margin: -.4rem -.5rem;
+  cursor: help;
+  text-decoration: underline dotted;
+  text-underline-offset: .2em;
+}
+.jawn-wordmark__note {
+  display: none;
+  position: absolute;
+  left: 0;
+  top: calc(100% + .35rem);
+  z-index: 20;
+  width: min(20rem, 80vw);
+  padding: .65rem .85rem;
+  font: 400 .92rem/1.45 var(--sans, "Helvetica Neue", Helvetica, Arial, sans-serif);
+  letter-spacing: normal;
+  text-transform: none;
+  color: var(--jawn-note-ink, var(--ink, #1b1b1b));
+  background: var(--jawn-note-bg, var(--bg, #ffffff));
+  border: 1px solid var(--jawn-note-border, var(--navy, #162e51));
+  border-radius: .25rem;
+  box-shadow: 0 6px 18px rgba(22, 46, 81, .14);
+}
+.jawn-wordmark__jawn:hover .jawn-wordmark__note,
+.jawn-wordmark__jawn:focus-within .jawn-wordmark__note,
+.jawn-wordmark__jawn.jawn-wordmark__jawn--open .jawn-wordmark__note {
+  display: block;
+}
+.jawn-wordmark__jawn.jawn-wordmark__jawn--dismissed .jawn-wordmark__note {
+  display: none;
+}
+

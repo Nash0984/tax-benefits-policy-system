@@ -1,0 +1,2 @@
+- [Audience-based product model](audience-based-product-model.md) - keep one shared rules catalog navigable through audience-specific workspaces.
+- [JAWN branding controls](jawn-branding-controls.md) - keep the compact JAWN mark separate from each area identity and individually configurable.

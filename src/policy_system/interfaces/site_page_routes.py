@@ -101,9 +101,18 @@ def create_site_page_router(service_provider: Callable[[], Any]) -> APIRouter:
             "task_brand_metadata": metadata,
         })
 
-    @router.get("/journeys/{journey_slug}", response_class=HTMLResponse)
-    def ui_product_journey(journey_slug: str) -> HTMLResponse:
+    @router.get(
+        "/journeys/{journey_slug}",
+        response_class=HTMLResponse,
+        response_model=None,
+    )
+    def ui_product_journey(journey_slug: str, request: Request) -> HTMLResponse | RedirectResponse:
         directory = load_tool_directory(repo())
+        redirect_to = directory.redirect_for_path(request.url.path)
+        if redirect_to:
+            query = request.url.query
+            destination = redirect_to + (f"?{query}" if query else "")
+            return RedirectResponse(destination, status_code=307)
         journey_path = f"/journeys/{journey_slug}"
         journey = next(
             (item for item in directory.product_journeys if item["path"] == journey_path),

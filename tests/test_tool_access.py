@@ -106,8 +106,8 @@ def test_product_journeys_connect_tasks_and_legacy_sections_redirect():
     with client() as http:
         home = http.get("/").text
         assert 'id="wayfinding-heading"' in home
-        assert home.count('class="usa-card tablet:grid-col-6 desktop:grid-col-4"') >= 3
-        assert "do not automatically share a case, uploaded file, or entered facts" in home
+        assert home.count('class="usa-card tablet:grid-col-6 desktop:grid-col-6"') == 4
+        assert "case details, files, and entered facts do not carry forward unless the task says they do" in home
         journey_labels = {item["nav_label"] for item in DIRECTORY.product_journeys}
         assert {card["group"] for card in TOOL_CARDS} <= journey_labels
         for journey in DIRECTORY.product_journeys:
@@ -117,6 +117,7 @@ def test_product_journeys_connect_tasks_and_legacy_sections_redirect():
             assert 'aria-label="Breadcrumb"' in page.text
             assert page.text.count('aria-current="page"') == 1
             assert "entered facts do not carry forward" in page.text
+            assert "Tasks in this workspace" in page.text
             for step in journey["steps"]:
                 assert f'href="{step["href"]}"' in page.text
         benefits = next(
@@ -128,6 +129,18 @@ def test_product_journeys_connect_tasks_and_legacy_sections_redirect():
         assert "The original file is not retained" in benefits_page
         assert "Sign in before scanning." in benefits_page
         assert "Pay conversion remains public." in benefits_page
+        software = next(
+            journey for journey in DIRECTORY.product_journeys
+            if journey["journey_key"] == "software-integration"
+        )
+        assert software["audience"] == "Software developers and integration teams"
+        assert DIRECTORY.journey_for_path("/developer")["journey_key"] == "software-integration"
+        legacy_rules = http.get(
+            "/journeys/rules-and-integrations?jurisdiction=pa",
+            follow_redirects=False,
+        )
+        assert legacy_rules.status_code == 307
+        assert legacy_rules.headers["location"] == "/journeys/policy-rules?jurisdiction=pa"
         for section in GOAL_SECTIONS:
             response = http.get(
                 section["path"] + "?jurisdiction=pa",

@@ -24,6 +24,7 @@ from pydantic import ValidationError
 from policy_system.interfaces.brand_settings import (
     PALETTES,
     AreaBrand,
+    BrandComposition,
     BrandConfiguration,
     BrandDirection,
     PostgresBrandStore,
@@ -51,6 +52,7 @@ ROOT = Path(__file__).resolve().parents[1]
 MIGRATION = ROOT / "migrations" / "014_brand_settings_and_site_navigation.sql"
 PRODUCT_JOURNEY_MIGRATION = ROOT / "migrations" / "024_product_journeys.sql"
 REVIEW_QUEUE_ACCESS_MIGRATION = ROOT / "migrations" / "025_review_queue_access.sql"
+SOFTWARE_WORKSPACE_MIGRATION = ROOT / "migrations" / "054_audience_based_software_workspace.sql"
 NAVIGATOR_RENAME_MIGRATION = (
     ROOT / "migrations" / "015_rename_saved_brand_to_tax_and_benefits_policy_navigator.sql"
 )
@@ -93,6 +95,7 @@ def connection(postgres_socket: str) -> Iterator[psycopg.Connection]:
         conn.execute(MIGRATION.read_text())
         conn.execute(PRODUCT_JOURNEY_MIGRATION.read_text())
         conn.execute(REVIEW_QUEUE_ACCESS_MIGRATION.read_text())
+        conn.execute(SOFTWARE_WORKSPACE_MIGRATION.read_text())
         conn.execute("TRUNCATE product_brand_settings")
         yield conn
 
@@ -122,7 +125,9 @@ def test_saved_directions_and_shared_composition_survive_reconnect(connection, p
     saved.directions.jawn.acronym = "JAWN"
     saved.directions.jawn.expanded_name = "Joint Access Welfare Net"
     saved.directions.jawn.description = "Understand tax and benefit rules and review documents."
-    saved.composition.analysis = AreaBrand(direction="jawn", palette="qc_navy")
+    saved.composition.analysis = AreaBrand(
+        direction="jawn", palette="qc_navy", show_jawn_wordmark=False,
+    )
     store = PostgresBrandStore(connection)
     assert store.read().revision == 0
     result = store.save(saved)
@@ -132,6 +137,7 @@ def test_saved_directions_and_shared_composition_survive_reconnect(connection, p
         autocommit=True,
     ) as restarted:
         assert PostgresBrandStore(restarted).read() == result
+        assert not PostgresBrandStore(restarted).read().composition.analysis.show_jawn_wordmark
         # Reapplying only the additive migration must never overwrite owner settings.
         restarted.execute(MIGRATION.read_text())
         assert PostgresBrandStore(restarted).read() == result
@@ -209,6 +215,7 @@ def test_only_platform_organization_owner_can_edit(connection):
     app = client_for(repo)
     client = TestClient(app)
     payload = BrandConfiguration().model_dump(mode="json")
+    payload["composition"]["public"]["show_jawn_wordmark"] = False
     # Without OIDC configured, protected brand settings fail closed with 503.
     assert client.get("/api/v1/admin/branding").status_code == 503
     assert client.put("/api/v1/admin/branding", json=payload).status_code == 503
@@ -229,6 +236,8 @@ def test_only_platform_organization_owner_can_edit(connection):
         assert client.get("/api/v1/admin/branding").json()["persistent"] is True
         result = client.put("/api/v1/admin/branding", json=payload)
         assert result.status_code == 200 and result.json()["revision"] == 1
+        saved = client.get("/api/v1/admin/branding").json()["configuration"]
+        assert saved["composition"]["public"]["show_jawn_wordmark"] is False
         assert client.put("/api/v1/admin/branding", json=payload).status_code == 409
     with patch.dict(os.environ, {"PLATFORM_OWNER_ORGANIZATION_ID": ""}):
             assert client.get("/api/v1/admin/branding").status_code == 403
@@ -327,9 +336,48 @@ def test_configured_acronym_has_a_separate_home_link_and_escaped_explanation():
     assert 'class="site-name" href="/">Tax and Benefits Policy Navigator' in neutral
 
 
+def test_jawn_wordmark_defaults_on_and_can_be_disabled_for_an_area():
+    existing_composition = BrandComposition.model_validate({
+        "public": {"direction": "neutral"},
+        "analysis": {"direction": "jawn"},
+    })
+    assert existing_composition.public.show_jawn_wordmark
+    assert existing_composition.analysis.show_jawn_wordmark
+    existing_composition.public.show_jawn_wordmark = False
+    assert not existing_composition.public.show_jawn_wordmark
+    assert not hasattr(
+        BrandConfiguration(composition=existing_composition).for_area("public"),
+        "show_jawn_wordmark",
+    )
+
+
+def test_jawn_wordmark_uses_the_saved_area_switch_and_local_assets():
+    config = BrandConfiguration()
+    enabled = _capabilities_page(config)
+    assert '<jawn-wordmark class="site-jawn-wordmark" name="Navigator" href="/">' in enabled
+    assert '<a href="/">Navigator</a> JAWN</jawn-wordmark>' in enabled
+    assert 'href="/static/jawn-wordmark.css"' in enabled
+    assert 'src="/static/jawn-wordmark.js"' in enabled
+
+    config.composition.public.show_jawn_wordmark = False
+    disabled = _capabilities_page(config)
+    assert "site-jawn-wordmark" not in disabled
+    assert "/static/jawn-wordmark.css" not in disabled
+    assert "/static/jawn-wordmark.js" not in disabled
+
+
+def test_brand_admin_has_an_area_level_jawn_switch():
+    source = (ROOT / "src/policy_system/static/brand-options.js").read_text()
+    assert "Show the small JAWN mark" in source
+    assert '"composition." + area + ".show_jawn_wordmark"' in source
+    assert "input.checked" in source
+
+
 def test_actual_primary_and_dedicated_routes_receive_area_identity(connection):
     config = BrandConfiguration()
-    config.composition.analysis = AreaBrand(direction="jawn", palette="harbor")
+    config.composition.analysis = AreaBrand(
+        direction="jawn", palette="harbor", show_jawn_wordmark=False,
+    )
     config.composition.staff = AreaBrand(direction="agency", typography="editorial")
     config.directions.agency.agency_name = "Agency & Policy"
     PostgresBrandStore(connection).save(config)
@@ -345,12 +393,16 @@ def test_actual_primary_and_dedicated_routes_receive_area_identity(connection):
             assert 'data-brand-palette="harbor"' in page.text
             assert 'aria-describedby="brand-explanation-analysis">JAWN</summary>' in page.text
             assert "<strong>Joint Access Welfare Net</strong>" in page.text
+            assert "site-jawn-wordmark" not in page.text
         if path == "/staff":
             assert "Agency &amp; Policy" in page.text
             assert 'data-brand-typography="editorial"' in page.text
+        if area_for_path(path) == "public":
+            assert "site-jawn-wordmark" in page.text
     assert client.get("/api/v1/capabilities").json() == TOOL_CARDS
     assert "This public check never authorizes issuance." in client.get("/tasks").text
     assert client.get("/api/v1/branding").headers["cache-control"] == "no-store, private"
+    assert client.get("/api/v1/branding").json()["composition"]["public"]["show_jawn_wordmark"]
     # A seed repository has no saved settings, so its pages keep the default identity.
     page = TestClient(client_for(SeedSqlMemoryRepository())).get("/").text
     assert 'class="site-name" href="/">Tax and Benefits Policy Navigator' in page
@@ -385,6 +437,7 @@ def test_postgres_and_seed_repositories_read_the_same_site_navigation(connection
             MIGRATION.read_text(),
             PRODUCT_JOURNEY_MIGRATION.read_text(),
             REVIEW_QUEUE_ACCESS_MIGRATION.read_text(),
+            SOFTWARE_WORKSPACE_MIGRATION.read_text(),
         ))
     )
     from_tables = PolicyRepository(connection).read_site_navigation()
@@ -392,10 +445,11 @@ def test_postgres_and_seed_repositories_read_the_same_site_navigation(connection
     assert from_tables == SeedSqlMemoryRepository().read_site_navigation()
     assert len(from_tables.capability_cards) == len(TOOL_CARDS)
     assert [item["journey_key"] for item in from_tables.product_journeys] == [
-        "benefits-help", "casework", "rules-and-integrations",
+        "benefits-help", "casework", "rules-and-integrations", "software-integration",
     ]
     # Running the migration again refreshes the rows without duplicating them.
     connection.execute(MIGRATION.read_text())
     connection.execute(PRODUCT_JOURNEY_MIGRATION.read_text())
     connection.execute(REVIEW_QUEUE_ACCESS_MIGRATION.read_text())
+    connection.execute(SOFTWARE_WORKSPACE_MIGRATION.read_text())
     assert PolicyRepository(connection).read_site_navigation() == from_seed

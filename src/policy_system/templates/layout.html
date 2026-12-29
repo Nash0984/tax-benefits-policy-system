@@ -14,6 +14,9 @@
   <script>document.documentElement.className += " js";</script>
   {% block head_extra %}{% endblock %}
   <link rel="stylesheet" href="/static/brand-tokens.css" />
+  {% if site.show_jawn_wordmark | default(false) %}
+  <link rel="stylesheet" href="/static/jawn-wordmark.css" />
+  {% endif %}
   {% block brand_extra %}{% endblock %}
 </head>
 <body{% block body_attributes %}{% endblock %}>
@@ -23,6 +26,7 @@
     <div class="usa-navbar">
       <div class="usa-logo">
         {{ site.identity_markup }}
+        {% if site.show_jawn_wordmark | default(false) %}{{ site.jawn_wordmark_markup }}{% endif %}
       </div>
       <button type="button" class="usa-menu-btn menu-button" id="menu-button" aria-expanded="false" aria-controls="site-nav">Menu</button>
     </div>
@@ -72,6 +76,9 @@
   </footer>
   {% endblock %}
   {% block scripts %}{% endblock %}
+  {% if site.show_jawn_wordmark | default(false) %}
+  <script type="module" src="/static/jawn-wordmark.js"></script>
+  {% endif %}
   <script src="/static/uswds/js/uswds.min.js"></script>
 </body>
 </html>

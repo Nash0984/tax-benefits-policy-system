@@ -104,6 +104,27 @@
     return { field: field, select: select };
   }
 
+  function makeCheckboxField(labelText, name, value, help) {
+    var field = textNode("div", null, "field brand-checkbox-field");
+    var id = "brand-" + name.replace(/[^a-z0-9-]/gi, "-");
+    var label = document.createElement("label");
+    label.className = "brand-checkbox-label";
+    var input = document.createElement("input");
+    input.type = "checkbox";
+    input.id = id;
+    input.name = name;
+    input.checked = value === true;
+    label.append(input, document.createTextNode(" " + labelText));
+    field.appendChild(label);
+    if (help) {
+      var hint = textNode("span", help, "field-hint brand-field-note");
+      hint.id = id + "-hint";
+      input.setAttribute("aria-describedby", hint.id);
+      field.appendChild(hint);
+    }
+    return { field: field, input: input };
+  }
+
   function makeTextField(labelText, name, value, maxLength, required, help) {
     var field = textNode("div", null, "field");
     var id = "brand-" + name;
@@ -238,6 +259,12 @@
       selects.appendChild(makeSelect("Treatment override", "composition." + area + ".treatment",
         metadata.treatments, assignment.treatment, true).field);
       card.appendChild(selects);
+      card.appendChild(makeCheckboxField(
+        "Show the small JAWN mark",
+        "composition." + area + ".show_jawn_wordmark",
+        assignment.show_jawn_wordmark,
+        "Adds the compact JAWN wordmark without replacing this area's product identity.",
+      ).field);
       fragment.appendChild(card);
     });
     compositionRoot.replaceChildren(fragment);
@@ -253,9 +280,10 @@
       });
     });
     areaOrder.forEach(function (area) {
-      ["direction", "palette", "typography", "treatment"].forEach(function (field) {
+      ["direction", "palette", "typography", "treatment", "show_jawn_wordmark"].forEach(function (field) {
         var input = form.elements.namedItem("composition." + area + "." + field);
-        next.composition[area][field] = input.value || null;
+        next.composition[area][field] = field === "show_jawn_wordmark"
+          ? input.checked : input.value || null;
       });
     });
     return next;

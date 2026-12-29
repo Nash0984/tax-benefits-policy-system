@@ -187,6 +187,18 @@ def parse_site_navigation_sql(sql_text: str) -> SiteNavigationData:
                 ),
             }) for row in rows)
     nav_by_path = {row["path"]: (order, row) for order, row in nav}
+    journeys_by_key = {
+        row["journey_key"]: (order, row)
+        for order, row in journeys
+    }
+    steps_by_key = {
+        (row["journey_key"], row["step_order"]): row
+        for row in journey_steps
+    }
+    routes_by_path = {
+        row["route_path"]: (order, row)
+        for order, row in journey_routes
+    }
     return SiteNavigationData(
         goal_sections=[row for _, row in sorted(goals, key=lambda item: item[0])],
         staff_pages=sorted(staff, key=lambda row: row["path"]),
@@ -196,13 +208,19 @@ def parse_site_navigation_sql(sql_text: str) -> SiteNavigationData:
         workspace_nav=[
             row for _, row in sorted(nav_by_path.values(), key=lambda item: (item[0], item[1]["path"]))
         ],
-        product_journeys=[row for _, row in sorted(journeys, key=lambda item: item[0])],
+        product_journeys=[
+            row for _, row in sorted(
+                journeys_by_key.values(),
+                key=lambda item: (item[0], item[1]["journey_key"]),
+            )
+        ],
         product_journey_steps=sorted(
-            journey_steps, key=lambda row: (row["journey_key"], row["step_order"]),
+            steps_by_key.values(),
+            key=lambda row: (row["journey_key"], row["step_order"]),
         ),
         product_journey_routes=[
             row for _, row in sorted(
-                journey_routes,
+                routes_by_path.values(),
                 key=lambda item: (item[0], item[1]["route_path"]),
             )
         ],
@@ -226,6 +244,7 @@ class SeedSiteNavigationMixin:
                 REPO_ROOT_DIR / "migrations" / SITE_NAVIGATION_MIGRATION,
                 REPO_ROOT_DIR / "migrations" / "024_product_journeys.sql",
                 REPO_ROOT_DIR / "migrations" / "025_review_queue_access.sql",
+                REPO_ROOT_DIR / "migrations" / "054_audience_based_software_workspace.sql",
             )
             with _SEED_LOCK:
                 if self._site_navigation is None:

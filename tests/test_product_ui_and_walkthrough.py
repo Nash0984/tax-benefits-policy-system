@@ -54,7 +54,7 @@ class ProductUiAndWalkthroughTests(unittest.TestCase):
 
         overview = client.get("/")
         self.assertEqual(overview.status_code, 200)
-        self.assertIn("One set of benefit rules with their sources. Three ways to use it.", overview.text)
+        self.assertIn("One shared rules catalog. 4 workspaces by audience.", overview.text)
         self.assertIn("Sample Household Scenarios", overview.text)
         self.assertIn('<span class="brand-tag">v5.1.0</span>', overview.text)
         self.assertNotIn("v4.4.0 Server-Rendered", overview.text)

@@ -89,6 +89,63 @@ assert.ok(target.innerHTML.includes("&lt;script&gt;"));
     )
 
 
+def test_navigation_keeps_current_context_and_respects_explicit_link_context():
+    node = shutil.which("node")
+    if node is None:
+        pytest.skip("Node is required to execute the shared browser JavaScript.")
+    script = r"""
+const assert = require("node:assert/strict");
+const listeners = {};
+global.window = {
+  location: {
+    href: "https://app.example/staff",
+    origin: "https://app.example",
+    search: "?jurisdiction=ca&as_of=2026-06-15&audience=caseworker"
+  }
+};
+global.document = {
+  documentElement: {dataset: {}},
+  getElementById() { return null; },
+  addEventListener(name, handler) { listeners[name] = handler; }
+};
+global.localStorage = {
+  getItem() {
+    return JSON.stringify({
+      jurisdiction: "pa", as_of_date: "2026-12-29", audience: "public"
+    });
+  },
+  setItem() {}
+};
+require(process.argv[1]);
+function link(href) {
+  return {href, hasAttribute() { return false; }};
+}
+function click(target) {
+  listeners.click({target: {closest() { return target; }}});
+}
+const task = link("https://app.example/tasks?program=SNAP#referral-finder");
+click(task);
+const taskUrl = new URL(task.href, window.location.href);
+assert.equal(taskUrl.searchParams.get("program"), "SNAP");
+assert.equal(taskUrl.searchParams.get("jurisdiction"), "ca");
+assert.equal(taskUrl.searchParams.get("as_of"), "2026-06-15");
+assert.equal(taskUrl.searchParams.get("audience"), "caseworker");
+assert.equal(taskUrl.hash, "#referral-finder");
+const intentional = link(
+  "https://app.example/navigator?jurisdiction=ny&as_of=2025-01-01&audience=public"
+);
+click(intentional);
+assert.equal(intentional.href,
+  "https://app.example/navigator?jurisdiction=ny&as_of=2025-01-01&audience=public");
+"""
+    subprocess.run(
+        [node, "-e", script, str(STATIC_DIR / "common.js")],
+        check=True,
+        capture_output=True,
+        text=True,
+    )
+
+
 def test_privacy_and_source_copy_distinguishes_actions_and_processing_location():
     home = (UI / "overview.html").read_text()
     assert "a calculation does not fetch government sites live" in home
@@ -122,7 +179,7 @@ def test_task_pages_explain_their_purpose_before_requesting_rule_settings(http):
         assert page.index('<main id="main-content"') < page.index("<h1>"), path
         assert page.index("<h1>") < page.index('id="settings-heading"'), path
     home = http.get("/").text
-    assert "One set of benefit rules with their sources. Three ways to use it." in home
+    assert "One shared rules catalog. 4 workspaces by audience." in home
     assert "programs are recorded" not in home
     assert 'href="/capabilities#service-coverage"' in home
     assert 'href="/developer"' in home

@@ -157,6 +157,7 @@ class AreaBrand(BaseModel):
     model_config = ConfigDict(extra="forbid")
 
     direction: DirectionId = "neutral"
+    show_jawn_wordmark: bool = True
     palette: PaletteId | None = None
     typography: Typography | None = None
     treatment: Treatment | None = None
@@ -184,7 +185,7 @@ class BrandConfiguration(BaseModel):
         assignment: AreaBrand = getattr(self.composition, area)
         saved: BrandDirection = getattr(self.directions, assignment.direction)
         return saved.model_copy(update=assignment.model_dump(
-            exclude={"direction"}, exclude_none=True,
+            exclude={"direction", "show_jawn_wordmark"}, exclude_none=True,
         ))
 
 

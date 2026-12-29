@@ -1,0 +1,25 @@
+modules = ["nodejs-26", "python-base-3.13"]
+
+[workflows]
+runButton = "Project"
+
+[[workflows.workflow]]
+name = "Project"
+mode = "parallel"
+author = "agent"
+
+[[workflows.workflow.tasks]]
+task = "workflow.run"
+args = "Start application"
+
+[[workflows.workflow]]
+name = "Start application"
+author = "agent"
+
+[workflows.workflow.metadata]
+outputType = "webview"
+
+[[workflows.workflow.tasks]]
+task = "shell.exec"
+args = "env -u DATABASE_URL -u FTI_DATABASE_URL PYTHONPATH=src Z3_LIBRARY_PATH=.venv/lib/python3.12/site-packages/z3/lib LD_LIBRARY_PATH=.venv/lib/python3.12/site-packages/z3/lib:/nix/store/cc0ijkfyazlb8irp94pfd44ay8c8vjv6-cpplibs/lib POLICY_SYSTEM_ALLOW_SEED_SQL_DEV=1 .venv/bin/policy-system serve --seed-sql-dev --host 0.0.0.0 --port 5000"
+waitForPort = 5000

@@ -32,8 +32,8 @@
       </section>
 
       <section class="capability-next-step margin-top-4" aria-labelledby="capability-directory-heading">
-        <h2 id="capability-directory-heading">Choose a product journey</h2>
-        <p>Program coverage is shared across the product&rsquo;s household, casework, and policy journeys. Each task explains its own access and data-handling rules.</p>
+        <h2 id="capability-directory-heading">Choose a workspace</h2>
+        <p>Program coverage is shared across all audience workspaces. Each task explains its own access and data-handling rules.</p>
         <ul class="usa-list">
           {% for journey in site.directory.product_journeys %}
           <li><a href="{{ journey.path }}">{{ journey.nav_label }}</a> &mdash; {{ journey.description }}</li>
