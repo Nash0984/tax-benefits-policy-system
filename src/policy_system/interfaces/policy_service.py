@@ -401,16 +401,17 @@ class PolicyService:
         *,
         record_audit: bool = True,
     ) -> HumanCenteredEvaluationResponse:
-        recorded_ts = req.case.as_of_recorded or datetime.now(UTC)
-        raw_eval, response = self._evaluate_household_view(req, recorded_ts)
+        explicit_recorded = req.case.as_of_recorded
+        raw_eval, response = self._evaluate_household_view(req, explicit_recorded)
         if not record_audit or not audit_logging_enabled_from_env():
             return response
+        audit_recorded_ts = explicit_recorded or datetime.now(UTC)
         all_citations = sorted({cite for det in raw_eval.results for cite in det.citations})
         audit_id = self._repo.record_audit_event(
             workflow_role=req.audience,
             jurisdiction=req.case.jurisdiction,
             as_of_date=req.case.as_of_date,
-            as_of_recorded=recorded_ts,
+            as_of_recorded=audit_recorded_ts,
             input_payload=cast(
                 dict[str, Any],
                 jsonable_encoder(req, exclude={"case": {"published_rule_facts"}}),
@@ -430,12 +431,16 @@ class PolicyService:
         return nullcontext()
 
     def _evaluate_household_view(
-        self, req: EvaluationRequest, recorded_ts: datetime,
+        self, req: EvaluationRequest, recorded_ts: datetime | None,
     ) -> tuple[MultiProgramEvaluation, HumanCenteredEvaluationResponse]:
-        # Pin one recorded time for the whole evaluation, so the result, the cited chapters,
-        # the Z3 snapshot and the proofs all read the same version of the rules.
+        # Pin one recorded time (or live snapshot) for the whole evaluation, so the result,
+        # cited chapters, Z3 snapshot and proofs all read the same version of the rules.
         with self.parameter_snapshot_scope(recorded_ts=recorded_ts):
-            case = req.case.model_copy(update={"as_of_recorded": recorded_ts})
+            case = (
+                req.case.model_copy(update={"as_of_recorded": recorded_ts})
+                if recorded_ts is not None
+                else req.case
+            )
             raw_eval = self._evaluator.evaluate_all(req.members, case)
             active_chapters = self._repo.list_chapters(
                 as_of=req.case.as_of_date,

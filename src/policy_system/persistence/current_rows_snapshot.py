@@ -104,6 +104,9 @@ class CurrentRows:
     _parents: dict[str, str | None] = field(init=False, repr=False)
     _chapters_by_jurisdiction: dict[str, list[PolicyChapterRecord]] = field(init=False, repr=False)
     _parameters_by_jurisdiction: dict[str, list[ParameterRecord]] = field(init=False, repr=False)
+    _parameters_by_jur_and_pair: dict[tuple[str, str, str], list[ParameterRecord]] = field(
+        init=False, repr=False
+    )
     _parameters_by_chapter: dict[str, list[ParameterRecord]] = field(init=False, repr=False)
     _chapter_ids: frozenset[str] = field(init=False, repr=False)
 
@@ -116,15 +119,22 @@ class CurrentRows:
         for rows in by_jurisdiction.values():
             rows.sort(key=lambda c: (c.program, c.slug))
         set_attr(self, "_chapters_by_jurisdiction", by_jurisdiction)
-        set_attr(self, "_chapter_ids", frozenset(c.chapter_id for c in self.chapters))
+        chapter_ids = frozenset(c.chapter_id for c in self.chapters)
+        set_attr(self, "_chapter_ids", chapter_ids)
         params_by_jurisdiction: dict[str, list[ParameterRecord]] = {}
+        params_by_jur_and_pair: dict[tuple[str, str, str], list[ParameterRecord]] = {}
         params_by_chapter: dict[str, list[ParameterRecord]] = {}
         for param in self.parameters:
             params_by_jurisdiction.setdefault(param.jurisdiction_code, []).append(param)
+            if param.chapter_id in chapter_ids:
+                params_by_jur_and_pair.setdefault(
+                    (param.jurisdiction_code, param.param_key, param.dimension), []
+                ).append(param)
             params_by_chapter.setdefault(param.chapter_id, []).append(param)
         for rows_by_chapter in params_by_chapter.values():
             rows_by_chapter.sort(key=lambda p: (p.param_key, p.dimension))
         set_attr(self, "_parameters_by_jurisdiction", params_by_jurisdiction)
+        set_attr(self, "_parameters_by_jur_and_pair", params_by_jur_and_pair)
         set_attr(self, "_parameters_by_chapter", params_by_chapter)
 
     def list_jurisdictions(self) -> list[JurisdictionRecord]:
@@ -164,14 +174,27 @@ class CurrentRows:
     ) -> dict[tuple[str, str], ParameterRecord]:
         """The first figure along the chain for each key and dimension, as resolve_parameters
         reads it in SQL: its chapter is current and its dates hold ``as_of``."""
-        wanted_set = set(wanted) if wanted is not None else None
         found: dict[tuple[str, str], ParameterRecord] = {}
+        if wanted is not None:
+            for pair in wanted:
+                if pair in found:
+                    continue
+                param_key, dimension = pair
+                for code in chain:
+                    for param in self._parameters_by_jur_and_pair.get(
+                        (code, param_key, dimension), ()
+                    ):
+                        if _in_dates(as_of, param.effective_from, param.effective_to):
+                            found[pair] = param
+                            break
+                    if pair in found:
+                        break
+            return found
         for code in chain:
             for param in self._parameters_by_jurisdiction.get(code, []):
                 pair = (param.param_key, param.dimension)
                 if (
                     pair not in found
-                    and (wanted_set is None or pair in wanted_set)
                     and param.chapter_id in self._chapter_ids
                     and _in_dates(as_of, param.effective_from, param.effective_to)
                 ):
