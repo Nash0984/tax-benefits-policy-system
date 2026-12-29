@@ -181,9 +181,119 @@ SNAP_GROSS_LIMIT_CHAPTERS: tuple[tuple[str, str], ...] = (
     ("60000000-0000-4000-8000-000000000197", "Wyoming"),
 )
 
+def _california_chip(chapter_id: str, fiscal_year: int) -> FigureChapterText:
+    return FigureChapterText(
+        chapter_id=chapter_id,
+        param_key="chip_child_magi_limit_bps",
+        dimension="default",
+        title=(
+            "California Medi-Cal / CCHIP Children's Ceiling "
+            f"({{limit}} FPL statewide; {{cchip_limit}} CCHIP, FY{fiscal_year} Period)"
+        ),
+        public_summary=(
+            "California covers children under age 19 through Medi-Cal up to {limit} FPL statewide "
+            "and through the County Children's Health Initiative Program (CCHIP) up to "
+            "{cchip_limit} FPL in San Francisco, San Mateo, and Santa Clara counties."
+        ),
+        practitioner_guide=(
+            "Apply the {limit} FPL ({bps} bps) statewide children's MAGI ceiling in California, "
+            "or {cchip_limit} FPL for CCHIP in San Francisco (06075), San Mateo (06081), and "
+            "Santa Clara (06085) counties."
+        ),
+        also=(("cchip_limit", "chip_child_magi_limit_bps", "county_fips:06075"),),
+    )
+
+
+def _pfml_schedule(chapter_id: str, name: str) -> FigureChapterText:
+    return FigureChapterText(
+        chapter_id=chapter_id,
+        param_key="pfml_max_weekly_benefit_cents",
+        dimension="default",
+        title=f"{name} Paid Family and Medical Leave / State TDI Statutory Benefit Schedule",
+        public_summary=(
+            f"{name} operates mandatory paid leave / TDI replacing up to {{replacement}} of wages "
+            "(capped at {limit}/week for up to {max_weeks} weeks)."
+        ),
+        practitioner_guide=(
+            "Models statutory weekly wage replacement during qualifying caregiving, bonding, or "
+            "medical disability leave (maximum {limit}/week, up to {replacement} replacement, "
+            "{max_weeks} weeks)."
+        ),
+        also=(
+            ("replacement", "pfml_replacement_rate_bps"),
+            ("max_weeks", "pfml_max_weeks"),
+        ),
+    )
+
+
+def _ui_base_period(chapter_id: str, code: str) -> FigureChapterText:
+    return FigureChapterText(
+        chapter_id=chapter_id,
+        param_key="ui_min_base_period_wages_cents",
+        dimension="default",
+        title=f"{code} Unemployment Insurance 4-Quarter Base-Period Formula",
+        public_summary=(
+            f"Governs {code} UI high-quarter divisor ({{divisor}}), minimum base-period wages "
+            "({limit}), and multi-quarter distribution test."
+        ),
+        practitioner_guide=(
+            f"Apply {code} high-quarter divisor {{divisor}} and {{limit}} monetary threshold "
+            "across regular or alternate base-period quarters."
+        ),
+        also=(("divisor", "ui_high_quarter_divisor"),),
+    )
+
+
+def _pfml_base_period(chapter_id: str, code: str) -> FigureChapterText:
+    return FigureChapterText(
+        chapter_id=chapter_id,
+        param_key="pfml_min_base_period_wages_cents",
+        dimension="default",
+        title=f"{code} Paid Family and Medical Leave / TDI Base-Period Monetary Floor",
+        public_summary=(
+            f"Specifies {code}'s minimum 4-quarter base-period covered earnings ({{limit}}) for "
+            "PFML/TDI benefits."
+        ),
+        practitioner_guide=(
+            "Verify regular or alternate 4-quarter base-period wages >= {limit} and qualifying "
+            "leave event."
+        ),
+    )
+
+
+PFML_SCHEDULE_CHAPTERS: tuple[tuple[str, str], ...] = (
+    ("8de6187d-d1ee-5e6e-8717-90fac1fdea2b", "California"),
+    ("f02e20cd-a8c6-51b7-a1da-19bb571d5f87", "Colorado"),
+    ("e5c62d77-cf8b-5c26-8c2f-63fcc2d46453", "Connecticut"),
+    ("7088d19b-76ac-5a73-af3f-ec68b7817bf6", "District of Columbia"),
+    ("407e1686-dc81-50a6-a5f7-9f5779f6f955", "Hawaii"),
+    ("24b3a38b-302f-556c-99cb-afd5b157e935", "Maine"),
+    ("6c0ece42-8e4f-5d30-b4d6-e793b089f234", "Massachusetts"),
+    ("4bbec4e6-e578-5e3f-a7dc-f1a4bf7cd9f6", "Minnesota"),
+    ("29124843-cc10-5ac0-a157-2ee3febf110f", "New Jersey"),
+    ("b4ea9fe0-3e5e-5269-a85d-ccc1c9f52ba3", "New York"),
+    ("4d3a812e-a161-59f5-978a-3dfa41e9ebdc", "Rhode Island"),
+    ("f781c937-ff3b-593c-93da-4acc53e74a61", "Washington"),
+)
+
+UI_BASE_PERIOD_CHAPTERS: tuple[tuple[str, str], ...] = (
+    ("4f11f47c-187d-5a88-95f8-8347263cd4c6", "PA"),
+    ("8d135587-c9fe-569f-bf94-9672818b9d43", "NY"),
+    ("fe800a30-8b77-595c-9cca-152e52eb543f", "NJ"),
+)
+
+PFML_BASE_PERIOD_CHAPTERS: tuple[tuple[str, str], ...] = (
+    ("6840f4d0-ef89-570d-b005-72a6e50248a4", "ME"),
+    ("868c2c08-016f-5f78-ac49-41926d870768", "MN"),
+    ("39a80b42-1f7e-5f2e-bc8c-64637f6c754a", "NJ"),
+    ("54cc113b-c17d-567c-8da8-4b2e7052a27c", "RI"),
+)
+
 FIGURE_CHAPTER_TEXTS: tuple[FigureChapterText, ...] = (
     _pennsylvania_chip("20000000-0000-4000-8000-000000000007", 2027),
     _pennsylvania_chip("21000000-0000-4000-8000-000000000007", 2026),
+    _california_chip("20000000-0000-4000-8000-000000000012", 2027),
+    _california_chip("21000000-0000-4000-8000-000000000012", 2026),
     *(
         _nebraska_snap_gross_limit(chapter_id)
         if name == "Nebraska"
@@ -192,6 +302,9 @@ FIGURE_CHAPTER_TEXTS: tuple[FigureChapterText, ...] = (
         else _snap_gross_limit(chapter_id, name)
         for chapter_id, name in SNAP_GROSS_LIMIT_CHAPTERS
     ),
+    *(_pfml_schedule(chapter_id, name) for chapter_id, name in PFML_SCHEDULE_CHAPTERS),
+    *(_ui_base_period(chapter_id, code) for chapter_id, code in UI_BASE_PERIOD_CHAPTERS),
+    *(_pfml_base_period(chapter_id, code) for chapter_id, code in PFML_BASE_PERIOD_CHAPTERS),
 )
 
 
@@ -201,6 +314,14 @@ def _percent(value: int) -> str:
 
 def _dollars(cents: int) -> str:
     return f"${cents // 100:,}" if cents % 100 == 0 else f"${cents / 100:,.2f}"
+
+
+def _format_unit(unit: str) -> Callable[[int], str]:
+    if unit == "bps":
+        return _percent
+    if unit == "cents":
+        return _dollars
+    return str
 
 
 def _long_date(day: date) -> str:
@@ -235,8 +356,12 @@ def chapter_text_updates(
 ) -> dict[str, dict[str, str]]:
     """The text columns each listed chapter should hold, from the current rows, by chapter id."""
     by_figure: dict[tuple[str, str, str], list[ParameterRecord]] = {}
+    by_jur_figure: dict[tuple[str, str, str], list[ParameterRecord]] = {}
     for row in rows:
         by_figure.setdefault((row.chapter_id, row.param_key, row.dimension), []).append(row)
+        by_jur_figure.setdefault(
+            (row.jurisdiction_code, row.param_key, row.dimension), []
+        ).append(row)
     updates: dict[str, dict[str, str]] = {}
     for text in texts:
         found = sorted(
@@ -245,20 +370,34 @@ def chapter_text_updates(
         )
         if not found:
             continue
-        if any(row.unit != "bps" for row in found):
-            raise ValueError(f"{text.param_key}: chapter text needs a bps figure")
-        number = {
-            "limit": _with_dates(found, _percent),
-            "bps": _with_dates(found, lambda value: f"{value} bps"),
-        }
+        unit = found[0].unit
+        if any(row.unit != unit for row in found):
+            raise ValueError(f"{text.param_key}: chapter text needs a single unit")
+        number: dict[str, str] = {"limit": _with_dates(found, _format_unit(unit))}
+        if unit == "bps":
+            number["bps"] = _with_dates(found, lambda value: f"{value} bps")
         for placeholder, key, *dimension in text.also:
+            dim = dimension[0] if dimension else "default"
             more = sorted(
-                by_figure.get((text.chapter_id, key, dimension[0] if dimension else "default"), []),
+                by_figure.get((text.chapter_id, key, dim), []),
                 key=lambda row: row.effective_from,
             )
             if not more:
+                jur = found[0].jurisdiction_code
+                start = found[0].effective_from
+                end = found[-1].effective_to
+                more = sorted(
+                    [
+                        r
+                        for r in by_jur_figure.get((jur, key, dim), [])
+                        if (end is None or r.effective_from < end)
+                        and (r.effective_to is None or r.effective_to > start)
+                    ],
+                    key=lambda row: row.effective_from,
+                )
+            if not more:
                 continue
-            number[placeholder] = _with_dates(more, _percent if more[0].unit == "bps" else _dollars)
+            number[placeholder] = _with_dates(more, _format_unit(more[0].unit))
         if any(placeholder not in number for placeholder, *_ in text.also):
             continue
         updates[text.chapter_id] = {

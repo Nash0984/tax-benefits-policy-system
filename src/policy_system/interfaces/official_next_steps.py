@@ -51,10 +51,10 @@ VERIFIED_REFERRALS = [
     {
         "jurisdiction": "nyc",
         "program": "*",
-        "title": "New York myBenefits",
-        "description": "Use New York's official benefits portal.",
-        "url": "https://mybenefits.ny.gov/mybenefits/begin",
-        "source_label": "New York State",
+        "title": "NYC ACCESS HRA",
+        "description": "Apply for or manage New York City benefits through ACCESS HRA.",
+        "url": "https://a069-access.nyc.gov/",
+        "source_label": "New York City Department of Social Services / HRA",
         "scope": "general",
     },
     {

@@ -183,6 +183,30 @@ SERIES_ENDS_MARKER = "the figure ends here because the schedule has no such brac
 RULE_RESCINDED_MARKER = "the figure ends here because the rule that set it was rescinded"
 
 
+def _load_pending_publications(repo: PolicyRepositoryProtocol) -> list[dict[str, str]]:
+    """Return pending_agency_publications rows from either the seed repo or PostgreSQL."""
+    in_memory = getattr(repo, "pending_publications", None)
+    if in_memory is not None:
+        return list(in_memory)
+    checkout = getattr(repo, "_checkout", None)
+    if callable(checkout):
+        from psycopg.rows import dict_row
+
+        sql = (
+            "SELECT publication_id, jurisdiction_code, param_key, dimension, "
+            "pending_from::text AS pending_from, expected_release_window, "
+            "governing_citation, agency_source_url "
+            "FROM pending_agency_publications ORDER BY publication_id ASC;"
+        )
+        with checkout() as conn, conn.cursor(row_factory=dict_row) as cur:
+            cur.execute(sql)
+            return [
+                {k: str(v) for k, v in row.items()}
+                for row in cur.fetchall()
+            ]
+    return []
+
+
 def audit_sql_parameter_windows(
     repo: PolicyRepositoryProtocol,
     as_of_date: date,
@@ -194,7 +218,7 @@ def audit_sql_parameter_windows(
     """
     all_params: list[ParameterRecord] = repo.list_all_parameter_records()
     deprecated_map: dict[tuple[str, str, str], date] = getattr(repo, 'deprecated_params', {})
-    pending_pubs: list[dict[str, str]] = list(getattr(repo, 'pending_publications', []))
+    pending_pubs: list[dict[str, str]] = _load_pending_publications(repo)
     pending_keys = {(p['jurisdiction_code'], p['param_key'], p['dimension']) for p in pending_pubs}
     deprecated_count = 0
     by_series: dict[tuple[str, str, str], list[ParameterRecord]] = {}

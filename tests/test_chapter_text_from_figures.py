@@ -43,6 +43,18 @@ def _all_text(chapter: PolicyChapterRecord) -> str:
     return " ".join(getattr(chapter, column) for column in TEXT_COLUMNS)
 
 
+def _format_value(figure: ParameterRecord) -> str:
+    if figure.unit == "bps":
+        return f"{figure.value_int / 100:g}%"
+    if figure.unit == "cents":
+        return (
+            f"${figure.value_int // 100:,}"
+            if figure.value_int % 100 == 0
+            else f"${figure.value_int / 100:,.2f}"
+        )
+    return str(figure.value_int)
+
+
 def test_the_seed_chapters_show_their_current_figure() -> None:
     seed = SeedSqlMemoryRepository()
     chapters = {chapter.chapter_id: chapter for chapter, _, _ in seed.chapters}
@@ -53,11 +65,11 @@ def test_the_seed_chapters_show_their_current_figure() -> None:
         chapter = chapters[text.chapter_id]
         rows = figures[(text.chapter_id, text.param_key, text.dimension)]
         for figure in rows:
-            percent = f"{figure.value_int / 100:g}%"
+            formatted = _format_value(figure)
             if "{limit}" in text.title:
-                assert percent in chapter.title
-            assert percent in chapter.public_summary
-            assert percent in chapter.practitioner_guide
+                assert formatted in chapter.title
+            assert formatted in chapter.public_summary
+            assert formatted in chapter.practitioner_guide
             assert figure.source_quote in chapter.verbatim_authority
         assert chapter.source_url == max(rows, key=lambda row: row.effective_from).source_url
 
@@ -65,7 +77,8 @@ def test_the_seed_chapters_show_their_current_figure() -> None:
 def test_a_corrected_figure_changes_every_part_of_the_chapter() -> None:
     seed = SeedSqlMemoryRepository()
     chapter_ids = {
-        text.chapter_id for text in FIGURE_CHAPTER_TEXTS if text.param_key == "chip_child_magi_limit_bps"
+        "20000000-0000-4000-8000-000000000007",
+        "21000000-0000-4000-8000-000000000007",
     }
     rows = [_corrected(row) for row in _current_rows(seed) if row.chapter_id in chapter_ids]
     assert rows and all(verify_parameter_against_quote(row)[0] for row in rows)
@@ -84,6 +97,7 @@ def test_the_listed_text_holds_no_typed_percent() -> None:
     for text in FIGURE_CHAPTER_TEXTS:
         typed = f"{text.title} {text.public_summary} {text.practitioner_guide}"
         assert not re.search(r"\d%", typed)
+        assert not re.search(r"\$\d", typed)
 
 
 def test_a_chapter_whose_figure_moved_to_a_studio_revision_is_left_alone() -> None:
