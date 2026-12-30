@@ -57,7 +57,7 @@ def _pennsylvania_chip(chapter_id: str, fiscal_year: int) -> FigureChapterText:
             "{limit} of the federal poverty level (FPL). Families above that can buy full-cost CHIP."
         ),
         practitioner_guide=(
-            "Apply the {limit} FPL ({bps} bps) MAGI limit for Pennsylvania low-cost CHIP screening."
+            "Apply the {limit} FPL ({bps}) MAGI limit for Pennsylvania low-cost CHIP screening."
         ),
     )
 
@@ -196,7 +196,7 @@ def _california_chip(chapter_id: str, fiscal_year: int) -> FigureChapterText:
             "{cchip_limit} FPL in San Francisco, San Mateo, and Santa Clara counties."
         ),
         practitioner_guide=(
-            "Apply the {limit} FPL ({bps} bps) statewide children's MAGI ceiling in California, "
+            "Apply the {limit} FPL ({bps}) statewide children's MAGI ceiling in California, "
             "or {cchip_limit} FPL for CCHIP in San Francisco (06075), San Mateo (06081), and "
             "Santa Clara (06085) counties."
         ),
