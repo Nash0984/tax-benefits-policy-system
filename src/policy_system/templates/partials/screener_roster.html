@@ -1,0 +1,32 @@
+{# One row per household member. The page renders it for each member and once more inside
+   a <template>, which the script copies when it redraws, so both wordings live only here.
+   Residents get a labelled card per person; staff get compact table cells. #}
+{% macro roster_row(m, idx, who, plain, removable) %}
+{% set wages = '' if m.monthly_wages_cents is none else '%.2f' | format(m.monthly_wages_cents / 100) %}
+{% set invest = '%.0f' | format((m.annual_investment_income_cents or 0) / 100) %}
+{% set costs = '%.0f' | format((m.schedule_c_expenses_cents or 0) / 100) %}
+<tr data-idx="{{ idx }}">
+  {{ text_cell('person_id', 'text', 'Name or label', 'ID for ' ~ who, m.person_id, who, plain, 'width:74px;') }}
+  {{ text_cell('age', 'number', 'Age', 'Age for ' ~ who, 30 if m.age is none else m.age, who, plain, 'width:58px;', 'min="0" max="110"') }}
+  {{ text_cell('spouse_id', 'text', 'Married to', 'Spouse ID for ' ~ who, m.spouse_id or '', who, plain, 'width:72px;', 'placeholder="none"') }}
+  {{ text_cell('parent_ids', 'text', 'Parents', 'Parent IDs for ' ~ who, (m.parent_ids or []) | join(','), who, plain, 'width:74px;', 'placeholder="p1"') }}
+  {{ text_cell('claimed_as_dependent_by', 'text', 'Claimed on taxes by', 'Claimed by for ' ~ who, m.claimed_as_dependent_by or '', who, plain, 'width:72px;', 'placeholder="none"') }}
+  {{ check_cell('purchases_and_prepares_together', 'buys-food-' ~ idx, 'Buys and cooks food with you', 'Buys and prepares food with the household (SNAP) for ' ~ who, m.purchases_and_prepares_together is not sameas false, plain) }}
+  {{ check_cell('is_elderly_or_disabled', 'older-or-disabled-' ~ idx, 'Age 60+ or disabled', 'Elderly or disabled for ' ~ who, m.is_elderly_or_disabled, plain) }}
+  {{ text_cell('wages', 'text', 'Pay per month ($)', 'Monthly wages in dollars for ' ~ who, wages, who, plain, 'width:92px;', 'placeholder="Leave blank if unknown"') }}
+  {{ text_cell('invest', 'number', 'Investment income ($/yr)', 'Investment income in dollars per year for ' ~ who, invest, who, plain, 'width:82px;', 'min="0"') }}
+  {{ text_cell('schedc', 'number', 'Self-employment costs ($/yr)', 'Schedule C expenses in dollars per year for ' ~ who, costs, who, plain, 'width:86px;', 'min="0"') }}
+  <td>{% if removable %}<button type="button" class="usa-button usa-button--outline btn-sm" data-remove="{{ idx }}">Remove</button>{% endif %}</td>
+</tr>
+{% endmacro %}
+
+{% macro text_cell(field, type, label, staff_name, value, who, plain, width, extra='') %}
+<td>{% if plain %}<label class="roster-field"><span class="roster-label">{{ label }}</span>
+  <input class="usa-input" type="{{ type }}" data-f="{{ field }}" aria-label="{{ label }}, {{ who }}" value="{{ value }}" {{ extra | safe }} /></label>
+{% else %}<input class="usa-input" type="{{ type }}" data-f="{{ field }}" aria-label="{{ staff_name }}" value="{{ value }}" style="{{ width }}" {{ extra | safe }} />{% endif %}</td>
+{% endmacro %}
+
+{% macro check_cell(field, id, label, staff_name, checked, plain) %}
+<td>{% if plain %}<div class="usa-checkbox"><input class="usa-checkbox__input" type="checkbox" id="{{ id }}" data-f="{{ field }}" {{ 'checked' if checked else '' }} /><label class="usa-checkbox__label" for="{{ id }}">{{ label }}</label></div>
+{% else %}<input type="checkbox" data-f="{{ field }}" aria-label="{{ staff_name }}" {{ 'checked' if checked else '' }} />{% endif %}</td>
+{% endmacro %}

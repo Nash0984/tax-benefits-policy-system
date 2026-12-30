@@ -63,7 +63,7 @@ class ProductUiAndWalkthroughTests(unittest.TestCase):
 
         screener = client.get("/screener?jurisdiction=phl")
         self.assertEqual(screener.status_code, 200)
-        self.assertIn("Check household options and prepare for renewals", screener.text)
+        self.assertIn("See what help your household may get", screener.text)
         self.assertNotIn("40-Program", overview.text)
         self.assertNotIn("40-Program", screener.text)
         self.assertIn("Load Sample Household Scenario", screener.text)

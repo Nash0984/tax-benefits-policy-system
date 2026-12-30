@@ -611,3 +611,15 @@ html[data-brand-treatment="roles"] .brand-context { font-weight: 700; text-trans
   /* An alert indents its content past the icon; a button there must fit the rest. */
   main .usa-alert__body > .usa-button { max-width: calc(100% - 3rem); }
 }
+
+/* Resident screener: the household table drawn as one card per person. */
+.roster-cards, .roster-cards tbody { display: block; width: 100%; }
+.roster-cards thead { display: none; }
+.roster-cards tbody { counter-reset: person; }
+.roster-cards tr { display: grid; grid-template-columns: repeat(auto-fill, minmax(13rem, 1fr)); gap: 0.75rem 1rem; align-items: end; margin-bottom: 1rem; padding: 1rem; border: 1px solid var(--border); border-radius: 0.25rem; counter-increment: person; }
+.roster-cards tr::before { content: "Person " counter(person); grid-column: 1 / -1; font-weight: 700; }
+.roster-cards td { display: block; border: 0; padding: 0; background: transparent; }
+.roster-cards td:empty { display: none; }
+.roster-field, .roster-label { display: block; }
+.roster-cards .usa-input { width: 100%; margin-top: 0.25rem; }
+.roster-cards .usa-checkbox { background: transparent; }
