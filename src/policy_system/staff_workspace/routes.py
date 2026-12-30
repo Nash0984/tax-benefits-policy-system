@@ -9,8 +9,8 @@ from __future__ import annotations
 import contextlib
 import secrets
 from collections.abc import Awaitable, Callable, Iterator
-from datetime import date, datetime
-from typing import Annotated, Any, Literal, Protocol, cast
+from datetime import date
+from typing import Annotated, Any, Literal, cast
 from urllib.parse import urlencode
 from uuid import UUID
 
@@ -18,7 +18,7 @@ import psycopg
 from fastapi import APIRouter, Depends, FastAPI, Header, HTTPException, Query, Request, Response
 from fastapi.concurrency import run_in_threadpool
 from fastapi.encoders import jsonable_encoder
-from pydantic import BaseModel, Field, ValidationError
+from pydantic import ValidationError
 from starlette.responses import Response as StarletteResponse
 
 from policy_system.intake.document_evidence_conflicts import (
@@ -34,7 +34,6 @@ from policy_system.intake.local_document_reading import (
 from policy_system.interfaces.api_models import EvaluationRequest, HumanCenteredEvaluationResponse
 from policy_system.interfaces.policy_service import PolicyService
 from policy_system.persistence.resident_invitations import ResidentInvitationStore
-from policy_system.quality_control.pre_issuance import PayFrequency
 from policy_system.quality_control.snap_qcs_upload_file import (
     MAX_EXPORT_REQUEST_BYTES,
     QCExportRequest,
@@ -42,15 +41,11 @@ from policy_system.quality_control.snap_qcs_upload_file import (
     build_snap_qcs_export,
     snap_qcs_schema,
 )
-from policy_system.rules.evaluator import DwellingAndCaseFacts
-from policy_system.rules.household_units import PersonFact
 from policy_system.security.oidc_sign_in import install_oidc_sign_in
 from policy_system.security.staff_access import (
     StaffPrincipal,
     can_publish_policy,
     oidc_browser_config,
-    require_roles,
-    require_staff_principal,
 )
 from policy_system.staff_workspace.case_sessions import (
     SESSION_IDLE_TIMEOUT_MINUTES,
@@ -68,89 +63,44 @@ from policy_system.staff_workspace.case_sessions import (
     visible_documents,
     visible_intakes,
 )
+from policy_system.staff_workspace.route_models import (
+    CaseworkerOrSupervisor as CaseworkerOrSupervisor,
+)
+from policy_system.staff_workspace.route_models import (
+    ConfirmDocumentRequest as ConfirmDocumentRequest,
+)
+from policy_system.staff_workspace.route_models import (
+    CorrectiveActionUpdateRequest as CorrectiveActionUpdateRequest,
+)
+from policy_system.staff_workspace.route_models import (
+    DocumentEvaluationRequest as DocumentEvaluationRequest,
+)
+from policy_system.staff_workspace.route_models import DocumentViewer as DocumentViewer
+from policy_system.staff_workspace.route_models import (
+    NewCorrectiveActionRequest as NewCorrectiveActionRequest,
+)
+from policy_system.staff_workspace.route_models import QCExporter as QCExporter
+from policy_system.staff_workspace.route_models import (
+    ResidentUploadInvitationCreated as ResidentUploadInvitationCreated,
+)
+from policy_system.staff_workspace.route_models import (
+    ResidentUploadInvitationCreateRequest as ResidentUploadInvitationCreateRequest,
+)
+from policy_system.staff_workspace.route_models import (
+    ResidentUploadInvitationSummary as ResidentUploadInvitationSummary,
+)
+from policy_system.staff_workspace.route_models import (
+    ReviewDecisionRequest as ReviewDecisionRequest,
+)
+from policy_system.staff_workspace.route_models import ReviewerOrSupervisor as ReviewerOrSupervisor
+from policy_system.staff_workspace.route_models import ReviewSampleRequest as ReviewSampleRequest
+from policy_system.staff_workspace.route_models import StaffAny as StaffAny
+from policy_system.staff_workspace.route_models import (
+    StaffDocumentAssessor as StaffDocumentAssessor,
+)
+from policy_system.staff_workspace.route_models import SupervisorOnly as SupervisorOnly
 
 STAFF_API_PREFIX = "/api/v1/staff"
-
-
-class StaffDocumentAssessor(Protocol):
-    """Checks one scanned document against stored document-verification rules.
-
-    GitHub main's ``document_verification.assess_document_context`` has this shape. When
-    no assessor is set on ``app.state.staff_document_assessor``, uploads keep
-    ``verification_assessment`` empty and every other step works the same.
-    """
-
-    def __call__(
-        self,
-        repo: Any,
-        context: DocumentVerificationContext,
-        document_type: str,
-        candidate_fields: dict[str, object],
-        extraction_quality_status: ExtractionStatus | None = None,
-        document_types: list[str] | None = None,
-    ) -> object: ...
-
-
-class ConfirmDocumentRequest(BaseModel):
-    confirmed: bool
-    gross_pay_cents: int | None = Field(default=None, ge=0)
-    pay_frequency: PayFrequency | None = None
-    evidence_revision: str = Field(default="", max_length=64)
-    conflict_review_reason: str | None = Field(default=None, min_length=1, max_length=1000)
-
-
-class DocumentEvaluationRequest(BaseModel):
-    members: list[PersonFact] = Field(min_length=1)
-    case: DwellingAndCaseFacts
-    member_id: str = Field(min_length=1, max_length=100)
-    confirm_replace_monthly_wages: bool = False
-
-
-class ReviewSampleRequest(BaseModel):
-    sample_size: int = Field(ge=1, le=100)
-    reviewer_subject: str | None = Field(default=None, min_length=1, max_length=200)
-
-
-class ReviewDecisionRequest(BaseModel):
-    decision: Literal["accepted", "correction_required", "recheck_requested"]
-    note: str = Field(default="", max_length=2000)
-
-
-class NewCorrectiveActionRequest(BaseModel):
-    document_id: str = Field(min_length=1, max_length=64)
-    action: str = Field(min_length=1, max_length=2000)
-
-
-class CorrectiveActionUpdateRequest(BaseModel):
-    status: Literal["open", "resolved"]
-
-
-class ResidentUploadInvitationCreateRequest(BaseModel):
-    email: str = Field(min_length=3, max_length=254)
-
-
-class ResidentUploadInvitationSummary(BaseModel):
-    invitation_id: UUID
-    created_at: datetime
-    expires_at: datetime
-
-
-class ResidentUploadInvitationCreated(ResidentUploadInvitationSummary):
-    invitation_url: str = Field(min_length=1, max_length=2048)
-
-
-StaffAny = Annotated[StaffPrincipal, Depends(require_staff_principal)]
-CaseworkerOrSupervisor = Annotated[
-    StaffPrincipal, Depends(require_roles("caseworker", "supervisor"))
-]
-ReviewerOrSupervisor = Annotated[StaffPrincipal, Depends(require_roles("reviewer", "supervisor"))]
-SupervisorOnly = Annotated[StaffPrincipal, Depends(require_roles("supervisor"))]
-DocumentViewer = Annotated[
-    StaffPrincipal, Depends(require_roles("caseworker", "reviewer", "supervisor"))
-]
-QCExporter = Annotated[
-    StaffPrincipal, Depends(require_roles("caseworker", "reviewer", "supervisor", "owner"))
-]
 
 
 def _visible_record(
