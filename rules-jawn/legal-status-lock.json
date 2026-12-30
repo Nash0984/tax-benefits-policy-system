@@ -1,7 +1,7 @@
 {
   "repository": "Nash0984/rules-jawn",
-  "commit": "a4d959c42466d5ef6bb841747ebb98606ed628f9",
-  "commit_time": "2026-12-27T14:02:59-05:00",
+  "commit": "1826d6a01d961bcfd7597fb4cd83c33ccb74c6fb",
+  "commit_time": "2026-12-30T08:43:08-05:00",
   "records": [
     {
       "path": "rules/US/eitc-ctc-aotc-adoption-credit/federal-refundable-credits-eligible-to-receive-refunded-portion.json",
@@ -31,7 +31,7 @@
     {
       "path": "rules/US/hud-rental-assistance-all-programs-shared-income-rent-and-eligibility-rules/drive-fact-register-pending-hud-proposal-on-section-214-verification-us.json",
       "id": "drive.fact-register.pending-hud-proposal-on-section-214-verification.us",
-      "sha256": "d385e3c9c61968e66f2731c2c36ac19a7680c2aae7efd3c6f2bbb455b7e46757"
+      "sha256": "f90a1530416cbd8be76bb7fc7af53ba55a39a50c7fbc9eb3af5c6d12210ba031"
     },
     {
       "path": "rules/US/refundable-tax-credits-qualified-alien-proposed-rule/immigration-l8-status-answer.json",
