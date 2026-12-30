@@ -6,6 +6,7 @@
 {% block extra_context_inputs %}
 <input type="hidden" name="preset" value="{{ selected_preset }}" />
 {% endblock %}
+{% from "partials/screener_roster.html" import roster_row %}
 {% block page_header %}
 {% set plain = ctx_audience == 'public' %}
 <div class="page-intro page-header">
@@ -51,8 +52,8 @@
     </div>
   </div>
 
-  <div style="overflow-x:auto;">
-    <div class="usa-table-container--scrollable" role="region" aria-label="Household members"><table class="usa-table usa-table--compact usa-table--borderless data-table" id="roster-table">
+  <div{% if not plain %} style="overflow-x:auto;"{% endif %}>
+    <div{% if not plain %} class="usa-table-container--scrollable"{% endif %} role="region" aria-label="Household members"><table class="{{ 'roster-cards' if plain else 'usa-table usa-table--compact usa-table--borderless data-table' }}" id="roster-table">
       <thead>
         <tr>
           <th scope="col">{% if plain %}Name or label{% else %}ID{% endif %}</th>
@@ -70,20 +71,7 @@
       </thead>
       <tbody id="roster-tbody">
         {% for m in initial_members %}
-        {% set who = m.person_id or ('person ' ~ loop.index) %}
-        <tr data-idx="{{ loop.index0 }}">
-          <td><input class="usa-input" type="text" data-f="person_id" aria-label="ID for {{ who }}" value="{{ m.person_id }}" style="width:74px;" /></td>
-          <td><input class="usa-input" type="number" data-f="age" aria-label="Age for {{ who }}" value="{{ 30 if m.age is none else m.age }}" min="0" max="110" style="width:58px;" /></td>
-          <td><input class="usa-input" type="text" data-f="spouse_id" aria-label="Spouse ID for {{ who }}" value="{{ m.spouse_id or '' }}" placeholder="none" style="width:72px;" /></td>
-          <td><input class="usa-input" type="text" data-f="parent_ids" aria-label="Parent IDs for {{ who }}" value="{{ (m.parent_ids or []) | join(',') }}" placeholder="p1" style="width:74px;" /></td>
-          <td><input class="usa-input" type="text" data-f="claimed_as_dependent_by" aria-label="Claimed by for {{ who }}" value="{{ m.claimed_as_dependent_by or '' }}" placeholder="none" style="width:72px;" /></td>
-          <td><input type="checkbox" data-f="purchases_and_prepares_together" aria-label="Buys and prepares food with the household (SNAP) for {{ who }}" {{ 'checked' if m.purchases_and_prepares_together is not sameas false else '' }} /></td>
-          <td><input type="checkbox" data-f="is_elderly_or_disabled" aria-label="Elderly or disabled for {{ who }}" {{ 'checked' if m.is_elderly_or_disabled else '' }} /></td>
-          <td><input class="usa-input" type="text" data-f="wages" aria-label="Monthly wages in dollars for {{ who }}" value="{{ '' if m.monthly_wages_cents is none else '%.2f' | format(m.monthly_wages_cents / 100) }}" placeholder="Leave blank if unknown" style="width:92px;" /></td>
-          <td><input class="usa-input" type="number" data-f="invest" aria-label="Investment income in dollars per year for {{ who }}" value="{{ '%.0f' | format((m.annual_investment_income_cents or 0) / 100) }}" min="0" style="width:82px;" /></td>
-          <td><input class="usa-input" type="number" data-f="schedc" aria-label="Schedule C expenses in dollars per year for {{ who }}" value="{{ '%.0f' | format((m.schedule_c_expenses_cents or 0) / 100) }}" min="0" style="width:86px;" /></td>
-          <td>{% if initial_members | length > 1 %}<button type="button" class="usa-button usa-button--outline btn-sm" data-remove="{{ loop.index0 }}">Remove</button>{% endif %}</td>
-        </tr>
+        {{ roster_row(m, loop.index0, m.person_id or ('person ' ~ loop.index), plain, initial_members | length > 1) }}
         {% endfor %}
       </tbody>
     </table></div>
@@ -302,6 +290,7 @@
   {% endfor %}
 </div>
 
+<template id="roster-row-template">{{ roster_row(initial_members[0], '__i__', '__who__', ctx_audience == 'public', true) }}</template>
 <script id="initial-roster-json" type="application/json">{{ initial_members | json_script | safe }}</script>
 {% endblock %}
 {% block page_scripts %}
@@ -321,28 +310,36 @@
 
     function renderRoster() {
       countEl.textContent = String(roster.length);
+      var rowHtml = document.getElementById("roster-row-template").innerHTML;
       tbody.innerHTML = roster.map(function(m, idx) {
-        var wagesStr = m.monthly_wages_cents == null ? "" : String((m.monthly_wages_cents / 100).toFixed(2));
-        var invStr = String(((m.annual_investment_income_cents || 0) / 100).toFixed(0));
-        var scStr = String(((m.schedule_c_expenses_cents || 0) / 100).toFixed(0));
-        // Each cell input names its column and person, since a table cell gives it no label.
+        // Each cell input names its person, since a table cell gives it no label.
         var who = PolicyApp.escapeHtml(m.person_id || "person " + (idx + 1));
-        return '<tr data-idx="' + idx + '">' +
-          '<td><input class="usa-input" type="text" data-f="person_id" aria-label="ID for ' + who + '" value="' + PolicyApp.escapeHtml(m.person_id) + '" style="width:74px;" /></td>' +
-          '<td><input class="usa-input" type="number" data-f="age" aria-label="Age for ' + who + '" value="' + (m.age == null ? 30 : m.age) + '" min="0" max="110" style="width:58px;" /></td>' +
-          '<td><input class="usa-input" type="text" data-f="spouse_id" aria-label="Spouse ID for ' + who + '" value="' + PolicyApp.escapeHtml(m.spouse_id || "") + '" placeholder="none" style="width:72px;" /></td>' +
-          '<td><input class="usa-input" type="text" data-f="parent_ids" aria-label="Parent IDs for ' + who + '" value="' + PolicyApp.escapeHtml((m.parent_ids || []).join(",")) + '" placeholder="p1" style="width:74px;" /></td>' +
-          '<td><input class="usa-input" type="text" data-f="claimed_as_dependent_by" aria-label="Claimed by for ' + who + '" value="' + PolicyApp.escapeHtml(m.claimed_as_dependent_by || "") + '" placeholder="none" style="width:72px;" /></td>' +
-          '<td><input type="checkbox" data-f="purchases_and_prepares_together" aria-label="Buys and prepares food with the household (SNAP) for ' + who + '" ' + (m.purchases_and_prepares_together !== false ? "checked" : "") + ' /></td>' +
-          '<td><input type="checkbox" data-f="is_elderly_or_disabled" aria-label="Elderly or disabled for ' + who + '" ' + (m.is_elderly_or_disabled ? "checked" : "") + ' /></td>' +
-          '<td><input class="usa-input" type="text" data-f="wages" aria-label="Monthly wages in dollars for ' + who + '" value="' + PolicyApp.escapeHtml(wagesStr) + '" placeholder="Leave blank if unknown" style="width:92px;" /></td>' +
-          '<td><input class="usa-input" type="number" data-f="invest" aria-label="Investment income in dollars per year for ' + who + '" value="' + PolicyApp.escapeHtml(invStr) + '" min="0" style="width:82px;" /></td>' +
-          '<td><input class="usa-input" type="number" data-f="schedc" aria-label="Schedule C expenses in dollars per year for ' + who + '" value="' + PolicyApp.escapeHtml(scStr) + '" min="0" style="width:86px;" /></td>' +
-          '<td>' + (roster.length > 1 ? '<button type="button" class="usa-button usa-button--outline btn-sm" data-remove="' + idx + '">Remove</button>' : "") + '</td>' +
-          '</tr>';
+        return rowHtml.replaceAll("__i__", String(idx)).replaceAll("__who__", function() { return who; });
       }).join("");
+      tbody.querySelectorAll("tr[data-idx]").forEach(function(tr, idx) {
+        fillRow(tr, roster[idx]);
+      });
 
       bindRosterRemoveHandlers();
+    }
+
+    function fillRow(tr, m) {
+      var values = {
+        person_id: m.person_id || "",
+        age: m.age == null ? 30 : m.age,
+        spouse_id: m.spouse_id || "",
+        parent_ids: (m.parent_ids || []).join(","),
+        claimed_as_dependent_by: m.claimed_as_dependent_by || "",
+        wages: m.monthly_wages_cents == null ? "" : (m.monthly_wages_cents / 100).toFixed(2),
+        invest: ((m.annual_investment_income_cents || 0) / 100).toFixed(0),
+        schedc: ((m.schedule_c_expenses_cents || 0) / 100).toFixed(0)
+      };
+      Object.keys(values).forEach(function(field) {
+        tr.querySelector('[data-f="' + field + '"]').value = values[field];
+      });
+      tr.querySelector('[data-f="purchases_and_prepares_together"]').checked = m.purchases_and_prepares_together !== false;
+      tr.querySelector('[data-f="is_elderly_or_disabled"]').checked = Boolean(m.is_elderly_or_disabled);
+      if (roster.length < 2) tr.querySelector("[data-remove]").remove();
     }
 
     function bindRosterRemoveHandlers() {

@@ -65,3 +65,19 @@ def test_caseworker_page_keeps_its_terms(pages: dict[str, str]) -> None:
     for text in ("Dynamic Household Roster", "SNAP P&amp;P", "Sched C Exp", "MISSING FACTS"):
         assert text in staff
     assert "Example family." not in staff
+
+
+def test_resident_page_shows_one_labelled_card_per_person(pages: dict[str, str]) -> None:
+    public = pages["public"]
+    assert 'class="roster-cards"' in public
+    assert 'id="roster-row-template"' in public
+    # Each field carries its own visible label, and the spoken name starts with it.
+    assert re.search(r'<span class="roster-label">Pay per month \(\$\)</span>\s*<input', public)
+    assert 'aria-label="Pay per month ($), p1"' in public
+    assert 'class="usa-checkbox__label" for="buys-food-0">Buys and cooks food with you<' in public
+
+
+def test_caseworker_page_keeps_the_household_table(pages: dict[str, str]) -> None:
+    staff = pages["caseworker"]
+    assert "roster-cards" not in staff
+    assert 'aria-label="Monthly wages in dollars for p1"' in staff
