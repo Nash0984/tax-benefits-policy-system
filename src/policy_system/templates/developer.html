@@ -85,7 +85,7 @@
         </details>
         <p>The staff, partner and policy-editor pages use server-managed OIDC sign-in;
           no identity-provider browser package or browser-accessible token is needed. Public scanning and calculation do not require sign-in.
-          Partner records additionally require PostgreSQL migration <code>004_partner_certifications.sql</code>;
+          Partner records additionally require PostgreSQL migration <code>005_partner_certifications.sql</code>;
           a connected rules database alone does not create those tables.</p>
       </section>
 
@@ -100,7 +100,7 @@
       <details class="section">
         <summary id="migration-heading">Optional audit storage setup</summary>
         <div class="details-body">
-          <p>General audit logging stays off unless explicitly enabled. If persistent audit verification is needed, review <code>003_audit_hash_chain.sql</code> alongside the schema and seeds before applying it through the operator-managed database process. Startup does not apply this migration.</p>
+          <p>General audit logging stays off unless explicitly enabled. If persistent audit verification is needed, review <code>001_schema.sql</code> and <code>004_navigator_audit_role.sql</code> alongside the seeds before applying them with <code>policy-system db-sync</code> through the operator-managed database process. Startup does not apply migrations.</p>
         </div>
       </details>
     </div>

@@ -1,5 +1,7 @@
 # Tax and Benefits Policy Navigator: Component Architecture & Grounding Ledger
 
+> **Historical note:** This ledger records the earlier `v2.0` module layout and 73-chapter / 478-parameter seed corpus. For current `v5.1.0` domain packages and counts (1,406 chapters, 11,296 parameters, 44 MCP tools), see `README.md` and `docs/architecture.md`.
+
 ## 1. Architectural Invariants
 
 1. **Zero Silent Fallbacks:** `main.py` connects to PostgreSQL via `POLICY_SYSTEM_DATABASE_URL` or `DATABASE_URL` and refuses to fall back to in-memory seed data unless `--seed-sql-dev` (or `POLICY_SYSTEM_ALLOW_SEED_SQL_DEV=1`) is explicitly passed.

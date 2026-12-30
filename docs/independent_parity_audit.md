@@ -1,5 +1,7 @@
 # Independent Parity Audit: Verified Capabilities vs. Remaining Statutory Scope
 
+> **Historical note:** This audit records the `v2.0` baseline (40 jurisdictions, 14 programs). For current `v5.1.0` coverage (61 jurisdictions, 40 Rule IR programs, 1,406 chapters, 11,296 parameters), see `README.md`, `docs/architecture.md`, and `docs/statutory_scope_and_parity.md`.
+
 ## Executive Summary
 
 `tax-benefits-policy-system` v2.0 delivers a standalone, primary-source-verified vertical slice across 40 jurisdictions (`us`, `pa`, `phl`, `ny`, `nyc`, `ca`, `va`, `dc`, `nm`, `tx`, `me`, `pr` and 28 more states with USDA-sourced SNAP gross income limits) and 14 programs. Every numeric parameter in `migrations/002_seed_programs.sql` carries an official citation, a verbatim primary-source quote, a canonical URL, a verification date, and a SHA-256 digest checked on load and during policy chat entailment verification.
