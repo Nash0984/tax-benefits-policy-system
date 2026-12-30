@@ -7,12 +7,15 @@
 <input type="hidden" name="preset" value="{{ selected_preset }}" />
 {% endblock %}
 {% block page_header %}
+{% set plain = ctx_audience == 'public' %}
 <div class="page-intro page-header">
-  <h1>Check household options and prepare for renewals</h1>
-  <p class="usa-intro">Add household members once to compare tax and benefit programs. Each program may count household members differently. Review whether a renewal needs new information, then prepare a portal packet for review. Results are screening guidance, not an agency decision.</p>
+  <h1>{% if plain %}See what help your household may get{% else %}Check household options and prepare for renewals{% endif %}</h1>
+  <p class="usa-intro">{% if plain %}Tell us who lives with you, what you earn and what you pay for housing. Then check what help you may get. These are estimates. The agency that runs each program decides.{% else %}Add household members once to compare tax and benefit programs. Each program may count household members differently. Review whether a renewal needs new information, then prepare a portal packet for review. Results are screening guidance, not an agency decision.{% endif %}</p>
 </div>
 {% endblock %}
 {% block content %}
+{% set plain = ctx_audience == 'public' %}
+{% set status_words = {'ELIGIBLE': 'You may qualify', 'INELIGIBLE': 'You may not qualify', 'MISSING FACTS': 'We need more information', 'CONSENT REQUIRED': 'Tax information consent needed', 'NO VERIFIED AUTHORITY': 'Rule could not be verified'} %}
 
 <div class="card stack" style="margin-bottom:1rem;">
   <form method="get" action="/screener" style="display:flex; gap:0.65rem; flex-wrap:wrap; align-items:flex-end;">
@@ -30,15 +33,17 @@
     <button type="submit" class="usa-button usa-button--outline">Load Scenario</button>
   </form>
   {% if selected_vector %}
+  {% if plain %}<details><summary>About this example</summary>{% endif %}
   <div class="muted">
     <strong>Scenario Authority:</strong> {{ selected_vector.citation }} - {{ selected_vector.description }}
   </div>
+  {% if plain %}</details>{% endif %}
   {% endif %}
 </div>
 
 <div class="card stack" style="margin-bottom:1rem;">
   <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:0.5rem;">
-    <h3 style="margin:0;">Dynamic Household Roster (<span id="member-count">{{ initial_members | length }}</span> Member(s))</h3>
+    <h3 style="margin:0;">{% if plain %}People in your home{% else %}Dynamic Household Roster{% endif %} (<span id="member-count">{{ initial_members | length }}</span>{% if plain %}{% else %} Member(s){% endif %})</h3>
     <div style="display:flex; gap:0.45rem; flex-wrap:wrap;">
       <button type="button" class="usa-button usa-button--outline btn-sm" id="btn-add-adult">+ Add Adult / Spouse</button>
       <button type="button" class="usa-button usa-button--outline btn-sm" id="btn-add-child">+ Add Child Dependent</button>
@@ -50,16 +55,16 @@
     <div class="usa-table-container--scrollable" role="region" aria-label="Household members"><table class="usa-table usa-table--compact usa-table--borderless data-table" id="roster-table">
       <thead>
         <tr>
-          <th scope="col">ID</th>
+          <th scope="col">{% if plain %}Name or label{% else %}ID{% endif %}</th>
           <th scope="col">Age</th>
-          <th scope="col">Spouse ID</th>
-          <th scope="col">Parent IDs</th>
-          <th scope="col">Claimed By</th>
-          <th scope="col">SNAP P&amp;P</th>
-          <th scope="col">Elderly/Disab.</th>
-          <th scope="col">Monthly Wages ($)</th>
-          <th scope="col">Invest. ($/yr)</th>
-          <th scope="col">Sched C Exp ($/yr)</th>
+          <th scope="col">{% if plain %}Married to{% else %}Spouse ID{% endif %}</th>
+          <th scope="col">{% if plain %}Parents{% else %}Parent IDs{% endif %}</th>
+          <th scope="col">{% if plain %}Claimed on taxes by{% else %}Claimed By{% endif %}</th>
+          <th scope="col">{% if plain %}Buys and cooks food with you{% else %}SNAP P&amp;P{% endif %}</th>
+          <th scope="col">{% if plain %}Age 60+ or disabled{% else %}Elderly/Disab.{% endif %}</th>
+          <th scope="col">{% if plain %}Pay per month ($){% else %}Monthly Wages ($){% endif %}</th>
+          <th scope="col">{% if plain %}Investment income ($/yr){% else %}Invest. ($/yr){% endif %}</th>
+          <th scope="col">{% if plain %}Self-employment costs ($/yr){% else %}Sched C Exp ($/yr){% endif %}</th>
           <th scope="col"><span class="usa-sr-only">Actions</span></th>
         </tr>
       </thead>
@@ -112,7 +117,7 @@
     </div>
   </details>
 
-  <h3 style="margin-bottom:0.2rem;">Dwelling, Tax &amp; Municipal Property Facts</h3>
+  <h3 style="margin-bottom:0.2rem;">{% if plain %}Housing costs{% else %}Dwelling, Tax &amp; Municipal Property Facts{% endif %}</h3>
   <div class="form-row">
     <div class="form-group">
       <label class="usa-label" for="case-rent">Monthly Rent / Mortgage ($)</label>
@@ -130,6 +135,7 @@
       <label class="usa-label" for="case-spike">1-Yr Assessment Increase (%)</label>
       <input class="usa-input" type="number" id="case-spike" value="{{ ((initial_case.assessment_increase_1yr_bps or 6000) / 100) | int }}" min="0" step="5" />
     </div>
+    <div id="qc-fields" style="display:contents;"{{ ' hidden' if plain else '' }}>
     <div class="form-group">
       <label class="usa-label" for="qc-ext-wages">QC External Wage Match ($/mo)</label>
       <input class="usa-input" type="number" id="qc-ext-wages" value="{{ (((initial_members[0].monthly_wages_cents or 0) + 3000) / 100) | round(2) }}" min="0" step="10" />
@@ -137,6 +143,7 @@
     <div class="form-group">
       <label class="usa-label" for="qc-internet">Internet Fee Inside Shelter ($/mo)</label>
       <input class="usa-input" type="number" id="qc-internet" value="0" min="0" step="5" />
+    </div>
     </div>
   </div>
   <div class="form-row" style="align-items:center;">
@@ -147,18 +154,18 @@
         <option value="no" {{ 'selected' if not initial_case.has_heating_cooling_or_liheap_gt_20 else '' }}>No</option>
       </select>
     </label>
-    <label class="usa-label"><input type="checkbox" id="case-consent" {{ 'checked' if initial_case.irc_7216_consent_signed else '' }} /> IRC sec. 7216 Consent Signed</label>
+    <label class="usa-label"><input type="checkbox" id="case-consent" {{ 'checked' if initial_case.irc_7216_consent_signed else '' }} /> {% if plain %}I signed a form allowing my tax information to be shared (IRC sec. 7216){% else %}IRC sec. 7216 Consent Signed{% endif %}</label>
     <label class="usa-label"><input type="checkbox" id="case-owner" {{ 'checked' if initial_case.is_homeowner_primary_residence else '' }} /> Primary Residence Homeowner</label>
-    <label class="usa-label"><input type="checkbox" id="case-taxes-ok" {{ 'checked' if initial_case.real_estate_taxes_current_or_in_payment_agreement is not sameas false else '' }} /> Property Taxes Current or in OOPA</label>
+    <label class="usa-label"><input type="checkbox" id="case-taxes-ok" {{ 'checked' if initial_case.real_estate_taxes_current_or_in_payment_agreement is not sameas false else '' }} /> {% if plain %}Property taxes are paid up or on a payment plan{% else %}Property Taxes Current or in OOPA{% endif %}</label>
   </div>
   <div class="action-bar">
     <div>
-      <button class="usa-button" type="button" id="btn-evaluate-live">Evaluate Household (Programs, Proofs &amp; QC)</button>
+      <button class="usa-button" type="button" id="btn-evaluate-live">{% if plain %}Check what you may get{% else %}Evaluate Household (Programs, Proofs &amp; QC){% endif %}</button>
     </div>
     <div class="action-bar__secondary">
       <span class="action-bar__label">Next steps:</span>
       <button type="button" class="usa-button usa-button--outline btn-sm" id="btn-ex-parte-live">Ex Parte Renewal &amp; Notices</button>
-      <button type="button" class="usa-button usa-button--outline btn-sm" id="btn-portal-packet-live">Export Portal Packet</button>
+      <button type="button" class="usa-button usa-button--outline btn-sm" id="btn-portal-packet-live">{% if plain %}Download your application summary{% else %}Export Portal Packet{% endif %}</button>
       <button type="button" class="usa-button usa-button--outline btn-sm" id="btn-agency-submit-live">Preview Signed Agency Packet</button>
       <button type="button" class="usa-button usa-button--outline btn-sm" id="btn-lifecycle-optimize-live">Check Clocks &amp; Optimize Elections</button>
     </div>
@@ -167,6 +174,9 @@
 
 <div id="sc-extended-panel" style="display:none; margin-bottom:1rem;" class="card stack"></div>
 
+{% if plain and selected_vector %}
+<div class="usa-alert usa-alert--info usa-alert--slim" id="sc-example-note"><div class="usa-alert__body"><p class="usa-alert__text">Example family. Change the answers to see your estimate.</p></div></div>
+{% endif %}
 <div class="notice-bar" id="sc-headline">
   <strong>{{ initial_eval.headline_summary }}</strong>
   {% if initial_eval.next_best_action and initial_eval.next_best_action != 'None' %}
@@ -174,22 +184,30 @@
   {% endif %}
 </div>
 
+{% if plain %}<p class="muted">Estimated help, including meals, not only cash.</p>{% endif %}
+
 <div class="grid-3" id="sc-units" style="margin-bottom:1rem;">
   <div class="card">
-    <strong>SNAP Household Unit (7 CFR sec. 273.1)</strong>
-    <p class="muted" style="margin-bottom:0;">{{ initial_eval.household_units.snap_unit_summary }}</p>
+    {% if plain %}<strong>Who counts for food help (SNAP)</strong>
+    <details><summary>Why this answer</summary><p class="muted" style="margin-bottom:0;">SNAP Household Unit (7 CFR sec. 273.1). {{ initial_eval.household_units.snap_unit_summary }}</p></details>
+    {% else %}<strong>SNAP Household Unit (7 CFR sec. 273.1)</strong>
+    <p class="muted" style="margin-bottom:0;">{{ initial_eval.household_units.snap_unit_summary }}</p>{% endif %}
   </div>
   <div class="card">
-    <strong>IRS Tax Unit (26 U.S.C. sec. 152)</strong>
-    <p class="muted" style="margin-bottom:0;">{{ initial_eval.household_units.irs_tax_unit_summary }}</p>
+    {% if plain %}<strong>Who counts on your taxes</strong>
+    <details><summary>Why this answer</summary><p class="muted" style="margin-bottom:0;">IRS Tax Unit (26 U.S.C. sec. 152). {{ initial_eval.household_units.irs_tax_unit_summary }}</p></details>
+    {% else %}<strong>IRS Tax Unit (26 U.S.C. sec. 152)</strong>
+    <p class="muted" style="margin-bottom:0;">{{ initial_eval.household_units.irs_tax_unit_summary }}</p>{% endif %}
   </div>
   <div class="card">
-    <strong>Medicaid / CHIP MAGI Unit (42 CFR sec. 435.603)</strong>
-    <p class="muted" style="margin-bottom:0;">{{ initial_eval.household_units.medicaid_magi_unit_summary }}</p>
+    {% if plain %}<strong>Who counts for health coverage</strong>
+    <details><summary>Why this answer</summary><p class="muted" style="margin-bottom:0;">Medicaid / CHIP MAGI Unit (42 CFR sec. 435.603). {{ initial_eval.household_units.medicaid_magi_unit_summary }}</p></details>
+    {% else %}<strong>Medicaid / CHIP MAGI Unit (42 CFR sec. 435.603)</strong>
+    <p class="muted" style="margin-bottom:0;">{{ initial_eval.household_units.medicaid_magi_unit_summary }}</p>{% endif %}
   </div>
 </div>
 
-<div class="grid-2" style="margin-bottom:1rem;" id="sc-proofs-and-qc">
+<div class="grid-2" style="margin-bottom:1rem;" id="sc-proofs-and-qc"{{ ' hidden' if plain else '' }}>
   <div class="card" id="sc-cliff-card">
     <h3>Formal QF_LIA SNAP Proof &amp; 1-Cent Cliff Solver</h3>
     <div>
@@ -261,7 +279,7 @@
   <div class="card">
     <div style="display:flex; justify-content:space-between; align-items:center; gap:0.5rem;">
       <h3 style="margin:0;">{{ card.program }}</h3>
-      <span class="badge {{ p_cls }}">{{ card.badge_text }}</span>
+      <span class="badge {{ p_cls }}">{{ status_words.get(card.badge_text, card.badge_text) if plain else card.badge_text }}</span>
     </div>
     <p style="margin:0.45rem 0;">{{ card.explanation }}</p>
     {% if card.worksheet %}
@@ -292,6 +310,14 @@
     var roster = JSON.parse(document.getElementById("initial-roster-json").textContent || "[]");
     var tbody = document.getElementById("roster-tbody");
     var countEl = document.getElementById("member-count");
+    // The server chose this page's wording; redraws keep it.
+    var plain = {{ 'true' if ctx_audience == 'public' else 'false' }};
+    var statusWords = {"ELIGIBLE": "You may qualify", "INELIGIBLE": "You may not qualify", "MISSING FACTS": "We need more information", "CONSENT REQUIRED": "Tax information consent needed", "NO VERIFIED AUTHORITY": "Rule could not be verified"};
+    function unitCard(staffTitle, plainTitle, summary) {
+      var body = '<p class="muted" style="margin-bottom:0;">' + (plain ? PolicyApp.escapeHtml(staffTitle) + ". " : "") + PolicyApp.escapeHtml(summary) + "</p>";
+      return '<div class="card"><strong>' + PolicyApp.escapeHtml(plain ? plainTitle : staffTitle) + "</strong>" +
+        (plain ? "<details><summary>Why this answer</summary>" + body + "</details>" : body) + "</div>";
+    }
 
     function renderRoster() {
       countEl.textContent = String(roster.length);
@@ -478,9 +504,11 @@
         PolicyApp.escapeHtml(ev.next_best_action || "Review determinations below") + prunedInfo;
 
       document.getElementById("sc-units").innerHTML =
-        '<div class="card"><strong>SNAP Household Unit (7 CFR sec. 273.1)</strong><p class="muted" style="margin-bottom:0;">' + PolicyApp.escapeHtml(ev.household_units.snap_unit_summary) + "</p></div>" +
-        '<div class="card"><strong>IRS Tax Unit (26 U.S.C. sec. 152)</strong><p class="muted" style="margin-bottom:0;">' + PolicyApp.escapeHtml(ev.household_units.irs_tax_unit_summary) + "</p></div>" +
-        '<div class="card"><strong>Medicaid / CHIP MAGI Unit (42 CFR sec. 435.603)</strong><p class="muted" style="margin-bottom:0;">' + PolicyApp.escapeHtml(ev.household_units.medicaid_magi_unit_summary) + "</p></div>";
+        unitCard("SNAP Household Unit (7 CFR sec. 273.1)", "Who counts for food help (SNAP)", ev.household_units.snap_unit_summary) +
+        unitCard("IRS Tax Unit (26 U.S.C. sec. 152)", "Who counts on your taxes", ev.household_units.irs_tax_unit_summary) +
+        unitCard("Medicaid / CHIP MAGI Unit (42 CFR sec. 435.603)", "Who counts for health coverage", ev.household_units.medicaid_magi_unit_summary);
+      var exampleNote = document.getElementById("sc-example-note");
+      if (exampleNote) exampleNote.remove();
 
       var cliffHtml = '<h3>Formal QF_LIA SNAP Proof &amp; 1-Cent Cliff Solver</h3>' +
         '<div><span class="badge ' + (ev.snap_z3_proof.solver_status === "SAT" ? "ok" : "warn") + '">Solver: ' +
@@ -550,7 +578,7 @@
         }).join("");
         return '<div class="card"><div style="display:flex; justify-content:space-between; align-items:center; gap:0.5rem;">' +
           '<h3 style="margin:0;">' + PolicyApp.escapeHtml(c.program) + '</h3><span class="badge ' + cls + '">' +
-          PolicyApp.escapeHtml(c.badge_text) + "</span></div><p style=\"margin:0.45rem 0;\">" +
+          PolicyApp.escapeHtml(plain ? (statusWords[c.badge_text] || c.badge_text) : c.badge_text) + "</span></div><p style=\"margin:0.45rem 0;\">" +
           PolicyApp.escapeHtml(c.explanation) + "</p>" +
           (ws ? '<div class="usa-table-container--scrollable" role="region" aria-label="' + PolicyApp.escapeHtml(c.program) + ' worksheet"><table class="usa-table usa-table--compact usa-table--borderless data-table">' +
             '<thead><tr><th scope="col">Step</th><th scope="col">Amount</th><th scope="col">Source</th></tr></thead><tbody>' +

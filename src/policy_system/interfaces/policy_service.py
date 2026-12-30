@@ -760,8 +760,18 @@ class PolicyService:
                 for ch in prog_chapters
             ]
             explanation = det.reason
-            if audience == "public" and prog_chapters:
-                explanation = f"{det.reason} {prog_chapters[0].public_summary}"
+            if audience == "public":
+                # State-option chapters summarize themselves as a drafting note
+                # ("Specifies whether ..."), which tells a resident nothing.
+                summary = next(
+                    (
+                        ch.public_summary
+                        for ch in prog_chapters
+                        if not ch.public_summary.startswith("Specifies whether")
+                    ),
+                    "",
+                )
+                explanation = f"{det.reason} {summary}".strip()
             year_notes = figure_year_notes(
                 [
                     row
