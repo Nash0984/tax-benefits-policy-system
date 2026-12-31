@@ -213,3 +213,8 @@
   /* Long status labels wrap on narrow phones instead of widening the page. */
   .workspace-page .badge { white-space: normal; overflow-wrap: break-word; max-width: 100%; }
 }
+
+/* The search button sits level with its field. */
+.workspace-page .usa-search .usa-button {
+  margin-top: 0;
+}

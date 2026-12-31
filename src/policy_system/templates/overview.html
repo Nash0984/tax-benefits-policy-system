@@ -9,6 +9,11 @@
   <p class="eyebrow">Tax and benefits policy workbench</p>
   <h1>One shared rules catalog. {{ site.directory.product_journeys | length }} workspaces by audience.</h1>
   <p class="usa-intro">Explore household options, review authorized casework, understand or maintain policy rules, or connect software. Every workspace uses the same dated rules and sources.</p>
+  <form class="usa-search margin-top-2 maxw-tablet" role="search" method="get" action="/navigator">
+    <label class="usa-sr-only" for="home-rule-search">Search rules, citations or source quotes</label>
+    <input class="usa-input" type="search" id="home-rule-search" name="q" />
+    <button class="usa-button" type="submit"><span class="usa-search__submit-text">Search</span></button>
+  </form>
 </div>
 
 <section class="home-wayfinding" aria-labelledby="wayfinding-heading">
@@ -72,6 +77,7 @@
       <span class="badge err">Some figures do not match their quote</span>
       {% endif %}
     </div>
+    {% if audit_status.checked_events or not audit_status.valid %}
     <div class="card">
       <div class="muted">Audit record</div>
       <div class="stat-value">{{ audit_status.checked_events }} events</div>
@@ -81,6 +87,7 @@
       <span class="badge err">The audit chain needs review</span>
       {% endif %}
     </div>
+    {% endif %}
     <div class="card">
       <div class="muted">How policy answers are written</div>
       <div class="stat-value" style="font-size:1.125rem;">
