@@ -60,6 +60,7 @@ where = ["src"]
 [tool.setuptools.package-data]
 policy_system = [
     "py.typed",
+    "kernel/*.mjs",
     "data/*.json",
     "data/glossary/*.json",
     "data/rules_corpus/*.json",
