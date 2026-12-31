@@ -15,21 +15,26 @@ from mcp_test_client import call_mcp_tool
 from PIL import Image, ImageDraw
 from pypdf import PdfWriter
 
-from policy_system.intake.documents import (
+from policy_system.check_documents.documents import (
     PreClassifiedDocument,
     build_required_documents_checklist,
     inspect_upload_bytes_zero_ocr,
     map_confirmed_documents_to_case,
     mask_tin_to_last4,
 )
+from policy_system.decide_eligibility.rules.evaluator import (
+    DwellingAndCaseFacts,
+    MultiProgramEvaluator,
+)
+from policy_system.decide_eligibility.rules.household_units import PersonFact
+from policy_system.decide_eligibility.verification.prover_sufficiency import (
+    prove_document_sufficiency,
+)
 from policy_system.interfaces.http_api import (
     PolicyService,
     create_app_and_mcp,
 )
 from policy_system.persistence.seed_repository import SeedSqlMemoryRepository
-from policy_system.rules.evaluator import DwellingAndCaseFacts, MultiProgramEvaluator
-from policy_system.rules.household_units import PersonFact
-from policy_system.verification.prover_sufficiency import prove_document_sufficiency
 
 
 def _make_valid_pdf_bytes() -> bytes:
@@ -644,10 +649,10 @@ class TestUnifiedDocumentIntelligence(unittest.TestCase):
         # GitHub main's local reader (pypdf text and local Tesseract OCR for the public document
         # check) is the one module allowed to read text locally. The zero-OCR intake path must
         # not import it.
-        local_reader = repo_root / "src/policy_system/intake/local_document_reading.py"
+        local_reader = repo_root / "src/policy_system/check_documents/local_document_reading.py"
         for zero_ocr_module in ("document_extraction", "document_ledger", "documents",
                                 "ingestion_worker"):
-            zero_ocr_src = (repo_root / f"src/policy_system/intake/{zero_ocr_module}.py").read_text(
+            zero_ocr_src = (repo_root / f"src/policy_system/check_documents/{zero_ocr_module}.py").read_text(
                 encoding="utf-8"
             )
             self.assertNotIn("local_document_reading", zero_ocr_src)
@@ -655,7 +660,7 @@ class TestUnifiedDocumentIntelligence(unittest.TestCase):
         self.assertGreaterEqual(len(py_files), 15)
         # The staff workspace reads uploads with local Tesseract, pypdf and pypdfium2 in this
         # one module only; nothing leaves the server. Every other module stays OCR-free.
-        local_reader = repo_root / "src/policy_system/intake/local_document_reading.py"
+        local_reader = repo_root / "src/policy_system/check_documents/local_document_reading.py"
         for p in py_files:
             if p == local_reader:
                 continue
@@ -827,7 +832,7 @@ class TestUnifiedDocumentIntelligence(unittest.TestCase):
         self.assertTrue(repo.verify_audit_chain().valid)
 
     def test_external_document_extraction_fails_without_a_provider(self) -> None:
-        from policy_system.intake.document_extraction import NativeZeroOcrMultimodalAdapter
+        from policy_system.check_documents.document_extraction import NativeZeroOcrMultimodalAdapter
 
         with patch.dict(
             os.environ,

@@ -11,10 +11,13 @@ from datetime import date
 
 import pytest
 
+from policy_system.decide_eligibility.rules.evaluator import (
+    DwellingAndCaseFacts,
+    MultiProgramEvaluator,
+)
+from policy_system.decide_eligibility.rules.household_units import PersonFact
 from policy_system.persistence.repository import ParameterRecord, verify_parameter_against_quote
 from policy_system.persistence.seed_repository import SeedSqlMemoryRepository
-from policy_system.rules.evaluator import DwellingAndCaseFacts, MultiProgramEvaluator
-from policy_system.rules.household_units import PersonFact
 
 REPO = SeedSqlMemoryRepository()
 AS_OF = date(2026, 12, 5)

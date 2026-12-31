@@ -24,31 +24,41 @@ from datetime import date
 from fastapi.testclient import TestClient
 from mcp_test_client import call_mcp_tool, mcp_server_version
 
-from policy_system.intake.portal_packets import (
+from policy_system.check_documents.portal_packets import (
     LEGAL_BOUNDARY_STAMP,
     build_prefilled_portal_packet,
     list_supported_portals,
 )
-from policy_system.interfaces.http_api import PolicyService, create_app_and_mcp
-from policy_system.persistence.seed_repository import SeedSqlMemoryRepository
-from policy_system.rules.change_reporting import evaluate_certification_lifecycle_and_reporting
-from policy_system.rules.evaluator import DwellingAndCaseFacts, MultiProgramEvaluator
-from policy_system.rules.healthcare_ir import build_aca_aptc_rule_ir
-from policy_system.rules.household_units import PersonFact, partition_household_units
-from policy_system.rules.housing_and_work_ir import (
+from policy_system.decide_eligibility.rules.change_reporting import (
+    evaluate_certification_lifecycle_and_reporting,
+)
+from policy_system.decide_eligibility.rules.evaluator import (
+    DwellingAndCaseFacts,
+    MultiProgramEvaluator,
+)
+from policy_system.decide_eligibility.rules.healthcare_ir import build_aca_aptc_rule_ir
+from policy_system.decide_eligibility.rules.household_units import (
+    PersonFact,
+    partition_household_units,
+)
+from policy_system.decide_eligibility.rules.housing_and_work_ir import (
     build_pfml_rule_ir,
     build_section8_hcv_rule_ir,
     build_unemployment_insurance_rule_ir,
 )
-from policy_system.rules.ir_ast import evaluate_concrete
-from policy_system.rules.ir_z3 import prove_python_z3_equivalence
-from policy_system.rules.non_financial_and_assets import (
+from policy_system.decide_eligibility.rules.ir_ast import evaluate_concrete
+from policy_system.decide_eligibility.rules.ir_z3 import prove_python_z3_equivalence
+from policy_system.decide_eligibility.rules.non_financial_and_assets import (
     FinancialAccountAsset,
     VehicleAsset,
     compile_program_countable_resources,
 )
-from policy_system.rules.state_income_tax_ir import build_state_income_tax_rule_ir
-from policy_system.rules.tax_and_local_ir import build_state_ctc_rule_ir
+from policy_system.decide_eligibility.rules.state_income_tax_ir import (
+    build_state_income_tax_rule_ir,
+)
+from policy_system.decide_eligibility.rules.tax_and_local_ir import build_state_ctc_rule_ir
+from policy_system.interfaces.http_api import PolicyService, create_app_and_mcp
+from policy_system.persistence.seed_repository import SeedSqlMemoryRepository
 
 
 class EndToEndStatutoryAndOperationalDepthTests(unittest.TestCase):

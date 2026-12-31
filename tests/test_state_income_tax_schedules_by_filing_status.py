@@ -11,10 +11,12 @@ from __future__ import annotations
 
 from datetime import date
 
+from policy_system.decide_eligibility.rules.ir_ast import evaluate_concrete
+from policy_system.decide_eligibility.rules.state_income_tax_ir import (
+    build_state_income_tax_rule_ir,
+)
 from policy_system.persistence.repository_models import ParameterRecord, ResolvedParameters
 from policy_system.persistence.seed_repository import SeedSqlMemoryRepository
-from policy_system.rules.ir_ast import evaluate_concrete
-from policy_system.rules.state_income_tax_ir import build_state_income_tax_rule_ir
 
 SEED = SeedSqlMemoryRepository()
 ON = date(2025, 6, 1)

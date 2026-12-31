@@ -15,12 +15,12 @@ import pytest
 from fastapi.testclient import TestClient
 from PIL import Image, ImageDraw, ImageFont
 
+from policy_system.check_documents.http_document_check_routes import _scan_slot
+from policy_system.decide_eligibility.rules.evaluator import DwellingAndCaseFacts
+from policy_system.decide_eligibility.rules.household_units import PersonFact
 from policy_system.interfaces.api_models import EvaluationRequest
 from policy_system.interfaces.http_api import PolicyService, create_app_and_mcp
-from policy_system.interfaces.http_document_check_routes import _scan_slot
 from policy_system.persistence.seed_repository import SeedSqlMemoryRepository
-from policy_system.rules.evaluator import DwellingAndCaseFacts
-from policy_system.rules.household_units import PersonFact
 from policy_system.security.staff_access import (
     DocumentUploaderPrincipal,
     require_document_uploader,

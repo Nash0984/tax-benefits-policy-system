@@ -13,6 +13,11 @@ from typing import Literal
 
 from pydantic import BaseModel, Field
 
+from policy_system.decide_eligibility.rules.evaluator import (
+    DwellingAndCaseFacts,
+    MultiProgramEvaluator,
+)
+from policy_system.decide_eligibility.rules.household_units import PersonFact
 from policy_system.notices.draft_translation import (
     DISCLAIMER_ES,
     GLOSSARY,
@@ -20,8 +25,6 @@ from policy_system.notices.draft_translation import (
     translate_reason,
 )
 from policy_system.persistence.repository import PolicyRepositoryProtocol
-from policy_system.rules.evaluator import DwellingAndCaseFacts, MultiProgramEvaluator
-from policy_system.rules.household_units import PersonFact
 
 DraftResult = Literal[
     "ELIGIBLE",

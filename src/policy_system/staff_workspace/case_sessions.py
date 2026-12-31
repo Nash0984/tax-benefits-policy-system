@@ -19,14 +19,14 @@ from uuid import uuid4
 
 from pydantic import BaseModel, Field
 
-from policy_system.intake.document_evidence_conflicts import (
+from policy_system.check_documents.document_evidence_conflicts import (
     DocumentFactConflict,
     DocumentVerificationContext,
     EvidenceCandidate,
     EvidenceScope,
     compare_document_candidates,
 )
-from policy_system.intake.local_document_reading import (
+from policy_system.check_documents.local_document_reading import (
     PayCandidate,
     assess_extraction_quality,
 )

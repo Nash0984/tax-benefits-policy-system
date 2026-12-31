@@ -19,19 +19,18 @@ REPO_ROOT = Path(__file__).resolve().parents[1]
 PKG_ROOT = REPO_ROOT / "src" / "policy_system"
 
 EXPECTED_DOMAIN_SUBPACKAGES = {
-    "intake",
+    "check_documents",
+    "decide_eligibility",
     "interfaces",
-    "kernel",
     "notices",
     "partners",
     "persistence",
     "policy_sources",
     "quality_control",
-    "rules",
     "rules_corpus",
+    "screen_a_household",
     "security",
     "staff_workspace",
-    "verification",
 }
 
 ALLOWED_ROOT_PY_FILES = {

@@ -16,10 +16,10 @@ from urllib.parse import quote
 import pytest
 from fastapi.testclient import TestClient
 
+from policy_system.decide_eligibility.rules.ir_programs_core_benefits import build_ssi_rule_ir
 from policy_system.interfaces.http_api import PolicyService, create_app_and_mcp
 from policy_system.persistence.repository import MissingParameterError, ResolvedParameters
 from policy_system.persistence.seed_repository import SeedSqlMemoryRepository
-from policy_system.rules.ir_programs_core_benefits import build_ssi_rule_ir
 
 REPO = SeedSqlMemoryRepository()
 SSI_GENERAL_EXCLUSION = ("ssi_general_income_exclusion_cents", "default")

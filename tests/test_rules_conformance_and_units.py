@@ -11,6 +11,29 @@ from fastapi.testclient import TestClient
 from mcp_test_client import list_mcp_tool_names, mcp_server_version
 
 from policy_system import __version__
+from policy_system.decide_eligibility.rules.conformance import (
+    audit_vector_against_evaluator,
+    load_conformance_vectors,
+)
+from policy_system.decide_eligibility.rules.evaluator import (
+    DwellingAndCaseFacts,
+    MultiProgramEvaluator,
+    compute_federal_regular_tax_cents,
+)
+from policy_system.decide_eligibility.rules.household_units import (
+    PersonFact,
+    partition_household_units,
+)
+from policy_system.decide_eligibility.verification.prover_cliffs import (
+    compute_joint_cliff_schedule,
+    solve_snap_gross_income_cliff,
+    verify_chapter_parameter_consistency,
+)
+from policy_system.decide_eligibility.verification.prover_denial import (
+    clone_case_with_updates,
+    prove_program_denial,
+    prove_snap_denial_unsat_core,
+)
 from policy_system.interfaces.cli import main as cli_main
 from policy_system.interfaces.http_api import (
     DenialProofRequest,
@@ -41,24 +64,7 @@ from policy_system.quality_control.pre_issuance import (
     run_pre_issuance_qc_check,
     sanitize_shelter_deduction_expenses,
 )
-from policy_system.rules.conformance import audit_vector_against_evaluator, load_conformance_vectors
-from policy_system.rules.evaluator import (
-    DwellingAndCaseFacts,
-    MultiProgramEvaluator,
-    compute_federal_regular_tax_cents,
-)
-from policy_system.rules.household_units import PersonFact, partition_household_units
 from policy_system.settings import DEFAULT_CLAUDE_MODEL, PolicySystemSettings, load_settings
-from policy_system.verification.prover_cliffs import (
-    compute_joint_cliff_schedule,
-    solve_snap_gross_income_cliff,
-    verify_chapter_parameter_consistency,
-)
-from policy_system.verification.prover_denial import (
-    clone_case_with_updates,
-    prove_program_denial,
-    prove_snap_denial_unsat_core,
-)
 
 ROOT_DIR = Path(__file__).resolve().parents[1]
 VECTORS_YAML_PATH = ROOT_DIR / "conformance" / "real_world_vectors.yaml"

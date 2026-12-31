@@ -7,11 +7,27 @@ from datetime import date
 
 from fastapi.testclient import TestClient
 
-from policy_system.intake.document_extraction import _build_cure_notice
-from policy_system.intake.documents import (
+from policy_system.check_documents.document_extraction import _build_cure_notice
+from policy_system.check_documents.documents import (
     PreClassifiedDocument,
     build_required_documents_checklist,
     map_confirmed_documents_to_case,
+)
+from policy_system.decide_eligibility.rules.evaluator import (
+    DwellingAndCaseFacts,
+    ProgramDetermination,
+)
+from policy_system.decide_eligibility.rules.household_units import PersonFact
+from policy_system.decide_eligibility.verification.oracle import (
+    OracleCallerContext,
+    OracleProveRequest,
+    OracleSigningKeyManager,
+    prove_and_notice_bundle,
+)
+from policy_system.decide_eligibility.verification.prover_models import (
+    AbductiveRecourseAction,
+    DocumentSufficiencyProof,
+    ProgramProofVerdict,
 )
 from policy_system.interfaces.http_api import PolicyService, create_app_and_mcp
 from policy_system.interfaces.site_pages import TEMPLATES_DIR
@@ -22,25 +38,9 @@ from policy_system.notices.generator import (
     render_template_placeholders,
 )
 from policy_system.persistence.seed_repository import SeedSqlMemoryRepository
-from policy_system.rules.evaluator import (
-    DwellingAndCaseFacts,
-    ProgramDetermination,
-)
-from policy_system.rules.household_units import PersonFact
 from policy_system.security.tax_consent import (
     REV_PROC_2013_14_MANDATORY_NOTICES,
     IRC7216ConsentRequest,
-)
-from policy_system.verification.oracle import (
-    OracleCallerContext,
-    OracleProveRequest,
-    OracleSigningKeyManager,
-    prove_and_notice_bundle,
-)
-from policy_system.verification.prover_models import (
-    AbductiveRecourseAction,
-    DocumentSufficiencyProof,
-    ProgramProofVerdict,
 )
 
 

@@ -4,7 +4,7 @@ from datetime import UTC, datetime
 
 import pytest
 
-from policy_system.rules import jurisdiction_calendar
+from policy_system.decide_eligibility.rules import jurisdiction_calendar
 
 # Noon Eastern time on the date the stored rules were last checked. Every test reads "today"
 # from this moment, so no result changes with the date the suite runs.

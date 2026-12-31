@@ -36,7 +36,7 @@ the command never repairs permissions or switches roles.
 
 The expected IDs and complete policy definitions are parsed separately from
 migrations 010 and 011 (GitHub main's 006 to 009, plus the Maine rule from main's 013)
-using the SQL-seed parser in `policy_system.persistence.repository_document_rules`. The check compares every
+using the SQL-seed parser in `policy_system.check_documents.repository_document_rules`. The check compares every
 record field, including source text, generated quotation checksum, policy dates,
 and every nested definition field. JSON object ordering is immaterial; list order
 and boolean-versus-number differences are preserved. Reports identify changed,

@@ -14,6 +14,18 @@ from cryptography.hazmat.primitives import hashes, serialization
 from cryptography.hazmat.primitives.asymmetric import padding, rsa
 from fastapi.testclient import TestClient
 
+from policy_system.check_documents.blob_storage import (
+    GcsKmsPresignedStorageAdapter,
+    build_object_storage_from_env,
+)
+from policy_system.decide_eligibility.rules.evaluator import DwellingAndCaseFacts
+from policy_system.decide_eligibility.rules.household_units import PersonFact
+from policy_system.decide_eligibility.verification.z3_session import (
+    AmbiguityBranchSpec,
+    ElectionOptionSpec,
+    FactAssertion,
+    verify_response_against_z3_proof,
+)
 from policy_system.interfaces.cli import create_default_service, reset_default_service
 from policy_system.interfaces.http_api import (
     EvaluationRequest,
@@ -21,19 +33,7 @@ from policy_system.interfaces.http_api import (
     create_app_and_mcp,
 )
 from policy_system.interfaces.policy_chat import ChatRequest, LLMClientProtocol
-from policy_system.persistence.blob_storage import (
-    GcsKmsPresignedStorageAdapter,
-    build_object_storage_from_env,
-)
 from policy_system.persistence.seed_repository import SeedSqlMemoryRepository
-from policy_system.rules.evaluator import DwellingAndCaseFacts
-from policy_system.rules.household_units import PersonFact
-from policy_system.verification.z3_session import (
-    AmbiguityBranchSpec,
-    ElectionOptionSpec,
-    FactAssertion,
-    verify_response_against_z3_proof,
-)
 
 REPO_ROOT = Path(__file__).resolve().parents[1]
 

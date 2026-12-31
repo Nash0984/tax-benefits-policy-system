@@ -7,19 +7,22 @@ from typing import TYPE_CHECKING, Any, Literal
 
 from pydantic import BaseModel, Field
 
+from policy_system.decide_eligibility.rules.evaluator import DwellingAndCaseFacts
+from policy_system.decide_eligibility.rules.household_units import PersonRoster
+from policy_system.decide_eligibility.rules.jurisdiction_calendar import (
+    a_year_before,
+    today_in_requested_jurisdiction,
+)
+from policy_system.decide_eligibility.verification.z3_session import (
+    RemainingUnknownField,
+    Z3ProofVerificationResult,
+)
 from policy_system.persistence.repository import (
     ParameterRecord,
     PolicyChapterRecord,
     PolicyRepositoryProtocol,
 )
 from policy_system.persistence.repository_models import active_parameters_by_chapter
-from policy_system.rules.evaluator import DwellingAndCaseFacts
-from policy_system.rules.household_units import PersonRoster
-from policy_system.rules.jurisdiction_calendar import a_year_before, today_in_requested_jurisdiction
-from policy_system.verification.z3_session import (
-    RemainingUnknownField,
-    Z3ProofVerificationResult,
-)
 
 if TYPE_CHECKING:
     from policy_system.interfaces.http_api import (

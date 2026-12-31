@@ -9,22 +9,76 @@ from fastapi import Depends, FastAPI, HTTPException, Query, Request, Response
 from fastapi.concurrency import run_in_threadpool
 from fastapi.encoders import jsonable_encoder
 
-from policy_system.intake.agency_submission import (
+from policy_system.check_documents.agency_submission import (
     AgencySubmissionAdapterProfile,
     AgencySubmissionReceipt,
     list_agency_submission_adapters,
     submit_agency_portal_packet,
 )
-from policy_system.intake.calibration import (
+from policy_system.check_documents.calibration import (
     CalibrationPolicy,
     SignedQCDigestAttestation,
     verify_and_build_calibration_policy,
 )
-from policy_system.intake.portal_packets import (
+from policy_system.check_documents.portal_packets import (
     PortalApplicationPacket,
     PortalRegistryEntry,
     build_prefilled_portal_packet,
     list_supported_portals,
+)
+from policy_system.decide_eligibility.rules.change_reporting import (
+    CertificationLifecycleReport,
+    evaluate_certification_lifecycle_and_reporting,
+)
+from policy_system.decide_eligibility.rules.ex_parte_renewals import (
+    ExParteRenewalReport,
+)
+from policy_system.decide_eligibility.rules.ir_ast import ConcreteIRResult, evaluate_concrete
+from policy_system.decide_eligibility.rules.ir_household_bundle import (
+    prune_household_program_unknowns,
+)
+from policy_system.decide_eligibility.rules.ir_programs_cash_and_care import (
+    build_ccdf_copay_rule_ir,
+    build_chip_rule_ir,
+    build_cross_program_ssi_tanf_snap_dag_ir,
+    build_liheap_rule_ir,
+    build_tanf_rule_ir,
+)
+from policy_system.decide_eligibility.rules.ir_programs_core_benefits import (
+    build_medicaid_magi_rule_ir,
+    build_snap_rule_ir,
+    build_ssi_rule_ir,
+)
+from policy_system.decide_eligibility.rules.ir_programs_tax import (
+    build_ctc_actc_rule_ir,
+    build_federal_eitc_rule_ir,
+    build_pa_ptrr_rule_ir,
+    build_pa_schedule_sp_rule_ir,
+    build_phl_wage_tax_refund_rule_ir,
+    build_state_tax_credit_rule_ir,
+)
+from policy_system.decide_eligibility.rules.ir_z3 import (
+    EquivalenceProofReport,
+    IRDenialAndRecourseReport,
+    OpenWorldPruningReport,
+    prove_python_z3_equivalence,
+    solve_ir_unsat_core_and_recourse,
+)
+from policy_system.decide_eligibility.rules.jurisdiction_calendar import today_in
+from policy_system.decide_eligibility.rules.staleness import (
+    ParameterWindowAuditReport,
+    RegulatoryStalenessReport,
+)
+from policy_system.decide_eligibility.verification.oracle import (
+    OracleProveRequest,
+    ProofCarryingBundle,
+    prove_and_notice_bundle,
+)
+from policy_system.decide_eligibility.verification.z3_session import (
+    AmbiguityBranchComparison,
+    CrossProgramOptimizationResult,
+    Z3IntakeSessionState,
+    Z3SessionTurnResult,
 )
 from policy_system.interfaces.api_models import (
     AgencySubmissionRequest,
@@ -69,47 +123,6 @@ from policy_system.quality_control.statutory_diff import (
     StatutoryDiffReport,
     run_statutory_diff_simulation,
 )
-from policy_system.rules.change_reporting import (
-    CertificationLifecycleReport,
-    evaluate_certification_lifecycle_and_reporting,
-)
-from policy_system.rules.ex_parte_renewals import (
-    ExParteRenewalReport,
-)
-from policy_system.rules.ir_ast import ConcreteIRResult, evaluate_concrete
-from policy_system.rules.ir_household_bundle import prune_household_program_unknowns
-from policy_system.rules.ir_programs_cash_and_care import (
-    build_ccdf_copay_rule_ir,
-    build_chip_rule_ir,
-    build_cross_program_ssi_tanf_snap_dag_ir,
-    build_liheap_rule_ir,
-    build_tanf_rule_ir,
-)
-from policy_system.rules.ir_programs_core_benefits import (
-    build_medicaid_magi_rule_ir,
-    build_snap_rule_ir,
-    build_ssi_rule_ir,
-)
-from policy_system.rules.ir_programs_tax import (
-    build_ctc_actc_rule_ir,
-    build_federal_eitc_rule_ir,
-    build_pa_ptrr_rule_ir,
-    build_pa_schedule_sp_rule_ir,
-    build_phl_wage_tax_refund_rule_ir,
-    build_state_tax_credit_rule_ir,
-)
-from policy_system.rules.ir_z3 import (
-    EquivalenceProofReport,
-    IRDenialAndRecourseReport,
-    OpenWorldPruningReport,
-    prove_python_z3_equivalence,
-    solve_ir_unsat_core_and_recourse,
-)
-from policy_system.rules.jurisdiction_calendar import today_in
-from policy_system.rules.staleness import (
-    ParameterWindowAuditReport,
-    RegulatoryStalenessReport,
-)
 from policy_system.security.authorization import (
     AAL_RANK,
     RLSRowFilter,
@@ -124,17 +137,6 @@ from policy_system.security.tax_consent import (
     IRC7216ConsentReceipt,
     IRC7216ConsentRequest,
     IRC7216ConsentVerification,
-)
-from policy_system.verification.oracle import (
-    OracleProveRequest,
-    ProofCarryingBundle,
-    prove_and_notice_bundle,
-)
-from policy_system.verification.z3_session import (
-    AmbiguityBranchComparison,
-    CrossProgramOptimizationResult,
-    Z3IntakeSessionState,
-    Z3SessionTurnResult,
 )
 
 
@@ -470,7 +472,9 @@ def register_extended_api_and_mcp_routes(
             elif payload.program in ("Child Tax Credit", "Additional Child Tax Credit"):
                 spec, pvals = build_ctc_actc_rule_ir(svc._repo, payload.jurisdiction, payload.as_of_date, num_ctc_children=max(1, payload.hh_size - 1), return_program=payload.program)
             elif payload.program == "State Individual Income Tax":
-                from policy_system.rules.state_income_tax_ir import build_state_income_tax_rule_ir
+                from policy_system.decide_eligibility.rules.state_income_tax_ir import (
+                    build_state_income_tax_rule_ir,
+                )
 
                 spec, pvals = build_state_income_tax_rule_ir(
                     svc._repo,

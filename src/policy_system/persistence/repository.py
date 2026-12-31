@@ -15,6 +15,8 @@ if TYPE_CHECKING:
     import psycopg_pool
 
 
+from policy_system.check_documents.repository_document_rules import PostgresDocumentRuleQueries
+from policy_system.check_documents.repository_ingestion_jobs import RepositoryIngestionJobsMixin
 from policy_system.persistence.current_rows_snapshot import CurrentRows, CurrentRowsCache
 from policy_system.persistence.partner_records import PartnerRecordsRepositoryMixin
 from policy_system.persistence.provenance_cache import (
@@ -23,8 +25,6 @@ from policy_system.persistence.provenance_cache import (
 )
 from policy_system.persistence.published_rules_repository import PostgresPublishedRulesMixin
 from policy_system.persistence.repository_audit import RepositoryAuditMixin
-from policy_system.persistence.repository_document_rules import PostgresDocumentRuleQueries
-from policy_system.persistence.repository_ingestion_jobs import RepositoryIngestionJobsMixin
 from policy_system.persistence.repository_models import (
     _FTI_CASE_KEYS,
     _FTI_MEMBER_KEYS,

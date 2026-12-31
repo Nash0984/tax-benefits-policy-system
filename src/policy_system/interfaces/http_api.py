@@ -12,9 +12,25 @@ from fastapi.responses import JSONResponse, StreamingResponse
 from starlette.applications import Starlette
 
 from policy_system import __version__
-from policy_system.intake.documents import (
+from policy_system.check_documents.blob_storage import StorageUnavailableError
+from policy_system.check_documents.document_upload_routes import include_document_upload_routes
+from policy_system.check_documents.document_workflow_routes import create_document_workflow_router
+from policy_system.check_documents.documents import (
     DocumentSubmissionEvaluationResponse,
     PreClassifiedDocument,
+)
+from policy_system.decide_eligibility.rules.evaluator import (
+    DemandDrivenFieldPlan,
+)
+from policy_system.decide_eligibility.rules.jurisdiction_calendar import today_in
+from policy_system.decide_eligibility.verification.prover_denial import (
+    JointCliffSchedule,
+    PropertyReliefComparison,
+    Z3DenialProof,
+)
+from policy_system.decide_eligibility.verification.prover_models import AbductiveRecoursePlan
+from policy_system.decide_eligibility.verification.prover_recourse import (
+    compute_minimal_abox_recourse,
 )
 from policy_system.interfaces.api_models import (
     _TAX_CREDIT_PROGRAMS,
@@ -60,12 +76,9 @@ from policy_system.interfaces.api_models import (
     format_cents_usd,
 )
 from policy_system.interfaces.build_info_routes import router as build_info_router
-from policy_system.interfaces.document_upload_routes import include_document_upload_routes
-from policy_system.interfaces.document_workflow_routes import create_document_workflow_router
 from policy_system.interfaces.http_routes_extended import register_extended_api_and_mcp_routes
 from policy_system.interfaces.mcp_engine_tools import register_engine_mcp_tools
 from policy_system.interfaces.mcp_protocol import CataloguedMCPServer, create_mcp_server
-from policy_system.interfaces.pay_conversion_routes import create_pay_conversion_router
 from policy_system.interfaces.policy_chat import (
     ChatProviderStatus,
     ChatRequest,
@@ -82,7 +95,6 @@ from policy_system.interfaces.robots_routes import create_crawler_router
 from policy_system.notices.generator import (
     StatutoryNotice,
 )
-from policy_system.persistence.blob_storage import StorageUnavailableError
 from policy_system.persistence.repository import (
     AuditChainVerificationReport,
     ChapterRevisionDraft,
@@ -97,11 +109,8 @@ from policy_system.quality_control.pre_issuance import (
     PayFrequency,
     PreIssuanceQCReport,
 )
-from policy_system.rules.evaluator import (
-    DemandDrivenFieldPlan,
-)
-from policy_system.rules.jurisdiction_calendar import today_in
 from policy_system.rules_corpus.rules_corpus_routes import include_rules_corpus_routes
+from policy_system.screen_a_household.pay_conversion_routes import create_pay_conversion_router
 from policy_system.security.authorization import (
     AAL_RANK,
     RLSRowFilter,
@@ -117,13 +126,6 @@ from policy_system.security.staff_access import (
 )
 from policy_system.security.staff_principal import oidc_principal_from_staff
 from policy_system.staff_workspace.routes import install_staff_workspace
-from policy_system.verification.prover_denial import (
-    JointCliffSchedule,
-    PropertyReliefComparison,
-    Z3DenialProof,
-)
-from policy_system.verification.prover_models import AbductiveRecoursePlan
-from policy_system.verification.prover_recourse import compute_minimal_abox_recourse
 
 OWNER_PUBLISH_MESSAGE = "Only the signed-in Owner may publish policy revisions."
 logger = logging.getLogger(__name__)
@@ -140,13 +142,13 @@ def create_app_and_mcp(
     Remote MCP over streamable HTTP is served at /mcp only when `mcp_http_config` is given or
     POLICY_SYSTEM_MCP_RESOURCE_URL is set; it then requires an OAuth access token.
     """
-    from policy_system.interfaces.brand_routes import create_brand_router
-    from policy_system.interfaces.http_document_check_routes import (
+    from policy_system.check_documents.http_document_check_routes import (
         create_document_check_router,
     )
-    from policy_system.interfaces.public_directory_api import create_public_directory_router
+    from policy_system.interfaces.brand_routes import create_brand_router
     from policy_system.interfaces.site_page_routes import create_site_page_router
     from policy_system.interfaces.web_ui import create_web_router
+    from policy_system.screen_a_household.public_directory_api import create_public_directory_router
 
     mcp_http_config = mcp_http_config or load_mcp_http_config()
     mcp_http_app: Starlette | None = None

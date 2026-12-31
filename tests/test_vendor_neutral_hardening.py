@@ -26,23 +26,23 @@ from cryptography.hazmat.primitives.asymmetric import rsa
 from fastapi.testclient import TestClient
 from mcp_test_client import call_mcp_tool, list_mcp_tool_names
 
-from policy_system.intake.documents import PreClassifiedDocument
-from policy_system.interfaces.http_api import (
-    PolicyService,
-    QCFNS380ReviewCreateRequest,
-    create_app_and_mcp,
-)
-from policy_system.persistence.blob_storage import (
+from policy_system.check_documents.blob_storage import (
     S3KmsPresignedStorageAdapter,
     StorageUnavailableError,
     UnavailableObjectStorageAdapter,
     build_object_storage_from_env,
     is_stateless_container_runtime,
 )
+from policy_system.check_documents.documents import PreClassifiedDocument
+from policy_system.decide_eligibility.rules.evaluator import DwellingAndCaseFacts
+from policy_system.decide_eligibility.rules.household_units import PersonFact
+from policy_system.interfaces.http_api import (
+    PolicyService,
+    QCFNS380ReviewCreateRequest,
+    create_app_and_mcp,
+)
 from policy_system.persistence.repository import PolicyRepository
 from policy_system.persistence.seed_repository import SeedSqlMemoryRepository
-from policy_system.rules.evaluator import DwellingAndCaseFacts
-from policy_system.rules.household_units import PersonFact
 from policy_system.security.authentication import (
     OIDCTokenVerifier,
     export_rsa_public_jwk,

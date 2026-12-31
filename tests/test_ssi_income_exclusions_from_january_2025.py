@@ -14,9 +14,9 @@ from pathlib import Path
 import pytest
 from isolated_postgres import isolated_postgres
 
+from policy_system.decide_eligibility.rules.ir_programs_core_benefits import build_ssi_rule_ir
 from policy_system.persistence.repository import ParameterRecord, verify_parameter_against_quote
 from policy_system.persistence.seed_repository import SeedSqlMemoryRepository
-from policy_system.rules.ir_programs_core_benefits import build_ssi_rule_ir
 
 MIGRATIONS = Path(__file__).resolve().parents[1] / "migrations"
 SSI_EXCLUSIONS_MIGRATION = MIGRATIONS / "027_ssi_income_exclusions_from_january_2025.sql"

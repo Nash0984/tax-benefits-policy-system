@@ -7,11 +7,11 @@ from uuid import UUID
 from fastapi import Depends
 from pydantic import BaseModel, Field
 
-from policy_system.intake.document_evidence_conflicts import DocumentVerificationContext
-from policy_system.intake.local_document_reading import ExtractionStatus
+from policy_system.check_documents.document_evidence_conflicts import DocumentVerificationContext
+from policy_system.check_documents.local_document_reading import ExtractionStatus
+from policy_system.decide_eligibility.rules.evaluator import DwellingAndCaseFacts
+from policy_system.decide_eligibility.rules.household_units import PersonFact
 from policy_system.quality_control.pre_issuance import PayFrequency
-from policy_system.rules.evaluator import DwellingAndCaseFacts
-from policy_system.rules.household_units import PersonFact
 from policy_system.security.staff_access import (
     StaffPrincipal,
     require_roles,

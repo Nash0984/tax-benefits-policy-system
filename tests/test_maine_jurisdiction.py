@@ -9,14 +9,14 @@ from __future__ import annotations
 
 from datetime import UTC, date, datetime
 
+from policy_system.decide_eligibility.rules.evaluator import MultiProgramEvaluator
+from policy_system.decide_eligibility.rules.evaluator_models import DwellingAndCaseFacts
+from policy_system.decide_eligibility.rules.household_units import PersonFact
 from policy_system.persistence.repository_models import (
     ParameterRecord,
     verify_parameter_against_quote,
 )
 from policy_system.persistence.seed_repository import SeedSqlMemoryRepository
-from policy_system.rules.evaluator import MultiProgramEvaluator
-from policy_system.rules.evaluator_models import DwellingAndCaseFacts
-from policy_system.rules.household_units import PersonFact
 
 REPO = SeedSqlMemoryRepository()
 RECORDED = datetime(2026, 12, 5, tzinfo=UTC)

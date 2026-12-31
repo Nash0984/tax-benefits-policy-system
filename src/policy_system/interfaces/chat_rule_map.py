@@ -2,16 +2,18 @@ from __future__ import annotations
 
 from typing import TYPE_CHECKING, Any, Literal
 
-from policy_system.persistence.repository import (
-    PolicyRepositoryProtocol,
+from policy_system.decide_eligibility.rules.evaluator import MultiProgramEvaluator
+from policy_system.decide_eligibility.rules.figure_years import figure_year_note
+from policy_system.decide_eligibility.rules.jurisdiction_calendar import today_in
+from policy_system.decide_eligibility.verification.prover_cliffs import (
+    solve_snap_gross_income_cliff,
 )
-from policy_system.rules.evaluator import MultiProgramEvaluator
-from policy_system.rules.figure_years import figure_year_note
-from policy_system.rules.jurisdiction_calendar import today_in
-from policy_system.verification.prover_cliffs import solve_snap_gross_income_cliff
-from policy_system.verification.prover_denial import (
+from policy_system.decide_eligibility.verification.prover_denial import (
     clone_case_with_updates,
     prove_snap_denial_unsat_core,
+)
+from policy_system.persistence.repository import (
+    PolicyRepositoryProtocol,
 )
 
 if TYPE_CHECKING:

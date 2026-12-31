@@ -7,7 +7,7 @@ from typing import Annotated
 
 from fastapi import Query, Request
 
-from policy_system.rules.jurisdiction_calendar import today_in
+from policy_system.decide_eligibility.rules.jurisdiction_calendar import today_in
 
 
 def as_of_or_today(

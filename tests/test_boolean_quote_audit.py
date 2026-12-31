@@ -4,13 +4,13 @@ from __future__ import annotations
 
 from datetime import date
 
+from policy_system.decide_eligibility.rules.staleness import audit_sql_parameter_windows
 from policy_system.persistence.repository_models import (
     ParameterRecord,
     compute_sha256_hex,
     verify_parameter_against_quote,
 )
 from policy_system.persistence.seed_repository import SeedSqlMemoryRepository
-from policy_system.rules.staleness import audit_sql_parameter_windows
 
 SEED = SeedSqlMemoryRepository(apply_rules_jawn=False)
 NUMBER_FREE_QUOTE = (

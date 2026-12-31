@@ -9,12 +9,24 @@ import jinja2
 from fastapi import Request
 from fastapi.encoders import jsonable_encoder
 
-from policy_system.intake.documents import (
+from policy_system.check_documents.documents import (
     DOCTYPE_CROSS_PROGRAM_MAP,
     DocumentSubmissionEvaluationResponse,
     PreClassifiedDocument,
     inspect_upload_bytes_zero_ocr,
     mask_tin_to_last4,
+)
+from policy_system.decide_eligibility.rules.conformance import (
+    ConformanceVector,
+    load_conformance_vectors,
+)
+from policy_system.decide_eligibility.rules.evaluator import DwellingAndCaseFacts
+from policy_system.decide_eligibility.rules.figure_years import figure_year_note
+from policy_system.decide_eligibility.rules.household_units import PersonFact
+from policy_system.decide_eligibility.rules.jurisdiction_calendar import today_in
+from policy_system.decide_eligibility.verification.prover_denial import clone_case_with_updates
+from policy_system.decide_eligibility.verification.prover_sufficiency import (
+    prove_document_sufficiency,
 )
 from policy_system.interfaces.chapter_addresses import DEFAULT_JURISDICTION, chapter_path
 from policy_system.interfaces.http_api import (
@@ -26,14 +38,7 @@ from policy_system.persistence.repository import (
     PolicyChapterRecord,
     verify_parameter_against_quote,
 )
-from policy_system.rules.conformance import ConformanceVector, load_conformance_vectors
-from policy_system.rules.evaluator import DwellingAndCaseFacts
-from policy_system.rules.figure_years import figure_year_note
-from policy_system.rules.household_units import PersonFact
-from policy_system.rules.jurisdiction_calendar import today_in
 from policy_system.settings import PACKAGE_DIR, REPO_ROOT_DIR
-from policy_system.verification.prover_denial import clone_case_with_updates
-from policy_system.verification.prover_sufficiency import prove_document_sufficiency
 
 _TEMPLATES_DIR = PACKAGE_DIR / "templates"
 _REPO_ROOT = REPO_ROOT_DIR
@@ -618,7 +623,7 @@ def _preview_document_without_mutating_ledger(
     svc: PolicyService,
     doc: PreClassifiedDocument,
 ) -> DocumentSubmissionEvaluationResponse:
-    from policy_system.intake.documents import (
+    from policy_system.check_documents.documents import (
         DOCTYPE_DEFAULT_PROOF_TYPE,
         FTI_FORM_TYPES,
         _build_cure_notice,

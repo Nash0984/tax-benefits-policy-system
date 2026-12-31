@@ -5,16 +5,40 @@ from typing import Any, Literal
 
 from pydantic import BaseModel, ConfigDict, Field
 
-from policy_system.intake.documents import (
+from policy_system.check_documents.blob_storage import (
+    AllowedUploadMime,
+)
+from policy_system.check_documents.documents import (
     OverrideRationaleCode,
     PreClassifiedDocument,
     ReviewAction,
 )
+from policy_system.decide_eligibility.rules.evaluator import (
+    DwellingAndCaseFacts,
+    WorksheetLine,
+)
+from policy_system.decide_eligibility.rules.evaluator_models import ProrationMethod
+from policy_system.decide_eligibility.rules.ex_parte_renewals import (
+    DEFAULT_AVS_PROXIMITY_BUFFER_CENTS,
+    DEFAULT_REASONABLE_COMPATIBILITY_BPS,
+)
+from policy_system.decide_eligibility.rules.household_units import PersonRoster
+from policy_system.decide_eligibility.rules.ir_ast import IRProgramName
+from policy_system.decide_eligibility.rules.jurisdiction_calendar import (
+    today_in_requested_jurisdiction,
+)
+from policy_system.decide_eligibility.verification.prover_denial import (
+    BenefitCliffProof,
+    Z3DenialProof,
+)
+from policy_system.decide_eligibility.verification.z3_session import (
+    AmbiguityBranchSpec,
+    ElectionOptionSpec,
+    FactAssertion,
+    RemainingUnknownField,
+)
 from policy_system.notices.generator import (
     NoticeLanguageMode,
-)
-from policy_system.persistence.blob_storage import (
-    AllowedUploadMime,
 )
 from policy_system.persistence.repository import (
     ChapterRevisionDraft,
@@ -23,26 +47,7 @@ from policy_system.quality_control.application_result_checks import ApplicationQ
 from policy_system.quality_control.statutory_diff import (
     StagedParameterCandidate,
 )
-from policy_system.rules.evaluator import (
-    DwellingAndCaseFacts,
-    WorksheetLine,
-)
-from policy_system.rules.evaluator_models import ProrationMethod
-from policy_system.rules.ex_parte_renewals import (
-    DEFAULT_AVS_PROXIMITY_BUFFER_CENTS,
-    DEFAULT_REASONABLE_COMPATIBILITY_BPS,
-)
-from policy_system.rules.household_units import PersonRoster
-from policy_system.rules.ir_ast import IRProgramName
-from policy_system.rules.jurisdiction_calendar import today_in_requested_jurisdiction
 from policy_system.rules_corpus.published_rule_contracts import PublishedRuleEvaluation
-from policy_system.verification.prover_denial import BenefitCliffProof, Z3DenialProof
-from policy_system.verification.z3_session import (
-    AmbiguityBranchSpec,
-    ElectionOptionSpec,
-    FactAssertion,
-    RemainingUnknownField,
-)
 
 AudienceLens = Literal["public", "caseworker", "vita_preparer", "policy_editor"]
 

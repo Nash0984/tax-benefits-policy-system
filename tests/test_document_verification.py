@@ -6,12 +6,12 @@ import pytest
 from fastapi.testclient import TestClient
 from pydantic import ValidationError
 
-from policy_system.intake.document_verification_rules import (
+from policy_system.check_documents.document_verification_rules import (
     DocumentEvidenceRequest,
     DocumentVerificationRuleQuery,
     assess_document_evidence,
 )
-from policy_system.intake.local_document_reading import (
+from policy_system.check_documents.local_document_reading import (
     PayCandidate,
     assess_extraction_quality,
     classify_document,
@@ -249,7 +249,7 @@ def test_public_scan_applies_future_document_rule_without_active_chapter(
             ["community_engagement_record"],
         )
 
-    monkeypatch.setattr("policy_system.intake.local_document_reading.extract_document", fake_extract)
+    monkeypatch.setattr("policy_system.check_documents.local_document_reading.extract_document", fake_extract)
     response = client.post(
         "/api/v1/documents/analyze",
         params={
@@ -496,7 +496,7 @@ def test_public_scan_returns_rule_assessment_without_retaining_upload(
         )
 
     monkeypatch.setattr(
-        "policy_system.intake.local_document_reading.extract_document",
+        "policy_system.check_documents.local_document_reading.extract_document",
         fake_extract,
     )
     response = client.post(

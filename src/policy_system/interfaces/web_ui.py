@@ -9,6 +9,10 @@ from typing import Any
 from fastapi import APIRouter, Depends, HTTPException, Query, Request
 from fastapi.responses import HTMLResponse
 
+from policy_system.decide_eligibility.rules.evaluator import DwellingAndCaseFacts
+from policy_system.decide_eligibility.rules.household_units import PersonFact
+from policy_system.decide_eligibility.rules.jurisdiction_calendar import a_year_before, today_in
+from policy_system.decide_eligibility.verification.prover_denial import clone_case_with_updates
 from policy_system.interfaces.chapter_addresses import (
     DEFAULT_AUDIENCE,
     DEFAULT_JURISDICTION,
@@ -56,10 +60,6 @@ from policy_system.interfaces.web_ui_staff_routes import register_web_intake_and
 from policy_system.persistence.repository import (
     PolicyChapterRecord,
 )
-from policy_system.rules.evaluator import DwellingAndCaseFacts
-from policy_system.rules.household_units import PersonFact
-from policy_system.rules.jurisdiction_calendar import a_year_before, today_in
-from policy_system.verification.prover_denial import clone_case_with_updates
 
 # The rule map builds one parent and up to seven children from the household size.
 RULE_MAP_MAX_HOUSEHOLD_SIZE = 8

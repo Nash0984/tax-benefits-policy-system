@@ -13,14 +13,14 @@ from datetime import date
 
 import pytest
 
-from policy_system.persistence.seed_repository import SeedSqlMemoryRepository
-from policy_system.rules.evaluator_params import (
+from policy_system.decide_eligibility.rules.evaluator_params import (
     TAX_TABLE_LIMIT_CENTS,
     compute_federal_regular_tax_cents,
     tax_table_income_cents,
 )
-from policy_system.rules.ir_ast import evaluate_concrete
-from policy_system.rules.ir_programs_tax import build_ctc_actc_rule_ir
+from policy_system.decide_eligibility.rules.ir_ast import evaluate_concrete
+from policy_system.decide_eligibility.rules.ir_programs_tax import build_ctc_actc_rule_ir
+from policy_system.persistence.seed_repository import SeedSqlMemoryRepository
 
 REPO = SeedSqlMemoryRepository()
 ON = date(2026, 11, 27)

@@ -14,6 +14,11 @@ from urllib.parse import urlsplit
 
 from pydantic import BaseModel, ConfigDict, Field
 
+from policy_system.decide_eligibility.rules.jurisdiction_calendar import today_in
+from policy_system.decide_eligibility.verification.prover_cliffs import (
+    verify_chapter_parameter_consistency,
+)
+from policy_system.decide_eligibility.verification.prover_denial import ParameterConsistencyReport
 from policy_system.interfaces.chat_llm_clients import (
     AnthropicToolClient,
     GeminiToolClient,
@@ -37,10 +42,7 @@ from policy_system.policy_sources.source_evidence import (
     load_approved_source_hosts,
     source_contains_exact_excerpt,
 )
-from policy_system.rules.jurisdiction_calendar import today_in
 from policy_system.settings import PolicySystemSettings, load_settings
-from policy_system.verification.prover_cliffs import verify_chapter_parameter_consistency
-from policy_system.verification.prover_denial import ParameterConsistencyReport
 
 ExternalModelProvider = Literal["anthropic", "gemini", "openai"]
 _PROVIDER_KEYS: dict[str, str] = {

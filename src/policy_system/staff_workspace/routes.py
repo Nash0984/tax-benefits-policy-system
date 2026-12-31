@@ -21,11 +21,11 @@ from fastapi.encoders import jsonable_encoder
 from pydantic import ValidationError
 from starlette.responses import Response as StarletteResponse
 
-from policy_system.intake.document_evidence_conflicts import (
+from policy_system.check_documents.document_evidence_conflicts import (
     DocumentVerificationContext,
     EvidenceScope,
 )
-from policy_system.intake.local_document_reading import (
+from policy_system.check_documents.local_document_reading import (
     MAX_DOCUMENT_BYTES,
     ExtractionStatus,
     PayCandidate,

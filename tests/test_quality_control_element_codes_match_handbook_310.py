@@ -5,7 +5,7 @@ from __future__ import annotations
 import re
 from pathlib import Path
 
-from policy_system.intake.calibration import (
+from policy_system.check_documents.calibration import (
     DEFAULT_ERROR_ELEMENT_SUBFIELDS,
     FNS_HANDBOOK_310_ELEMENT_NAMES,
 )

@@ -16,6 +16,7 @@ from typing import Annotated
 
 from fastapi import APIRouter, Depends, HTTPException
 
+from policy_system.decide_eligibility.verification.prover_denial import ParameterConsistencyReport
 from policy_system.interfaces.policy_service import PolicyService
 from policy_system.policy_sources.policy_authoring import (
     StudioCheckRequest,
@@ -24,7 +25,6 @@ from policy_system.policy_sources.policy_authoring import (
     StudioStatusResponse,
 )
 from policy_system.security.staff_principal import StaffPrincipal, require_staff_principal
-from policy_system.verification.prover_denial import ParameterConsistencyReport
 
 
 def require_owner_role(

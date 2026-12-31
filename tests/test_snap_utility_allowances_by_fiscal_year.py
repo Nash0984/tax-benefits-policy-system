@@ -257,7 +257,7 @@ def test_no_jurisdiction_falls_back_to_a_federal_heating_allowance() -> None:
         row for row in REPO.list_all_parameter_records()
         if row.jurisdiction_code == "us" and row.param_key in UTILITY_KEYS
     ] == []
-    from policy_system.rules.evaluator_params import resolve_snap_hcsua_param
+    from policy_system.decide_eligibility.rules.evaluator_params import resolve_snap_hcsua_param
 
     for jurisdiction in ("gu", "hi"):
         record, error = resolve_snap_hcsua_param(REPO, jurisdiction, FY2027, 3)

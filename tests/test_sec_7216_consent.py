@@ -7,12 +7,15 @@ from datetime import date
 
 from fastapi.testclient import TestClient
 
+from policy_system.decide_eligibility.rules.evaluator import DwellingAndCaseFacts
+from policy_system.decide_eligibility.rules.household_units import PersonFact
+from policy_system.decide_eligibility.verification.oracle import (
+    OracleCallerContext,
+    OracleProveRequest,
+)
 from policy_system.interfaces.http_api import PolicyService, create_app_and_mcp
 from policy_system.persistence.seed_repository import SeedSqlMemoryRepository
-from policy_system.rules.evaluator import DwellingAndCaseFacts
-from policy_system.rules.household_units import PersonFact
 from policy_system.security.tax_consent import verify_irc_7216_consent_token
-from policy_system.verification.oracle import OracleCallerContext, OracleProveRequest
 
 
 class TestSec7216ConsentFlow(unittest.TestCase):

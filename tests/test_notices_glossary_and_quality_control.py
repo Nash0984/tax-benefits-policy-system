@@ -13,6 +13,13 @@ from typing import Any
 from fastapi.testclient import TestClient
 from oidc_test_support import ISSUER, install_oidc_test_runtime
 
+from policy_system.decide_eligibility.rules.evaluator import DwellingAndCaseFacts
+from policy_system.decide_eligibility.rules.household_units import PersonFact
+from policy_system.decide_eligibility.rules.staleness import (
+    SourceApiUnavailableError,
+    audit_sql_parameter_windows,
+    check_regulatory_sources,
+)
 from policy_system.interfaces.cli import main as cli_main
 from policy_system.interfaces.http_api import (
     QCFNS380ReviewCreateRequest,
@@ -39,13 +46,6 @@ from policy_system.quality_control.fns380_serializers import (
     serialize_snapqcs_v10_18,
     validate_fns380_xml,
     validate_snapqcs_v10_18_upload,
-)
-from policy_system.rules.evaluator import DwellingAndCaseFacts
-from policy_system.rules.household_units import PersonFact
-from policy_system.rules.staleness import (
-    SourceApiUnavailableError,
-    audit_sql_parameter_windows,
-    check_regulatory_sources,
 )
 from policy_system.security.authentication import (
     sign_oidc_jwt,

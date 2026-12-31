@@ -14,6 +14,10 @@ import psycopg
 from fastapi import APIRouter, Depends, HTTPException, Path, Query, Request
 from pydantic import BaseModel, ConfigDict, Field
 
+from policy_system.decide_eligibility.rules.work_requirement_hours import (
+    Program,
+    assess_work_requirement_hours_for_jurisdictions,
+)
 from policy_system.partners.certification_records import (
     CertificationCorrection,
     CertificationReview,
@@ -22,10 +26,6 @@ from policy_system.partners.certification_records import (
     PartnerRecordConflict,
     PostgresPartnerStore,
     UnsupportedPartnerJurisdiction,
-)
-from policy_system.rules.work_requirement_hours import (
-    Program,
-    assess_work_requirement_hours_for_jurisdictions,
 )
 from policy_system.security.staff_principal import StaffPrincipal, require_staff_principal
 

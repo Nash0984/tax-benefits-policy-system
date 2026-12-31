@@ -3,6 +3,7 @@ from __future__ import annotations
 from datetime import date
 from typing import TYPE_CHECKING
 
+from policy_system.decide_eligibility.rules.figure_years import figure_year_notes
 from policy_system.interfaces.chat_models import (
     ChatRequest,
     CitedSourceItem,
@@ -21,7 +22,6 @@ from policy_system.persistence.repository import (
     compute_sha256_hex,
     verify_parameter_against_quote,
 )
-from policy_system.rules.figure_years import figure_year_notes
 
 if TYPE_CHECKING:
     from policy_system.interfaces.http_api import HumanCenteredEvaluationResponse
