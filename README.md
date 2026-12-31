@@ -53,6 +53,8 @@ python3 -m policy_system check-windows --seed-sql-dev --as-of 2027-01-15 --fail-
 
 ```bash
 uv sync --locked --extra dev
+# Node 22 or newer must be on PATH for the rules kernel. Check it:
+uv run policy-system check-kernel
 source .venv/bin/activate
 env -u DATABASE_URL policy-system serve --seed-sql-dev --host 0.0.0.0 --port 8000
 ```

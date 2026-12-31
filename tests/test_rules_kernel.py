@@ -9,6 +9,7 @@ from pathlib import Path
 
 import pytest
 
+from policy_system.interfaces.cli import main
 from policy_system.kernel import Kernel, KernelError, KernelUnavailable
 
 RULE = "snap-abawd-medically-unfit-exception"
@@ -95,3 +96,18 @@ def test_hung_server_is_reported_unavailable(tmp_path: Path) -> None:
     with pytest.raises(KernelUnavailable):
         hung.ask("release", {})
     assert hung._process is None
+
+
+def test_check_kernel_reports_the_release(capsys: pytest.CaptureFixture[str]) -> None:
+    assert main(["check-kernel"]) == 0
+    assert "1826d6a" in capsys.readouterr().out
+
+
+def test_missing_node_is_unavailable(
+    monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
+) -> None:
+    monkeypatch.setenv("PATH", "")
+    with pytest.raises(KernelUnavailable):
+        Kernel().ask("release", {})
+    assert main(["check-kernel"]) == 1
+    assert capsys.readouterr().err.startswith("ERROR: ")
