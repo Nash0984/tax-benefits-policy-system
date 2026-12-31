@@ -1,6 +1,6 @@
 # Task-first rebuild on the rules jawn engine
 
-Status: draft for owner approval, 2026-12-31.
+Status: approved by the owner, 2026-12-31.
 
 ## Intent
 
