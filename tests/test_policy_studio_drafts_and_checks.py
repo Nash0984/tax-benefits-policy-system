@@ -28,8 +28,8 @@ from policy_system.policy_sources.policy_authoring import (
     StudioDraftRequest,
 )
 from policy_system.policy_sources.source_evidence import SourceEvidenceError
-from policy_system.security.staff_principal import StaffPrincipal, require_staff_principal
 from policy_system.settings import PolicySystemSettings
+from policy_system.work_a_case.staff_principal import StaffPrincipal, require_staff_principal
 
 ROOT_DIR = Path(__file__).resolve().parents[1]
 AS_OF = date(2026, 11, 29)

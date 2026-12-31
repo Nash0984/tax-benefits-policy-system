@@ -21,8 +21,10 @@ from policy_system.decide_eligibility.rules.household_units import PersonFact
 from policy_system.interfaces.http_api import PolicyService, create_app_and_mcp
 from policy_system.persistence.repository import PolicyChapterRecord
 from policy_system.persistence.seed_repository import SeedSqlMemoryRepository
-from policy_system.quality_control.application_result_checks import run_application_qc_checks
-from policy_system.quality_control.pre_issuance import (
+from policy_system.work_a_case.quality_control.application_result_checks import (
+    run_application_qc_checks,
+)
+from policy_system.work_a_case.quality_control.pre_issuance import (
     prorate_initial_snap_allotment,
     run_pre_issuance_qc_check,
 )

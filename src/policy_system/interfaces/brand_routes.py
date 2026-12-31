@@ -24,7 +24,7 @@ from policy_system.interfaces.site_pages import (
     build_site_shell,
     render_site_page,
 )
-from policy_system.security.staff_principal import (
+from policy_system.work_a_case.staff_principal import (
     StaffPrincipal,
     can_publish_policy,
     require_staff_principal,

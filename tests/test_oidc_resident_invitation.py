@@ -10,8 +10,8 @@ from urllib.parse import urlsplit
 from fastapi import FastAPI
 from fastapi.testclient import TestClient
 
-from policy_system.security.authentication import OIDCPrincipal
-from policy_system.security.oidc_sign_in import (
+from policy_system.sign_in_and_access.authentication import OIDCPrincipal
+from policy_system.sign_in_and_access.oidc_sign_in import (
     OIDCSessionMiddleware,
     install_oidc_sign_in,
 )

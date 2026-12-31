@@ -28,7 +28,7 @@ from policy_system.policy_sources.source_evidence import (
     ApprovedSourceRetriever,
     load_approved_source_hosts,
 )
-from policy_system.security.staff_principal import (
+from policy_system.work_a_case.staff_principal import (
     StaffPrincipal,
     can_publish_policy,
     require_staff_principal,

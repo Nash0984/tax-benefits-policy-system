@@ -25,9 +25,9 @@ from policy_system.interfaces.http_api import create_app_and_mcp
 from policy_system.interfaces.policy_service import PolicyService
 from policy_system.persistence.repository import ChapterRevisionDraft, PolicyRepository
 from policy_system.persistence.seed_repository import SeedSqlMemoryRepository
-from policy_system.security.authentication import export_ec_p256_public_jwk, sign_oidc_jwt
-from policy_system.security.staff_access import StaffPrincipal, optional_oidc_staff_principal
 from policy_system.settings import audit_logging_enabled_from_env
+from policy_system.sign_in_and_access.authentication import export_ec_p256_public_jwk, sign_oidc_jwt
+from policy_system.work_a_case.staff_access import StaffPrincipal, optional_oidc_staff_principal
 
 
 def _mint_token(
@@ -62,7 +62,7 @@ def _mint_token(
 
 class TestSecurityAtomicityAuditAndCacheFixes(unittest.TestCase):
     def setUp(self) -> None:
-        from policy_system.security.authentication import OIDCTokenVerifier
+        from policy_system.sign_in_and_access.authentication import OIDCTokenVerifier
 
         issuer = "https://identity.example.test/realms/staff"
         audience = "https://testserver/api"
@@ -86,7 +86,7 @@ class TestSecurityAtomicityAuditAndCacheFixes(unittest.TestCase):
             jwks_keys=[export_ec_p256_public_jwk(self.priv.public_key(), kid="fix-test-kid")],
         )
         verifier_patch = patch(
-            "policy_system.security.staff_access._verifier",
+            "policy_system.work_a_case.staff_access._verifier",
             return_value=self.verifier,
         )
         verifier_patch.start()
@@ -430,7 +430,7 @@ class TestSecurityAtomicityAuditAndCacheFixes(unittest.TestCase):
             403,
         )
 
-        from policy_system.security.staff_access import require_staff_principal
+        from policy_system.work_a_case.staff_access import require_staff_principal
 
         tok_admin_aal3 = _mint_token(
             self.priv,
@@ -580,7 +580,10 @@ class TestSecurityAtomicityAuditAndCacheFixes(unittest.TestCase):
         )
 
     def test_07b_resident_browser_session_uses_same_oidc_cookie_and_origin_guard(self) -> None:
-        from policy_system.security.oidc_sign_in import SESSION_COOKIE, OIDCSessionMiddleware
+        from policy_system.sign_in_and_access.oidc_sign_in import (
+            SESSION_COOKIE,
+            OIDCSessionMiddleware,
+        )
 
         now = int(datetime.now(UTC).timestamp())
         middleware = OIDCSessionMiddleware(

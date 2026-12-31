@@ -10,7 +10,6 @@ from policy_system.check_documents.repository_document_rules import SeedDocument
 from policy_system.check_documents.seed_ingestion_jobs import SeedIngestionJobsMixin
 from policy_system.check_documents.seed_intake_ops import SeedIntakeOpsMixin
 from policy_system.persistence.chapter_text_from_figures import apply_to_seed_chapters
-from policy_system.persistence.partner_records import PartnerRecordsSeedMixin
 from policy_system.persistence.published_rules_repository import SeedPublishedRulesMixin
 from policy_system.persistence.repository import (
     ChapterRevisionDraft,
@@ -31,6 +30,7 @@ from policy_system.persistence.rules_jawn_figures import (
 from policy_system.persistence.seed_chapter_corrections import ChapterCorrectionsSeedMixin
 from policy_system.persistence.seed_figure_corrections import SeedFigureCorrectionsMixin
 from policy_system.persistence.site_navigation_store import SeedSiteNavigationMixin
+from policy_system.work_a_case.partner_records import PartnerRecordsSeedMixin
 
 
 def _split_sql_statements(sql_text: str) -> list[str]:

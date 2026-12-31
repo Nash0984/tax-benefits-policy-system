@@ -113,10 +113,6 @@ from policy_system.interfaces.policy_chat import (
     RuleSuggestionItem,
     TermHelpItem,
 )
-from policy_system.notices.generator import (
-    StatutoryNotice,
-    generate_statutory_notice,
-)
 from policy_system.persistence.repository import (
     AuditChainVerificationReport,
     ChapterRevisionDraft,
@@ -126,12 +122,26 @@ from policy_system.persistence.repository import (
 )
 from policy_system.policy_sources.policy_authoring import PolicyAuthoringService
 from policy_system.policy_sources.source_evidence import SourceTextRetriever
-from policy_system.quality_control.application_result_checks import run_application_qc_checks
-from policy_system.quality_control.fns380_models import (
+from policy_system.settings import PolicySystemSettings, audit_logging_enabled_from_env
+from policy_system.sign_in_and_access.authentication import (
+    OIDCPrincipal,
+)
+from policy_system.sign_in_and_access.authorization import (
+    HybridRBACEnforcer,
+    verify_rls_catalog_coverage_from_sql,
+)
+from policy_system.work_a_case.notices.generator import (
+    StatutoryNotice,
+    generate_statutory_notice,
+)
+from policy_system.work_a_case.quality_control.application_result_checks import (
+    run_application_qc_checks,
+)
+from policy_system.work_a_case.quality_control.fns380_models import (
     FNS380CaseReviewRecord,
     build_qc_case_review_from_evaluations,
 )
-from policy_system.quality_control.pre_issuance import (
+from policy_system.work_a_case.quality_control.pre_issuance import (
     InitialProrationTrace,
     PayConversionMode,
     PayConversionTrace,
@@ -141,21 +151,13 @@ from policy_system.quality_control.pre_issuance import (
     prorate_initial_snap_allotment,
     run_pre_issuance_qc_check,
 )
-from policy_system.security.authentication import (
-    OIDCPrincipal,
-)
-from policy_system.security.authorization import (
-    HybridRBACEnforcer,
-    verify_rls_catalog_coverage_from_sql,
-)
-from policy_system.security.tax_consent import (
+from policy_system.work_a_case.tax_consent import (
     IRC7216ConsentReceipt,
     IRC7216ConsentRequest,
     IRC7216ConsentVerification,
     issue_irc_7216_consent,
     verify_irc_7216_consent_token,
 )
-from policy_system.settings import PolicySystemSettings, audit_logging_enabled_from_env
 
 _CHAT_TURNS_AT_ONCE = threading.BoundedSemaphore(2)
 

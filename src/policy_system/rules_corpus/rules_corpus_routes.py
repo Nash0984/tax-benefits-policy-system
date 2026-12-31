@@ -31,7 +31,7 @@ from policy_system.rules_corpus.source_rule_corpus import (
     get_rules_corpus_source_file,
     list_rules_corpus,
 )
-from policy_system.security.staff_principal import StaffPrincipal
+from policy_system.work_a_case.staff_principal import StaffPrincipal
 
 if TYPE_CHECKING:
     from policy_system.interfaces.policy_service import PolicyService

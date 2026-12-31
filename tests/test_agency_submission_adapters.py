@@ -26,11 +26,11 @@ from policy_system.decide_eligibility.verification.oracle import (
 )
 from policy_system.interfaces.http_api import PolicyService, create_app_and_mcp
 from policy_system.persistence.seed_repository import SeedSqlMemoryRepository
-from policy_system.security.authorization import (
+from policy_system.sign_in_and_access.authorization import (
     PROTECTED_RLS_TABLES,
     verify_rls_catalog_coverage_from_sql,
 )
-from policy_system.security.tax_consent import IRC7216ConsentRequest, issue_irc_7216_consent
+from policy_system.work_a_case.tax_consent import IRC7216ConsentRequest, issue_irc_7216_consent
 
 
 class AgencySubmissionAdapterTests(unittest.TestCase):

@@ -16,19 +16,19 @@ from fastapi.testclient import TestClient
 
 from policy_system.interfaces.http_api import PolicyService, create_app_and_mcp
 from policy_system.persistence.seed_repository import SeedSqlMemoryRepository
-from policy_system.security.authentication import OIDCPrincipal
-from policy_system.security.oidc_sign_in import (
+from policy_system.settings import PolicySystemSettings
+from policy_system.sign_in_and_access.authentication import OIDCPrincipal
+from policy_system.sign_in_and_access.oidc_sign_in import (
     OIDCSessionMiddleware,
     create_oidc_runtime,
     install_oidc_sign_in,
     oidc_browser_config,
 )
-from policy_system.security.staff_access import (
+from policy_system.work_a_case.staff_access import (
     StaffPrincipal,
     can_publish_policy,
     issuer_for_routing_only,
 )
-from policy_system.settings import PolicySystemSettings
 
 _SERVICE = PolicyService(SeedSqlMemoryRepository(), settings=PolicySystemSettings())
 _ENV = {
@@ -250,7 +250,7 @@ def test_issuer_routing_only_never_trusts_malformed_tokens() -> None:
 
 
 def test_protected_routes_keep_role_and_owner_gates() -> None:
-    from policy_system.security.staff_access import require_staff_principal
+    from policy_system.work_a_case.staff_access import require_staff_principal
 
     with patch.dict(os.environ, {"PLATFORM_OWNER_ORGANIZATION_ID": "owner-org"}, clear=False):
         app, _ = create_app_and_mcp(lambda: _SERVICE)
@@ -274,7 +274,7 @@ def _google_token_minter() -> tuple[Any, Callable[..., str]]:
     """Return a verifier for Google-style ID tokens and a function that signs test tokens."""
     from cryptography.hazmat.primitives.asymmetric import ec
 
-    from policy_system.security.authentication import (
+    from policy_system.sign_in_and_access.authentication import (
         OIDCTokenVerifier,
         export_ec_p256_public_jwk,
         sign_oidc_jwt,
@@ -309,7 +309,7 @@ def test_workspace_owner_and_staff_bindings_resolve_google_style_id_tokens() -> 
     import pytest
     from fastapi import HTTPException
 
-    from policy_system.security.staff_principal import staff_principal_from_oidc
+    from policy_system.work_a_case.staff_principal import staff_principal_from_oidc
 
     verifier, mint = _google_token_minter()
     now = int(time.time())
@@ -446,7 +446,7 @@ def test_google_workspace_domain_does_not_replace_signed_mfa_claims() -> None:
     import pytest
     from fastapi import HTTPException
 
-    from policy_system.security.staff_principal import staff_principal_from_oidc
+    from policy_system.work_a_case.staff_principal import staff_principal_from_oidc
 
     verifier, _mint = _google_token_minter()
     base_env = {

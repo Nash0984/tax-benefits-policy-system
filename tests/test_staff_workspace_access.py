@@ -16,7 +16,7 @@ from PIL import Image, ImageDraw, ImageFont
 from policy_system.interfaces.http_api import PolicyService, create_app_and_mcp
 from policy_system.persistence.repository import ChapterRevisionDraft
 from policy_system.persistence.seed_repository import SeedSqlMemoryRepository
-from policy_system.security.authentication import OIDCTokenVerifier, export_rsa_public_jwk
+from policy_system.sign_in_and_access.authentication import OIDCTokenVerifier, export_rsa_public_jwk
 
 OIDC_ISSUER = "https://identity.example.test/realms/staff"
 OIDC_AUDIENCE = "https://testserver/api"
@@ -55,7 +55,7 @@ class StaffWorkspaceAccessTests(unittest.TestCase):
             jwks_keys=[export_rsa_public_jwk(self.key.public_key(), "staff-test-key")],
         )
         verifier_patch = patch(
-            "policy_system.security.staff_access._verifier",
+            "policy_system.work_a_case.staff_access._verifier",
             return_value=self.verifier,
         )
         verifier_patch.start()
@@ -190,7 +190,7 @@ class StaffWorkspaceAccessTests(unittest.TestCase):
     def test_idle_expiry_and_invalid_tokens_are_rejected(self) -> None:
         worker = self.browser("caseworker", "worker")
         self.start(worker)
-        with patch("policy_system.staff_workspace.case_sessions.datetime") as clock:
+        with patch("policy_system.work_a_case.staff_workspace.case_sessions.datetime") as clock:
             clock.now.return_value = datetime.now(UTC) + timedelta(minutes=31)
             self.assertEqual(worker.get("/api/v1/staff/session").status_code, 401)
         now = datetime.now(UTC)

@@ -21,7 +21,6 @@ from policy_system.decide_eligibility.rules.staleness import (
     check_regulatory_sources,
 )
 from policy_system.interfaces.http_api import PolicyService, create_app_and_mcp
-from policy_system.notices.glossary import lint_notice_files_cli
 from policy_system.persistence.published_rules_repository import (
     read_approved_source_hosts_from_migration,
 )
@@ -36,8 +35,9 @@ from policy_system.persistence.rules_jawn_figures import (
 from policy_system.persistence.rules_jawn_latest import sync_rules_jawn_figures
 from policy_system.persistence.rules_jawn_legal_status import pin_rules_jawn_legal_status
 from policy_system.persistence.seed_repository import SeedSqlMemoryRepository
-from policy_system.quality_control.statutory_diff import run_statutory_diff_simulation
 from policy_system.settings import load_settings
+from policy_system.work_a_case.notices.glossary import lint_notice_files_cli
+from policy_system.work_a_case.quality_control.statutory_diff import run_statutory_diff_simulation
 
 
 def build_repository(

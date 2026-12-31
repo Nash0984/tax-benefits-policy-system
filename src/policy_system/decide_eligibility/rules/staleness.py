@@ -11,12 +11,12 @@ from typing import Any, Literal, Protocol
 from pydantic import BaseModel, Field
 
 from policy_system import __version__
-from policy_system.notices.generator import load_verified_glossary_subset
 from policy_system.persistence.repository import (
     ParameterRecord,
     PolicyRepositoryProtocol,
     verify_parameter_against_quote,
 )
+from policy_system.work_a_case.notices.generator import load_verified_glossary_subset
 
 MONITORED_CFR_TITLES: tuple[int, ...] = (7, 20, 26, 42, 45)
 TRACKED_FR_DOCUMENT_NUMBERS: tuple[str, ...] = (

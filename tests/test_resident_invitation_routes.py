@@ -9,8 +9,8 @@ from uuid import UUID, uuid4
 from fastapi import FastAPI
 from fastapi.testclient import TestClient
 
-from policy_system.security.staff_access import StaffPrincipal, require_staff_principal
-from policy_system.staff_workspace.routes import create_staff_workspace_router
+from policy_system.work_a_case.staff_access import StaffPrincipal, require_staff_principal
+from policy_system.work_a_case.staff_workspace.routes import create_staff_workspace_router
 
 
 class FakeInvitationStore:

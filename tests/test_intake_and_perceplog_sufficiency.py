@@ -497,7 +497,7 @@ class TestUnifiedDocumentIntelligence(unittest.TestCase):
             files={"upload_file": ("paystub.png", _make_sharp_document_png(), "image/png")},
         )
         self.assertEqual(unauthorized_form_upload.status_code, 401)
-        from policy_system.security.staff_access import (
+        from policy_system.work_a_case.staff_access import (
             DocumentUploaderPrincipal,
             optional_document_uploader,
             require_document_uploader,
@@ -556,7 +556,7 @@ class TestUnifiedDocumentIntelligence(unittest.TestCase):
         self.assertTrue(uploaded_record.person_id.startswith("unlinked-person-"))
 
         # Worker approves in /review-queue POST -> transitions to SAT and updates telemetry!
-        from policy_system.security.staff_access import (
+        from policy_system.work_a_case.staff_access import (
             StaffPrincipal,
             require_document_review_staff,
         )
@@ -699,7 +699,7 @@ class TestUnifiedDocumentIntelligence(unittest.TestCase):
         repo = SeedSqlMemoryRepository()
         svc = PolicyService(repo)
         app, _ = create_app_and_mcp(lambda: svc)
-        from policy_system.security.staff_access import (
+        from policy_system.work_a_case.staff_access import (
             DocumentUploaderPrincipal,
             require_document_uploader,
         )

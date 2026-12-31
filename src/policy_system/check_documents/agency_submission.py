@@ -50,7 +50,7 @@ from policy_system.persistence.repository import (
     compute_sha256_hex,
     segregate_fti_payload,
 )
-from policy_system.security.tax_consent import verify_irc_7216_consent_token
+from policy_system.work_a_case.tax_consent import verify_irc_7216_consent_token
 
 AdapterProtocol = Literal[
     "signed_webhook_v1",

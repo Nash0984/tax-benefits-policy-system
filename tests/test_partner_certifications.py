@@ -21,7 +21,9 @@ from uuid import uuid4
 
 from pydantic import ValidationError
 
-from policy_system.partners.certification_records import (
+from policy_system.persistence.repository import PolicyRepository
+from policy_system.persistence.seed_repository import SeedSqlMemoryRepository
+from policy_system.work_a_case.partners.certification_records import (
     CertificationCorrection,
     CertificationFacts,
     CertificationReview,
@@ -31,9 +33,7 @@ from policy_system.partners.certification_records import (
     PostgresPartnerStore,
     UnsupportedPartnerJurisdiction,
 )
-from policy_system.persistence.repository import PolicyRepository
-from policy_system.persistence.seed_repository import SeedSqlMemoryRepository
-from policy_system.security.staff_principal import StaffPrincipal
+from policy_system.work_a_case.staff_principal import StaffPrincipal
 
 MIGRATIONS = Path(__file__).resolve().parents[1] / "migrations"
 POSTGRES_MIGRATIONS = (
@@ -408,7 +408,7 @@ class PartnerPostgresRuntimeRoleTests(PartnerPostgresTests):
     def test_saved_workspaces_are_kept_to_their_organization(self) -> None:
         from types import SimpleNamespace
 
-        from policy_system.staff_workspace.case_sessions import StaffWorkspaceStore
+        from policy_system.work_a_case.staff_workspace.case_sessions import StaffWorkspaceStore
 
         repo = SimpleNamespace(_checkout=lambda: nullcontext(self.connection))
         workspaces = StaffWorkspaceStore()

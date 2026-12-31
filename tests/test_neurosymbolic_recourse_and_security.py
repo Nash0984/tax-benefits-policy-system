@@ -46,13 +46,13 @@ from policy_system.interfaces.http_api import (
     DocumentReviewDecisionRequest,
     create_app_and_mcp,
 )
-from policy_system.security.authentication import (
+from policy_system.sign_in_and_access.authentication import (
     OIDCPrincipal,
     generate_pkce_pair,
     sign_oidc_jwt,
     verify_pkce_s256,
 )
-from policy_system.security.authorization import (
+from policy_system.sign_in_and_access.authorization import (
     ALL_21_ROLES,
     HybridRBACEnforcer,
     RLSRowFilter,
@@ -210,7 +210,7 @@ class TestNeurosymbolicRecourseAndSecurity(unittest.TestCase):
         self.assertIn('stroke-dasharray="12,7"', res_011.submission.overlay_svg)
 
         app, mcp_srv = create_app_and_mcp(lambda: self.svc)
-        from policy_system.security.staff_access import (
+        from policy_system.work_a_case.staff_access import (
             StaffPrincipal,
             require_document_review_staff,
         )

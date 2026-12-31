@@ -16,7 +16,7 @@ from policy_system.decide_eligibility.rules.jurisdiction_calendar import (
     today_in_requested_jurisdiction,
 )
 from policy_system.interfaces.policy_service import PolicyService
-from policy_system.quality_control.pre_issuance import (
+from policy_system.work_a_case.quality_control.pre_issuance import (
     PayConversionMode,
     PayConversionTrace,
     PayFrequency,

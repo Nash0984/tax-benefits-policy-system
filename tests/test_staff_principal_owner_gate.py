@@ -9,12 +9,12 @@ from fastapi.testclient import TestClient
 
 from policy_system.interfaces.http_api import PolicyService, create_app_and_mcp
 from policy_system.persistence.seed_repository import SeedSqlMemoryRepository
-from policy_system.security.authentication import (
+from policy_system.sign_in_and_access.authentication import (
     OIDCTokenVerifier,
     export_ec_p256_public_jwk,
     sign_oidc_jwt,
 )
-from policy_system.security.staff_principal import StaffPrincipal, can_publish_policy
+from policy_system.work_a_case.staff_principal import StaffPrincipal, can_publish_policy
 
 OWNER_AGENCY = "org_owneragency"
 
@@ -81,7 +81,7 @@ def test_verified_platform_admin_token_at_aal3_reaches_owner_routes(monkeypatch)
         expected_audience=audience,
         jwks_keys=[export_ec_p256_public_jwk(private_key.public_key(), "staff-test-key")],
     )
-    monkeypatch.setattr("policy_system.security.staff_access._verifier", lambda *_args: verifier)
+    monkeypatch.setattr("policy_system.work_a_case.staff_access._verifier", lambda *_args: verifier)
     service = PolicyService(SeedSqlMemoryRepository())
     app, _ = create_app_and_mcp(lambda: service)
     app.state.oidc_runtime._metadata = {

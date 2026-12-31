@@ -20,11 +20,11 @@ from policy_system.check_documents.local_document_reading import (
 from policy_system.interfaces.http_api import PolicyService, create_app_and_mcp
 from policy_system.persistence.repository_models import compute_sha256_hex
 from policy_system.persistence.seed_repository import SeedSqlMemoryRepository
-from policy_system.security.staff_access import (
+from policy_system.settings import PolicySystemSettings
+from policy_system.work_a_case.staff_access import (
     DocumentUploaderPrincipal,
     require_document_uploader,
 )
-from policy_system.settings import PolicySystemSettings
 
 
 def service_and_client() -> tuple[PolicyService, TestClient]:

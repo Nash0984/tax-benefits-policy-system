@@ -46,11 +46,6 @@ from policy_system.interfaces.http_api import (
     create_app_and_mcp,
 )
 from policy_system.interfaces.policy_chat import ChatRequest
-from policy_system.notices.generator import (
-    generate_statutory_notice,
-    lint_notice_text,
-    load_verified_glossary_subset,
-)
 from policy_system.persistence.repository import (
     ChapterRevisionDraft,
     ParameterRecord,
@@ -58,13 +53,18 @@ from policy_system.persistence.repository import (
     verify_parameter_against_quote,
 )
 from policy_system.persistence.seed_repository import SeedSqlMemoryRepository
-from policy_system.quality_control.pre_issuance import (
+from policy_system.settings import DEFAULT_CLAUDE_MODEL, PolicySystemSettings, load_settings
+from policy_system.work_a_case.notices.generator import (
+    generate_statutory_notice,
+    lint_notice_text,
+    load_verified_glossary_subset,
+)
+from policy_system.work_a_case.quality_control.pre_issuance import (
     convert_pay_to_monthly_cents,
     prorate_initial_snap_allotment,
     run_pre_issuance_qc_check,
     sanitize_shelter_deduction_expenses,
 )
-from policy_system.settings import DEFAULT_CLAUDE_MODEL, PolicySystemSettings, load_settings
 
 ROOT_DIR = Path(__file__).resolve().parents[1]
 VECTORS_YAML_PATH = ROOT_DIR / "conformance" / "real_world_vectors.yaml"
@@ -1504,7 +1504,7 @@ class TestPrimarySourcePolicySystem(unittest.TestCase):
 
         from cryptography.hazmat.primitives.asymmetric import ec
 
-        from policy_system.security.authentication import (
+        from policy_system.sign_in_and_access.authentication import (
             OIDCTokenVerifier,
             export_ec_p256_public_jwk,
             sign_oidc_jwt,
@@ -1547,7 +1547,7 @@ class TestPrimarySourcePolicySystem(unittest.TestCase):
                 "OIDC_AUDIENCE": audience,
                 "PLATFORM_OWNER_ORGANIZATION_ID": "pa_dhs",
             }),
-            patch("policy_system.security.staff_access._verifier", return_value=studio_verifier),
+            patch("policy_system.work_a_case.staff_access._verifier", return_value=studio_verifier),
         ):
             studio_app, _ = create_app_and_mcp(lambda: service)
             studio_app.state.oidc_runtime._metadata = {

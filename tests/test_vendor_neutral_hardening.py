@@ -43,7 +43,7 @@ from policy_system.interfaces.http_api import (
 )
 from policy_system.persistence.repository import PolicyRepository
 from policy_system.persistence.seed_repository import SeedSqlMemoryRepository
-from policy_system.security.authentication import (
+from policy_system.sign_in_and_access.authentication import (
     OIDCTokenVerifier,
     export_rsa_public_jwk,
     sign_oidc_jwt,
@@ -422,7 +422,7 @@ class VendorNeutralHardeningTests(unittest.TestCase):
 
         svc = PolicyService(SeedSqlMemoryRepository())
         app, _ = create_app_and_mcp(lambda: svc)
-        from policy_system.security.staff_access import (
+        from policy_system.work_a_case.staff_access import (
             StaffPrincipal,
             optional_oidc_staff_principal,
             require_document_review_staff,

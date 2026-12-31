@@ -55,12 +55,14 @@ from policy_system.interfaces.api_models import (
 )
 from policy_system.interfaces.mcp_protocol import MCPServerProtocol
 from policy_system.interfaces.policy_service import PolicyService
-from policy_system.notices.notice_drafts import (
+from policy_system.work_a_case.notices.notice_drafts import (
     NoticeDraft,
     NoticeDraftRequest,
 )
-from policy_system.notices.notice_drafts import generate_notice_draft as build_notice_draft
-from policy_system.security.staff_access import (
+from policy_system.work_a_case.notices.notice_drafts import (
+    generate_notice_draft as build_notice_draft,
+)
+from policy_system.work_a_case.staff_access import (
     DocumentUploaderPrincipal,
     require_document_uploader,
 )

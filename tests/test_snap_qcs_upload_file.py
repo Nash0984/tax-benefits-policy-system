@@ -5,7 +5,7 @@ from fastapi.testclient import TestClient
 
 from policy_system.interfaces.http_api import PolicyService, create_app_and_mcp
 from policy_system.persistence.seed_repository import SeedSqlMemoryRepository
-from policy_system.quality_control.snap_qcs_upload_file import (
+from policy_system.work_a_case.quality_control.snap_qcs_upload_file import (
     QCExportRequest,
     QCExportValidationError,
     build_snap_qcs_export,
@@ -227,7 +227,7 @@ def test_export_rejects_fields_from_wrong_form_and_invalid_list_rows() -> None:
 
 
 def test_staff_routes_serve_the_schema_and_a_validated_download() -> None:
-    from policy_system.security.staff_access import StaffPrincipal, require_staff_principal
+    from policy_system.work_a_case.staff_access import StaffPrincipal, require_staff_principal
 
     service = PolicyService(SeedSqlMemoryRepository())
     app, _ = create_app_and_mcp(lambda: service)
@@ -263,7 +263,7 @@ def test_staff_routes_serve_the_schema_and_a_validated_download() -> None:
 
 
 def test_partner_role_cannot_build_qc_files() -> None:
-    from policy_system.security.staff_access import StaffPrincipal, require_staff_principal
+    from policy_system.work_a_case.staff_access import StaffPrincipal, require_staff_principal
 
     service = PolicyService(SeedSqlMemoryRepository())
     app, _ = create_app_and_mcp(lambda: service)

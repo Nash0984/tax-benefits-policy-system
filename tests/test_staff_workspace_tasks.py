@@ -23,9 +23,9 @@ from policy_system.interfaces.api_models import EvaluationRequest
 from policy_system.interfaces.http_api import PolicyService, create_app_and_mcp
 from policy_system.persistence.repository import AuditChainVerificationReport
 from policy_system.persistence.seed_repository import SeedSqlMemoryRepository
-from policy_system.security.staff_access import StaffPrincipal, require_staff_principal
 from policy_system.settings import PolicySystemSettings, load_settings, suppress_audit_logging
-from policy_system.staff_workspace.case_sessions import (
+from policy_system.work_a_case.staff_access import StaffPrincipal, require_staff_principal
+from policy_system.work_a_case.staff_workspace.case_sessions import (
     StaffWorkspaceStore,
     add_document,
     require_document_owner,

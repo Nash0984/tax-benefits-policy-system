@@ -24,8 +24,11 @@ from policy_system.persistence.repository import (
     verify_parameter_against_quote,
 )
 from policy_system.persistence.repository_models import active_parameters_by_chapter
-from policy_system.quality_control.pre_issuance import PayFrequency, convert_pay_to_monthly_cents
 from policy_system.settings import PolicySystemSettings, load_settings
+from policy_system.work_a_case.quality_control.pre_issuance import (
+    PayFrequency,
+    convert_pay_to_monthly_cents,
+)
 
 if TYPE_CHECKING:
     from policy_system.interfaces.http_api import (
