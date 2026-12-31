@@ -1,0 +1,2 @@
+- The home page searches the rules, and it shows the audit record only when there are events or the chain needs review.
+- Removed the tracked `.replit` file again.
