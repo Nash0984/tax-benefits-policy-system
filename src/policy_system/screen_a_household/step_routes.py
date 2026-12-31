@@ -12,6 +12,7 @@ from typing import Any
 from fastapi import APIRouter, Depends, HTTPException, Request
 from fastapi.responses import HTMLResponse
 
+from policy_system.connect_software.api_models import EvaluationRequest
 from policy_system.decide_eligibility.rules.jurisdiction_calendar import today_in
 from policy_system.screen_a_household.step_answers import (
     HEATING,
@@ -22,8 +23,10 @@ from policy_system.screen_a_household.step_answers import (
     ScreeningAnswers,
     errors_for_step,
     field_names,
+    household,
     parse_answers,
 )
+from policy_system.screen_a_household.step_result import result_view
 from policy_system.web_app.policy_service import PolicyService
 from policy_system.web_app.web_ui_helpers import _base_template_context, _build_jinja_env
 
@@ -97,6 +100,29 @@ def create_screening_step_router(service_provider: Callable[[], PolicyService]) 
         page = env.get_template("screening_step.html").render(**context)
         return HTMLResponse(page, headers={"Cache-Control": "no-store, private"})
 
+    def render_result(
+        svc: PolicyService, request: Request, answers: ScreeningAnswers
+    ) -> HTMLResponse:
+        members, case = household(answers)
+        with svc.parameter_snapshot_scope():
+            context = _base_template_context(
+                svc, "screener", case.jurisdiction, case.as_of_date, "public", request
+            )
+            response = svc.evaluate_household_ephemeral(
+                EvaluationRequest(audience="public", members=members, case=case)
+            )
+        context.update(
+            {
+                "view": result_view(response),
+                "people": answers.people,
+                "as_of": case.as_of_date.isoformat(),
+                "jurisdiction": case.jurisdiction,
+                "carried": [(k, v) for k, v in answers.values.items() if k != "people"],
+            }
+        )
+        page = env.get_template("screening_result.html").render(**context)
+        return HTMLResponse(page, headers={"Cache-Control": "no-store, private"})
+
     @router.get("/screener/steps", response_class=HTMLResponse)
     def first_step(
         request: Request, svc: PolicyService = Depends(service_provider)
@@ -131,7 +157,8 @@ def create_screening_step_router(service_provider: Callable[[], PolicyService]) 
             errors = errors_on(svc, answers, earlier)
             if errors:
                 return render(svc, request, answers, earlier, errors)
-        following = STEPS[min(len(STEPS) - 1, STEPS.index(step) + 1)]
-        return render(svc, request, answers, following, [])
+        if step == STEPS[-1]:
+            return render_result(svc, request, answers)
+        return render(svc, request, answers, STEPS[STEPS.index(step) + 1], [])
 
     return router

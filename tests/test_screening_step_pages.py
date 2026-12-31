@@ -1,9 +1,14 @@
 from __future__ import annotations
 
+import html
+import re
+
 import pytest
 from fastapi.testclient import TestClient
 
+from policy_system.connect_software.api_models import EvaluationRequest
 from policy_system.connect_software.http_api import create_app_and_mcp
+from policy_system.screen_a_household.step_answers import household, parse_answers
 from policy_system.stored_records.seed_repository import SeedSqlMemoryRepository
 from policy_system.web_app.policy_service import PolicyService
 
@@ -84,3 +89,63 @@ def test_answers_are_escaped_and_not_cached(client: TestClient) -> None:
     )
     assert "<script>x" not in response.text
     assert "no-store" in response.headers["cache-control"]
+
+
+COMPLETE = {
+    "p1_other_income": "0", "p2_pay": "0", "p2_other_income": "0",
+    "p3_pay": "0", "p3_other_income": "0",
+}
+HEADINGS = ["What you may get", "What we still need to know", "Why", "What to do next"]
+
+
+def result(client: TestClient, **changes: str) -> str:
+    return post(client, "costs", **(COMPLETE | changes))
+
+
+def test_result_matches_the_rules_engine(client: TestClient, service: PolicyService) -> None:
+    members, case = household(parse_answers(BASE | COMPLETE))
+    expected = service.evaluate_household_ephemeral(
+        EvaluationRequest(audience="public", members=members, case=case)
+    )
+    page = result(client)
+    assert html.escape(expected.headline_summary) in page
+    assert all(html.escape(card.program) in page for card in expected.program_cards)
+
+
+def test_result_order_and_engine_name(client: TestClient) -> None:
+    page = result(client)
+    spots = [page.index(f">{heading}<") for heading in HEADINGS]
+    assert spots == sorted(spots) and "Navigator rules (Python)" in page
+
+
+def test_unknown_pay_is_listed_as_needed_without_a_zero_total(client: TestClient) -> None:
+    page = result(client, p1_pay="", p1_other_income="", p2_pay="", p3_pay="")
+    needed = page[page.index(f">{HEADINGS[1]}<") : page.index(">Why<")]
+    assert "Pay from work each month, for you" in needed
+    assert "We cannot estimate an amount yet." in page and "$0.00/mo plus" not in page
+
+
+@pytest.mark.parametrize("changes", [{}, {"p1_pay": ""}, {"p1_pay": "900000"}])
+def test_no_internal_names(client: TestClient, changes: dict[str, str]) -> None:
+    page = result(client, **changes)
+    assert not re.search(r"\b[a-z]+_[a-z]+_cents\b|QF_LIA|None !=|\b[A-Z]+_[A-Z_]+\b", page)
+
+
+def test_nothing_is_recorded(
+    client: TestClient, service: PolicyService, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    monkeypatch.setattr(
+        "policy_system.web_app.policy_service.audit_logging_enabled_from_env", lambda: True
+    )
+    monkeypatch.setattr(service._repo, "record_audit_event", pytest.fail)
+    assert "What you may get" in result(client)
+
+
+def test_high_income_still_offers_next_actions(client: TestClient) -> None:
+    page = result(client, p1_pay="900000", p2_relation="other", p3_relation="other")
+    assert "What to do next" in page and 'href="/documents' in page
+
+
+def test_answers_can_be_changed_from_the_result(client: TestClient) -> None:
+    page = result(client)
+    assert 'name="p1_pay" value="2600"' in page and 'name="action" value="back"' in page
