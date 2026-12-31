@@ -35,7 +35,7 @@ from policy_system.decide_eligibility.rules.ir_programs_tax import (
     build_phl_wage_tax_refund_rule_ir,
     build_state_tax_credit_rule_ir,
 )
-from policy_system.persistence.repository import PolicyRepositoryProtocol
+from policy_system.stored_records.repository import PolicyRepositoryProtocol
 
 
 @dataclass

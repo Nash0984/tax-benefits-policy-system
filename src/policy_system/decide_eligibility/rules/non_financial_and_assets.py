@@ -30,7 +30,7 @@ from policy_system.decide_eligibility.rules.asset_resources import (
     compile_program_countable_resources,
 )
 from policy_system.decide_eligibility.rules.household_units import PersonFact
-from policy_system.persistence.repository import PolicyRepositoryProtocol
+from policy_system.stored_records.repository import PolicyRepositoryProtocol
 
 
 class SnapMixedStatusBudget(BaseModel):

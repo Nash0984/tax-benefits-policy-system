@@ -18,8 +18,8 @@ from policy_system.decide_eligibility.rules.household_units import PersonFact
 from policy_system.decide_eligibility.rules.new_york_earned_income_credit_ir import (
     nys_household_credit_rows,
 )
-from policy_system.persistence.repository_models import verify_parameter_against_quote
-from policy_system.persistence.seed_repository import SeedSqlMemoryRepository
+from policy_system.stored_records.repository_models import verify_parameter_against_quote
+from policy_system.stored_records.seed_repository import SeedSqlMemoryRepository
 
 REPO = SeedSqlMemoryRepository()
 ON = date(2026, 11, 27)

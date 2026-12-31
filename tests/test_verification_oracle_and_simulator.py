@@ -20,6 +20,7 @@ from policy_system.check_documents.calibration import (
     sign_qc_digest_attestation,
     verify_and_build_calibration_policy,
 )
+from policy_system.connect_software.http_api import PolicyService, create_app_and_mcp
 from policy_system.decide_eligibility.rules.evaluator import (
     DwellingAndCaseFacts,
     MultiProgramEvaluator,
@@ -32,14 +33,13 @@ from policy_system.decide_eligibility.verification.oracle import (
     OracleProveRequest,
     verify_proof_carrying_bundle,
 )
-from policy_system.interfaces.cli import main as cli_main
-from policy_system.interfaces.http_api import PolicyService, create_app_and_mcp
-from policy_system.persistence.seed_repository import SeedSqlMemoryRepository
 from policy_system.sign_in_and_access.authentication import OIDCPrincipal
 from policy_system.sign_in_and_access.authorization import (
     PROTECTED_RLS_TABLES,
     verify_rls_catalog_coverage_from_sql,
 )
+from policy_system.stored_records.seed_repository import SeedSqlMemoryRepository
+from policy_system.web_app.cli import main as cli_main
 from policy_system.work_a_case.notices.glossary import (
     GLOSSARY_V4_BUNDLE_SHA256,
     list_glossary_terms,

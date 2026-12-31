@@ -10,7 +10,7 @@ from policy_system.check_documents.repository_document_rules import (
     document_rule_migration_paths,
     parse_document_rule_seed,
 )
-from policy_system.persistence.seed_repository import SeedSqlMemoryRepository
+from policy_system.stored_records.seed_repository import SeedSqlMemoryRepository
 
 
 def test_reference_rows_are_read_in_their_stored_order() -> None:

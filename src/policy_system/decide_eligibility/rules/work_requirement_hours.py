@@ -20,7 +20,7 @@ from policy_system.decide_eligibility.rules.change_reporting import (
 )
 
 if TYPE_CHECKING:
-    from policy_system.persistence.repository_models import PolicyRepositoryProtocol
+    from policy_system.stored_records.repository_models import PolicyRepositoryProtocol
 
 Program = Literal["SNAP", "Medicaid"]
 SnapActivity = Literal[

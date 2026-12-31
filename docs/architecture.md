@@ -20,8 +20,9 @@
 | `screen_a_household/` | `pay_conversion_routes.py`, `official_next_steps.py`, `public_directory_api.py` | Pay conversion, public directory and official next steps. |
 | `work_a_case/notices/` | `generator.py`, `glossary.py`, `glossary_engine.py`, `translation_guard.py` | Statutory notices, 53-jurisdiction plain-language glossary, 7-element CAPER check, SARIF linter, English/Spanish token & citation guard. |
 | `work_a_case/quality_control/` | `pre_issuance.py`, `fns380_models.py`, `fns380_review_engine.py`, `statutory_diff.py` | Pay conversion, initial proration, P.L. 119-21 internet fee exclusion, FNS-380-1 review workflows, AAL3 dual-custody statutory diff simulation. |
-| `persistence/` | `repository.py`, `seed_repository.py`, `blob_storage.py` | Bi-temporal PostgreSQL 19 `psycopg_pool` adapter, DB-backed queues, SQL seed memory store, FTI segregation, hash-chained audit ledger, `httpx` S3/GovCloud/MinIO + GCS storage. |
+| `read_and_change_rules/` | `policy_sources/`, `rules_corpus/`, `policy_chat.py`, `rules_jawn_figures.py` | The policy manual, sources, published rules, policy chat and rules jawn figures. |
+| `connect_software/` | `http_api.py`, `mcp_protocol.py`, `mcp_sign_in.py` | REST and MCP access, with MCP sign-in. |
+| `stored_records/` | `repository.py`, `seed_repository.py`, `repository_audit.py` | The PostgreSQL policy repository, its in-memory seed form and the audit ledger. |
+| `web_app/` | `web_ui.py`, `cli.py`, `policy_service.py` | Web pages, the `policy-system` command and the shared service. |
 | `sign_in_and_access/` | `authentication.py`, `authorization.py`, `claim_bindings.py`, `oidc_sign_in.py` | OIDC sign-in, assurance levels, CSRF protection and agency row-level access. |
 | `work_a_case/` | `staff_workspace/`, `partners/`, `staff_access.py`, `tax_consent.py` | Staff and partner workspaces, case access and tax consent. |
-| `security/` | `mcp_sign_in.py` | MCP sign-in. |
-| `interfaces/` | `http_api.py`, `web_ui.py`, `mcp_protocol.py`, `policy_chat.py`, `cli.py`, `workspace_catalog.py` | FastAPI REST/SSE endpoints (`/healthz`, `/readyz`), Jinja2 server-rendered workspaces (`/screener`, `/staff`, `/partners`, `/sign-in`), 44-tool JSON-RPC 2.0 MCP server, quote-grounded policy chat, and `policy-system` CLI (`db-sync`). |

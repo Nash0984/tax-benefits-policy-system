@@ -11,10 +11,10 @@ from typing import Any
 from fastapi.testclient import TestClient
 from isolated_postgres import isolated_postgres
 
-from policy_system.interfaces.chapter_addresses import chapter_path
-from policy_system.interfaces.http_api import PolicyService, create_app_and_mcp
-from policy_system.persistence.repository import PolicyRepository
-from policy_system.persistence.seed_repository import SeedSqlMemoryRepository
+from policy_system.connect_software.http_api import PolicyService, create_app_and_mcp
+from policy_system.read_and_change_rules.chapter_addresses import chapter_path
+from policy_system.stored_records.repository import PolicyRepository
+from policy_system.stored_records.seed_repository import SeedSqlMemoryRepository
 
 MIGRATIONS = Path(__file__).resolve().parents[1] / "migrations"
 # The fixed test date in conftest.py: today in every jurisdiction while the tests run.

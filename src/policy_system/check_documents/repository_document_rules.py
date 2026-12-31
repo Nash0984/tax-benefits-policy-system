@@ -16,7 +16,7 @@ from typing import TYPE_CHECKING, Any, Protocol
 
 from pydantic import BaseModel, ConfigDict
 
-from policy_system.persistence.repository_models import (
+from policy_system.stored_records.repository_models import (
     JurisdictionRecord,
     PolicyChapterRecord,
     PolicyRepositoryProtocol,
@@ -302,7 +302,7 @@ _ON_CONFLICT_TAIL_RE = re.compile(
 
 def parse_document_rule_seed(sql_texts: list[str]) -> DocumentRuleSeed:
     """Parse INSERT ... VALUES rows from the migrations; other statements are ignored."""
-    from policy_system.persistence.seed_repository import (
+    from policy_system.stored_records.seed_repository import (
         _parse_daterange,
         _split_sql_statements,
         _split_sql_tuples,

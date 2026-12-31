@@ -6,8 +6,7 @@ from pathlib import Path
 from unittest.mock import Mock, patch
 from urllib.parse import urlsplit
 
-from policy_system.persistence.seed_repository import SeedSqlMemoryRepository
-from policy_system.policy_sources.source_evidence import (
+from policy_system.read_and_change_rules.policy_sources.source_evidence import (
     ApprovedSourceRetriever,
     PinnedHttpsTransport,
     SourceEvidenceError,
@@ -16,6 +15,7 @@ from policy_system.policy_sources.source_evidence import (
     load_approved_source_hosts,
     source_contains_exact_excerpt,
 )
+from policy_system.stored_records.seed_repository import SeedSqlMemoryRepository
 
 ROOT = Path(__file__).resolve().parents[1]
 HOST = "evidence.test"
@@ -174,7 +174,7 @@ class SourceEvidenceTests(unittest.TestCase):
         response.read1.side_effect = [b"<p>Source text</p>", b""]
         connection.getresponse.return_value = response
         with patch(
-            "policy_system.policy_sources.source_evidence._PinnedHTTPSConnection",
+            "policy_system.read_and_change_rules.policy_sources.source_evidence._PinnedHTTPSConnection",
             return_value=connection,
         ):
             result = PinnedHttpsTransport().get(
@@ -230,11 +230,11 @@ class SourceEvidenceTests(unittest.TestCase):
         ssl_context.wrap_socket.return_value = tls_socket
         with (
             patch(
-                "policy_system.policy_sources.source_evidence.ssl.create_default_context",
+                "policy_system.read_and_change_rules.policy_sources.source_evidence.ssl.create_default_context",
                 return_value=ssl_context,
             ),
             patch(
-                "policy_system.policy_sources.source_evidence.socket.create_connection",
+                "policy_system.read_and_change_rules.policy_sources.source_evidence.socket.create_connection",
                 return_value=connection_socket,
             ) as connect,
         ):

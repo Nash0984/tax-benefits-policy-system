@@ -8,7 +8,7 @@ from policy_system.decide_eligibility.rules.evaluator_models import (
     UtilityAllowanceTier,
 )
 from policy_system.decide_eligibility.rules.household_units import FilingStatus
-from policy_system.persistence.repository import ParameterRecord, PolicyRepositoryProtocol
+from policy_system.stored_records.repository import ParameterRecord, PolicyRepositoryProtocol
 
 
 def _require_params(

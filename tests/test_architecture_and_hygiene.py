@@ -11,8 +11,8 @@ from pathlib import Path
 from fastapi.testclient import TestClient
 
 from policy_system import __version__
-from policy_system.interfaces.http_api import PolicyService, create_app_and_mcp
-from policy_system.persistence.seed_repository import SeedSqlMemoryRepository
+from policy_system.connect_software.http_api import PolicyService, create_app_and_mcp
+from policy_system.stored_records.seed_repository import SeedSqlMemoryRepository
 from policy_system.work_a_case.notices.translation_guard import verify_translation_preservation
 
 REPO_ROOT = Path(__file__).resolve().parents[1]
@@ -20,14 +20,13 @@ PKG_ROOT = REPO_ROOT / "src" / "policy_system"
 
 EXPECTED_DOMAIN_SUBPACKAGES = {
     "check_documents",
+    "connect_software",
     "decide_eligibility",
-    "interfaces",
-    "persistence",
-    "policy_sources",
-    "rules_corpus",
+    "read_and_change_rules",
     "screen_a_household",
-    "security",
     "sign_in_and_access",
+    "stored_records",
+    "web_app",
     "work_a_case",
 }
 

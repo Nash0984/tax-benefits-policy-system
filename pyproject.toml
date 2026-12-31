@@ -49,7 +49,7 @@ dev = [
 ]
 
 [project.scripts]
-policy-system = "policy_system.interfaces.cli:main"
+policy-system = "policy_system.web_app.cli:main"
 
 [tool.setuptools]
 package-dir = { "" = "src" }

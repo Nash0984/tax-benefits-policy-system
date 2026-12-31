@@ -22,6 +22,10 @@ from policy_system.check_documents.documents import (
     map_confirmed_documents_to_case,
     mask_tin_to_last4,
 )
+from policy_system.connect_software.http_api import (
+    PolicyService,
+    create_app_and_mcp,
+)
 from policy_system.decide_eligibility.rules.evaluator import (
     DwellingAndCaseFacts,
     MultiProgramEvaluator,
@@ -30,11 +34,7 @@ from policy_system.decide_eligibility.rules.household_units import PersonFact
 from policy_system.decide_eligibility.verification.prover_sufficiency import (
     prove_document_sufficiency,
 )
-from policy_system.interfaces.http_api import (
-    PolicyService,
-    create_app_and_mcp,
-)
-from policy_system.persistence.seed_repository import SeedSqlMemoryRepository
+from policy_system.stored_records.seed_repository import SeedSqlMemoryRepository
 
 
 def _make_valid_pdf_bytes() -> bytes:
@@ -64,7 +64,7 @@ def _make_blank_low_contrast_png() -> bytes:
     return buf.getvalue()
 
 
-POLICY_SOURCE_TEXT_READERS = {"src/policy_system/policy_sources/source_evidence.py"}
+POLICY_SOURCE_TEXT_READERS = {"src/policy_system/read_and_change_rules/policy_sources/source_evidence.py"}
 
 
 class TestUnifiedDocumentIntelligence(unittest.TestCase):

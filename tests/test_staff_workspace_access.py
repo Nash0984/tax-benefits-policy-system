@@ -13,10 +13,10 @@ from cryptography.hazmat.primitives.asymmetric import rsa
 from fastapi.testclient import TestClient
 from PIL import Image, ImageDraw, ImageFont
 
-from policy_system.interfaces.http_api import PolicyService, create_app_and_mcp
-from policy_system.persistence.repository import ChapterRevisionDraft
-from policy_system.persistence.seed_repository import SeedSqlMemoryRepository
+from policy_system.connect_software.http_api import PolicyService, create_app_and_mcp
 from policy_system.sign_in_and_access.authentication import OIDCTokenVerifier, export_rsa_public_jwk
+from policy_system.stored_records.repository import ChapterRevisionDraft
+from policy_system.stored_records.seed_repository import SeedSqlMemoryRepository
 
 OIDC_ISSUER = "https://identity.example.test/realms/staff"
 OIDC_AUDIENCE = "https://testserver/api"

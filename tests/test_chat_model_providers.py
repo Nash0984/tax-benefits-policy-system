@@ -19,16 +19,16 @@ from email.message import Message
 from typing import Any, cast
 from unittest.mock import patch
 
-from policy_system.interfaces.chat_llm_clients import (
+from policy_system.connect_software.http_api import PolicyService
+from policy_system.read_and_change_rules.chat_llm_clients import (
     AnthropicToolClient,
     OllamaToolClient,
     discover_env_llm_client,
 )
-from policy_system.interfaces.chat_models import ChatRequest
-from policy_system.interfaces.http_api import PolicyService
-from policy_system.interfaces.policy_chat import GroundedPolicyChatOrchestrator
-from policy_system.persistence.seed_repository import SeedSqlMemoryRepository
+from policy_system.read_and_change_rules.chat_models import ChatRequest
+from policy_system.read_and_change_rules.policy_chat import GroundedPolicyChatOrchestrator
 from policy_system.settings import PolicySystemSettings
+from policy_system.stored_records.seed_repository import SeedSqlMemoryRepository
 
 AS_OF = date(2026, 11, 29)
 RULE_SLUG = "pa-snap-bbce-200"
@@ -105,7 +105,7 @@ class AnthropicClientTests(unittest.TestCase):
 class ProviderChoiceTests(unittest.TestCase):
     def test_no_provider_is_picked_up_from_the_environment(self) -> None:
         with patch.dict(os.environ, {"ANTHROPIC_API_KEY": "test-only-not-a-credential"}), patch(
-            "policy_system.interfaces.chat_llm_clients.OllamaToolClient.available_models",
+            "policy_system.read_and_change_rules.chat_llm_clients.OllamaToolClient.available_models",
             return_value=[],
         ):
             orchestrator = GroundedPolicyChatOrchestrator(
@@ -131,7 +131,7 @@ class ProviderChoiceTests(unittest.TestCase):
                 message="What SNAP gross income limit applies?", jurisdiction="pa", as_of_date=AS_OF,
             ))
         with patch(
-            "policy_system.interfaces.policy_chat.discover_env_llm_client"
+            "policy_system.read_and_change_rules.policy_chat.discover_env_llm_client"
         ) as select_provider, self.assertRaisesRegex(ValueError, "EXTERNAL_PROVIDER_CONSENT_REQUIRED"):
             service.run_grounded_chat(ChatRequest(
                 message="What SNAP gross income limit applies?", jurisdiction="pa",
@@ -149,10 +149,10 @@ class ProviderChoiceTests(unittest.TestCase):
             {"message": {"content": "Grounded response"}},
         ]
         with patch(
-            "policy_system.interfaces.chat_llm_clients._HttpLLMClientBase._get_json",
+            "policy_system.read_and_change_rules.chat_llm_clients._HttpLLMClientBase._get_json",
             return_value={"models": [{"name": "local-model:latest"}]},
         ), patch(
-            "policy_system.interfaces.chat_llm_clients.OllamaToolClient._post_json",
+            "policy_system.read_and_change_rules.chat_llm_clients.OllamaToolClient._post_json",
             side_effect=responses,
         ) as post:
             models = OllamaToolClient.available_models("http://127.0.0.1:11434")

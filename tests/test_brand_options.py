@@ -21,7 +21,11 @@ from fastapi import HTTPException
 from fastapi.testclient import TestClient
 from pydantic import ValidationError
 
-from policy_system.interfaces.brand_settings import (
+from policy_system.connect_software.http_api import PolicyService, create_app_and_mcp
+from policy_system.connect_software.tool_directory import load_tool_directory
+from policy_system.stored_records.repository import PolicyRepository
+from policy_system.stored_records.seed_repository import SeedSqlMemoryRepository
+from policy_system.web_app.brand_settings import (
     PALETTES,
     AreaBrand,
     BrandComposition,
@@ -32,17 +36,13 @@ from policy_system.interfaces.brand_settings import (
     brand_token_css,
     read_brand_configuration,
 )
-from policy_system.interfaces.http_api import PolicyService, create_app_and_mcp
-from policy_system.interfaces.site_pages import (
+from policy_system.web_app.site_navigation_store import parse_site_navigation_sql
+from policy_system.web_app.site_pages import (
     build_page_environment,
     build_site_shell,
     render_site_page,
     render_task_directory,
 )
-from policy_system.interfaces.tool_directory import load_tool_directory
-from policy_system.persistence.repository import PolicyRepository
-from policy_system.persistence.seed_repository import SeedSqlMemoryRepository
-from policy_system.persistence.site_navigation_store import parse_site_navigation_sql
 from policy_system.work_a_case.staff_access import require_document_review_staff
 from policy_system.work_a_case.staff_principal import StaffPrincipal, require_staff_principal
 

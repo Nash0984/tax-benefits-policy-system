@@ -9,8 +9,7 @@ from pathlib import Path
 import pytest
 from isolated_postgres import isolated_postgres
 
-from policy_system.persistence.repository_models import ParameterRecord
-from policy_system.persistence.rules_jawn_figures import (
+from policy_system.read_and_change_rules.rules_jawn_figures import (
     NAVIGATOR_CHECKS_AHEAD_OF_RULES_JAWN,
     RECORDS_DIR,
     RELEASE_LOCK_PATH,
@@ -24,12 +23,13 @@ from policy_system.persistence.rules_jawn_figures import (
     register_id,
     replacements_for,
 )
-from policy_system.persistence.seed_figure_corrections import (
+from policy_system.read_and_change_rules.seed_figure_corrections import (
     _QUOTE_REPLACEMENTS,
     QUOTE_REPLACEMENT_RECORDED_AT,
     unquote_sql_literal,
 )
-from policy_system.persistence.seed_repository import (
+from policy_system.stored_records.repository_models import ParameterRecord
+from policy_system.stored_records.seed_repository import (
     SeedSqlMemoryRepository,
     _parse_daterange,
     _split_sql_statements,

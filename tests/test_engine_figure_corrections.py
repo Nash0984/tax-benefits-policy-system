@@ -21,8 +21,8 @@ import uuid
 from datetime import UTC, date, datetime
 from pathlib import Path
 
-from policy_system.persistence.repository import verify_parameter_against_quote
-from policy_system.persistence.seed_repository import SeedSqlMemoryRepository
+from policy_system.stored_records.repository import verify_parameter_against_quote
+from policy_system.stored_records.seed_repository import SeedSqlMemoryRepository
 
 ROOT = Path(__file__).resolve().parents[1]
 MIGRATIONS = ROOT / "migrations"

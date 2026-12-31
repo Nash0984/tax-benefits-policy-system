@@ -9,8 +9,8 @@ from pathlib import Path
 
 import pytest
 
-from policy_system.persistence.rules_jawn_figures import RulesJawnLockError
-from policy_system.persistence.rules_jawn_legal_status import (
+from policy_system.read_and_change_rules.rules_jawn_figures import RulesJawnLockError
+from policy_system.read_and_change_rules.rules_jawn_legal_status import (
     LEGAL_STATUS_LOCK_PATH,
     LEGAL_STATUS_RECORDS_DIR,
     legal_statuses_for,

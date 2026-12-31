@@ -15,9 +15,9 @@ from pathlib import Path
 import pytest
 from isolated_postgres import isolated_postgres
 
-from policy_system.persistence.chapter_text_from_figures import SNAP_GROSS_LIMIT_CHAPTERS
-from policy_system.persistence.repository import verify_parameter_against_quote
-from policy_system.persistence.seed_repository import SeedSqlMemoryRepository
+from policy_system.read_and_change_rules.chapter_text_from_figures import SNAP_GROSS_LIMIT_CHAPTERS
+from policy_system.stored_records.repository import verify_parameter_against_quote
+from policy_system.stored_records.seed_repository import SeedSqlMemoryRepository
 
 MIGRATIONS = Path(__file__).resolve().parents[1] / "migrations"
 SPLITS = MIGRATIONS / "029_snap_gross_income_limits_virgin_islands_and_ohio.sql"

@@ -29,6 +29,7 @@ from policy_system.check_documents.portal_packets import (
     build_prefilled_portal_packet,
     list_supported_portals,
 )
+from policy_system.connect_software.http_api import PolicyService, create_app_and_mcp
 from policy_system.decide_eligibility.rules.change_reporting import (
     evaluate_certification_lifecycle_and_reporting,
 )
@@ -57,8 +58,7 @@ from policy_system.decide_eligibility.rules.state_income_tax_ir import (
     build_state_income_tax_rule_ir,
 )
 from policy_system.decide_eligibility.rules.tax_and_local_ir import build_state_ctc_rule_ir
-from policy_system.interfaces.http_api import PolicyService, create_app_and_mcp
-from policy_system.persistence.seed_repository import SeedSqlMemoryRepository
+from policy_system.stored_records.seed_repository import SeedSqlMemoryRepository
 
 
 class EndToEndStatutoryAndOperationalDepthTests(unittest.TestCase):

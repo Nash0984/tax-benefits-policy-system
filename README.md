@@ -37,11 +37,12 @@ memos. The homeless shelter deduction was $143 and is now corrected by migration
 - `screen_a_household/` (`pay_conversion_routes.py`, `official_next_steps.py`, `public_directory_api.py`): pay conversion, the public directory and official next steps.
 - `work_a_case/notices/` (`generator.py`, `glossary.py`, `glossary_engine.py`, `translation_guard.py`): Bilingual Grade-6 statutory notices (`7 CFR sec. 273.10(g)`, `42 CFR sec. 431.210`, `Goldberg v. Kelly` 7-element CAPER check), 53-jurisdiction plain-language glossary, SARIF v2.1.0 linter, and numeric/citation translation preservation guards.
 - `work_a_case/quality_control/` (`pre_issuance.py`, `fns380_models.py`, `fns380_review_engine.py`, `statutory_diff.py`): Periodic pay conversion, initial SNAP proration, `P.L. 119-21 sec. 10104` internet shelter fee stripping, FNS-380-1 supervisory sampling and review queue, and AAL3 dual-custody statutory diff simulation.
-- `persistence/` (`repository.py`, `seed_repository.py`, `blob_storage.py`): Bi-temporal PostgreSQL repository (`psycopg_pool` connection pooling, DB-backed `document_submissions` / `fti_tax_extractions` / `qc_case_reviews` queues), versioned SQL schema and seed migrations, `26 U.S.C. secs. 6103 & 7216` FTI segregation, SHA-256 hash-chained audit ledger, and S3-compatible + GCS document storage. S3 providers must support customer-managed KMS encryption and Object Lock COMPLIANCE retention.
+- `read_and_change_rules/` (`policy_sources/`, `rules_corpus/`, `policy_chat.py`, `rules_jawn_figures.py`): The policy manual, sources, published rules, policy chat and rules jawn figures.
+- `connect_software/` (`http_api.py`, `mcp_protocol.py`, `mcp_sign_in.py`): REST and MCP access, with MCP sign-in.
+- `stored_records/` (`repository.py`, `seed_repository.py`, `repository_audit.py`): The PostgreSQL policy repository, its in-memory seed form and the audit ledger.
+- `web_app/` (`web_ui.py`, `cli.py`, `policy_service.py`): Web pages, the `policy-system` command and the shared service.
 - `sign_in_and_access/` (`authentication.py`, `authorization.py`, `claim_bindings.py`, `oidc_sign_in.py`): OIDC sign-in, assurance levels, CSRF protection and agency row-level access.
 - `work_a_case/` (`staff_workspace/`, `partners/`, `staff_access.py`, `tax_consent.py`): staff and partner workspaces, case access and tax consent.
-- `security/` (`mcp_sign_in.py`): MCP sign-in.
-- `interfaces/` (`http_api.py`, `web_ui.py`, `mcp_protocol.py`, `policy_chat.py`, `cli.py`, `workspace_catalog.py`): FastAPI REST/SSE API (`/healthz`, `/readyz`), server-rendered Jinja2 workspaces (`/screener`, `/staff`, `/partners`, `/sign-in`), 44-tool JSON-RPC 2.0 MCP server, quote-entailed policy Q&A, and `policy-system` CLI (`db-sync`, `check-windows`, `info`).
 
 ## Quick Verification
 

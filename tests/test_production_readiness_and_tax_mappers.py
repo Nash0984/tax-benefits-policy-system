@@ -9,10 +9,10 @@ from policy_system.check_documents.documents import (
     PreClassifiedDocument,
     map_confirmed_documents_to_case,
 )
+from policy_system.connect_software.http_api import PolicyService, create_app_and_mcp
 from policy_system.decide_eligibility.rules.evaluator import DwellingAndCaseFacts
 from policy_system.decide_eligibility.rules.household_units import PersonFact
-from policy_system.interfaces.http_api import PolicyService, create_app_and_mcp
-from policy_system.persistence.seed_repository import SeedSqlMemoryRepository
+from policy_system.stored_records.seed_repository import SeedSqlMemoryRepository
 
 
 def _base_case(consent: bool) -> tuple[list[PersonFact], DwellingAndCaseFacts]:
@@ -155,7 +155,7 @@ def test_production_readiness_endpoints_and_deployment_configs() -> None:
 
     root = Path(__file__).resolve().parent.parent
     assert not (root / "render.yaml").exists()
-    cli_txt = (root / "src" / "policy_system" / "interfaces" / "cli.py").read_text(encoding="utf-8")
+    cli_txt = (root / "src" / "policy_system" / "web_app" / "cli.py").read_text(encoding="utf-8")
     assert "proxy_headers=True" in cli_txt
 
     docker_txt = (root / "Dockerfile").read_text(encoding="utf-8")

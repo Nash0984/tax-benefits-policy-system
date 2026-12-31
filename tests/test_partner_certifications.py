@@ -21,8 +21,8 @@ from uuid import uuid4
 
 from pydantic import ValidationError
 
-from policy_system.persistence.repository import PolicyRepository
-from policy_system.persistence.seed_repository import SeedSqlMemoryRepository
+from policy_system.stored_records.repository import PolicyRepository
+from policy_system.stored_records.seed_repository import SeedSqlMemoryRepository
 from policy_system.work_a_case.partners.certification_records import (
     CertificationCorrection,
     CertificationFacts,

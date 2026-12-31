@@ -14,7 +14,7 @@ from policy_system.decide_eligibility.rules.figure_years import figure_year_note
 from policy_system.decide_eligibility.rules.healthcare_ir import (
     build_medicare_savings_program_rule_ir,
 )
-from policy_system.persistence.seed_repository import SeedSqlMemoryRepository
+from policy_system.stored_records.seed_repository import SeedSqlMemoryRepository
 
 REPO = SeedSqlMemoryRepository()
 

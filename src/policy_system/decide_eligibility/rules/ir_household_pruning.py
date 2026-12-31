@@ -35,7 +35,7 @@ from policy_system.decide_eligibility.rules.ir_z3 import (
     OpenWorldPruningReport,
     prune_open_world_unknowns,
 )
-from policy_system.persistence.repository import PolicyRepositoryProtocol
+from policy_system.stored_records.repository import PolicyRepositoryProtocol
 
 # ============================================================================
 # 8. High-Level Household Partial-Fact Pruning & Multi-Program Cliff Bundle

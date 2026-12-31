@@ -12,24 +12,26 @@ from fastapi.testclient import TestClient
 from isolated_postgres import isolated_postgres
 from psycopg.types.json import Jsonb
 
+from policy_system.connect_software.http_api import PolicyService, create_app_and_mcp
 from policy_system.decide_eligibility.rules.evaluator import (
     DwellingAndCaseFacts,
     MultiProgramEvaluator,
 )
 from policy_system.decide_eligibility.rules.household_units import PersonFact
-from policy_system.interfaces.http_api import PolicyService, create_app_and_mcp
-from policy_system.persistence.repository import PolicyRepository
-from policy_system.persistence.seed_repository import SeedSqlMemoryRepository
-from policy_system.rules_corpus.published_rule_contracts import PublishedRuleFact
-from policy_system.rules_corpus.rule_publication import (
+from policy_system.read_and_change_rules.rules_corpus.published_rule_contracts import (
+    PublishedRuleFact,
+)
+from policy_system.read_and_change_rules.rules_corpus.rule_publication import (
     RuleActivationRequest,
     RulePublicationConflict,
     RulePublicationService,
 )
-from policy_system.rules_corpus.source_rule_corpus import (
+from policy_system.read_and_change_rules.rules_corpus.source_rule_corpus import (
     get_rules_corpus_item,
     rules_corpus_records,
 )
+from policy_system.stored_records.repository import PolicyRepository
+from policy_system.stored_records.seed_repository import SeedSqlMemoryRepository
 from policy_system.work_a_case.staff_principal import StaffPrincipal, require_staff_principal
 
 SOURCE_ID = "axiomData/pa:fr_pa_tanf_lifetime_limit"
@@ -225,7 +227,7 @@ def test_load_and_activation_routes_are_owner_only_and_not_mcp_tools():
         assert loaded.status_code == 200 and loaded.json()["stored_records"] == 3047
         assert loaded.headers["cache-control"] == "no-store, private"
         with patch(
-            "policy_system.rules_corpus.rule_publication.ApprovedSourceRetriever",
+            "policy_system.read_and_change_rules.rules_corpus.rule_publication.ApprovedSourceRetriever",
             return_value=TestAuthorityRetriever(),
         ):
             checked = client.post(paths[2], json=activation_request().model_dump(mode="json"))

@@ -12,16 +12,16 @@ from datetime import UTC, date, datetime
 import pytest
 from fastapi.testclient import TestClient
 
+from policy_system.connect_software.http_api import PolicyService, create_app_and_mcp
 from policy_system.decide_eligibility.rules import jurisdiction_calendar
 from policy_system.decide_eligibility.rules.jurisdiction_calendar import (
     TIME_ZONE_BY_JURISDICTION,
     a_year_before,
     today_in,
 )
-from policy_system.interfaces.chapter_addresses import chapter_path
-from policy_system.interfaces.chat_models import RuleMapRequest
-from policy_system.interfaces.http_api import PolicyService, create_app_and_mcp
-from policy_system.persistence.seed_repository import SeedSqlMemoryRepository
+from policy_system.read_and_change_rules.chapter_addresses import chapter_path
+from policy_system.read_and_change_rules.chat_models import RuleMapRequest
+from policy_system.stored_records.seed_repository import SeedSqlMemoryRepository
 
 REPO = SeedSqlMemoryRepository()
 

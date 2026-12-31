@@ -18,9 +18,9 @@ from policy_system.check_documents.repository_document_rules import (
     DocumentVerificationRuleRecord,
     parse_document_rule_seed,
 )
-from policy_system.persistence.repository import PolicyRepository
-from policy_system.persistence.seed_repository import SeedSqlMemoryRepository
 from policy_system.settings import REPO_ROOT_DIR
+from policy_system.stored_records.repository import PolicyRepository
+from policy_system.stored_records.seed_repository import SeedSqlMemoryRepository
 
 PACKAGED_RULE_MIGRATION_NUMBERS = (10, 11)
 

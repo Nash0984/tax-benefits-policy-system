@@ -13,8 +13,8 @@ from pathlib import Path
 import pytest
 from isolated_postgres import isolated_postgres
 
-from policy_system.persistence.repository import ParameterRecord, verify_parameter_against_quote
-from policy_system.persistence.seed_repository import SeedSqlMemoryRepository
+from policy_system.stored_records.repository import ParameterRecord, verify_parameter_against_quote
+from policy_system.stored_records.seed_repository import SeedSqlMemoryRepository
 
 MIGRATIONS = Path(__file__).resolve().parents[1] / "migrations"
 SPLIT_MIGRATION = MIGRATIONS / "028_snap_fy2026_amounts_alaska_hawaii_guam_virgin_islands.sql"

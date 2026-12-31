@@ -40,7 +40,7 @@ from policy_system.decide_eligibility.verification.prover_models import Abductiv
 from policy_system.decide_eligibility.verification.prover_recourse import (
     compute_minimal_abox_recourse,
 )
-from policy_system.persistence.repository import PolicyRepositoryProtocol, segregate_fti_payload
+from policy_system.stored_records.repository import PolicyRepositoryProtocol, segregate_fti_payload
 from policy_system.work_a_case.notices.generator import generate_statutory_notice, lint_notice_text
 from policy_system.work_a_case.notices.glossary import audit_notice_caper_v4, lint_notice_v4
 

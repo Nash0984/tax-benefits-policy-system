@@ -9,7 +9,7 @@ from isolated_postgres import isolated_postgres
 def test_full_db_sync_is_repeatable_on_a_clean_postgres_database(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
-    from policy_system.interfaces.cli import main
+    from policy_system.web_app.cli import main
 
     with isolated_postgres(
         "db-sync-repeatability-",

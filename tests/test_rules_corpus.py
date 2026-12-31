@@ -6,13 +6,13 @@ from unittest.mock import patch
 
 from fastapi.testclient import TestClient
 
-from policy_system.interfaces.http_api import PolicyService, create_app_and_mcp
-from policy_system.persistence.seed_repository import SeedSqlMemoryRepository
-from policy_system.rules_corpus.source_rule_corpus import (
+from policy_system.connect_software.http_api import PolicyService, create_app_and_mcp
+from policy_system.read_and_change_rules.rules_corpus.source_rule_corpus import (
     get_rules_corpus_source_file,
     list_rules_corpus,
     rules_corpus_summary,
 )
+from policy_system.stored_records.seed_repository import SeedSqlMemoryRepository
 from policy_system.work_a_case.staff_principal import StaffPrincipal, require_staff_principal
 
 

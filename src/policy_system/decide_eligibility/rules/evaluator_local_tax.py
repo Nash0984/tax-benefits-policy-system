@@ -11,7 +11,7 @@ from policy_system.decide_eligibility.rules.evaluator_params import (
     resolve_phl_wage_tax_year_rates_ppm,
 )
 from policy_system.decide_eligibility.rules.household_units import LegalUnitPartition, PersonFact
-from policy_system.persistence.repository import PolicyRepositoryProtocol
+from policy_system.stored_records.repository import PolicyRepositoryProtocol
 
 
 class EvaluatorLocalTaxMixin:

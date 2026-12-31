@@ -12,8 +12,8 @@ from policy_system.decide_eligibility.rules.evaluator import (
     MultiProgramEvaluator,
 )
 from policy_system.decide_eligibility.rules.household_units import PersonFact
-from policy_system.interfaces.policy_chat import enforce_no_ssn
-from policy_system.persistence.repository import PolicyRepositoryProtocol
+from policy_system.read_and_change_rules.policy_chat import enforce_no_ssn
+from policy_system.stored_records.repository import PolicyRepositoryProtocol
 from policy_system.work_a_case.quality_control.pre_issuance import (
     resolve_snap_qc_tolerance,
     run_pre_issuance_qc_check,

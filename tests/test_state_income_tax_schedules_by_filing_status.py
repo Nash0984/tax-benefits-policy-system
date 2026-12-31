@@ -15,8 +15,8 @@ from policy_system.decide_eligibility.rules.ir_ast import evaluate_concrete
 from policy_system.decide_eligibility.rules.state_income_tax_ir import (
     build_state_income_tax_rule_ir,
 )
-from policy_system.persistence.repository_models import ParameterRecord, ResolvedParameters
-from policy_system.persistence.seed_repository import SeedSqlMemoryRepository
+from policy_system.stored_records.repository_models import ParameterRecord, ResolvedParameters
+from policy_system.stored_records.seed_repository import SeedSqlMemoryRepository
 
 SEED = SeedSqlMemoryRepository()
 ON = date(2025, 6, 1)
@@ -125,7 +125,7 @@ def test_a_schedule_with_no_stated_count_has_as_many_brackets_as_rates() -> None
 
 
 def test_a_rate_quote_may_print_three_decimals() -> None:
-    from policy_system.persistence.repository_models import (
+    from policy_system.stored_records.repository_models import (
         candidate_quote_literals,
         quote_contains_literal,
     )
@@ -135,7 +135,7 @@ def test_a_rate_quote_may_print_three_decimals() -> None:
 
 
 def test_rate_quotes_as_rate_tables_print_them() -> None:
-    from policy_system.persistence.repository_models import (
+    from policy_system.stored_records.repository_models import (
         candidate_quote_literals,
         quote_contains_literal,
     )

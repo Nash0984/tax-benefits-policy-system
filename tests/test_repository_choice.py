@@ -4,8 +4,8 @@ import os
 import unittest
 from unittest import mock
 
-from policy_system.interfaces.cli import build_repository
-from policy_system.persistence.seed_repository import SeedSqlMemoryRepository
+from policy_system.stored_records.seed_repository import SeedSqlMemoryRepository
+from policy_system.web_app.cli import build_repository
 
 UNREACHABLE_DATABASE = "postgresql://nobody:unused@127.0.0.1:1/none"
 

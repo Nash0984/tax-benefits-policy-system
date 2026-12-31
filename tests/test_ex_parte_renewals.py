@@ -5,14 +5,14 @@ from pathlib import Path
 
 from fastapi.testclient import TestClient
 
+from policy_system.connect_software.http_api import PolicyService, create_app_and_mcp
 from policy_system.decide_eligibility.rules.change_reporting import (
     evaluate_certification_lifecycle_and_reporting,
 )
 from policy_system.decide_eligibility.rules.evaluator import DwellingAndCaseFacts
 from policy_system.decide_eligibility.rules.ex_parte_renewals import evaluate_ex_parte_renewal
 from policy_system.decide_eligibility.rules.household_units import PersonFact
-from policy_system.interfaces.http_api import PolicyService, create_app_and_mcp
-from policy_system.persistence.seed_repository import SeedSqlMemoryRepository
+from policy_system.stored_records.seed_repository import SeedSqlMemoryRepository
 
 REPO_ROOT = Path(__file__).resolve().parents[1]
 

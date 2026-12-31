@@ -12,15 +12,15 @@ from datetime import date
 
 from fastapi.testclient import TestClient
 
+from policy_system.connect_software.http_api import PolicyService, create_app_and_mcp
 from policy_system.decide_eligibility.rules.evaluator import (
     DwellingAndCaseFacts,
     MultiProgramEvaluation,
     MultiProgramEvaluator,
 )
 from policy_system.decide_eligibility.rules.household_units import PersonFact
-from policy_system.interfaces.http_api import PolicyService, create_app_and_mcp
-from policy_system.persistence.repository import PolicyChapterRecord
-from policy_system.persistence.seed_repository import SeedSqlMemoryRepository
+from policy_system.stored_records.repository import PolicyChapterRecord
+from policy_system.stored_records.seed_repository import SeedSqlMemoryRepository
 from policy_system.work_a_case.quality_control.application_result_checks import (
     run_application_qc_checks,
 )

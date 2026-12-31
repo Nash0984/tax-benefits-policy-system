@@ -20,7 +20,7 @@ from policy_system.decide_eligibility.rules.non_financial_and_assets import (
     compile_program_countable_resources,
     compute_snap_mixed_status_and_sanction_budget,
 )
-from policy_system.persistence.repository import PolicyRepositoryProtocol
+from policy_system.stored_records.repository import PolicyRepositoryProtocol
 
 
 class EvaluatorSnapMixin:

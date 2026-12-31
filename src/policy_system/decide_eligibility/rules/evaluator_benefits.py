@@ -16,7 +16,7 @@ from policy_system.decide_eligibility.rules.non_financial_and_assets import (
     evaluate_maternal_and_healthcare_gates,
     evaluate_tanf_unit_and_time_limits,
 )
-from policy_system.persistence.repository import PolicyRepositoryProtocol
+from policy_system.stored_records.repository import PolicyRepositoryProtocol
 
 
 class EvaluatorBenefitsMixin(EvaluatorSnapMixin):

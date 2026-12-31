@@ -9,9 +9,9 @@ import pytest
 from fastapi.testclient import TestClient
 
 from policy_system.check_documents.service_coverage import build_service_coverage
-from policy_system.interfaces.http_api import PolicyService, create_app_and_mcp
-from policy_system.persistence.repository_models import compute_sha256_hex
-from policy_system.persistence.seed_repository import SeedSqlMemoryRepository
+from policy_system.connect_software.http_api import PolicyService, create_app_and_mcp
+from policy_system.stored_records.repository_models import compute_sha256_hex
+from policy_system.stored_records.seed_repository import SeedSqlMemoryRepository
 
 
 @pytest.fixture

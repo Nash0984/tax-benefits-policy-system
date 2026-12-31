@@ -7,13 +7,13 @@ monthly total.
 
 from __future__ import annotations
 
-from policy_system.interfaces.api_models import EvaluationRequest
-from policy_system.interfaces.http_api import PolicyService
-from policy_system.interfaces.web_ui_helpers import (
+from policy_system.connect_software.api_models import EvaluationRequest
+from policy_system.connect_software.http_api import PolicyService
+from policy_system.stored_records.seed_repository import SeedSqlMemoryRepository
+from policy_system.web_app.web_ui_helpers import (
     _load_vectors_safe,
     _roster_and_case_for_preset,
 )
-from policy_system.persistence.seed_repository import SeedSqlMemoryRepository
 
 SERVICE = PolicyService(SeedSqlMemoryRepository())
 CCDF = "Child Care Assistance (CCDF)"

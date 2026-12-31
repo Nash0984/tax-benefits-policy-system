@@ -7,13 +7,13 @@ import time
 from cryptography.hazmat.primitives.asymmetric import ec
 from fastapi.testclient import TestClient
 
-from policy_system.interfaces.http_api import PolicyService, create_app_and_mcp
-from policy_system.persistence.seed_repository import SeedSqlMemoryRepository
+from policy_system.connect_software.http_api import PolicyService, create_app_and_mcp
 from policy_system.sign_in_and_access.authentication import (
     OIDCTokenVerifier,
     export_ec_p256_public_jwk,
     sign_oidc_jwt,
 )
+from policy_system.stored_records.seed_repository import SeedSqlMemoryRepository
 from policy_system.work_a_case.staff_principal import StaffPrincipal, can_publish_policy
 
 OWNER_AGENCY = "org_owneragency"

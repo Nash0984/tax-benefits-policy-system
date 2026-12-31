@@ -34,20 +34,20 @@ from policy_system.check_documents.blob_storage import (
     is_stateless_container_runtime,
 )
 from policy_system.check_documents.documents import PreClassifiedDocument
-from policy_system.decide_eligibility.rules.evaluator import DwellingAndCaseFacts
-from policy_system.decide_eligibility.rules.household_units import PersonFact
-from policy_system.interfaces.http_api import (
+from policy_system.connect_software.http_api import (
     PolicyService,
     QCFNS380ReviewCreateRequest,
     create_app_and_mcp,
 )
-from policy_system.persistence.repository import PolicyRepository
-from policy_system.persistence.seed_repository import SeedSqlMemoryRepository
+from policy_system.decide_eligibility.rules.evaluator import DwellingAndCaseFacts
+from policy_system.decide_eligibility.rules.household_units import PersonFact
 from policy_system.sign_in_and_access.authentication import (
     OIDCTokenVerifier,
     export_rsa_public_jwk,
     sign_oidc_jwt,
 )
+from policy_system.stored_records.repository import PolicyRepository
+from policy_system.stored_records.seed_repository import SeedSqlMemoryRepository
 
 
 class _FakeCursor:

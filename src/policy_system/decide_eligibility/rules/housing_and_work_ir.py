@@ -51,7 +51,7 @@ from policy_system.decide_eligibility.rules.ir_programs_cash_and_care import (
     resolve_scaled_smi_annual_cents,
 )
 from policy_system.decide_eligibility.rules.ir_ssi_income import ssi_countable_income_exprs
-from policy_system.persistence.repository import PolicyRepositoryProtocol
+from policy_system.stored_records.repository import PolicyRepositoryProtocol
 
 
 def build_ssi_with_state_ssp_rule_ir(

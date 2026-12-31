@@ -40,7 +40,7 @@ from policy_system.decide_eligibility.rules.non_financial_and_assets import (
     evaluate_tanf_unit_and_time_limits,
     is_person_abawd_eligible_for_snap,
 )
-from policy_system.persistence.repository import (
+from policy_system.stored_records.repository import (
     PolicyRepositoryProtocol,
     ResolvedParameters,
 )

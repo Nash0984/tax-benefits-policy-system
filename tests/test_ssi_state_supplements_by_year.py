@@ -10,7 +10,7 @@ from datetime import date
 
 import pytest
 
-from policy_system.persistence.seed_repository import SeedSqlMemoryRepository
+from policy_system.stored_records.seed_repository import SeedSqlMemoryRepository
 
 REPO = SeedSqlMemoryRepository()
 
@@ -59,7 +59,7 @@ def test_a_year_with_no_source_says_whose_amount_it_uses() -> None:
 
 
 def test_every_new_supplement_row_quotes_its_amount() -> None:
-    from policy_system.persistence.repository_models import verify_parameter_against_quote
+    from policy_system.stored_records.repository_models import verify_parameter_against_quote
 
     new = [
         row

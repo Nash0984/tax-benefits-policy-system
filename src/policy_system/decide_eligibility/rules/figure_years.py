@@ -20,7 +20,7 @@ from datetime import date, timedelta
 from typing import TYPE_CHECKING
 
 if TYPE_CHECKING:
-    from policy_system.persistence.repository_models import ParameterRecord
+    from policy_system.stored_records.repository_models import ParameterRecord
 
 # Plain names for the figures that change every year by law.
 YEARLY_BY_LAW: dict[str, str] = {

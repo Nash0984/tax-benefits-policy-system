@@ -16,7 +16,7 @@ from policy_system.decide_eligibility.rules.healthcare_ir import (
     build_part_d_lis_rule_ir,
 )
 from policy_system.decide_eligibility.rules.ir_ast import evaluate_concrete
-from policy_system.persistence.seed_repository import SeedSqlMemoryRepository
+from policy_system.stored_records.seed_repository import SeedSqlMemoryRepository
 
 REPO = SeedSqlMemoryRepository()
 ON = date(2026, 11, 29)

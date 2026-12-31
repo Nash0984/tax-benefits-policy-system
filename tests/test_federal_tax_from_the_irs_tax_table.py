@@ -20,7 +20,7 @@ from policy_system.decide_eligibility.rules.evaluator_params import (
 )
 from policy_system.decide_eligibility.rules.ir_ast import evaluate_concrete
 from policy_system.decide_eligibility.rules.ir_programs_tax import build_ctc_actc_rule_ir
-from policy_system.persistence.seed_repository import SeedSqlMemoryRepository
+from policy_system.stored_records.seed_repository import SeedSqlMemoryRepository
 
 REPO = SeedSqlMemoryRepository()
 ON = date(2026, 11, 27)

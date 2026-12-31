@@ -10,7 +10,7 @@ from __future__ import annotations
 
 from datetime import date, timedelta
 
-from policy_system.persistence.rules_jawn_figures import (
+from policy_system.read_and_change_rules.rules_jawn_figures import (
     NAVIGATOR_CHECKS_AHEAD_OF_RULES_JAWN,
     NavigatorCheckAhead,
     RulesJawnFigure,
@@ -18,7 +18,7 @@ from policy_system.persistence.rules_jawn_figures import (
     entries_rules_jawn_now_agrees_with,
     load_pinned_figures,
 )
-from policy_system.persistence.seed_repository import SeedSqlMemoryRepository
+from policy_system.stored_records.seed_repository import SeedSqlMemoryRepository
 
 REPO = SeedSqlMemoryRepository()
 CURRENT = [row for row, _, _, _, end in REPO.parameters if end is None]

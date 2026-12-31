@@ -10,7 +10,7 @@ from collections.abc import Mapping
 from pathlib import Path, PurePosixPath
 from typing import Any
 
-from policy_system.persistence.rules_jawn_figures import RulesJawnLockError
+from policy_system.read_and_change_rules.rules_jawn_figures import RulesJawnLockError
 
 _PATTERNS = (
     "package.json",

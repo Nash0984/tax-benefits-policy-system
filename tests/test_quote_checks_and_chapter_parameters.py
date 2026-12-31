@@ -8,14 +8,14 @@ from typing import Any
 
 from isolated_postgres import isolated_postgres
 
-from policy_system.interfaces.chat_models import rank_chapters_over_stored_rules
-from policy_system.persistence.repository import PolicyRepository
-from policy_system.persistence.repository_models import (
+from policy_system.read_and_change_rules.chat_models import rank_chapters_over_stored_rules
+from policy_system.stored_records.repository import PolicyRepository
+from policy_system.stored_records.repository_models import (
     _verify_quote,
     active_parameters_by_chapter,
     verify_parameter_against_quote,
 )
-from policy_system.persistence.seed_repository import SeedSqlMemoryRepository
+from policy_system.stored_records.seed_repository import SeedSqlMemoryRepository
 
 AS_OF = date(2026, 11, 29)
 MIGRATIONS = Path(__file__).resolve().parents[1] / "migrations"

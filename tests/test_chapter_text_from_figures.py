@@ -5,17 +5,17 @@ from __future__ import annotations
 import hashlib
 import re
 
-from policy_system.persistence.chapter_text_from_figures import (
+from policy_system.read_and_change_rules.chapter_text_from_figures import (
     FIGURE_CHAPTER_TEXTS,
     apply_to_seed_chapters,
     chapter_text_updates,
 )
-from policy_system.persistence.repository_models import (
+from policy_system.stored_records.repository_models import (
     ParameterRecord,
     PolicyChapterRecord,
     verify_parameter_against_quote,
 )
-from policy_system.persistence.seed_repository import SeedSqlMemoryRepository
+from policy_system.stored_records.seed_repository import SeedSqlMemoryRepository
 
 TEXT_COLUMNS = ("citation", "title", "public_summary", "practitioner_guide", "verbatim_authority")
 HANDBOOK_QUOTE = (

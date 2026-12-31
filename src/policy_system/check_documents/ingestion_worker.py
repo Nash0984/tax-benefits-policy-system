@@ -24,7 +24,7 @@ from policy_system.decide_eligibility.rules.evaluator import (
 )
 from policy_system.decide_eligibility.rules.household_units import PersonFact
 from policy_system.decide_eligibility.verification.solver_pool import PreWarmedCpSatPool
-from policy_system.persistence.repository import PolicyRepositoryProtocol
+from policy_system.stored_records.repository import PolicyRepositoryProtocol
 
 IngestionJobStatus = Literal[
     "AWAITING_UPLOAD",

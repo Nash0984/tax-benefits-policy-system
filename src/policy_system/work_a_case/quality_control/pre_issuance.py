@@ -8,7 +8,7 @@ from pydantic import BaseModel, Field
 
 from policy_system.decide_eligibility.rules.evaluator import MultiProgramEvaluation
 from policy_system.decide_eligibility.rules.evaluator_models import ProrationMethod
-from policy_system.persistence.repository import PolicyRepositoryProtocol
+from policy_system.stored_records.repository import PolicyRepositoryProtocol
 
 PayFrequency = Literal["weekly", "biweekly", "semimonthly", "monthly"]
 PayConversionMode = Literal["strict_jurisdiction", "federal_273_10_default"]

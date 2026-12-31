@@ -13,7 +13,7 @@ import sys
 
 from playwright.sync_api import expect, sync_playwright
 
-from policy_system.interfaces.brand_settings import PALETTES
+from policy_system.web_app.brand_settings import PALETTES
 
 ROUTES = (
     "/", "/tasks", "/capabilities", "/screener", "/chat", "/navigator", "/rule-map",

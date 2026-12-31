@@ -19,10 +19,10 @@ from policy_system.decide_eligibility.rules.evaluator_models import DwellingAndC
 from policy_system.decide_eligibility.rules.evaluator_params import resolve_scaled_fpl_monthly_cents
 from policy_system.decide_eligibility.rules.household_units import PersonFact
 from policy_system.decide_eligibility.verification.prover_denial import prove_snap_denial_unsat_core
-from policy_system.interfaces.chat_models import RuleMapRequest
-from policy_system.interfaces.policy_service import PolicyService
-from policy_system.persistence.repository_models import verify_parameter_against_quote
-from policy_system.persistence.seed_repository import SeedSqlMemoryRepository
+from policy_system.read_and_change_rules.chat_models import RuleMapRequest
+from policy_system.stored_records.repository_models import verify_parameter_against_quote
+from policy_system.stored_records.seed_repository import SeedSqlMemoryRepository
+from policy_system.web_app.policy_service import PolicyService
 
 REPO = SeedSqlMemoryRepository()
 ON = date(2026, 12, 5)

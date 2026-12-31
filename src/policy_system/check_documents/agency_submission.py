@@ -44,7 +44,7 @@ from policy_system.decide_eligibility.verification.oracle import (
     OracleSigningKeyManager,
     canonicalize_jcs,
 )
-from policy_system.persistence.repository import (
+from policy_system.stored_records.repository import (
     AgencySubmissionRecord,
     PolicyRepositoryProtocol,
     compute_sha256_hex,

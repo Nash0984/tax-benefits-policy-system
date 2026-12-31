@@ -62,7 +62,7 @@ from policy_system.decide_eligibility.rules.ir_household_bundle import (
 from policy_system.decide_eligibility.rules.non_financial_and_assets import (
     compile_program_countable_resources,
 )
-from policy_system.persistence.repository import PolicyRepositoryProtocol
+from policy_system.stored_records.repository import PolicyRepositoryProtocol
 from policy_system.work_a_case.notices.generator import (
     NoticeLanguageMode,
 )
