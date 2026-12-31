@@ -12,14 +12,18 @@ from fastapi.encoders import jsonable_encoder
 
 from policy_system import __version__
 from policy_system.interfaces.http_api import PolicyService, create_app_and_mcp
+from policy_system.kernel.pack import write_pack
 from policy_system.notices.glossary import lint_notice_files_cli
 from policy_system.persistence.published_rules_repository import (
     read_approved_source_hosts_from_migration,
 )
 from policy_system.persistence.repository import PolicyRepository, PolicyRepositoryProtocol
 from policy_system.persistence.rules_jawn_figures import (
+    RELEASE_LOCK_PATH,
+    RULES_JAWN_DIR,
     load_pinned_figures,
     pin_rules_jawn_release,
+    read_lock,
 )
 from policy_system.persistence.rules_jawn_latest import sync_rules_jawn_figures
 from policy_system.persistence.rules_jawn_legal_status import pin_rules_jawn_legal_status
@@ -165,6 +169,9 @@ def _pin_rules_jawn(checkout_arg: str) -> int:
         commit=commit,
         commit_time=commit_time,
     )
+    lock = read_lock()
+    lock["pack"] = write_pack(checkout, RULES_JAWN_DIR / "pack.tar.gz")
+    RELEASE_LOCK_PATH.write_text(json.dumps(lock, indent=2) + "\n", encoding="utf-8")
     print(f"Pinned {len(load_pinned_figures())} figures from rules jawn.")
     print(f"Pinned {legal_count} legal status records from rules jawn.")
     for reason in left_out:

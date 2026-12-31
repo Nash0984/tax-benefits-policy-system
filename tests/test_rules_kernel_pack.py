@@ -8,7 +8,11 @@ from pathlib import Path
 import pytest
 
 from policy_system.kernel.pack import unpack_pack, write_pack
-from policy_system.persistence.rules_jawn_figures import RulesJawnLockError
+from policy_system.persistence.rules_jawn_figures import (
+    RULES_JAWN_DIR,
+    RulesJawnLockError,
+    read_lock,
+)
 
 
 @pytest.fixture
@@ -81,3 +85,10 @@ def test_unpack_refuses_path_outside_root(tmp_path: Path, member: str) -> None:
 def test_unpack_without_pack_entry(tmp_path: Path) -> None:
     with pytest.raises(RulesJawnLockError):
         unpack_pack({}, tmp_path, tmp_path / "out")
+
+
+def test_repository_lock_names_a_matching_pack() -> None:
+    lock = read_lock()
+    data = (RULES_JAWN_DIR / lock["pack"]["path"]).read_bytes()
+    assert hashlib.sha256(data).hexdigest() == lock["pack"]["sha256"]
+    assert lock["commit"] == "1826d6a01d961bcfd7597fb4cd83c33ccb74c6fb"
