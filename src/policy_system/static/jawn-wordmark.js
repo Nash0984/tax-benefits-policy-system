@@ -4,7 +4,7 @@
  * Licensed under Apache-2.0; see LICENSES/Apache-2.0.txt.
  */
 const SLANG = 'Jawn is Philadelphia slang for \u201Cthing.\u201D';
-const FAMILY = 'is one of the JAWN family of benefit and tax products.';
+const FAMILY = 'is one of the JAWN (Joint Access Welfare Network) family of benefit and tax products.';
 let lastId = 0;
 
 class JawnWordmark extends HTMLElement {

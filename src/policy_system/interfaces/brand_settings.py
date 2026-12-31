@@ -137,7 +137,7 @@ class BrandDirections(BaseModel):
         service_name="JAWN",
         tagline="Tax and benefit rules, with sources",
         acronym="JAWN",
-        expanded_name="Joint Access Welfare Net",
+        expanded_name="Joint Access Welfare Network",
         palette="jawn_common",
     ))
     agency: BrandDirection = Field(default_factory=lambda: BrandDirection(
