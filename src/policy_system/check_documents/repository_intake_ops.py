@@ -10,7 +10,7 @@ if TYPE_CHECKING:
     import psycopg
 
 
-from policy_system.persistence.repository_models import (
+from policy_system.stored_records.repository_models import (
     AgencySubmissionRecord,
     compute_sha256_hex,
     segregate_fti_payload,

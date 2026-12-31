@@ -18,18 +18,18 @@ from policy_system.check_documents.agency_submission import (
     validate_outbound_endpoint_url,
     verify_webhook_hmac_signature,
 )
+from policy_system.connect_software.http_api import PolicyService, create_app_and_mcp
 from policy_system.decide_eligibility.rules.evaluator import DwellingAndCaseFacts
 from policy_system.decide_eligibility.rules.household_units import PersonFact
 from policy_system.decide_eligibility.verification.oracle import (
     OracleSigningKeyManager,
     canonicalize_jcs,
 )
-from policy_system.interfaces.http_api import PolicyService, create_app_and_mcp
-from policy_system.persistence.seed_repository import SeedSqlMemoryRepository
 from policy_system.sign_in_and_access.authorization import (
     PROTECTED_RLS_TABLES,
     verify_rls_catalog_coverage_from_sql,
 )
+from policy_system.stored_records.seed_repository import SeedSqlMemoryRepository
 from policy_system.work_a_case.tax_consent import IRC7216ConsentRequest, issue_irc_7216_consent
 
 

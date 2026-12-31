@@ -6,7 +6,7 @@ from datetime import date
 
 import pytest
 
-from policy_system.persistence.seed_repository import SeedSqlMemoryRepository
+from policy_system.stored_records.seed_repository import SeedSqlMemoryRepository
 
 REPO = SeedSqlMemoryRepository()
 

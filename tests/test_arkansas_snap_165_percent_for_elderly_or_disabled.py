@@ -27,9 +27,9 @@ from policy_system.decide_eligibility.rules.household_units import PersonFact
 from policy_system.decide_eligibility.rules.ir_ast import evaluate_concrete
 from policy_system.decide_eligibility.rules.ir_programs_core_benefits import build_snap_rule_ir
 from policy_system.decide_eligibility.verification.prover_denial import prove_snap_denial_unsat_core
-from policy_system.persistence.chapter_text_from_figures import chapter_text_updates
-from policy_system.persistence.repository_models import verify_parameter_against_quote
-from policy_system.persistence.seed_repository import SeedSqlMemoryRepository
+from policy_system.read_and_change_rules.chapter_text_from_figures import chapter_text_updates
+from policy_system.stored_records.repository_models import verify_parameter_against_quote
+from policy_system.stored_records.seed_repository import SeedSqlMemoryRepository
 
 REPO = SeedSqlMemoryRepository()
 ON = date(2026, 12, 5)

@@ -5,8 +5,8 @@ from datetime import date
 import pytest
 from pydantic import ValidationError
 
-from policy_system.persistence.repository import AgencySubmissionRecord
-from policy_system.persistence.seed_repository import SeedSqlMemoryRepository
+from policy_system.stored_records.repository import AgencySubmissionRecord
+from policy_system.stored_records.seed_repository import SeedSqlMemoryRepository
 
 
 def submission(**overrides: object) -> AgencySubmissionRecord:

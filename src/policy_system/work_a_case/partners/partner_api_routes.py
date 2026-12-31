@@ -1,7 +1,7 @@
 """JSON API for partner organizations, partner certifications and agency review.
 
 Paths and methods match GitHub main, so existing clients keep working. The partner page
-and its one-month form stay in ``interfaces/web_ui_staff_routes.py``.
+and its one-month form stay in ``work_a_case/web_ui_staff_routes.py``.
 """
 
 from __future__ import annotations

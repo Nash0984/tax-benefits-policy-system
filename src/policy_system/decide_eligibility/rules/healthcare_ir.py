@@ -39,7 +39,7 @@ from policy_system.decide_eligibility.rules.ir_ast import (
     scale_expr,
     sub_expr,
 )
-from policy_system.persistence.repository import PolicyRepositoryProtocol
+from policy_system.stored_records.repository import PolicyRepositoryProtocol
 
 
 def _resolve_fpl_any_jurisdiction(

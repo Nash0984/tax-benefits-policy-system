@@ -14,8 +14,7 @@ from urllib.parse import parse_qs, urlsplit
 from fastapi import FastAPI, Request
 from fastapi.testclient import TestClient
 
-from policy_system.interfaces.http_api import PolicyService, create_app_and_mcp
-from policy_system.persistence.seed_repository import SeedSqlMemoryRepository
+from policy_system.connect_software.http_api import PolicyService, create_app_and_mcp
 from policy_system.settings import PolicySystemSettings
 from policy_system.sign_in_and_access.authentication import OIDCPrincipal
 from policy_system.sign_in_and_access.oidc_sign_in import (
@@ -24,6 +23,7 @@ from policy_system.sign_in_and_access.oidc_sign_in import (
     install_oidc_sign_in,
     oidc_browser_config,
 )
+from policy_system.stored_records.seed_repository import SeedSqlMemoryRepository
 from policy_system.work_a_case.staff_access import (
     StaffPrincipal,
     can_publish_policy,

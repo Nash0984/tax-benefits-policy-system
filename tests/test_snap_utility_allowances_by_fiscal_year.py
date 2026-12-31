@@ -13,16 +13,16 @@ from datetime import UTC, date, datetime, timedelta
 
 import pytest
 
-from policy_system.persistence.repository_models import (
-    ParameterRecord,
-    verify_parameter_against_quote,
-)
-from policy_system.persistence.rules_jawn_figures import (
+from policy_system.read_and_change_rules.rules_jawn_figures import (
     NavigatorCheckAhead,
     RulesJawnFigure,
     checked_more_recently,
 )
-from policy_system.persistence.seed_repository import SeedSqlMemoryRepository
+from policy_system.stored_records.repository_models import (
+    ParameterRecord,
+    verify_parameter_against_quote,
+)
+from policy_system.stored_records.seed_repository import SeedSqlMemoryRepository
 
 REPO = SeedSqlMemoryRepository()
 RECORDED = datetime(2026, 12, 27, tzinfo=UTC)

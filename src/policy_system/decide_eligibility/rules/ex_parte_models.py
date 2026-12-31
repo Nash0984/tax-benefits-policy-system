@@ -30,7 +30,7 @@ from policy_system.decide_eligibility.rules.change_reporting import (
 from policy_system.decide_eligibility.rules.evaluator import (
     resolve_scaled_fpl_monthly_cents,
 )
-from policy_system.persistence.repository import (
+from policy_system.stored_records.repository import (
     PolicyRepositoryProtocol,
     ResolvedParameters,
 )

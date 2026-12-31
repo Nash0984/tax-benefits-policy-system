@@ -12,7 +12,7 @@ import pytest
 
 from policy_system.decide_eligibility.rules.evaluator_params import resolve_chip_child_limit
 from policy_system.decide_eligibility.rules.ir_programs_cash_and_care import build_chip_rule_ir
-from policy_system.persistence.seed_repository import SeedSqlMemoryRepository
+from policy_system.stored_records.seed_repository import SeedSqlMemoryRepository
 
 REPO = SeedSqlMemoryRepository()
 ON = date(2026, 11, 29)

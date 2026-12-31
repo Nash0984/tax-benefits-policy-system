@@ -13,17 +13,16 @@ from typing import Any
 from fastapi.testclient import TestClient
 from oidc_test_support import ISSUER, install_oidc_test_runtime
 
+from policy_system.connect_software.http_api import (
+    QCFNS380ReviewCreateRequest,
+    create_app_and_mcp,
+)
 from policy_system.decide_eligibility.rules.evaluator import DwellingAndCaseFacts
 from policy_system.decide_eligibility.rules.household_units import PersonFact
 from policy_system.decide_eligibility.rules.staleness import (
     SourceApiUnavailableError,
     audit_sql_parameter_windows,
     check_regulatory_sources,
-)
-from policy_system.interfaces.cli import main as cli_main
-from policy_system.interfaces.http_api import (
-    QCFNS380ReviewCreateRequest,
-    create_app_and_mcp,
 )
 from policy_system.settings import PACKAGE_DIR
 from policy_system.sign_in_and_access.authentication import (
@@ -34,6 +33,7 @@ from policy_system.sign_in_and_access.authorization import (
     UserProgramScope,
     verify_rls_catalog_coverage_from_sql,
 )
+from policy_system.web_app.cli import main as cli_main
 from policy_system.work_a_case.notices.generator import (
     generate_statutory_notice,
     lint_notice_text,

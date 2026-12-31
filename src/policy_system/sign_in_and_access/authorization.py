@@ -10,8 +10,8 @@ from typing import Any, Literal
 from pydantic import BaseModel, Field
 
 from policy_system.decide_eligibility.rules.jurisdiction_calendar import today_in
-from policy_system.persistence.repository import PolicyRepositoryProtocol
 from policy_system.sign_in_and_access.authentication import AALLevel, OIDCPrincipal
+from policy_system.stored_records.repository import PolicyRepositoryProtocol
 
 AccessLevel = Literal["view", "process", "approve", "admin"]
 ACCESS_LEVEL_RANK: dict[AccessLevel, int] = {

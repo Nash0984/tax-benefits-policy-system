@@ -41,7 +41,7 @@ from policy_system.decide_eligibility.rules.new_york_earned_income_credit_ir imp
     new_york_eitc_less_household_credit,
     nyc_exact_1bps_scaled_tree,
 )
-from policy_system.persistence.repository import PolicyRepositoryProtocol
+from policy_system.stored_records.repository import PolicyRepositoryProtocol
 
 
 def build_federal_eitc_rule_ir(

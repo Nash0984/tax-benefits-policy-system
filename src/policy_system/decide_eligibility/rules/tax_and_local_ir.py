@@ -51,7 +51,7 @@ from policy_system.decide_eligibility.rules.municipal_relief_ir import (
     build_phl_tap_water_rule_ir,
     build_phl_uesf_rule_ir,
 )
-from policy_system.persistence.repository import PolicyRepositoryProtocol
+from policy_system.stored_records.repository import PolicyRepositoryProtocol
 
 
 def build_state_ctc_rule_ir(

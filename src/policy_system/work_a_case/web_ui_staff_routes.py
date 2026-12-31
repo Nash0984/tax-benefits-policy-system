@@ -17,22 +17,22 @@ from policy_system.check_documents.documents import (
     build_required_documents_checklist,
     map_confirmed_documents_to_case,
 )
-from policy_system.decide_eligibility.rules.work_requirement_hours import check_form_entry
-from policy_system.decide_eligibility.verification.prover_denial import clone_case_with_updates
-from policy_system.interfaces.chapter_addresses import DEFAULT_AUDIENCE
-from policy_system.interfaces.http_api import (
+from policy_system.connect_software.http_api import (
     DocumentChecklistRequest,
     DocumentMapToCaseRequest,
     DocumentReviewDecisionRequest,
     PolicyService,
 )
-from policy_system.interfaces.policy_chat import (
+from policy_system.connect_software.tool_directory import load_tool_directory
+from policy_system.decide_eligibility.rules.work_requirement_hours import check_form_entry
+from policy_system.decide_eligibility.verification.prover_denial import clone_case_with_updates
+from policy_system.read_and_change_rules.chapter_addresses import DEFAULT_AUDIENCE
+from policy_system.read_and_change_rules.policy_chat import (
     enforce_no_ssn,
 )
-from policy_system.interfaces.request_dates import as_of_or_today
-from policy_system.interfaces.site_pages import render_site_page
-from policy_system.interfaces.tool_directory import load_tool_directory
-from policy_system.interfaces.web_ui_helpers import (
+from policy_system.web_app.request_dates import as_of_or_today
+from policy_system.web_app.site_pages import render_site_page
+from policy_system.web_app.web_ui_helpers import (
     _base_template_context,
     _build_document_scenario,
     _normalize_audience,

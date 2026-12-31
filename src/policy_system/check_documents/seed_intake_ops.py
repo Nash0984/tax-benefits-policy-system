@@ -4,7 +4,7 @@ import json
 from datetime import date
 from typing import Any
 
-from policy_system.persistence.repository_models import AgencySubmissionRecord
+from policy_system.stored_records.repository_models import AgencySubmissionRecord
 
 
 class SeedIntakeOpsMixin:

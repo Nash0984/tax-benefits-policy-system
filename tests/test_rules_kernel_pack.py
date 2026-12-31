@@ -8,7 +8,7 @@ from pathlib import Path
 import pytest
 
 from policy_system.decide_eligibility.kernel.pack import unpack_pack, write_pack
-from policy_system.persistence.rules_jawn_figures import (
+from policy_system.read_and_change_rules.rules_jawn_figures import (
     RULES_JAWN_DIR,
     RulesJawnLockError,
     read_lock,

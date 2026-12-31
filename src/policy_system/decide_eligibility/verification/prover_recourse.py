@@ -7,7 +7,7 @@ from policy_system.decide_eligibility.verification.prover_models import (
     AbductiveRecourseAction,
     AbductiveRecoursePlan,
 )
-from policy_system.persistence.repository import PolicyRepositoryProtocol
+from policy_system.stored_records.repository import PolicyRepositoryProtocol
 
 
 def compute_minimal_abox_recourse(

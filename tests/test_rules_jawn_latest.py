@@ -11,19 +11,19 @@ from typing import Any
 import pytest
 from isolated_postgres import isolated_postgres
 
-from policy_system.persistence.repository_models import ParameterRecord
-from policy_system.persistence.rules_jawn_figures import (
+from policy_system.read_and_change_rules.rules_jawn_figures import (
     RulesJawnLockError,
     register_id,
     replacements_for,
 )
-from policy_system.persistence.rules_jawn_latest import (
+from policy_system.read_and_change_rules.rules_jawn_latest import (
     current_rows,
     fetch_latest_release,
     figures_from_pack,
     sync_rules_jawn_figures,
 )
-from policy_system.persistence.seed_repository import SeedSqlMemoryRepository
+from policy_system.stored_records.repository_models import ParameterRecord
+from policy_system.stored_records.seed_repository import SeedSqlMemoryRepository
 
 MIGRATIONS = Path(__file__).resolve().parents[1] / "migrations"
 
@@ -295,7 +295,7 @@ def test_db_sync_with_pinned_never_reads_the_network() -> None:
 def test_a_release_that_cannot_be_loaded_falls_back_to_the_pinned_commit(monkeypatch) -> None:
     import contextlib
 
-    from policy_system.persistence import rules_jawn_latest as latest
+    from policy_system.read_and_change_rules import rules_jawn_latest as latest
 
     class Connection:
         def transaction(self):  # noqa: ANN202

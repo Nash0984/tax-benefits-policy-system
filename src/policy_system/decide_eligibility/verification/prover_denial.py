@@ -18,7 +18,7 @@ from policy_system.decide_eligibility.rules.household_units import (
     PersonFact,
     partition_household_units,
 )
-from policy_system.persistence.repository import PolicyRepositoryProtocol
+from policy_system.stored_records.repository import PolicyRepositoryProtocol
 
 
 class Z3DenialProof(BaseModel):

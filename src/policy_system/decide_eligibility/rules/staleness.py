@@ -11,7 +11,7 @@ from typing import Any, Literal, Protocol
 from pydantic import BaseModel, Field
 
 from policy_system import __version__
-from policy_system.persistence.repository import (
+from policy_system.stored_records.repository import (
     ParameterRecord,
     PolicyRepositoryProtocol,
     verify_parameter_against_quote,

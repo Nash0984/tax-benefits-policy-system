@@ -24,7 +24,9 @@ from policy_system.decide_eligibility.verification.prover_cliffs import (
     compute_joint_cliff_schedule,
     verify_chapter_parameter_consistency,
 )
-from policy_system.persistence.repository import (
+from policy_system.sign_in_and_access.authentication import OIDCPrincipal
+from policy_system.sign_in_and_access.authorization import AAL_RANK
+from policy_system.stored_records.repository import (
     AgencySubmissionRecord,
     AuditChainVerificationReport,
     ChapterRevisionDraft,
@@ -37,9 +39,7 @@ from policy_system.persistence.repository import (
     WorkflowRole,
     compute_sha256_hex,
 )
-from policy_system.persistence.seed_repository import SeedSqlMemoryRepository
-from policy_system.sign_in_and_access.authentication import OIDCPrincipal
-from policy_system.sign_in_and_access.authorization import AAL_RANK
+from policy_system.stored_records.seed_repository import SeedSqlMemoryRepository
 
 
 class StagedParameterCandidate(BaseModel):

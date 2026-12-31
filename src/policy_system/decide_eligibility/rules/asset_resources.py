@@ -22,7 +22,7 @@ from typing import Literal
 from pydantic import BaseModel, Field
 
 from policy_system.decide_eligibility.rules.household_units import PersonFact
-from policy_system.persistence.repository import PolicyRepositoryProtocol, ResolvedParameters
+from policy_system.stored_records.repository import PolicyRepositoryProtocol, ResolvedParameters
 
 VehicleExemptUse = Literal[
     "none",

@@ -12,8 +12,8 @@ import unittest
 
 from fastapi.testclient import TestClient
 
-from policy_system.interfaces.http_api import PolicyService, create_app_and_mcp
-from policy_system.persistence.seed_repository import SeedSqlMemoryRepository
+from policy_system.connect_software.http_api import PolicyService, create_app_and_mcp
+from policy_system.stored_records.seed_repository import SeedSqlMemoryRepository
 
 _ROW_LINK = re.compile(r'<td class="mono">\s*<a href="/navigator\?jurisdiction=([a-z_-]+)&amp;')
 

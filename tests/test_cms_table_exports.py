@@ -5,13 +5,13 @@ from __future__ import annotations
 import csv
 from pathlib import Path
 
-from policy_system.persistence.cms_table_exports import (
+from policy_system.read_and_change_rules.cms_table_exports import (
     CHAPTERS_FILE,
     PARAMETERS_FILE,
     chapters_table,
     parameters_table,
 )
-from policy_system.persistence.seed_repository import SeedSqlMemoryRepository
+from policy_system.stored_records.seed_repository import SeedSqlMemoryRepository
 
 EXPORTS = Path(__file__).resolve().parents[1] / "exports"
 REPO = SeedSqlMemoryRepository()

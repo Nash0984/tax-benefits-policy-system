@@ -14,7 +14,7 @@ from pathlib import Path
 from typing import Any
 
 from policy_system.decide_eligibility.kernel.pack import unpack_pack
-from policy_system.persistence.rules_jawn_figures import RELEASE_LOCK_PATH, read_lock
+from policy_system.read_and_change_rules.rules_jawn_figures import RELEASE_LOCK_PATH, read_lock
 
 _SERVER = Path(__file__).with_name("server.mjs")
 

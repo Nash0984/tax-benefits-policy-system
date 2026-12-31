@@ -31,9 +31,12 @@ from policy_system.check_documents.local_document_reading import (
     PayCandidate,
     extract_document,
 )
-from policy_system.interfaces.api_models import EvaluationRequest, HumanCenteredEvaluationResponse
-from policy_system.interfaces.policy_service import PolicyService
+from policy_system.connect_software.api_models import (
+    EvaluationRequest,
+    HumanCenteredEvaluationResponse,
+)
 from policy_system.sign_in_and_access.oidc_sign_in import install_oidc_sign_in
+from policy_system.web_app.policy_service import PolicyService
 from policy_system.work_a_case.quality_control.snap_qcs_upload_file import (
     MAX_EXPORT_REQUEST_BYTES,
     QCExportRequest,

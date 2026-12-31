@@ -13,6 +13,7 @@ from policy_system.check_documents.documents import (
     build_required_documents_checklist,
     map_confirmed_documents_to_case,
 )
+from policy_system.connect_software.http_api import PolicyService, create_app_and_mcp
 from policy_system.decide_eligibility.rules.evaluator import (
     DwellingAndCaseFacts,
     ProgramDetermination,
@@ -29,9 +30,8 @@ from policy_system.decide_eligibility.verification.prover_models import (
     DocumentSufficiencyProof,
     ProgramProofVerdict,
 )
-from policy_system.interfaces.http_api import PolicyService, create_app_and_mcp
-from policy_system.interfaces.site_pages import TEMPLATES_DIR
-from policy_system.persistence.seed_repository import SeedSqlMemoryRepository
+from policy_system.stored_records.seed_repository import SeedSqlMemoryRepository
+from policy_system.web_app.site_pages import TEMPLATES_DIR
 from policy_system.work_a_case.notices.generator import (
     _TEMPLATES_ES,
     generate_statutory_notice,

@@ -12,17 +12,19 @@ import pytest
 from fastapi.testclient import TestClient
 from pydantic import BaseModel
 
-from policy_system.interfaces.http_api import PolicyService, create_app_and_mcp
-from policy_system.persistence.seed_repository import SeedSqlMemoryRepository
-from policy_system.policy_sources.github_source_repository import GitHubRepositoryReader
-from policy_system.policy_sources.imported_rule_comparison import (
+from policy_system.connect_software.http_api import PolicyService, create_app_and_mcp
+from policy_system.read_and_change_rules.policy_sources.github_source_repository import (
+    GitHubRepositoryReader,
+)
+from policy_system.read_and_change_rules.policy_sources.imported_rule_comparison import (
     RepositoryAccessError,
     compare_imports,
     comparison_scope,
     imported_rules,
     source_period,
 )
-from policy_system.policy_sources.source_evidence import SourceEvidenceError
+from policy_system.read_and_change_rules.policy_sources.source_evidence import SourceEvidenceError
+from policy_system.stored_records.seed_repository import SeedSqlMemoryRepository
 from policy_system.work_a_case.staff_principal import StaffPrincipal, require_staff_principal
 
 
@@ -315,7 +317,7 @@ def test_packaged_import_inventory_includes_all_historical_windows():
 
 def test_repository_reader_rejects_unsafe_references_and_missing_auth_without_network():
     reader = GitHubRepositoryReader()
-    with patch("policy_system.policy_sources.github_source_repository.build_opener") as network:
+    with patch("policy_system.read_and_change_rules.policy_sources.github_source_repository.build_opener") as network:
         for repository, revision, path in (
             ("https://bad.test/x", "a" * 40, "settings/rules/rules.json"),
             ("owner/repo", "main", "settings/rules/rules.json"),
@@ -335,9 +337,9 @@ def test_owner_gate_no_network_scope_no_store_and_no_policy_writes(pair):
     app, _ = create_app_and_mcp(lambda: svc)
     path = "/api/v1/studio/imported-sources"
     with TestClient(app) as client, patch(
-        "policy_system.policy_sources.imported_source_routes.imported_rules", return_value=[imported],
+        "policy_system.read_and_change_rules.policy_sources.imported_source_routes.imported_rules", return_value=[imported],
     ), patch(
-        "policy_system.policy_sources.imported_source_routes.GitHubRepositoryReader",
+        "policy_system.read_and_change_rules.policy_sources.imported_source_routes.GitHubRepositoryReader",
         return_value=Reader([source]),
     ) as reader:
         assert client.get(path).status_code in (401, 503)
@@ -372,7 +374,7 @@ def test_owner_gate_no_network_scope_no_store_and_no_policy_writes(pair):
                 assert client.post(
                     path, json={"replacement_repositories": repositories},
                 ).status_code == 422
-            with patch("policy_system.policy_sources.imported_source_routes.compare_imports") as compare:
+            with patch("policy_system.read_and_change_rules.policy_sources.imported_source_routes.compare_imports") as compare:
                 compare.return_value = {"counts": {}, "findings": []}
                 response = client.post(path, json={
                     "replacement_repositories": ["owner/axioms", "owner/axioms"],

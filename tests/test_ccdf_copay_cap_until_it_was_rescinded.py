@@ -8,7 +8,7 @@ from __future__ import annotations
 
 from datetime import date
 
-from policy_system.persistence.seed_repository import SeedSqlMemoryRepository
+from policy_system.stored_records.seed_repository import SeedSqlMemoryRepository
 
 REPO = SeedSqlMemoryRepository()
 KEY = ("ccdf_max_copay_income_bps", "default")

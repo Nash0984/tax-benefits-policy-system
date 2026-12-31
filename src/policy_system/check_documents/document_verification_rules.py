@@ -26,7 +26,7 @@ from policy_system.check_documents.repository_document_rules import (
     DocumentRuleRepositoryProtocol,
     DocumentVerificationRuleRecord,
 )
-from policy_system.persistence.repository_models import compute_sha256_hex
+from policy_system.stored_records.repository_models import compute_sha256_hex
 
 VerificationStatus = Literal[
     "CANDIDATE_FOUND_REQUIRES_REVIEW",

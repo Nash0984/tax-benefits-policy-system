@@ -14,8 +14,8 @@ from policy_system.decide_eligibility.rules.ir_ast import evaluate_concrete
 from policy_system.decide_eligibility.rules.state_income_tax_ir import (
     build_state_income_tax_rule_ir,
 )
-from policy_system.persistence.repository_models import verify_parameter_against_quote
-from policy_system.persistence.seed_repository import SeedSqlMemoryRepository
+from policy_system.stored_records.repository_models import verify_parameter_against_quote
+from policy_system.stored_records.seed_repository import SeedSqlMemoryRepository
 
 REPO = SeedSqlMemoryRepository()
 

@@ -12,8 +12,8 @@ from pathlib import Path
 import psycopg
 from isolated_postgres import isolated_postgres
 
-from policy_system.persistence.provenance_cache import FingerprintedCache
-from policy_system.persistence.repository import PolicyRepository
+from policy_system.read_and_change_rules.provenance_cache import FingerprintedCache
+from policy_system.stored_records.repository import PolicyRepository
 
 AS_OF = date(2026, 11, 29)
 MIGRATIONS = Path(__file__).resolve().parents[1] / "migrations"

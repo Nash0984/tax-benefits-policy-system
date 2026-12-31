@@ -12,23 +12,23 @@ from isolated_postgres import isolated_postgres
 from psycopg.types.json import Jsonb
 from pydantic import ValidationError
 
+from policy_system.connect_software.http_api import EvaluationRequest, PolicyService
 from policy_system.decide_eligibility.rules.evaluator import (
     DwellingAndCaseFacts,
     MultiProgramEvaluator,
 )
 from policy_system.decide_eligibility.rules.household_units import PersonFact
-from policy_system.interfaces.http_api import EvaluationRequest, PolicyService
-from policy_system.persistence.repository import PolicyRepository
-from policy_system.persistence.seed_repository import SeedSqlMemoryRepository
-from policy_system.rules_corpus.published_rule_checks import (
+from policy_system.read_and_change_rules.rules_corpus.published_rule_checks import (
     check_published_rule,
     validate_assertion_commands,
 )
-from policy_system.rules_corpus.published_rule_contracts import (
+from policy_system.read_and_change_rules.rules_corpus.published_rule_contracts import (
     PublishedRuleBinding,
     PublishedRuleFact,
     PublishedRuleRecord,
 )
+from policy_system.stored_records.repository import PolicyRepository
+from policy_system.stored_records.seed_repository import SeedSqlMemoryRepository
 
 POLICY_DATE = date(2026, 11, 29)
 RECORDED = datetime(2026, 12, 1, tzinfo=UTC)
@@ -253,7 +253,7 @@ def test_joint_conflict_is_reported_even_when_individual_rules_are_satisfiable()
 
 
 def test_operational_solver_failure_is_not_missing_facts_or_unsat():
-    with patch("policy_system.rules_corpus.published_rule_checks._solver", side_effect=RuntimeError("private detail")):
+    with patch("policy_system.read_and_change_rules.rules_corpus.published_rule_checks._solver", side_effect=RuntimeError("private detail")):
         result = check_fixture(values={"countable_resources_cents": 0})
     assert (result.status, result.solver_outcome) == ("OPERATIONAL_ERROR", "ERROR")
     assert "private detail" not in result.explanation

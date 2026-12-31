@@ -18,6 +18,11 @@ from policy_system.check_documents.blob_storage import (
     GcsKmsPresignedStorageAdapter,
     build_object_storage_from_env,
 )
+from policy_system.connect_software.http_api import (
+    EvaluationRequest,
+    PolicyService,
+    create_app_and_mcp,
+)
 from policy_system.decide_eligibility.rules.evaluator import DwellingAndCaseFacts
 from policy_system.decide_eligibility.rules.household_units import PersonFact
 from policy_system.decide_eligibility.verification.z3_session import (
@@ -26,14 +31,9 @@ from policy_system.decide_eligibility.verification.z3_session import (
     FactAssertion,
     verify_response_against_z3_proof,
 )
-from policy_system.interfaces.cli import create_default_service, reset_default_service
-from policy_system.interfaces.http_api import (
-    EvaluationRequest,
-    PolicyService,
-    create_app_and_mcp,
-)
-from policy_system.interfaces.policy_chat import ChatRequest, LLMClientProtocol
-from policy_system.persistence.seed_repository import SeedSqlMemoryRepository
+from policy_system.read_and_change_rules.policy_chat import ChatRequest, LLMClientProtocol
+from policy_system.stored_records.seed_repository import SeedSqlMemoryRepository
+from policy_system.web_app.cli import create_default_service, reset_default_service
 
 REPO_ROOT = Path(__file__).resolve().parents[1]
 

@@ -16,7 +16,7 @@ from policy_system.decide_eligibility.rules.evaluator import MultiProgramEvaluat
 from policy_system.decide_eligibility.rules.evaluator_models import DwellingAndCaseFacts
 from policy_system.decide_eligibility.rules.evaluator_params import resolve_scaled_fpl_monthly_cents
 from policy_system.decide_eligibility.rules.household_units import PersonFact
-from policy_system.persistence.seed_repository import SeedSqlMemoryRepository
+from policy_system.stored_records.seed_repository import SeedSqlMemoryRepository
 
 REPO = SeedSqlMemoryRepository()
 ON = date(2026, 11, 27)

@@ -10,15 +10,18 @@ from typing import Annotated, Any
 from fastapi import APIRouter, HTTPException, Query, Request
 from fastapi.routing import APIRoute
 
-from policy_system.interfaces.navigator_services import NAVIGATOR_SERVICES, NavigatorGuidance
-from policy_system.interfaces.tool_directory import load_tool_directory
+from policy_system.connect_software.mcp_sign_in import MCP_REQUIRED_SCOPE, MCPHTTPConfig
+from policy_system.connect_software.tool_directory import load_tool_directory
+from policy_system.read_and_change_rules.navigator_services import (
+    NAVIGATOR_SERVICES,
+    NavigatorGuidance,
+)
 from policy_system.screen_a_household.official_next_steps import (
     VERIFIED_REFERRALS,
     ReferralItem,
     ReferralResponse,
     uncovered_jurisdiction_message,
 )
-from policy_system.security.mcp_sign_in import MCP_REQUIRED_SCOPE, MCPHTTPConfig
 
 _OPERATIONS = {"GET", "POST", "PUT", "PATCH", "DELETE"}
 _OWNER_CHECKS = {"require_source_owner", "require_owner_role", "require_brand_admin"}

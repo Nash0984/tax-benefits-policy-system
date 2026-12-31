@@ -17,7 +17,7 @@ from policy_system.decide_eligibility.verification.prover_denial import (
     Z3DenialProof,
     prove_program_denial,
 )
-from policy_system.persistence.repository import PolicyRepositoryProtocol
+from policy_system.stored_records.repository import PolicyRepositoryProtocol
 from policy_system.work_a_case.notices.linting import NoticeLintIssue as NoticeLintIssue
 from policy_system.work_a_case.notices.linting import NoticeLintReport as NoticeLintReport
 from policy_system.work_a_case.notices.linting import (

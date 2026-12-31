@@ -62,7 +62,7 @@ from policy_system.decide_eligibility.rules.ir_programs_core_benefits import (
     build_medicaid_magi_rule_ir,
 )
 from policy_system.decide_eligibility.verification.prover_cliffs import compute_joint_cliff_schedule
-from policy_system.persistence.seed_repository import SeedSqlMemoryRepository
+from policy_system.stored_records.seed_repository import SeedSqlMemoryRepository
 
 
 class MultiProgramAndJurisdictionDepthTests(unittest.TestCase):

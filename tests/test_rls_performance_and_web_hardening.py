@@ -10,11 +10,11 @@ import pytest
 from fastapi.testclient import TestClient
 from isolated_postgres import isolated_postgres
 
-from policy_system.interfaces.http_api import PolicyService, create_app_and_mcp
-from policy_system.interfaces.site_pages import STATIC_DIR, TEMPLATES_DIR
-from policy_system.persistence.current_rows_snapshot import CURRENT_ROWS_FINGERPRINT_SQL
-from policy_system.persistence.provenance_cache import PROVENANCE_FINGERPRINT_SQL
-from policy_system.persistence.seed_repository import SeedSqlMemoryRepository
+from policy_system.connect_software.http_api import PolicyService, create_app_and_mcp
+from policy_system.read_and_change_rules.current_rows_snapshot import CURRENT_ROWS_FINGERPRINT_SQL
+from policy_system.read_and_change_rules.provenance_cache import PROVENANCE_FINGERPRINT_SQL
+from policy_system.stored_records.seed_repository import SeedSqlMemoryRepository
+from policy_system.web_app.site_pages import STATIC_DIR, TEMPLATES_DIR
 
 REPO_ROOT = Path(__file__).resolve().parents[1]
 MIGRATION_052 = REPO_ROOT / "migrations" / "052_rls_initplan_and_missing_indexes.sql"
@@ -85,7 +85,7 @@ def test_fingerprint_queries_scan_policy_tables_once() -> None:
 def test_migration_052_initplan_indexes_and_agency_isolation(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
-    from policy_system.interfaces.cli import main
+    from policy_system.web_app.cli import main
 
     with isolated_postgres(
         "rls-perf-hardening-",
@@ -333,8 +333,8 @@ def test_migration_053_parameter_resolution_indexes_and_sql_equivalence(
 ) -> None:
     from datetime import UTC, date, datetime, timedelta
 
-    from policy_system.interfaces.cli import main
-    from policy_system.persistence.repository import PolicyRepository
+    from policy_system.stored_records.repository import PolicyRepository
+    from policy_system.web_app.cli import main
 
     with isolated_postgres(
         "param-res-perf-",

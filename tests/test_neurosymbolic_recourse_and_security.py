@@ -27,6 +27,10 @@ from policy_system.check_documents.documents import (
     PreClassifiedDocument,
 )
 from policy_system.check_documents.ingestion_worker import NeurosymbolicIngestionQueue
+from policy_system.connect_software.http_api import (
+    DocumentReviewDecisionRequest,
+    create_app_and_mcp,
+)
 from policy_system.decide_eligibility.rules.evaluator import (
     DwellingAndCaseFacts,
     MultiProgramEvaluator,
@@ -41,10 +45,6 @@ from policy_system.decide_eligibility.verification.prover_sufficiency import (
 from policy_system.decide_eligibility.verification.solver_pool import (
     PreWarmedCpSatPool,
     compute_recovery_backoff_ms,
-)
-from policy_system.interfaces.http_api import (
-    DocumentReviewDecisionRequest,
-    create_app_and_mcp,
 )
 from policy_system.sign_in_and_access.authentication import (
     OIDCPrincipal,

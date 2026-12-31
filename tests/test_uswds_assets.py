@@ -12,9 +12,9 @@ from pathlib import Path
 import pytest
 from fastapi.testclient import TestClient
 
-from policy_system.interfaces.http_api import PolicyService, create_app_and_mcp
-from policy_system.interfaces.site_pages import STATIC_DIR, TEMPLATES_DIR
-from policy_system.persistence.seed_repository import SeedSqlMemoryRepository
+from policy_system.connect_software.http_api import PolicyService, create_app_and_mcp
+from policy_system.stored_records.seed_repository import SeedSqlMemoryRepository
+from policy_system.web_app.site_pages import STATIC_DIR, TEMPLATES_DIR
 
 ROOT = Path(__file__).resolve().parents[1]
 USWDS = STATIC_DIR / "uswds"

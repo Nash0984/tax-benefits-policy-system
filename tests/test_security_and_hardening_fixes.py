@@ -15,18 +15,18 @@ from fastapi.encoders import jsonable_encoder
 from fastapi.testclient import TestClient
 
 from policy_system.check_documents.documents import PreClassifiedDocument
-from policy_system.decide_eligibility.rules.evaluator import DwellingAndCaseFacts, PersonFact
-from policy_system.interfaces.api_models import (
+from policy_system.connect_software.api_models import (
     CreateUploadIntentRequest,
     QCFNS380ExportRequest,
     QCFNS380ReviewCreateRequest,
 )
-from policy_system.interfaces.http_api import create_app_and_mcp
-from policy_system.interfaces.policy_service import PolicyService
-from policy_system.persistence.repository import ChapterRevisionDraft, PolicyRepository
-from policy_system.persistence.seed_repository import SeedSqlMemoryRepository
+from policy_system.connect_software.http_api import create_app_and_mcp
+from policy_system.decide_eligibility.rules.evaluator import DwellingAndCaseFacts, PersonFact
 from policy_system.settings import audit_logging_enabled_from_env
 from policy_system.sign_in_and_access.authentication import export_ec_p256_public_jwk, sign_oidc_jwt
+from policy_system.stored_records.repository import ChapterRevisionDraft, PolicyRepository
+from policy_system.stored_records.seed_repository import SeedSqlMemoryRepository
+from policy_system.web_app.policy_service import PolicyService
 from policy_system.work_a_case.staff_access import StaffPrincipal, optional_oidc_staff_principal
 
 

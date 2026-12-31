@@ -17,10 +17,10 @@ from policy_system.check_documents.local_document_reading import (
     classify_document,
     classify_document_types,
 )
-from policy_system.interfaces.http_api import PolicyService, create_app_and_mcp
-from policy_system.persistence.repository_models import compute_sha256_hex
-from policy_system.persistence.seed_repository import SeedSqlMemoryRepository
+from policy_system.connect_software.http_api import PolicyService, create_app_and_mcp
 from policy_system.settings import PolicySystemSettings
+from policy_system.stored_records.repository_models import compute_sha256_hex
+from policy_system.stored_records.seed_repository import SeedSqlMemoryRepository
 from policy_system.work_a_case.staff_access import (
     DocumentUploaderPrincipal,
     require_document_uploader,

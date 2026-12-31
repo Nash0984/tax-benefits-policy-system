@@ -20,7 +20,7 @@ import pytest
 from fastapi.testclient import TestClient
 from isolated_postgres import isolated_postgres
 
-from policy_system.persistence.repository import PolicyRepository
+from policy_system.stored_records.repository import PolicyRepository
 
 MIGRATIONS = Path(__file__).resolve().parents[1] / "migrations"
 PAGES = (
@@ -70,7 +70,7 @@ def _count_bytes_read(monkeypatch: pytest.MonkeyPatch) -> Counter[str]:
 def test_a_repeat_page_view_reads_almost_nothing(
     database_url: str, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    from policy_system.interfaces import cli
+    from policy_system.web_app import cli
 
     monkeypatch.setenv("DATABASE_URL", database_url)
     monkeypatch.setenv("POLICY_SYSTEM_SINGLE_DB_DEV", "1")

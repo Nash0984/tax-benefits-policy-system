@@ -9,7 +9,7 @@ from typing import Any
 
 from mcp.client.client import Client
 
-from policy_system.interfaces.mcp_protocol import CataloguedMCPServer
+from policy_system.connect_software.mcp_protocol import CataloguedMCPServer
 
 
 @dataclass

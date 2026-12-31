@@ -23,7 +23,7 @@ from policy_system.decide_eligibility.verification.prover_denial import (
     clone_person_with_updates,
     prove_snap_denial_unsat_core,
 )
-from policy_system.persistence.repository import PolicyRepositoryProtocol
+from policy_system.stored_records.repository import PolicyRepositoryProtocol
 
 AUTHORIZATION_NOTICE = (
     "Calculation is not authorization: official eligibility decisions remain with the "

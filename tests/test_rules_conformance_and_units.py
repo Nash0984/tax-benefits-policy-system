@@ -11,6 +11,16 @@ from fastapi.testclient import TestClient
 from mcp_test_client import list_mcp_tool_names, mcp_server_version
 
 from policy_system import __version__
+from policy_system.connect_software.http_api import (
+    DenialProofRequest,
+    EvaluationRequest,
+    JointCliffRequest,
+    NoticeGenerationRequest,
+    PhlReliefCompareRequest,
+    PolicyService,
+    ProrateInitialRequest,
+    create_app_and_mcp,
+)
 from policy_system.decide_eligibility.rules.conformance import (
     audit_vector_against_evaluator,
     load_conformance_vectors,
@@ -34,26 +44,16 @@ from policy_system.decide_eligibility.verification.prover_denial import (
     prove_program_denial,
     prove_snap_denial_unsat_core,
 )
-from policy_system.interfaces.cli import main as cli_main
-from policy_system.interfaces.http_api import (
-    DenialProofRequest,
-    EvaluationRequest,
-    JointCliffRequest,
-    NoticeGenerationRequest,
-    PhlReliefCompareRequest,
-    PolicyService,
-    ProrateInitialRequest,
-    create_app_and_mcp,
-)
-from policy_system.interfaces.policy_chat import ChatRequest
-from policy_system.persistence.repository import (
+from policy_system.read_and_change_rules.policy_chat import ChatRequest
+from policy_system.settings import DEFAULT_CLAUDE_MODEL, PolicySystemSettings, load_settings
+from policy_system.stored_records.repository import (
     ChapterRevisionDraft,
     ParameterRecord,
     compute_sha256_hex,
     verify_parameter_against_quote,
 )
-from policy_system.persistence.seed_repository import SeedSqlMemoryRepository
-from policy_system.settings import DEFAULT_CLAUDE_MODEL, PolicySystemSettings, load_settings
+from policy_system.stored_records.seed_repository import SeedSqlMemoryRepository
+from policy_system.web_app.cli import main as cli_main
 from policy_system.work_a_case.notices.generator import (
     generate_statutory_notice,
     lint_notice_text,

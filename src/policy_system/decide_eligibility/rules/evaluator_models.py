@@ -10,7 +10,7 @@ from policy_system.decide_eligibility.rules.non_financial_and_assets import (
     FinancialAccountAsset,
     VehicleAsset,
 )
-from policy_system.rules_corpus.published_rule_contracts import (
+from policy_system.read_and_change_rules.rules_corpus.published_rule_contracts import (
     PublishedRuleEvaluation,
     PublishedRuleFact,
 )

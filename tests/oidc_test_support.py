@@ -11,13 +11,13 @@ from cryptography.hazmat.primitives.asymmetric import ec, rsa
 from cryptography.hazmat.primitives.asymmetric.ec import EllipticCurvePrivateKey
 from cryptography.hazmat.primitives.asymmetric.rsa import RSAPrivateKey
 
-from policy_system.interfaces.http_api import PolicyService
-from policy_system.persistence.seed_repository import SeedSqlMemoryRepository
+from policy_system.connect_software.http_api import PolicyService
 from policy_system.sign_in_and_access.authentication import (
     OIDCTokenVerifier,
     export_ec_p256_public_jwk,
     export_rsa_public_jwk,
 )
+from policy_system.stored_records.seed_repository import SeedSqlMemoryRepository
 
 ISSUER = "https://idp.policy-system.gov"
 AUDIENCE = "tax-benefits-policy-system"

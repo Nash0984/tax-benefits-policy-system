@@ -26,9 +26,9 @@ from policy_system.check_documents.verification_rule_reconciliation import (
     reconcile_verification_rules,
     run_verification_rule_check,
 )
-from policy_system.interfaces.cli import main
-from policy_system.persistence.repository import PolicyRepository
-from policy_system.persistence.seed_repository import SeedSqlMemoryRepository
+from policy_system.stored_records.repository import PolicyRepository
+from policy_system.stored_records.seed_repository import SeedSqlMemoryRepository
+from policy_system.web_app.cli import main
 
 MIGRATIONS = Path(__file__).resolve().parents[1] / "migrations"
 RULE_MIGRATIONS = {"010", "011", "013"}

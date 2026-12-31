@@ -27,9 +27,13 @@ from policy_system.decide_eligibility.rules.household_units import (
     PersonFact,
     partition_household_units,
 )
-from policy_system.persistence.repository import PolicyRepositoryProtocol
-from policy_system.rules_corpus.published_rule_contracts import PublishedRuleEvaluation
-from policy_system.rules_corpus.published_rule_evaluation import evaluate_published_rules
+from policy_system.read_and_change_rules.rules_corpus.published_rule_contracts import (
+    PublishedRuleEvaluation,
+)
+from policy_system.read_and_change_rules.rules_corpus.published_rule_evaluation import (
+    evaluate_published_rules,
+)
+from policy_system.stored_records.repository import PolicyRepositoryProtocol
 
 
 class MultiProgramEvaluator(EvaluatorBenefitsMixin, EvaluatorTaxMixin):

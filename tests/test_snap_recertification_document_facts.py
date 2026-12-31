@@ -11,9 +11,9 @@ from policy_system.check_documents.document_verification_rules import (
     SnapRecertificationCaseFacts,
     assess_document_evidence,
 )
-from policy_system.interfaces.http_api import PolicyService, create_app_and_mcp
-from policy_system.persistence.seed_repository import SeedSqlMemoryRepository
+from policy_system.connect_software.http_api import PolicyService, create_app_and_mcp
 from policy_system.settings import PolicySystemSettings
+from policy_system.stored_records.seed_repository import SeedSqlMemoryRepository
 
 AS_OF = date(2026, 12, 3)
 NO_INFORMATION_FLAGS = {

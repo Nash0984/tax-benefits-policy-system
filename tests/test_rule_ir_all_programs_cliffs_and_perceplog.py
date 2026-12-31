@@ -14,6 +14,7 @@ from pathlib import Path
 
 from fastapi.testclient import TestClient
 
+from policy_system.connect_software.http_api import PolicyService, create_app_and_mcp
 from policy_system.decide_eligibility.rules.evaluator import (
     DwellingAndCaseFacts,
     MultiProgramEvaluator,
@@ -42,9 +43,8 @@ from policy_system.decide_eligibility.rules.ir_programs_tax import (
 from policy_system.decide_eligibility.rules.ir_z3 import prove_python_z3_equivalence
 from policy_system.decide_eligibility.rules.staleness import audit_sql_parameter_windows
 from policy_system.decide_eligibility.verification.prover_cliffs import compute_joint_cliff_schedule
-from policy_system.interfaces.http_api import PolicyService, create_app_and_mcp
-from policy_system.persistence.repository import verify_parameter_against_quote
-from policy_system.persistence.seed_repository import SeedSqlMemoryRepository
+from policy_system.stored_records.repository import verify_parameter_against_quote
+from policy_system.stored_records.seed_repository import SeedSqlMemoryRepository
 
 
 def _make_family_3p(monthly_wages_cents: int | None, child_age: int = 3) -> list[PersonFact]:

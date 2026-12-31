@@ -33,7 +33,7 @@ from policy_system.decide_eligibility.rules.ir_ast import (
     sub_expr,
 )
 from policy_system.decide_eligibility.rules.ir_ssi_income import ssi_countable_income_exprs
-from policy_system.persistence.repository import PolicyRepositoryProtocol
+from policy_system.stored_records.repository import PolicyRepositoryProtocol
 
 
 def _resolve_snap_allotment_and_min_for_ir(

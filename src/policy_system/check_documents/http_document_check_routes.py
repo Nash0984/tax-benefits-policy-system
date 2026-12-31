@@ -48,13 +48,13 @@ from policy_system.check_documents.repository_document_rules import (
     DocumentVerificationRuleRecord,
 )
 from policy_system.check_documents.service_coverage import ServiceCoverage, build_service_coverage
-from policy_system.decide_eligibility.rules.jurisdiction_calendar import today_in
-from policy_system.interfaces.api_models import (
+from policy_system.connect_software.api_models import (
     EvaluationRequest,
     HumanCenteredEvaluationResponse,
 )
-from policy_system.interfaces.mcp_protocol import MCPServerProtocol
-from policy_system.interfaces.policy_service import PolicyService
+from policy_system.connect_software.mcp_protocol import MCPServerProtocol
+from policy_system.decide_eligibility.rules.jurisdiction_calendar import today_in
+from policy_system.web_app.policy_service import PolicyService
 from policy_system.work_a_case.notices.notice_drafts import (
     NoticeDraft,
     NoticeDraftRequest,

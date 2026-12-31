@@ -41,7 +41,7 @@ from policy_system.decide_eligibility.rules.ir_ast import (
 from policy_system.decide_eligibility.rules.ir_programs_cash_and_care import (
     resolve_scaled_smi_annual_cents,
 )
-from policy_system.persistence.repository import PolicyRepositoryProtocol
+from policy_system.stored_records.repository import PolicyRepositoryProtocol
 
 # ============================================================================
 # Local Municipal & County QF_LIA Compilers (CHI, COOK, NYC, PHL)

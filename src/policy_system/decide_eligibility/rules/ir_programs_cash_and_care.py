@@ -36,7 +36,7 @@ from policy_system.decide_eligibility.rules.ir_programs_core_benefits import (
     build_snap_rule_ir,
     build_ssi_rule_ir,
 )
-from policy_system.persistence.repository import PolicyRepositoryProtocol
+from policy_system.stored_records.repository import PolicyRepositoryProtocol
 
 
 def smi_size_scale_pct(hh_size: int) -> int:

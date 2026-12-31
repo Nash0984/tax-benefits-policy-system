@@ -13,11 +13,11 @@ from urllib.parse import urlsplit
 
 from fastapi.testclient import TestClient
 
-from policy_system.interfaces.http_api import PolicyService, create_app_and_mcp
-from policy_system.interfaces.site_pages import TEMPLATES_DIR
-from policy_system.interfaces.tool_directory import load_tool_directory
-from policy_system.persistence.seed_repository import SeedSqlMemoryRepository
+from policy_system.connect_software.http_api import PolicyService, create_app_and_mcp
+from policy_system.connect_software.tool_directory import load_tool_directory
 from policy_system.settings import PolicySystemSettings
+from policy_system.stored_records.seed_repository import SeedSqlMemoryRepository
+from policy_system.web_app.site_pages import TEMPLATES_DIR
 
 DIRECTORY = load_tool_directory(SeedSqlMemoryRepository())
 GOAL_SECTIONS = DIRECTORY.goal_sections

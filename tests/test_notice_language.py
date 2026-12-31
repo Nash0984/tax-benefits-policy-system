@@ -11,7 +11,7 @@ from policy_system.decide_eligibility.rules.evaluator import (
     MultiProgramEvaluator,
 )
 from policy_system.decide_eligibility.rules.household_units import PersonFact
-from policy_system.persistence.seed_repository import SeedSqlMemoryRepository
+from policy_system.stored_records.seed_repository import SeedSqlMemoryRepository
 from policy_system.work_a_case.notices.draft_translation import REASONS, translate_reason
 from policy_system.work_a_case.notices.notice_drafts import (
     NoticeDraftRequest,

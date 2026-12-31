@@ -17,18 +17,18 @@ from fastapi.encoders import jsonable_encoder
 from fastapi.testclient import TestClient
 from pydantic import ValidationError
 
-from policy_system.interfaces.chat_llm_clients import verify_answer_entailment
-from policy_system.interfaces.http_api import PolicyService, create_app_and_mcp
-from policy_system.persistence.repository import ChapterRevisionDraft, ParameterRecord
-from policy_system.persistence.seed_repository import SeedSqlMemoryRepository
-from policy_system.policy_sources.policy_authoring import (
+from policy_system.connect_software.http_api import PolicyService, create_app_and_mcp
+from policy_system.read_and_change_rules.chat_llm_clients import verify_answer_entailment
+from policy_system.read_and_change_rules.policy_sources.policy_authoring import (
     ParameterRevisionDraft,
     PolicyAuthoringService,
     RuleDraftModelOutput,
     StudioDraftRequest,
 )
-from policy_system.policy_sources.source_evidence import SourceEvidenceError
+from policy_system.read_and_change_rules.policy_sources.source_evidence import SourceEvidenceError
 from policy_system.settings import PolicySystemSettings
+from policy_system.stored_records.repository import ChapterRevisionDraft, ParameterRecord
+from policy_system.stored_records.seed_repository import SeedSqlMemoryRepository
 from policy_system.work_a_case.staff_principal import StaffPrincipal, require_staff_principal
 
 ROOT_DIR = Path(__file__).resolve().parents[1]

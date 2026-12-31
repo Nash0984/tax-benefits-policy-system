@@ -16,6 +16,7 @@ from datetime import UTC, date, datetime
 import pytest
 from fastapi.testclient import TestClient
 
+from policy_system.connect_software.http_api import PolicyService, create_app_and_mcp
 from policy_system.decide_eligibility.rules.evaluator import MultiProgramEvaluator
 from policy_system.decide_eligibility.rules.evaluator_models import DwellingAndCaseFacts
 from policy_system.decide_eligibility.rules.evaluator_params import (
@@ -24,9 +25,8 @@ from policy_system.decide_eligibility.rules.evaluator_params import (
 )
 from policy_system.decide_eligibility.rules.household_units import PersonFact
 from policy_system.decide_eligibility.verification.prover_denial import prove_snap_denial_unsat_core
-from policy_system.interfaces.http_api import PolicyService, create_app_and_mcp
-from policy_system.interfaces.site_pages import TEMPLATES_DIR
-from policy_system.persistence.seed_repository import SeedSqlMemoryRepository
+from policy_system.stored_records.seed_repository import SeedSqlMemoryRepository
+from policy_system.web_app.site_pages import TEMPLATES_DIR
 
 REPO = SeedSqlMemoryRepository()
 ON = date(2026, 12, 5)

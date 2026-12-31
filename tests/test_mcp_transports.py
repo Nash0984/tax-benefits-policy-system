@@ -28,14 +28,14 @@ from mcp.client.streamable_http import streamable_http_client
 from mcp.server.auth.provider import AccessToken, TokenVerifier
 from pytest import MonkeyPatch
 
-from policy_system.interfaces.http_api import PolicyService, create_app_and_mcp
-from policy_system.persistence.seed_repository import SeedSqlMemoryRepository
-from policy_system.security.mcp_sign_in import (
+from policy_system.connect_software.http_api import PolicyService, create_app_and_mcp
+from policy_system.connect_software.mcp_sign_in import (
     MCP_RESOURCE_URL_ENV,
     MCPHTTPConfig,
     OIDCOAuthTokenVerifier,
     load_mcp_http_config,
 )
+from policy_system.stored_records.seed_repository import SeedSqlMemoryRepository
 
 ROOT = Path(__file__).resolve().parents[1]
 RESOURCE_URL = "https://testserver/mcp"

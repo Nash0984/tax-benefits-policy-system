@@ -18,8 +18,8 @@ from policy_system.check_documents.document_evidence_conflicts import (
     EvidenceCandidate,
     compare_document_candidates,
 )
-from policy_system.interfaces.http_api import PolicyService, create_app_and_mcp
-from policy_system.persistence.seed_repository import SeedSqlMemoryRepository
+from policy_system.connect_software.http_api import PolicyService, create_app_and_mcp
+from policy_system.stored_records.seed_repository import SeedSqlMemoryRepository
 
 
 def scope(intake_id=None, **changes):
