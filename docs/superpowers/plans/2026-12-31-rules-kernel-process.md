@@ -211,7 +211,7 @@ For the last test, give `Kernel.__init__` a `command: Sequence[str] | None = Non
 
 ### Task 4: Image, CI and a check command
 
-**Files:** Modify `Dockerfile`, `.github/workflows/checks.yml`, `interfaces/cli.py`, `README.md`.
+**Files:** Modify `Dockerfile`, `.github/workflows/ci.yml`, `interfaces/cli.py`, `README.md`.
 Test in `tests/test_rules_kernel.py`.
 
 **Interfaces:**
@@ -234,6 +234,6 @@ def test_missing_node_is_unavailable(monkeypatch, capsys):
 
 - [ ] **Step 2:** `pytest tests/test_rules_kernel.py -k "check_kernel or missing_node"` fails.
 - [ ] **Step 3:** Add the command. In `Dockerfile` copy `node` from `node:22-slim` into `/usr/local/bin/node`.
-  In `checks.yml` make sure both jobs run `actions/setup-node`. State the Node 22 need in `README.md`.
+  In `ci.yml` make sure both jobs run `actions/setup-node`. State the Node 22 need in `README.md`.
 - [ ] **Step 4:** All three checks pass. `docker build .` then `docker run --rm IMAGE policy-system check-kernel` exits 0 (CI or a host with Docker).
 - [ ] **Step 5:** Commit `Ship Node with the app and add check-kernel`.
