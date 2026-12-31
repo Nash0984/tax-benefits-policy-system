@@ -38,6 +38,7 @@ memos. The homeless shelter deduction was $143 and is now corrected by migration
 - `persistence/` (`repository.py`, `seed_repository.py`, `blob_storage.py`): Bi-temporal PostgreSQL repository (`psycopg_pool` connection pooling, DB-backed `document_submissions` / `fti_tax_extractions` / `qc_case_reviews` queues), versioned SQL schema and seed migrations, `26 U.S.C. secs. 6103 & 7216` FTI segregation, SHA-256 hash-chained audit ledger, and S3-compatible + GCS document storage. S3 providers must support customer-managed KMS encryption and Object Lock COMPLIANCE retention.
 - `security/` (`authentication.py`, `authorization.py`): OIDC JWT verification with HTTP JWKS discovery (`kid`-miss refresh), conditional walkthrough signer (`POLICY_SYSTEM_ENABLE_WALKTHROUGH_AUTH=1`), AAL1-AAL3 assurance enforcement, Fetch Metadata (`Sec-Fetch-Site` + `Origin`) CSRF protection, and agency-isolated RBAC (`app.agency_id` `ENABLE + FORCE ROW LEVEL SECURITY` across all 18 protected tables).
 - `interfaces/` (`http_api.py`, `web_ui.py`, `mcp_protocol.py`, `policy_chat.py`, `cli.py`, `workspace_catalog.py`): FastAPI REST/SSE API (`/healthz`, `/readyz`), server-rendered Jinja2 workspaces (`/screener`, `/staff`, `/partners`, `/sign-in`), 44-tool JSON-RPC 2.0 MCP server, quote-entailed policy Q&A, and `policy-system` CLI (`db-sync`, `check-windows`, `info`).
+- `kernel/` (`client.py`, `pack.py`, `server.mjs`): the pinned rules jawn release run as a local Node process.
 
 ## Quick Verification
 
@@ -53,6 +54,8 @@ python3 -m policy_system check-windows --seed-sql-dev --as-of 2027-01-15 --fail-
 
 ```bash
 uv sync --locked --extra dev
+# Node 22 or newer must be on PATH for the rules kernel. Check it:
+uv run policy-system check-kernel
 source .venv/bin/activate
 env -u DATABASE_URL policy-system serve --seed-sql-dev --host 0.0.0.0 --port 8000
 ```

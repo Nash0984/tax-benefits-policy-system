@@ -12,14 +12,19 @@ from fastapi.encoders import jsonable_encoder
 
 from policy_system import __version__
 from policy_system.interfaces.http_api import PolicyService, create_app_and_mcp
+from policy_system.kernel import Kernel, KernelUnavailable
+from policy_system.kernel.pack import write_pack
 from policy_system.notices.glossary import lint_notice_files_cli
 from policy_system.persistence.published_rules_repository import (
     read_approved_source_hosts_from_migration,
 )
 from policy_system.persistence.repository import PolicyRepository, PolicyRepositoryProtocol
 from policy_system.persistence.rules_jawn_figures import (
+    RELEASE_LOCK_PATH,
+    RULES_JAWN_DIR,
     load_pinned_figures,
     pin_rules_jawn_release,
+    read_lock,
 )
 from policy_system.persistence.rules_jawn_latest import sync_rules_jawn_figures
 from policy_system.persistence.rules_jawn_legal_status import pin_rules_jawn_legal_status
@@ -165,10 +170,26 @@ def _pin_rules_jawn(checkout_arg: str) -> int:
         commit=commit,
         commit_time=commit_time,
     )
+    lock = read_lock()
+    lock["pack"] = write_pack(checkout, RULES_JAWN_DIR / "pack.tar.gz")
+    RELEASE_LOCK_PATH.write_text(json.dumps(lock, indent=2) + "\n", encoding="utf-8")
     print(f"Pinned {len(load_pinned_figures())} figures from rules jawn.")
     print(f"Pinned {legal_count} legal status records from rules jawn.")
     for reason in left_out:
         print(f"Left out: {reason}")
+    return 0
+
+
+def _check_kernel() -> int:
+    """Print the release the local rules kernel runs, or why it cannot run."""
+    kernel = Kernel()
+    try:
+        print(json.dumps(kernel.release(), indent=2))
+    except KernelUnavailable as exc:
+        print(f"ERROR: {exc}", file=sys.stderr)
+        return 1
+    finally:
+        kernel.close()
     return 0
 
 
@@ -252,6 +273,10 @@ def main(argv: list[str] | None = None) -> int:
         ),
     )
     pin_cmd.add_argument("checkout", help="A rules jawn checkout at the commit to pin")
+
+    sub.add_parser(
+        "check-kernel", help="Start the local rules kernel and print the release it runs"
+    )
 
     export_cmd = sub.add_parser(
         "export-cms-tables",
@@ -338,6 +363,9 @@ def main(argv: list[str] | None = None) -> int:
 
     if command == "pin-rules-jawn":
         return _pin_rules_jawn(args.checkout)
+
+    if command == "check-kernel":
+        return _check_kernel()
 
     if command == "export-cms-tables":
         from policy_system.persistence.cms_table_exports import write_cms_tables

@@ -1123,5 +1123,10 @@
       "param_key": "snap_gross_limit_bps",
       "dimension": "default"
     }
-  ]
+  ],
+  "pack": {
+    "path": "pack.tar.gz",
+    "sha256": "fc2f29466d192ab3949bcb47c7fb244bbaaf382d28d2f64bd86f4801c89c4ad1",
+    "engine_sha256": "49766d68677b269cfddb2cbde32f90ca8d7d4535d42df8c30db9e343fec8df3f"
+  }
 }

@@ -1,6 +1,9 @@
 # uv installs the exact versions and hashes recorded in uv.lock.
 FROM ghcr.io/astral-sh/uv:0.11.32 AS uv
 
+# The rules kernel runs on Node. Only the binary is copied; it uses no npm packages.
+FROM node:22-slim AS node
+
 FROM python:3.12-slim AS builder
 
 ENV UV_COMPILE_BYTECODE=1 \
@@ -39,6 +42,7 @@ RUN apt-get update \
     && rm -rf /var/lib/apt/lists/* \
     && useradd --create-home --shell /bin/bash appuser
 
+COPY --from=node /usr/local/bin/node /usr/local/bin/node
 COPY --from=builder /app/.venv /app/.venv
 COPY migrations ./migrations
 COPY conformance ./conformance
