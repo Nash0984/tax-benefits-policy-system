@@ -75,7 +75,7 @@ class PageElements(HTMLParser):
 def client() -> TestClient:
     service = PolicyService(SeedSqlMemoryRepository(), settings=PolicySystemSettings())
     app, _ = create_app_and_mcp(lambda: service)
-    from policy_system.security.staff_access import (
+    from policy_system.work_a_case.staff_access import (
         StaffPrincipal,
         require_document_review_staff,
     )

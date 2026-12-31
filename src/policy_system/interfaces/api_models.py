@@ -37,17 +37,17 @@ from policy_system.decide_eligibility.verification.z3_session import (
     FactAssertion,
     RemainingUnknownField,
 )
-from policy_system.notices.generator import (
-    NoticeLanguageMode,
-)
 from policy_system.persistence.repository import (
     ChapterRevisionDraft,
 )
-from policy_system.quality_control.application_result_checks import ApplicationQCReport
-from policy_system.quality_control.statutory_diff import (
+from policy_system.rules_corpus.published_rule_contracts import PublishedRuleEvaluation
+from policy_system.work_a_case.notices.generator import (
+    NoticeLanguageMode,
+)
+from policy_system.work_a_case.quality_control.application_result_checks import ApplicationQCReport
+from policy_system.work_a_case.quality_control.statutory_diff import (
     StagedParameterCandidate,
 )
-from policy_system.rules_corpus.published_rule_contracts import PublishedRuleEvaluation
 
 AudienceLens = Literal["public", "caseworker", "vita_preparer", "policy_editor"]
 

@@ -22,11 +22,11 @@ from policy_system.decide_eligibility.rules.work_requirement_hours import (
     check_form_entry,
 )
 from policy_system.interfaces.http_api import PolicyService, create_app_and_mcp
-from policy_system.partners.certification_records import CertificationFacts
-from policy_system.partners.partner_api_routes import partner_store
 from policy_system.persistence.seed_repository import SeedSqlMemoryRepository
-from policy_system.security.authentication import OIDCPrincipal
-from policy_system.security.staff_principal import (
+from policy_system.sign_in_and_access.authentication import OIDCPrincipal
+from policy_system.work_a_case.partners.certification_records import CertificationFacts
+from policy_system.work_a_case.partners.partner_api_routes import partner_store
+from policy_system.work_a_case.staff_principal import (
     StaffPrincipal,
     require_staff_principal,
     staff_principal_from_oidc,

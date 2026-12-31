@@ -102,38 +102,41 @@ from policy_system.interfaces.api_models import (
 )
 from policy_system.interfaces.mcp_protocol import MCPServerProtocol
 from policy_system.interfaces.policy_service import PolicyService
-from policy_system.notices.glossary import (
+from policy_system.sign_in_and_access.authorization import (
+    AAL_RANK,
+    RLSRowFilter,
+)
+from policy_system.work_a_case.notices.glossary import (
     GlossarySearchRequest,
     UnknownGlossaryJurisdiction,
     list_glossary_terms,
 )
-from policy_system.quality_control.fns380_models import (
+from policy_system.work_a_case.quality_control.fns380_models import (
     FNS380CaseReviewRecord,
     FNS380JurisdictionInapplicableError,
     FNS380ScopeBoundaryError,
     FNS380ValidationError,
     FNS380XmlSubmissionResult,
 )
-from policy_system.quality_control.fns380_serializers import (
+from policy_system.work_a_case.quality_control.fns380_serializers import (
     build_fns380_xml_from_reviews,
     serialize_snapqcs_v10_18,
     validate_snapqcs_v10_18_upload,
 )
-from policy_system.quality_control.statutory_diff import (
+from policy_system.work_a_case.quality_control.statutory_diff import (
     StatutoryDiffReport,
     run_statutory_diff_simulation,
 )
-from policy_system.security.authorization import (
-    AAL_RANK,
-    RLSRowFilter,
-)
-from policy_system.security.staff_access import (
+from policy_system.work_a_case.staff_access import (
     StaffPrincipal,
     optional_oidc_staff_principal,
     require_staff_principal,
 )
-from policy_system.security.staff_principal import oidc_principal_from_staff, require_policy_owner
-from policy_system.security.tax_consent import (
+from policy_system.work_a_case.staff_principal import (
+    oidc_principal_from_staff,
+    require_policy_owner,
+)
+from policy_system.work_a_case.tax_consent import (
     IRC7216ConsentReceipt,
     IRC7216ConsentRequest,
     IRC7216ConsentVerification,

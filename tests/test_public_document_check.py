@@ -21,11 +21,11 @@ from policy_system.decide_eligibility.rules.household_units import PersonFact
 from policy_system.interfaces.api_models import EvaluationRequest
 from policy_system.interfaces.http_api import PolicyService, create_app_and_mcp
 from policy_system.persistence.seed_repository import SeedSqlMemoryRepository
-from policy_system.security.staff_access import (
+from policy_system.settings import PolicySystemSettings
+from policy_system.work_a_case.staff_access import (
     DocumentUploaderPrincipal,
     require_document_uploader,
 )
-from policy_system.settings import PolicySystemSettings
 
 
 def client(

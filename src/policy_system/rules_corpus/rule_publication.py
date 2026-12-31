@@ -33,7 +33,7 @@ from policy_system.rules_corpus.published_rule_contracts import (
     PublishedRuleRecord,
 )
 from policy_system.rules_corpus.source_rule_corpus import get_rules_corpus_item
-from policy_system.security.staff_principal import StaffPrincipal, can_publish_policy
+from policy_system.work_a_case.staff_principal import StaffPrincipal, can_publish_policy
 
 RuleCollection = Literal["registered", "alternate_rules", "legacy_axioms", "formal_adapter"]
 

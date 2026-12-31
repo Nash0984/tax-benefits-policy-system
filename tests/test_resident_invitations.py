@@ -6,7 +6,7 @@ import psycopg
 import pytest
 from isolated_postgres import isolated_postgres
 
-from policy_system.persistence.resident_invitations import (
+from policy_system.work_a_case.resident_invitations import (
     ResidentInvitationStore,
     normalize_resident_email,
 )

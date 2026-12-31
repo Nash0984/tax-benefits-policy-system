@@ -25,7 +25,16 @@ from policy_system.interfaces.http_api import (
     QCFNS380ReviewCreateRequest,
     create_app_and_mcp,
 )
-from policy_system.notices.generator import (
+from policy_system.settings import PACKAGE_DIR
+from policy_system.sign_in_and_access.authentication import (
+    sign_oidc_jwt,
+)
+from policy_system.sign_in_and_access.authorization import (
+    PROTECTED_RLS_TABLES,
+    UserProgramScope,
+    verify_rls_catalog_coverage_from_sql,
+)
+from policy_system.work_a_case.notices.generator import (
     generate_statutory_notice,
     lint_notice_text,
     load_verified_glossary_subset,
@@ -33,29 +42,20 @@ from policy_system.notices.generator import (
     resolve_peer_entry_v3,
     validate_spanish_contraction_swaps,
 )
-from policy_system.notices.glossary_engine import main as glossary_engine_main
-from policy_system.notices.glossary_engine import resolve_inside_base
-from policy_system.quality_control.fns380_models import (
+from policy_system.work_a_case.notices.glossary_engine import main as glossary_engine_main
+from policy_system.work_a_case.notices.glossary_engine import resolve_inside_base
+from policy_system.work_a_case.quality_control.fns380_models import (
     FNS380JurisdictionInapplicableError,
     build_qc_case_review_from_evaluations,
     compute_disposition_deadline,
 )
-from policy_system.quality_control.fns380_serializers import (
+from policy_system.work_a_case.quality_control.fns380_serializers import (
     build_fns380_xml_from_reviews,
     generate_fns380_fy_batch_zip,
     serialize_snapqcs_v10_18,
     validate_fns380_xml,
     validate_snapqcs_v10_18_upload,
 )
-from policy_system.security.authentication import (
-    sign_oidc_jwt,
-)
-from policy_system.security.authorization import (
-    PROTECTED_RLS_TABLES,
-    UserProgramScope,
-    verify_rls_catalog_coverage_from_sql,
-)
-from policy_system.settings import PACKAGE_DIR
 
 
 class _MockRegulatoryHttpPort:

@@ -11,7 +11,7 @@ from policy_system.check_documents.ingestion_worker import (
 )
 from policy_system.interfaces.api_models import CreateUploadIntentRequest
 from policy_system.interfaces.policy_service import PolicyService
-from policy_system.security.staff_access import (
+from policy_system.work_a_case.staff_access import (
     DocumentUploaderPrincipal,
     StaffPrincipal,
     can_publish_policy,

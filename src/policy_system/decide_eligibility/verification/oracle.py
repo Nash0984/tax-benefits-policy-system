@@ -40,9 +40,9 @@ from policy_system.decide_eligibility.verification.prover_models import Abductiv
 from policy_system.decide_eligibility.verification.prover_recourse import (
     compute_minimal_abox_recourse,
 )
-from policy_system.notices.generator import generate_statutory_notice, lint_notice_text
-from policy_system.notices.glossary import audit_notice_caper_v4, lint_notice_v4
 from policy_system.persistence.repository import PolicyRepositoryProtocol, segregate_fti_payload
+from policy_system.work_a_case.notices.generator import generate_statutory_notice, lint_notice_text
+from policy_system.work_a_case.notices.glossary import audit_notice_caper_v4, lint_notice_v4
 
 
 def _b64u_encode(raw: bytes) -> str:
@@ -326,7 +326,7 @@ def prove_and_notice_bundle(
     _op_payload, _fti_payload, contains_fti = segregate_fti_payload(raw_input_dict)
     raw_tok = (req.caller_context.irc_7216_consent_token or "").strip()
     if raw_tok.startswith("irc7216.v1."):
-        from policy_system.security.tax_consent import verify_irc_7216_consent_token
+        from policy_system.work_a_case.tax_consent import verify_irc_7216_consent_token
 
         tok_ver = verify_irc_7216_consent_token(
             raw_tok,

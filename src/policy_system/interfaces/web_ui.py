@@ -56,10 +56,10 @@ from policy_system.interfaces.web_ui_helpers import (
     _to_json_script,
     _vector_to_roster_and_case,
 )
-from policy_system.interfaces.web_ui_staff_routes import register_web_intake_and_staff_routes
 from policy_system.persistence.repository import (
     PolicyChapterRecord,
 )
+from policy_system.work_a_case.web_ui_staff_routes import register_web_intake_and_staff_routes
 
 # The rule map builds one parent and up to seven children from the household size.
 RULE_MAP_MAX_HOUSEHOLD_SIZE = 8

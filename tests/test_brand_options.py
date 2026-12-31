@@ -43,8 +43,8 @@ from policy_system.interfaces.tool_directory import load_tool_directory
 from policy_system.persistence.repository import PolicyRepository
 from policy_system.persistence.seed_repository import SeedSqlMemoryRepository
 from policy_system.persistence.site_navigation_store import parse_site_navigation_sql
-from policy_system.security.staff_access import require_document_review_staff
-from policy_system.security.staff_principal import StaffPrincipal, require_staff_principal
+from policy_system.work_a_case.staff_access import require_document_review_staff
+from policy_system.work_a_case.staff_principal import StaffPrincipal, require_staff_principal
 
 TOOL_CARDS = list(load_tool_directory(SeedSqlMemoryRepository()).cards)
 

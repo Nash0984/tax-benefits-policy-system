@@ -30,14 +30,14 @@ from policy_system.decide_eligibility.rules.change_reporting import (
 from policy_system.decide_eligibility.rules.evaluator import (
     resolve_scaled_fpl_monthly_cents,
 )
-from policy_system.notices.generator import (
-    NoticeLanguageMode,
-    NoticeLintReport,
-    lint_notice_text,
-)
 from policy_system.persistence.repository import (
     PolicyRepositoryProtocol,
     ResolvedParameters,
+)
+from policy_system.work_a_case.notices.generator import (
+    NoticeLanguageMode,
+    NoticeLintReport,
+    lint_notice_text,
 )
 
 AUTHORIZATION_BOUNDARY_NOTICE = (

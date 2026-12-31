@@ -18,9 +18,9 @@ from policy_system.decide_eligibility.verification.prover_models import (
     DocumentSufficiencyProof,
     ProofRequirementCategory,
 )
-from policy_system.notices.generator import NoticeLintReport
 from policy_system.persistence.repository import WorkflowRole
-from policy_system.quality_control.pre_issuance import PayFrequency
+from policy_system.work_a_case.notices.generator import NoticeLintReport
+from policy_system.work_a_case.quality_control.pre_issuance import PayFrequency
 
 EXTERNAL_AI_CONSENT_DISCLOSURE = (
     "By setting this to true, you attest that the document owner explicitly agreed, after being "

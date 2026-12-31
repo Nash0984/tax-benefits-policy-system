@@ -23,7 +23,7 @@ from policy_system.policy_sources.imported_rule_comparison import (
     source_period,
 )
 from policy_system.policy_sources.source_evidence import SourceEvidenceError
-from policy_system.security.staff_principal import StaffPrincipal, require_staff_principal
+from policy_system.work_a_case.staff_principal import StaffPrincipal, require_staff_principal
 
 
 class ImportedRuleFixture(BaseModel):

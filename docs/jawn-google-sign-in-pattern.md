@@ -93,11 +93,11 @@ NIST SP 800-63B-4 sets 15 characters for password-only sign-in and 8 with a seco
 
 ## Reference code in this repository
 
-- `src/policy_system/security/oidc_sign_in.py`: login, callback, logout, session cookie, log redaction.
-- `src/policy_system/security/authentication.py`: token checks and session limits.
-- `src/policy_system/security/claim_bindings.py`: server-side role binding and assurance levels.
-- `src/policy_system/security/staff_principal.py`: staff role mapping and Owner rules.
-- `src/policy_system/security/staff_access.py`: request dependencies and the origin check.
+- `src/policy_system/sign_in_and_access/oidc_sign_in.py`: login, callback, logout, session cookie, log redaction.
+- `src/policy_system/sign_in_and_access/authentication.py`: token checks and session limits.
+- `src/policy_system/sign_in_and_access/claim_bindings.py`: server-side role binding and assurance levels.
+- `src/policy_system/work_a_case/staff_principal.py`: staff role mapping and Owner rules.
+- `src/policy_system/work_a_case/staff_access.py`: request dependencies and the origin check.
 
 ## Open items
 

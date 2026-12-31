@@ -34,27 +34,27 @@ from policy_system.decide_eligibility.verification.oracle import (
 )
 from policy_system.interfaces.cli import main as cli_main
 from policy_system.interfaces.http_api import PolicyService, create_app_and_mcp
-from policy_system.notices.glossary import (
+from policy_system.persistence.seed_repository import SeedSqlMemoryRepository
+from policy_system.sign_in_and_access.authentication import OIDCPrincipal
+from policy_system.sign_in_and_access.authorization import (
+    PROTECTED_RLS_TABLES,
+    verify_rls_catalog_coverage_from_sql,
+)
+from policy_system.work_a_case.notices.glossary import (
     GLOSSARY_V4_BUNDLE_SHA256,
     list_glossary_terms,
     load_glossary_v4_repository,
 )
-from policy_system.persistence.seed_repository import SeedSqlMemoryRepository
-from policy_system.quality_control.fns380_models import (
+from policy_system.work_a_case.quality_control.fns380_models import (
     FNS380ScopeBoundaryError,
     build_qc_case_review_from_evaluations,
 )
-from policy_system.quality_control.fns380_serializers import serialize_snapqcs_v10_18
-from policy_system.quality_control.statutory_diff import (
+from policy_system.work_a_case.quality_control.fns380_serializers import serialize_snapqcs_v10_18
+from policy_system.work_a_case.quality_control.statutory_diff import (
     StagedParameterCandidate,
     build_staged_parameter_record,
     promote_staged_parameters_aal3,
     run_statutory_diff_simulation,
-)
-from policy_system.security.authentication import OIDCPrincipal
-from policy_system.security.authorization import (
-    PROTECTED_RLS_TABLES,
-    verify_rls_catalog_coverage_from_sql,
 )
 
 
@@ -321,7 +321,7 @@ class TestVerificationOracleAndSimulator(unittest.TestCase):
         self.assertIn("pay_frequency", added)
         self.assertIn("ytd_gross_cents", expanded)
 
-        from policy_system.security.staff_access import StaffPrincipal, require_staff_principal
+        from policy_system.work_a_case.staff_access import StaffPrincipal, require_staff_principal
 
         # Unauthenticated requests must be rejected (401/403 when OIDC is configured, 503 fail-closed when not)
         resp_unauth = self.client.post(

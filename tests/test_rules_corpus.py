@@ -13,7 +13,7 @@ from policy_system.rules_corpus.source_rule_corpus import (
     list_rules_corpus,
     rules_corpus_summary,
 )
-from policy_system.security.staff_principal import StaffPrincipal, require_staff_principal
+from policy_system.work_a_case.staff_principal import StaffPrincipal, require_staff_principal
 
 
 def test_pinned_corpus_integrity_and_separate_coverage_accounting():

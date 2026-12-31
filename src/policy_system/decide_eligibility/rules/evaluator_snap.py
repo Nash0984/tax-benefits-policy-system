@@ -716,7 +716,9 @@ class EvaluatorSnapMixin:
             )
 
         if case.snap_application_day_of_month is not None:
-            from policy_system.quality_control.pre_issuance import prorate_initial_snap_allotment
+            from policy_system.work_a_case.quality_control.pre_issuance import (
+                prorate_initial_snap_allotment,
+            )
 
             proration = prorate_initial_snap_allotment(
                 repo=self._repo,

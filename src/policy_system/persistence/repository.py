@@ -18,7 +18,6 @@ if TYPE_CHECKING:
 from policy_system.check_documents.repository_document_rules import PostgresDocumentRuleQueries
 from policy_system.check_documents.repository_ingestion_jobs import RepositoryIngestionJobsMixin
 from policy_system.persistence.current_rows_snapshot import CurrentRows, CurrentRowsCache
-from policy_system.persistence.partner_records import PartnerRecordsRepositoryMixin
 from policy_system.persistence.provenance_cache import (
     PROVENANCE_FINGERPRINT_SQL,
     FingerprintedCache,
@@ -49,6 +48,7 @@ from policy_system.persistence.repository_models import (
     verify_parameter_against_quote,
 )
 from policy_system.persistence.site_navigation_store import PostgresSiteNavigationMixin
+from policy_system.work_a_case.partner_records import PartnerRecordsRepositoryMixin
 
 
 @dataclass

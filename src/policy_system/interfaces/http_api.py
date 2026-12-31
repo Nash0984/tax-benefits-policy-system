@@ -92,9 +92,6 @@ from policy_system.interfaces.policy_chat import (
 from policy_system.interfaces.policy_service import PolicyService
 from policy_system.interfaces.request_dates import as_of_or_today
 from policy_system.interfaces.robots_routes import create_crawler_router
-from policy_system.notices.generator import (
-    StatutoryNotice,
-)
 from policy_system.persistence.repository import (
     AuditChainVerificationReport,
     ChapterRevisionDraft,
@@ -102,30 +99,33 @@ from policy_system.persistence.repository import (
     ParameterRecord,
     PolicyChapterRecord,
 )
-from policy_system.quality_control.pre_issuance import (
+from policy_system.rules_corpus.rules_corpus_routes import include_rules_corpus_routes
+from policy_system.screen_a_household.pay_conversion_routes import create_pay_conversion_router
+from policy_system.security.mcp_sign_in import (
+    MCPHTTPConfig,
+    load_mcp_http_config,
+)
+from policy_system.sign_in_and_access.authorization import (
+    AAL_RANK,
+    RLSRowFilter,
+)
+from policy_system.work_a_case.notices.generator import (
+    StatutoryNotice,
+)
+from policy_system.work_a_case.quality_control.pre_issuance import (
     InitialProrationTrace,
     PayConversionMode,
     PayConversionTrace,
     PayFrequency,
     PreIssuanceQCReport,
 )
-from policy_system.rules_corpus.rules_corpus_routes import include_rules_corpus_routes
-from policy_system.screen_a_household.pay_conversion_routes import create_pay_conversion_router
-from policy_system.security.authorization import (
-    AAL_RANK,
-    RLSRowFilter,
-)
-from policy_system.security.mcp_sign_in import (
-    MCPHTTPConfig,
-    load_mcp_http_config,
-)
-from policy_system.security.staff_access import (
+from policy_system.work_a_case.staff_access import (
     StaffPrincipal,
     can_publish_policy,
     require_staff_principal,
 )
-from policy_system.security.staff_principal import oidc_principal_from_staff
-from policy_system.staff_workspace.routes import install_staff_workspace
+from policy_system.work_a_case.staff_principal import oidc_principal_from_staff
+from policy_system.work_a_case.staff_workspace.routes import install_staff_workspace
 
 OWNER_PUBLISH_MESSAGE = "Only the signed-in Owner may publish policy revisions."
 logger = logging.getLogger(__name__)
@@ -358,7 +358,7 @@ def create_app_and_mcp(
     app.include_router(build_info_router)
     app.include_router(create_crawler_router(service_provider))
     install_staff_workspace(app, service_provider)
-    from policy_system.partners.partner_api_routes import router as partner_api_router
+    from policy_system.work_a_case.partners.partner_api_routes import router as partner_api_router
 
     app.state.service_provider = service_provider
     app.include_router(partner_api_router)

@@ -30,7 +30,7 @@ from policy_system.rules_corpus.source_rule_corpus import (
     get_rules_corpus_item,
     rules_corpus_records,
 )
-from policy_system.security.staff_principal import StaffPrincipal, require_staff_principal
+from policy_system.work_a_case.staff_principal import StaffPrincipal, require_staff_principal
 
 SOURCE_ID = "axiomData/pa:fr_pa_tanf_lifetime_limit"
 OWNER = StaffPrincipal("test-owner", "owner", "test-owner-org", aal_level="AAL3")

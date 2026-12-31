@@ -15,7 +15,7 @@ from policy_system.decide_eligibility.verification.oracle import (
 )
 from policy_system.interfaces.http_api import PolicyService, create_app_and_mcp
 from policy_system.persistence.seed_repository import SeedSqlMemoryRepository
-from policy_system.security.tax_consent import verify_irc_7216_consent_token
+from policy_system.work_a_case.tax_consent import verify_irc_7216_consent_token
 
 
 class TestSec7216ConsentFlow(unittest.TestCase):

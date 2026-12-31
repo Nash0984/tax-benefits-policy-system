@@ -41,7 +41,7 @@ def test_utility_fields_are_filed_under_the_standard_utility_allowance() -> None
 
 
 def test_pre_issuance_findings_use_the_handbook_name_for_their_code() -> None:
-    source = Path("src/policy_system/quality_control/pre_issuance.py").read_text()
+    source = Path("src/policy_system/work_a_case/quality_control/pre_issuance.py").read_text()
     pairs = re.findall(r'element_code="(FNS-310-\d+)",\s*element_name="([^"]+)"', source)
     assert pairs
     for code, name in pairs:

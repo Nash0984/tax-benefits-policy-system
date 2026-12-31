@@ -65,7 +65,7 @@ def _access_for_route(route: APIRoute, method: str) -> str:
         return "Owner sign-in in the platform-owner organization"
     if "optional_oidc_staff_principal" in short:
         return "Organization sign-in (OIDC) optional; signed-out requests get public scope"
-    if any(name.startswith("policy_system.security.staff_access.") for name in names):
+    if any(name.startswith("policy_system.work_a_case.staff_access.") for name in names):
         return "Organization sign-in (OIDC) and an assigned staff role"
     return _PUBLIC
 

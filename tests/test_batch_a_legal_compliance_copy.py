@@ -31,14 +31,14 @@ from policy_system.decide_eligibility.verification.prover_models import (
 )
 from policy_system.interfaces.http_api import PolicyService, create_app_and_mcp
 from policy_system.interfaces.site_pages import TEMPLATES_DIR
-from policy_system.notices.generator import (
+from policy_system.persistence.seed_repository import SeedSqlMemoryRepository
+from policy_system.work_a_case.notices.generator import (
     _TEMPLATES_ES,
     generate_statutory_notice,
     lint_notice_text,
     render_template_placeholders,
 )
-from policy_system.persistence.seed_repository import SeedSqlMemoryRepository
-from policy_system.security.tax_consent import (
+from policy_system.work_a_case.tax_consent import (
     REV_PROC_2013_14_MANDATORY_NOTICES,
     IRC7216ConsentRequest,
 )
@@ -153,7 +153,7 @@ class TestBatchALegalComplianceCopy(unittest.TestCase):
             reason="No verified rule window.",
         )
         with patch(
-            "policy_system.notices.generator.MultiProgramEvaluator.evaluate_all"
+            "policy_system.work_a_case.notices.generator.MultiProgramEvaluator.evaluate_all"
         ) as mock_eval:
             mock_eval.return_value.results = [fake_unverified]
             unv_notice = generate_statutory_notice(
@@ -181,7 +181,7 @@ class TestBatchALegalComplianceCopy(unittest.TestCase):
                 reason="Asset or non-income rule not met.",
             )
             mock_eval.return_value.results = [fake_non_income_denial]
-            with patch("policy_system.notices.generator.prove_program_denial", return_value=None):
+            with patch("policy_system.work_a_case.notices.generator.prove_program_denial", return_value=None):
                 den_notice = generate_statutory_notice(
                     self.repo, "SNAP", members, case, language="bilingual"
                 )

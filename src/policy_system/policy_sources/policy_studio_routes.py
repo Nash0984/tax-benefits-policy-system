@@ -24,7 +24,7 @@ from policy_system.policy_sources.policy_authoring import (
     StudioDraftResponse,
     StudioStatusResponse,
 )
-from policy_system.security.staff_principal import StaffPrincipal, require_staff_principal
+from policy_system.work_a_case.staff_principal import StaffPrincipal, require_staff_principal
 
 
 def require_owner_role(

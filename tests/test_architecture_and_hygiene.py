@@ -12,8 +12,8 @@ from fastapi.testclient import TestClient
 
 from policy_system import __version__
 from policy_system.interfaces.http_api import PolicyService, create_app_and_mcp
-from policy_system.notices.translation_guard import verify_translation_preservation
 from policy_system.persistence.seed_repository import SeedSqlMemoryRepository
+from policy_system.work_a_case.notices.translation_guard import verify_translation_preservation
 
 REPO_ROOT = Path(__file__).resolve().parents[1]
 PKG_ROOT = REPO_ROOT / "src" / "policy_system"
@@ -22,15 +22,13 @@ EXPECTED_DOMAIN_SUBPACKAGES = {
     "check_documents",
     "decide_eligibility",
     "interfaces",
-    "notices",
-    "partners",
     "persistence",
     "policy_sources",
-    "quality_control",
     "rules_corpus",
     "screen_a_household",
     "security",
-    "staff_workspace",
+    "sign_in_and_access",
+    "work_a_case",
 }
 
 ALLOWED_ROOT_PY_FILES = {
