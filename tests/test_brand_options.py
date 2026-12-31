@@ -123,7 +123,7 @@ def test_saved_directions_and_shared_composition_survive_reconnect(connection, p
     saved = BrandConfiguration()
     saved.directions.jawn.service_name = "Tax and Benefits JAWN"
     saved.directions.jawn.acronym = "JAWN"
-    saved.directions.jawn.expanded_name = "Joint Access Welfare Net"
+    saved.directions.jawn.expanded_name = "Joint Access Welfare Network"
     saved.directions.jawn.description = "Understand tax and benefit rules and review documents."
     saved.composition.analysis = AreaBrand(
         direction="jawn", palette="qc_navy", show_jawn_wordmark=False,
@@ -157,7 +157,7 @@ def _saved_with_names(
     saved.directions.agency.service_name = agency
     saved.directions.jawn.service_name = "Tax and Benefits JAWN"
     saved.directions.jawn.acronym = "JAWN"
-    saved.directions.jawn.expanded_name = "Joint Access Welfare Net"
+    saved.directions.jawn.expanded_name = "Joint Access Welfare Network"
     store = PostgresBrandStore(connection)
     assert store.save(saved).revision == 1
     return store, saved
@@ -203,7 +203,7 @@ def test_default_brand_names_use_the_new_product_name() -> None:
     assert directions.neutral.service_name == "Tax and Benefits Policy Navigator"
     assert directions.agency.service_name == "Tax and Benefits Policy Navigator"
     assert directions.jawn.acronym == "JAWN"
-    assert directions.jawn.expanded_name == "Joint Access Welfare Net"
+    assert directions.jawn.expanded_name == "Joint Access Welfare Network"
     assert all(
         getattr(configuration.composition, area).direction == "neutral"
         for area in ("public", "analysis", "policy", "staff", "partners", "developer")
@@ -267,7 +267,7 @@ def test_payload_rejects_markup_arbitrary_tokens_and_case_fields(connection):
         {"household": {"wages": 20}}, {"service_name": " "}, {"agency_name": "A" * 81},
         {"acronym": "A" * 25}, {"expanded_name": "<b>Full name</b>"},
         {"description": "private\nnewline"}, {"description": "D" * 321},
-        {"acronym": "JAWN"}, {"expanded_name": "Joint Access Welfare Net"},
+        {"acronym": "JAWN"}, {"expanded_name": "Joint Access Welfare Network"},
         {"description": "Description without an acronym"},
         {"acronym": "OTHER", "expanded_name": "Other name"},
     ]:
@@ -288,7 +288,7 @@ def test_payload_rejects_markup_arbitrary_tokens_and_case_fields(connection):
 def test_acronym_explanations_are_optional_validated_brand_settings():
     direction = BrandDirection(
         service_name="Tax and Benefits JAWN", tagline="Rules with sources",
-        acronym="JAWN", expanded_name="Joint Access Welfare Net",
+        acronym="JAWN", expanded_name="Joint Access Welfare Network",
         description="Understand rules & review documents.",
     )
     assert BrandDirection.model_validate(direction.model_dump()) == direction
@@ -319,13 +319,13 @@ def test_configured_acronym_has_a_separate_home_link_and_escaped_explanation():
     config.composition.public.direction = "jawn"
     config.directions.jawn = BrandDirection(
         service_name="Tax and Benefits JAWN", tagline="Rules with sources",
-        acronym="JAWN", expanded_name="Joint Access Welfare Net",
+        acronym="JAWN", expanded_name="Joint Access Welfare Network",
         description="Understand rules & review documents.",
     )
     page = _capabilities_page(config)
     assert '<a class="site-name" href="/">Tax and Benefits </a>' in page
     assert 'aria-describedby="brand-explanation-public">JAWN</summary>' in page
-    assert "<strong>Joint Access Welfare Net</strong>" in page
+    assert "<strong>Joint Access Welfare Network</strong>" in page
     assert "<p>Understand rules &amp; review documents.</p>" in page
     assert "<details" not in page.split('class="site-name"', 1)[1].split("</a>", 1)[0]
     assert "<title>Program coverage | Tax and Benefits JAWN</title>" in page
@@ -392,7 +392,7 @@ def test_actual_primary_and_dedicated_routes_receive_area_identity(connection):
         if area_for_path(path) == "analysis":
             assert 'data-brand-palette="harbor"' in page.text
             assert 'aria-describedby="brand-explanation-analysis">JAWN</summary>' in page.text
-            assert "<strong>Joint Access Welfare Net</strong>" in page.text
+            assert "<strong>Joint Access Welfare Network</strong>" in page.text
             assert "site-jawn-wordmark" not in page.text
         if path == "/staff":
             assert "Agency &amp; Policy" in page.text

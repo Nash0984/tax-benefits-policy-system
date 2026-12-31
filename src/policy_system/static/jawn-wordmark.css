@@ -4,7 +4,7 @@
  * Licensed under Apache-2.0; see LICENSES/Apache-2.0.txt.
  */
 jawn-wordmark { display: inline-block; }
-.jawn-wordmark { display: inline-flex; align-items: baseline; gap: .35rem; }
+.jawn-wordmark { display: inline-flex; align-items: baseline; gap: .35rem; font-size: max(1em, 1.0625rem); }
 .jawn-wordmark__name,
 .jawn-wordmark__name:hover {
   color: var(--jawn-name, var(--navy, #162e51));
@@ -19,7 +19,7 @@ a.jawn-wordmark__name:hover {
 }
 .jawn-wordmark__word {
   font: inherit;
-  font-size: .72em;
+  font-size: max(.72em, .8rem);
   font-weight: 700;
   letter-spacing: .06em;
   color: var(--jawn-accent, var(--primary, #005ea2));
