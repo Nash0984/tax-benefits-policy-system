@@ -21,6 +21,7 @@ PKG_ROOT = REPO_ROOT / "src" / "policy_system"
 EXPECTED_DOMAIN_SUBPACKAGES = {
     "intake",
     "interfaces",
+    "kernel",
     "notices",
     "partners",
     "persistence",

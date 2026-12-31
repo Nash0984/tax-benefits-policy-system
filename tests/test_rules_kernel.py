@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import sys
+import time
 from collections.abc import Iterator
 from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
@@ -111,3 +112,23 @@ def test_missing_node_is_unavailable(
         Kernel().ask("release", {})
     assert main(["check-kernel"]) == 1
     assert capsys.readouterr().err.startswith("ERROR: ")
+
+
+def test_hung_server_that_stops_reading_is_reported_unavailable(tmp_path: Path) -> None:
+    script = tmp_path / "deaf.py"
+    script.write_text('import time\nprint(\'{"ready": true}\', flush=True)\ntime.sleep(30)\n')
+    deaf = Kernel(command=[sys.executable, str(script)], timeout=1)
+    started = time.monotonic()
+    with pytest.raises(KernelUnavailable):
+        deaf.ask("release", {"padding": "x" * 1_000_000})
+    assert time.monotonic() - started < 10
+
+
+@pytest.mark.parametrize("number", [float("nan"), float("inf")])
+def test_non_finite_number_is_a_bad_request_not_an_outage(kernel: Kernel, number: float) -> None:
+    kernel.release()
+    process = kernel._process
+    with pytest.raises(KernelError) as caught:
+        kernel.ask("evaluate_rule", {"id": RULE, "on": ON, "facts": {"income": number}})
+    assert (caught.value.status, caught.value.code) == (400, "bad_facts")
+    assert kernel._process is process

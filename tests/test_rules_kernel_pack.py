@@ -92,3 +92,11 @@ def test_repository_lock_names_a_matching_pack() -> None:
     data = (RULES_JAWN_DIR / lock["pack"]["path"]).read_bytes()
     assert hashlib.sha256(data).hexdigest() == lock["pack"]["sha256"]
     assert lock["commit"] == "1826d6a01d961bcfd7597fb4cd83c33ccb74c6fb"
+
+
+def test_unpack_refuses_engine_hash_mismatch(tmp_path: Path, checkout: Path) -> None:
+    info = write_pack(checkout, tmp_path / "pack.tar.gz")
+    info["engine_sha256"] = "0" * 64
+    with pytest.raises(RulesJawnLockError):
+        unpack_pack({"pack": info}, tmp_path, tmp_path / "out")
+    assert not (tmp_path / "out").exists()

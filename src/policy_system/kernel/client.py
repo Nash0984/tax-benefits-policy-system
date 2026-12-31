@@ -56,7 +56,13 @@ class Kernel:
     def ask(self, op: str, args: Mapping[str, Any]) -> Any:
         with self._mutex:
             request_id = next(self._ids)
-            line = json.dumps({"id": request_id, "op": op, "args": dict(args)}) + "\n"
+            try:
+                line = json.dumps(
+                    {"id": request_id, "op": op, "args": dict(args)}, allow_nan=False
+                )
+            except ValueError as exc:
+                raise KernelError(400, "bad_facts", f"The request is not valid JSON: {exc}") from exc
+            line += "\n"
             failure = "no reply"
             for _attempt in range(2):
                 try:
@@ -134,8 +140,14 @@ class Kernel:
             self._stop()
             process = self._start()
         assert process.stdin is not None
-        process.stdin.write(line)
-        process.stdin.flush()
+        # A process that stops reading blocks the write, so killing it is the write's time limit.
+        watchdog = threading.Timer(self._timeout, process.kill)
+        watchdog.start()
+        try:
+            process.stdin.write(line)
+            process.stdin.flush()
+        finally:
+            watchdog.cancel()
         reply = self._next_message()
         if reply.get("id") != request_id:
             raise ValueError("the kernel answered a different request")

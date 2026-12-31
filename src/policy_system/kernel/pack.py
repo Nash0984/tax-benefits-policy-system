@@ -24,6 +24,17 @@ _PATTERNS = (
 _ENGINE_DIRS = ("rule-engine/", "rule-lookup/")
 
 
+def _engine_sha256(tar: tarfile.TarFile) -> str:
+    """One hash over the engine files, so a result can name the code that produced it."""
+    lines: list[str] = []
+    for member in sorted(tar.getmembers(), key=lambda entry: entry.name):
+        if member.name.startswith(_ENGINE_DIRS):
+            handle = tar.extractfile(member)
+            assert handle is not None
+            lines.append(f"{hashlib.sha256(handle.read()).hexdigest()} {member.name}\n")
+    return hashlib.sha256("".join(lines).encode()).hexdigest()
+
+
 def write_pack(checkout: Path, out_path: Path) -> dict[str, str]:
     """Pack the files the kernel runs. The same files always give the same bytes."""
     names = sorted(
@@ -34,7 +45,6 @@ def write_pack(checkout: Path, out_path: Path) -> dict[str, str]:
             if path.is_file() and not path.name.endswith(".test.js")
         }
     )
-    engine_lines: list[str] = []
     raw = io.BytesIO()
     with gzip.GzipFile(filename="", fileobj=raw, mode="wb", mtime=0) as zipped:
         with tarfile.open(fileobj=zipped, mode="w", format=tarfile.PAX_FORMAT) as tar:
@@ -43,13 +53,13 @@ def write_pack(checkout: Path, out_path: Path) -> dict[str, str]:
                 entry = tarfile.TarInfo(name)
                 entry.size = len(data)
                 tar.addfile(entry, io.BytesIO(data))
-                if name.startswith(_ENGINE_DIRS):
-                    engine_lines.append(f"{hashlib.sha256(data).hexdigest()} {name}\n")
     out_path.write_bytes(raw.getvalue())
+    with tarfile.open(fileobj=io.BytesIO(raw.getvalue()), mode="r:gz") as tar:
+        engine_sha256 = _engine_sha256(tar)
     return {
         "path": out_path.name,
         "sha256": hashlib.sha256(raw.getvalue()).hexdigest(),
-        "engine_sha256": hashlib.sha256("".join(engine_lines).encode()).hexdigest(),
+        "engine_sha256": engine_sha256,
     }
 
 
@@ -70,6 +80,8 @@ def unpack_pack(lock: Mapping[str, Any], lock_dir: Path, dest: Path) -> Path:
                 path = PurePosixPath(member.name)
                 if not member.isfile() or path.is_absolute() or ".." in path.parts:
                     raise RulesJawnLockError(f"Unsafe entry in the release archive: {member.name}")
+            if _engine_sha256(tar) != info.get("engine_sha256"):
+                raise RulesJawnLockError("The release engine does not match its locked hash.")
             tar.extractall(dest, filter="data")
     except tarfile.TarError as exc:
         raise RulesJawnLockError(f"The release archive is damaged: {exc}") from exc
