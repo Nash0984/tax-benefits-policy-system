@@ -7,9 +7,9 @@ from datetime import date, timedelta
 import pytest
 from fastapi.testclient import TestClient
 
-from policy_system.intake.document_verification_rules import assess_document_evidence
+from policy_system.check_documents.document_verification_rules import assess_document_evidence
+from policy_system.check_documents.repository_document_rules import DocumentVerificationRuleRecord
 from policy_system.interfaces.http_api import PolicyService, create_app_and_mcp
-from policy_system.persistence.repository_document_rules import DocumentVerificationRuleRecord
 from policy_system.persistence.repository_models import compute_sha256_hex
 from policy_system.persistence.seed_repository import SeedSqlMemoryRepository
 from policy_system.settings import PolicySystemSettings

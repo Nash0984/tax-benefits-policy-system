@@ -11,12 +11,8 @@ from fastapi import HTTPException
 from fastapi.testclient import TestClient
 from pydantic import ValidationError
 
-from policy_system.interfaces.http_api import PolicyService, create_app_and_mcp
-from policy_system.partners.certification_records import CertificationFacts
-from policy_system.partners.partner_api_routes import partner_store
-from policy_system.persistence.seed_repository import SeedSqlMemoryRepository
-from policy_system.rules.change_reporting import OBBBA_REQUIRED_MONTHLY_HOURS
-from policy_system.rules.work_requirement_hours import (
+from policy_system.decide_eligibility.rules.change_reporting import OBBBA_REQUIRED_MONTHLY_HOURS
+from policy_system.decide_eligibility.rules.work_requirement_hours import (
     MONTHLY_HOURS_REQUIRED,
     ApprovedActivityRecord,
     EnrollmentStatus,
@@ -25,6 +21,10 @@ from policy_system.rules.work_requirement_hours import (
     assess_work_requirement_hours_for_jurisdictions,
     check_form_entry,
 )
+from policy_system.interfaces.http_api import PolicyService, create_app_and_mcp
+from policy_system.partners.certification_records import CertificationFacts
+from policy_system.partners.partner_api_routes import partner_store
+from policy_system.persistence.seed_repository import SeedSqlMemoryRepository
 from policy_system.security.authentication import OIDCPrincipal
 from policy_system.security.staff_principal import (
     StaffPrincipal,

@@ -16,8 +16,10 @@ from typing import Any, Literal
 from cryptography.hazmat.primitives.asymmetric.ed25519 import Ed25519PublicKey
 from pydantic import BaseModel, ConfigDict, Field
 
-from policy_system.rules.jurisdiction_calendar import today_in_requested_jurisdiction
-from policy_system.verification.oracle import (
+from policy_system.decide_eligibility.rules.jurisdiction_calendar import (
+    today_in_requested_jurisdiction,
+)
+from policy_system.decide_eligibility.verification.oracle import (
     OracleSigningKeyManager,
     canonicalize_jcs,
 )

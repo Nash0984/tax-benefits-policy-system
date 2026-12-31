@@ -12,13 +12,25 @@ from unittest.mock import patch
 
 from fastapi.testclient import TestClient
 
-from policy_system.intake.calibration import (
+from policy_system.check_documents.calibration import (
     DOC010_HARD_FLOOR_BPS,
     DOC011_BASE_FLOOR_BPS,
     QCErrorCluster,
     compute_wilson_lcb_bps,
     sign_qc_digest_attestation,
     verify_and_build_calibration_policy,
+)
+from policy_system.decide_eligibility.rules.evaluator import (
+    DwellingAndCaseFacts,
+    MultiProgramEvaluator,
+    resolve_scaled_fpl_monthly_cents,
+)
+from policy_system.decide_eligibility.rules.household_units import PersonFact
+from policy_system.decide_eligibility.rules.staleness import audit_sql_parameter_windows
+from policy_system.decide_eligibility.verification.oracle import (
+    OracleCallerContext,
+    OracleProveRequest,
+    verify_proof_carrying_bundle,
 )
 from policy_system.interfaces.cli import main as cli_main
 from policy_system.interfaces.http_api import PolicyService, create_app_and_mcp
@@ -39,22 +51,10 @@ from policy_system.quality_control.statutory_diff import (
     promote_staged_parameters_aal3,
     run_statutory_diff_simulation,
 )
-from policy_system.rules.evaluator import (
-    DwellingAndCaseFacts,
-    MultiProgramEvaluator,
-    resolve_scaled_fpl_monthly_cents,
-)
-from policy_system.rules.household_units import PersonFact
-from policy_system.rules.staleness import audit_sql_parameter_windows
 from policy_system.security.authentication import OIDCPrincipal
 from policy_system.security.authorization import (
     PROTECTED_RLS_TABLES,
     verify_rls_catalog_coverage_from_sql,
-)
-from policy_system.verification.oracle import (
-    OracleCallerContext,
-    OracleProveRequest,
-    verify_proof_carrying_bundle,
 )
 
 

@@ -10,8 +10,8 @@ from pathlib import Path
 
 import pytest
 
+from policy_system.decide_eligibility.kernel import Kernel, KernelError, KernelUnavailable
 from policy_system.interfaces.cli import main
-from policy_system.kernel import Kernel, KernelError, KernelUnavailable
 
 RULE = "snap-abawd-medically-unfit-exception"
 FACTS = {

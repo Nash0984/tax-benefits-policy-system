@@ -15,9 +15,9 @@ from xml.sax.saxutils import escape
 from fastapi import APIRouter, Depends, Request
 from fastapi.responses import PlainTextResponse, Response
 
+from policy_system.decide_eligibility.rules.jurisdiction_calendar import today_in
 from policy_system.interfaces.chapter_addresses import DEFAULT_AUDIENCE, chapter_path
 from policy_system.interfaces.policy_service import PolicyService
-from policy_system.rules.jurisdiction_calendar import today_in
 
 _ROBOTS_RULES = """User-agent: *
 Crawl-delay: 10

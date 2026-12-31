@@ -5,7 +5,7 @@ from __future__ import annotations
 from typing import TYPE_CHECKING
 from urllib.parse import quote, urlencode
 
-from policy_system.rules.jurisdiction_calendar import today_in
+from policy_system.decide_eligibility.rules.jurisdiction_calendar import today_in
 
 if TYPE_CHECKING:
     from policy_system.interfaces.api_models import AudienceLens

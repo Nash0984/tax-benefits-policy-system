@@ -21,8 +21,7 @@ from __future__ import annotations
 import unittest
 from datetime import date
 
-from policy_system.persistence.seed_repository import SeedSqlMemoryRepository
-from policy_system.rules import (
+from policy_system.decide_eligibility.rules import (
     ALL_IR_PROGRAM_NAMES,
     build_aca_aptc_rule_ir,
     build_basic_health_program_rule_ir,
@@ -52,12 +51,18 @@ from policy_system.rules import (
     compile_household_ir_bundle,
     prove_python_z3_equivalence,
 )
-from policy_system.rules.evaluator import DwellingAndCaseFacts, MultiProgramEvaluator
-from policy_system.rules.household_units import PersonFact
-from policy_system.rules.ir_ast import evaluate_concrete
-from policy_system.rules.ir_programs_cash_and_care import build_chip_rule_ir
-from policy_system.rules.ir_programs_core_benefits import build_medicaid_magi_rule_ir
-from policy_system.verification.prover_cliffs import compute_joint_cliff_schedule
+from policy_system.decide_eligibility.rules.evaluator import (
+    DwellingAndCaseFacts,
+    MultiProgramEvaluator,
+)
+from policy_system.decide_eligibility.rules.household_units import PersonFact
+from policy_system.decide_eligibility.rules.ir_ast import evaluate_concrete
+from policy_system.decide_eligibility.rules.ir_programs_cash_and_care import build_chip_rule_ir
+from policy_system.decide_eligibility.rules.ir_programs_core_benefits import (
+    build_medicaid_magi_rule_ir,
+)
+from policy_system.decide_eligibility.verification.prover_cliffs import compute_joint_cliff_schedule
+from policy_system.persistence.seed_repository import SeedSqlMemoryRepository
 
 
 class MultiProgramAndJurisdictionDepthTests(unittest.TestCase):

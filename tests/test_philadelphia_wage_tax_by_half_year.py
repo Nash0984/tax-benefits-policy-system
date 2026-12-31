@@ -12,16 +12,16 @@ from datetime import date
 
 import pytest
 
-from policy_system.persistence.seed_repository import SeedSqlMemoryRepository
-from policy_system.rules.evaluator import MultiProgramEvaluator
-from policy_system.rules.evaluator_models import DwellingAndCaseFacts
-from policy_system.rules.evaluator_params import (
+from policy_system.decide_eligibility.rules.evaluator import MultiProgramEvaluator
+from policy_system.decide_eligibility.rules.evaluator_models import DwellingAndCaseFacts
+from policy_system.decide_eligibility.rules.evaluator_params import (
     phl_wage_tax_withheld_cents,
     resolve_phl_wage_tax_year_rates_ppm,
 )
-from policy_system.rules.household_units import PersonFact
-from policy_system.rules.ir_ast import evaluate_concrete
-from policy_system.rules.ir_programs_tax import build_phl_wage_tax_refund_rule_ir
+from policy_system.decide_eligibility.rules.household_units import PersonFact
+from policy_system.decide_eligibility.rules.ir_ast import evaluate_concrete
+from policy_system.decide_eligibility.rules.ir_programs_tax import build_phl_wage_tax_refund_rule_ir
+from policy_system.persistence.seed_repository import SeedSqlMemoryRepository
 
 REPO = SeedSqlMemoryRepository()
 

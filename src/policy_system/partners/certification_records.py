@@ -3,7 +3,7 @@
 A community partner organization submits one month of work, training or school activity
 for a case. A supervisor in the agency that approved the partner reviews it; only a
 different person can review a submission. Approved records feed the monthly hours count in
-``policy_system.rules.work_requirement_hours``. Records stay in PostgreSQL only.
+``policy_system.decide_eligibility.rules.work_requirement_hours``. Records stay in PostgreSQL only.
 """
 
 from __future__ import annotations
@@ -17,7 +17,7 @@ from uuid import UUID
 
 from pydantic import BaseModel, ConfigDict, Field, field_validator, model_validator
 
-from policy_system.rules.work_requirement_hours import (
+from policy_system.decide_eligibility.rules.work_requirement_hours import (
     MEDICAID_ACTIVITIES,
     SNAP_ACTIVITIES,
     ApprovedActivityRecord,

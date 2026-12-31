@@ -6,7 +6,7 @@ port; this file checks that both repositories read the rows from migrations 012 
 
 from __future__ import annotations
 
-from policy_system.persistence.repository_document_rules import (
+from policy_system.check_documents.repository_document_rules import (
     document_rule_migration_paths,
     parse_document_rule_seed,
 )

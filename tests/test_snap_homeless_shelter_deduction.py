@@ -8,10 +8,10 @@ from __future__ import annotations
 
 from datetime import date
 
+from policy_system.decide_eligibility.rules.evaluator import MultiProgramEvaluator
+from policy_system.decide_eligibility.rules.evaluator_models import DwellingAndCaseFacts
+from policy_system.decide_eligibility.rules.household_units import PersonFact
 from policy_system.persistence.seed_repository import SeedSqlMemoryRepository
-from policy_system.rules.evaluator import MultiProgramEvaluator
-from policy_system.rules.evaluator_models import DwellingAndCaseFacts
-from policy_system.rules.household_units import PersonFact
 
 FNS_FIGURES = {
     date(2025, 10, 1): (19_899, "fns.snap-cola-fy26memo.pdf"),

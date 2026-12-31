@@ -11,23 +11,26 @@ from unittest.mock import patch
 import httpx
 from fastapi.testclient import TestClient
 
-from policy_system.intake.agency_submission import (
+from policy_system.check_documents.agency_submission import (
     AgencyEndpointConfig,
     list_agency_submission_adapters,
     submit_agency_portal_packet,
     validate_outbound_endpoint_url,
     verify_webhook_hmac_signature,
 )
+from policy_system.decide_eligibility.rules.evaluator import DwellingAndCaseFacts
+from policy_system.decide_eligibility.rules.household_units import PersonFact
+from policy_system.decide_eligibility.verification.oracle import (
+    OracleSigningKeyManager,
+    canonicalize_jcs,
+)
 from policy_system.interfaces.http_api import PolicyService, create_app_and_mcp
 from policy_system.persistence.seed_repository import SeedSqlMemoryRepository
-from policy_system.rules.evaluator import DwellingAndCaseFacts
-from policy_system.rules.household_units import PersonFact
 from policy_system.security.authorization import (
     PROTECTED_RLS_TABLES,
     verify_rls_catalog_coverage_from_sql,
 )
 from policy_system.security.tax_consent import IRC7216ConsentRequest, issue_irc_7216_consent
-from policy_system.verification.oracle import OracleSigningKeyManager, canonicalize_jcs
 
 
 class AgencySubmissionAdapterTests(unittest.TestCase):

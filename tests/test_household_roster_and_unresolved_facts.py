@@ -9,10 +9,16 @@ from typing import Any
 from fastapi.testclient import TestClient
 from pydantic import ValidationError
 
+from policy_system.decide_eligibility.rules.evaluator import (
+    DwellingAndCaseFacts,
+    MultiProgramEvaluator,
+)
+from policy_system.decide_eligibility.rules.household_units import (
+    PersonFact,
+    partition_household_units,
+)
 from policy_system.interfaces.http_api import PolicyService, create_app_and_mcp
 from policy_system.persistence.seed_repository import SeedSqlMemoryRepository
-from policy_system.rules.evaluator import DwellingAndCaseFacts, MultiProgramEvaluator
-from policy_system.rules.household_units import PersonFact, partition_household_units
 
 REPO = SeedSqlMemoryRepository()
 

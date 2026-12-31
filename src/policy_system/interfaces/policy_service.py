@@ -8,10 +8,14 @@ from typing import Any, cast
 
 from fastapi.encoders import jsonable_encoder
 
-from policy_system.intake.calibration import (
+from policy_system.check_documents.blob_storage import (
+    ObjectStoragePort,
+    build_object_storage_from_env,
+)
+from policy_system.check_documents.calibration import (
     CalibrationPolicy,
 )
-from policy_system.intake.documents import (
+from policy_system.check_documents.documents import (
     DocumentSubmissionEvaluationResponse,
     DocumentSufficiencyLedger,
     MappedCaseEvaluationResponse,
@@ -19,14 +23,56 @@ from policy_system.intake.documents import (
     RequiredDocumentChecklist,
     SufficiencyTelemetryReport,
 )
-from policy_system.intake.documents import (
+from policy_system.check_documents.documents import (
     build_required_documents_checklist as _build_doc_checklist,
 )
-from policy_system.intake.documents import (
+from policy_system.check_documents.documents import (
     map_confirmed_documents_to_case as _map_docs_to_case,
 )
-from policy_system.intake.ingestion_worker import (
+from policy_system.check_documents.ingestion_worker import (
     NeurosymbolicIngestionQueue,
+)
+from policy_system.decide_eligibility.rules.evaluator import (
+    MultiProgramEvaluation,
+    MultiProgramEvaluator,
+)
+from policy_system.decide_eligibility.rules.ex_parte_renewals import (
+    ExParteRenewalReport,
+    evaluate_ex_parte_renewal,
+)
+from policy_system.decide_eligibility.rules.figure_years import figure_year_notes
+from policy_system.decide_eligibility.rules.jurisdiction_calendar import today_in
+from policy_system.decide_eligibility.rules.staleness import (
+    ParameterWindowAuditReport,
+    RegulatoryStalenessReport,
+    audit_sql_parameter_windows,
+    check_regulatory_sources,
+)
+from policy_system.decide_eligibility.verification.oracle import (
+    OracleSigningKeyManager,
+)
+from policy_system.decide_eligibility.verification.prover_cliffs import (
+    compare_phl_homestead_vs_loop_10yr,
+    compute_joint_cliff_schedule,
+    solve_snap_gross_income_cliff,
+    verify_chapter_parameter_consistency,
+)
+from policy_system.decide_eligibility.verification.prover_denial import (
+    JointCliffSchedule,
+    PropertyReliefComparison,
+    Z3DenialProof,
+    prove_program_denial,
+    prove_snap_denial_unsat_core,
+)
+from policy_system.decide_eligibility.verification.solver_pool import PreWarmedCpSatPool
+from policy_system.decide_eligibility.verification.z3_session import (
+    AmbiguityBranchComparison,
+    CrossProgramOptimizationResult,
+    Z3IntakeSessionState,
+    Z3SessionManager,
+    Z3SessionTurnResult,
+    optimize_cross_program_elections,
+    solve_ambiguity_branches,
 )
 from policy_system.interfaces.api_models import (
     _TAX_CREDIT_PROGRAMS,
@@ -71,10 +117,6 @@ from policy_system.notices.generator import (
     StatutoryNotice,
     generate_statutory_notice,
 )
-from policy_system.persistence.blob_storage import (
-    ObjectStoragePort,
-    build_object_storage_from_env,
-)
 from policy_system.persistence.repository import (
     AuditChainVerificationReport,
     ChapterRevisionDraft,
@@ -99,22 +141,6 @@ from policy_system.quality_control.pre_issuance import (
     prorate_initial_snap_allotment,
     run_pre_issuance_qc_check,
 )
-from policy_system.rules.evaluator import (
-    MultiProgramEvaluation,
-    MultiProgramEvaluator,
-)
-from policy_system.rules.ex_parte_renewals import (
-    ExParteRenewalReport,
-    evaluate_ex_parte_renewal,
-)
-from policy_system.rules.figure_years import figure_year_notes
-from policy_system.rules.jurisdiction_calendar import today_in
-from policy_system.rules.staleness import (
-    ParameterWindowAuditReport,
-    RegulatoryStalenessReport,
-    audit_sql_parameter_windows,
-    check_regulatory_sources,
-)
 from policy_system.security.authentication import (
     OIDCPrincipal,
 )
@@ -130,32 +156,6 @@ from policy_system.security.tax_consent import (
     verify_irc_7216_consent_token,
 )
 from policy_system.settings import PolicySystemSettings, audit_logging_enabled_from_env
-from policy_system.verification.oracle import (
-    OracleSigningKeyManager,
-)
-from policy_system.verification.prover_cliffs import (
-    compare_phl_homestead_vs_loop_10yr,
-    compute_joint_cliff_schedule,
-    solve_snap_gross_income_cliff,
-    verify_chapter_parameter_consistency,
-)
-from policy_system.verification.prover_denial import (
-    JointCliffSchedule,
-    PropertyReliefComparison,
-    Z3DenialProof,
-    prove_program_denial,
-    prove_snap_denial_unsat_core,
-)
-from policy_system.verification.solver_pool import PreWarmedCpSatPool
-from policy_system.verification.z3_session import (
-    AmbiguityBranchComparison,
-    CrossProgramOptimizationResult,
-    Z3IntakeSessionState,
-    Z3SessionManager,
-    Z3SessionTurnResult,
-    optimize_cross_program_elections,
-    solve_ambiguity_branches,
-)
 
 _CHAT_TURNS_AT_ONCE = threading.BoundedSemaphore(2)
 

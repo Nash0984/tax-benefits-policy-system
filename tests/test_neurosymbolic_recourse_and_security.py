@@ -16,23 +16,36 @@ from mcp_test_client import call_mcp_tool, list_mcp_tool_names
 from oidc_test_support import install_oidc_test_runtime
 from pypdf import PdfWriter
 
-from policy_system.intake.document_ledger import DocumentSufficiencyLedger
-from policy_system.intake.documents import (
+from policy_system.check_documents.blob_storage import (
+    LocalSignedFilesystemStorageAdapter,
+    S3KmsPresignedStorageAdapter,
+)
+from policy_system.check_documents.document_ledger import DocumentSufficiencyLedger
+from policy_system.check_documents.documents import (
     BoundingBox2D,
     GroundedExtractedField,
     PreClassifiedDocument,
 )
-from policy_system.intake.ingestion_worker import NeurosymbolicIngestionQueue
+from policy_system.check_documents.ingestion_worker import NeurosymbolicIngestionQueue
+from policy_system.decide_eligibility.rules.evaluator import (
+    DwellingAndCaseFacts,
+    MultiProgramEvaluator,
+)
+from policy_system.decide_eligibility.rules.household_units import PersonFact
+from policy_system.decide_eligibility.verification.prover_recourse import (
+    compute_minimal_abox_recourse,
+)
+from policy_system.decide_eligibility.verification.prover_sufficiency import (
+    prove_document_sufficiency,
+)
+from policy_system.decide_eligibility.verification.solver_pool import (
+    PreWarmedCpSatPool,
+    compute_recovery_backoff_ms,
+)
 from policy_system.interfaces.http_api import (
     DocumentReviewDecisionRequest,
     create_app_and_mcp,
 )
-from policy_system.persistence.blob_storage import (
-    LocalSignedFilesystemStorageAdapter,
-    S3KmsPresignedStorageAdapter,
-)
-from policy_system.rules.evaluator import DwellingAndCaseFacts, MultiProgramEvaluator
-from policy_system.rules.household_units import PersonFact
 from policy_system.security.authentication import (
     OIDCPrincipal,
     generate_pkce_pair,
@@ -48,9 +61,6 @@ from policy_system.security.authorization import (
     verify_postgres_live_rls_catalog,
     verify_rls_catalog_coverage_from_sql,
 )
-from policy_system.verification.prover_recourse import compute_minimal_abox_recourse
-from policy_system.verification.prover_sufficiency import prove_document_sufficiency
-from policy_system.verification.solver_pool import PreWarmedCpSatPool, compute_recovery_backoff_ms
 
 
 def _make_pdf_bytes() -> bytes:
@@ -240,7 +250,7 @@ class TestNeurosymbolicRecourseAndSecurity(unittest.TestCase):
         excluded_rx = re.compile("".join(chr(c) for c in (48, 68, 97, 116, 97, 49)), flags=re.IGNORECASE)
         # GitHub main's local reader for the public document check is the one module allowed to
         # use local OCR; see test_24 in test_intake_and_perceplog_sufficiency.py.
-        local_reader = repo_root / "src/policy_system/intake/local_document_reading.py"
+        local_reader = repo_root / "src/policy_system/check_documents/local_document_reading.py"
         for pyf in (repo_root / "src").rglob("*.py"):
             if pyf == local_reader:
                 continue

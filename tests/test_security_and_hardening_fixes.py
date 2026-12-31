@@ -14,7 +14,8 @@ from cryptography.hazmat.primitives.asymmetric import ec
 from fastapi.encoders import jsonable_encoder
 from fastapi.testclient import TestClient
 
-from policy_system.intake.documents import PreClassifiedDocument
+from policy_system.check_documents.documents import PreClassifiedDocument
+from policy_system.decide_eligibility.rules.evaluator import DwellingAndCaseFacts, PersonFact
 from policy_system.interfaces.api_models import (
     CreateUploadIntentRequest,
     QCFNS380ExportRequest,
@@ -24,7 +25,6 @@ from policy_system.interfaces.http_api import create_app_and_mcp
 from policy_system.interfaces.policy_service import PolicyService
 from policy_system.persistence.repository import ChapterRevisionDraft, PolicyRepository
 from policy_system.persistence.seed_repository import SeedSqlMemoryRepository
-from policy_system.rules.evaluator import DwellingAndCaseFacts, PersonFact
 from policy_system.security.authentication import export_ec_p256_public_jwk, sign_oidc_jwt
 from policy_system.security.staff_access import StaffPrincipal, optional_oidc_staff_principal
 from policy_system.settings import audit_logging_enabled_from_env
@@ -646,7 +646,7 @@ class TestSecurityAtomicityAuditAndCacheFixes(unittest.TestCase):
         self.assertEqual(resp.status_code, 413)
 
     def test_09_ingestion_jobs_persist_in_repository_across_workers(self) -> None:
-        from policy_system.intake.ingestion_worker import NeurosymbolicIngestionQueue
+        from policy_system.check_documents.ingestion_worker import NeurosymbolicIngestionQueue
 
         worker_a = NeurosymbolicIngestionQueue(
             repo=self.repo,

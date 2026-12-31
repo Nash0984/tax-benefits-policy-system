@@ -19,7 +19,7 @@ from unittest.mock import patch
 import psycopg
 from psycopg import sql
 
-from policy_system.intake.verification_rule_reconciliation import (
+from policy_system.check_documents.verification_rule_reconciliation import (
     _packaged_rules,
     _paths,
     _visibility_issues,
@@ -565,7 +565,7 @@ class VerificationRulePostgresTests(unittest.TestCase):
         output, errors = io.StringIO(), io.StringIO()
         with patch.dict(os.environ, {"POLICY_SYSTEM_DATABASE_URL": dsn}):
             with patch(
-                "policy_system.intake.verification_rule_reconciliation._visibility_issues",
+                "policy_system.check_documents.verification_rule_reconciliation._visibility_issues",
                 side_effect=enable_rls_after_preflight,
             ), redirect_stdout(output), redirect_stderr(errors):
                 self.assertEqual(run_verification_rule_check(date(2026, 12, 3)), 2)
@@ -728,7 +728,7 @@ class VerificationRulePostgresTests(unittest.TestCase):
         errors = io.StringIO()
         with patch.dict(os.environ, {"POLICY_SYSTEM_DATABASE_URL": self.connection.info.dsn}):
             with patch(
-                "policy_system.intake.verification_rule_reconciliation.reconcile_verification_rules",
+                "policy_system.check_documents.verification_rule_reconciliation.reconcile_verification_rules",
                 side_effect=attempt_write,
             ), redirect_stderr(errors), redirect_stdout(io.StringIO()):
                 self.assertEqual(run_verification_rule_check(date(2026, 12, 3)), 2)

@@ -12,13 +12,15 @@ from datetime import date
 import pytest
 from fastapi.testclient import TestClient
 
+from policy_system.decide_eligibility.rules.evaluator_models import DwellingAndCaseFacts
+from policy_system.decide_eligibility.rules.household_units import PersonFact
+from policy_system.decide_eligibility.rules.ir_household_bundle import (
+    evaluate_compiled_ir_bundle_at_wage,
+)
+from policy_system.decide_eligibility.rules.ir_household_compiler import compile_household_ir_bundle
+from policy_system.decide_eligibility.verification.prover_cliffs import compute_joint_cliff_schedule
 from policy_system.interfaces.http_api import PolicyService, create_app_and_mcp
 from policy_system.persistence.seed_repository import SeedSqlMemoryRepository
-from policy_system.rules.evaluator_models import DwellingAndCaseFacts
-from policy_system.rules.household_units import PersonFact
-from policy_system.rules.ir_household_bundle import evaluate_compiled_ir_bundle_at_wage
-from policy_system.rules.ir_household_compiler import compile_household_ir_bundle
-from policy_system.verification.prover_cliffs import compute_joint_cliff_schedule
 
 REPO = SeedSqlMemoryRepository()
 

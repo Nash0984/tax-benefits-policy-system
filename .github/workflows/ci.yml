@@ -118,7 +118,7 @@ jobs:
           policy-system info
           python - << 'PY'
           from datetime import date
-          from policy_system.intake.documents import PreClassifiedDocument
+          from policy_system.check_documents.documents import PreClassifiedDocument
           from policy_system.interfaces.cli import build_repository
           from policy_system.interfaces.http_api import PolicyService
           from policy_system.persistence.repository import AgencySubmissionRecord

@@ -15,6 +15,15 @@ from typing import Any, Literal, cast
 
 from pydantic import BaseModel, ConfigDict, Field
 
+from policy_system.decide_eligibility.rules.evaluator import (
+    DwellingAndCaseFacts,
+    MultiProgramEvaluator,
+)
+from policy_system.decide_eligibility.rules.household_units import PersonFact
+from policy_system.decide_eligibility.verification.prover_cliffs import (
+    compute_joint_cliff_schedule,
+    verify_chapter_parameter_consistency,
+)
 from policy_system.persistence.repository import (
     AgencySubmissionRecord,
     AuditChainVerificationReport,
@@ -29,14 +38,8 @@ from policy_system.persistence.repository import (
     compute_sha256_hex,
 )
 from policy_system.persistence.seed_repository import SeedSqlMemoryRepository
-from policy_system.rules.evaluator import DwellingAndCaseFacts, MultiProgramEvaluator
-from policy_system.rules.household_units import PersonFact
 from policy_system.security.authentication import OIDCPrincipal
 from policy_system.security.authorization import AAL_RANK
-from policy_system.verification.prover_cliffs import (
-    compute_joint_cliff_schedule,
-    verify_chapter_parameter_consistency,
-)
 
 
 class StagedParameterCandidate(BaseModel):

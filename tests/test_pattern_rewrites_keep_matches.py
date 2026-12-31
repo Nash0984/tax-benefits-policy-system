@@ -14,14 +14,14 @@ import time
 
 import pytest
 
-from policy_system.interfaces.chat_llm_clients import _LEADING_CITE_TAGS
-from policy_system.interfaces.chat_models import _SSN_PATTERN
-from policy_system.notices.glossary_readability import is_case_sensitive_match_token
-from policy_system.persistence.repository_document_rules import (
+from policy_system.check_documents.repository_document_rules import (
     _INSERT_HEADER_RE,
     _ON_CONFLICT_TAIL_RE,
 )
-from policy_system.rules.staleness import _CFR_CITATION_RX
+from policy_system.decide_eligibility.rules.staleness import _CFR_CITATION_RX
+from policy_system.interfaces.chat_llm_clients import _LEADING_CITE_TAGS
+from policy_system.interfaces.chat_models import _SSN_PATTERN
+from policy_system.notices.glossary_readability import is_case_sensitive_match_token
 
 OLD_SSN = re.compile(r"(?:\b\d{3}-\d{2}-\d{4}\b|\bssn\s*[:=#]?\s*\d{9}\b)", re.IGNORECASE)
 OLD_CITE = re.compile(r"^((?:\[cite:[a-z0-9-]+\]\s*)+)(.*)$")

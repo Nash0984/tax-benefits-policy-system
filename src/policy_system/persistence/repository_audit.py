@@ -4,7 +4,7 @@ import json
 from datetime import date, datetime
 from typing import Any
 
-from policy_system.persistence.repository_intake_ops import RepositoryIntakeMixin
+from policy_system.check_documents.repository_intake_ops import RepositoryIntakeMixin
 from policy_system.persistence.repository_models import (
     GENESIS_AUDIT_HASH,
     AuditChainVerificationReport,

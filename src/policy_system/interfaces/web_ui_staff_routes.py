@@ -8,15 +8,17 @@ import jinja2
 from fastapi import APIRouter, Depends, File, Form, HTTPException, Query, Request, UploadFile
 from fastapi.responses import HTMLResponse, RedirectResponse
 
-from policy_system.intake.agency_submission import list_agency_submission_adapters
-from policy_system.intake.document_models import new_unlinked_upload_identifiers
-from policy_system.intake.documents import (
+from policy_system.check_documents.agency_submission import list_agency_submission_adapters
+from policy_system.check_documents.document_models import new_unlinked_upload_identifiers
+from policy_system.check_documents.documents import (
     DOCTYPE_CROSS_PROGRAM_MAP,
     PreClassifiedDocument,
     ReviewAction,
     build_required_documents_checklist,
     map_confirmed_documents_to_case,
 )
+from policy_system.decide_eligibility.rules.work_requirement_hours import check_form_entry
+from policy_system.decide_eligibility.verification.prover_denial import clone_case_with_updates
 from policy_system.interfaces.chapter_addresses import DEFAULT_AUDIENCE
 from policy_system.interfaces.http_api import (
     DocumentChecklistRequest,
@@ -37,7 +39,6 @@ from policy_system.interfaces.web_ui_helpers import (
     _preview_document_without_mutating_ledger,
     _sanitize_next_path,
 )
-from policy_system.rules.work_requirement_hours import check_form_entry
 from policy_system.security.staff_access import (
     DocumentUploaderPrincipal,
     StaffPrincipal,
@@ -52,7 +53,6 @@ from policy_system.security.tax_consent import (
     REV_PROC_2013_14_MANDATORY_NOTICES,
     IRC7216ConsentRequest,
 )
-from policy_system.verification.prover_denial import clone_case_with_updates
 
 
 def _document_review_available(uploader: DocumentUploaderPrincipal | None) -> bool:

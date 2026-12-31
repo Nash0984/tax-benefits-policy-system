@@ -11,8 +11,8 @@ from typing import Literal
 
 from pydantic import BaseModel
 
+from policy_system.decide_eligibility.rules.evaluator import MultiProgramEvaluation
 from policy_system.persistence.repository import PolicyChapterRecord
-from policy_system.rules.evaluator import MultiProgramEvaluation
 
 
 class ApplicationQCCheck(BaseModel):

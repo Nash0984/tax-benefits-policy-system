@@ -12,10 +12,10 @@ from unittest.mock import patch
 
 from fastapi.testclient import TestClient
 
+from policy_system.decide_eligibility.rules.jurisdiction_calendar import today_in
+from policy_system.decide_eligibility.rules.staleness import audit_sql_parameter_windows
 from policy_system.interfaces.http_api import PolicyService, create_app_and_mcp
 from policy_system.persistence.seed_repository import SeedSqlMemoryRepository
-from policy_system.rules.jurisdiction_calendar import today_in
-from policy_system.rules.staleness import audit_sql_parameter_windows
 
 REPO = SeedSqlMemoryRepository()
 
@@ -24,7 +24,7 @@ class StalenessScopeTests(unittest.TestCase):
     def test_get_sources_sends_no_outside_request(self) -> None:
         app, _ = create_app_and_mcp(lambda: PolicyService(REPO))
         with patch(
-            "policy_system.rules.staleness.UrllibRegulatoryHttpAdapter",
+            "policy_system.decide_eligibility.rules.staleness.UrllibRegulatoryHttpAdapter",
             side_effect=AssertionError("The read-only report must not call eCFR."),
         ), TestClient(app) as client:
             response = client.get("/api/v1/staleness/sources")
@@ -36,7 +36,7 @@ class StalenessScopeTests(unittest.TestCase):
     def test_live_check_needs_a_signed_in_administrator(self) -> None:
         app, _ = create_app_and_mcp(lambda: PolicyService(REPO))
         with patch(
-            "policy_system.rules.staleness.UrllibRegulatoryHttpAdapter",
+            "policy_system.decide_eligibility.rules.staleness.UrllibRegulatoryHttpAdapter",
             side_effect=AssertionError("An anonymous request must not reach eCFR."),
         ), TestClient(app) as client:
             response = client.post("/api/v1/staleness/sources")

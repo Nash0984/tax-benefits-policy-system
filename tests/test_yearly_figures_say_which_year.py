@@ -14,10 +14,7 @@ from datetime import UTC, date, datetime, timedelta
 import pytest
 from fastapi.testclient import TestClient
 
-from policy_system.interfaces.http_api import PolicyService, create_app_and_mcp
-from policy_system.persistence.repository_models import ParameterRecord
-from policy_system.persistence.seed_repository import SeedSqlMemoryRepository
-from policy_system.rules.figure_years import (
+from policy_system.decide_eligibility.rules.figure_years import (
     CHANGED_BY_LEGISLATURE_OR_AGENCY,
     FIXED,
     ONE_YEAR_DAYS,
@@ -26,6 +23,9 @@ from policy_system.rules.figure_years import (
     held_for_several_years,
     source_year,
 )
+from policy_system.interfaces.http_api import PolicyService, create_app_and_mcp
+from policy_system.persistence.repository_models import ParameterRecord
+from policy_system.persistence.seed_repository import SeedSqlMemoryRepository
 
 REPO = SeedSqlMemoryRepository()
 CURRENT = [row for row, _, _, _, end in REPO.parameters if end is None]

@@ -6,7 +6,7 @@ import pytest
 from fastapi.testclient import TestClient
 from pydantic import ValidationError
 
-from policy_system.intake.document_verification_rules import (
+from policy_system.check_documents.document_verification_rules import (
     DocumentEvidenceRecheckRequest,
     SnapRecertificationCaseFacts,
     assess_document_evidence,

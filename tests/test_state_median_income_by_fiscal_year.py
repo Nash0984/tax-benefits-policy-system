@@ -10,9 +10,9 @@ from datetime import date
 
 import pytest
 
+from policy_system.decide_eligibility.rules.figure_years import figure_year_note
 from policy_system.persistence.repository_models import verify_parameter_against_quote
 from policy_system.persistence.seed_repository import SeedSqlMemoryRepository
-from policy_system.rules.figure_years import figure_year_note
 
 REPO = SeedSqlMemoryRepository()
 

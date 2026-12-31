@@ -7,9 +7,12 @@ from contextlib import contextmanager
 from datetime import date
 from typing import Any
 
-from policy_system.interfaces.official_next_steps import VERIFIED_REFERRALS
+from policy_system.decide_eligibility.rules.staleness import (
+    _load_pending_publications,
+    audit_sql_parameter_windows,
+)
 from policy_system.persistence.seed_repository import SeedSqlMemoryRepository
-from policy_system.rules.staleness import _load_pending_publications, audit_sql_parameter_windows
+from policy_system.screen_a_household.official_next_steps import VERIFIED_REFERRALS
 
 
 def test_california_medi_cal_cchip_chapter_reflects_statewide_and_county_limits() -> None:

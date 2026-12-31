@@ -5,11 +5,14 @@ from pathlib import Path
 
 from fastapi.testclient import TestClient
 
-from policy_system.intake.documents import PreClassifiedDocument, map_confirmed_documents_to_case
+from policy_system.check_documents.documents import (
+    PreClassifiedDocument,
+    map_confirmed_documents_to_case,
+)
+from policy_system.decide_eligibility.rules.evaluator import DwellingAndCaseFacts
+from policy_system.decide_eligibility.rules.household_units import PersonFact
 from policy_system.interfaces.http_api import PolicyService, create_app_and_mcp
 from policy_system.persistence.seed_repository import SeedSqlMemoryRepository
-from policy_system.rules.evaluator import DwellingAndCaseFacts
-from policy_system.rules.household_units import PersonFact
 
 
 def _base_case(consent: bool) -> tuple[list[PersonFact], DwellingAndCaseFacts]:

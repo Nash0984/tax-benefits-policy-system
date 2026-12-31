@@ -11,9 +11,16 @@ from pathlib import Path
 from fastapi.encoders import jsonable_encoder
 
 from policy_system import __version__
+from policy_system.decide_eligibility.kernel import Kernel, KernelUnavailable
+from policy_system.decide_eligibility.kernel.pack import write_pack
+from policy_system.decide_eligibility.rules.conformance import load_conformance_vectors
+from policy_system.decide_eligibility.rules.jurisdiction_calendar import today_in
+from policy_system.decide_eligibility.rules.staleness import (
+    SourceApiUnavailableError,
+    audit_sql_parameter_windows,
+    check_regulatory_sources,
+)
 from policy_system.interfaces.http_api import PolicyService, create_app_and_mcp
-from policy_system.kernel import Kernel, KernelUnavailable
-from policy_system.kernel.pack import write_pack
 from policy_system.notices.glossary import lint_notice_files_cli
 from policy_system.persistence.published_rules_repository import (
     read_approved_source_hosts_from_migration,
@@ -30,13 +37,6 @@ from policy_system.persistence.rules_jawn_latest import sync_rules_jawn_figures
 from policy_system.persistence.rules_jawn_legal_status import pin_rules_jawn_legal_status
 from policy_system.persistence.seed_repository import SeedSqlMemoryRepository
 from policy_system.quality_control.statutory_diff import run_statutory_diff_simulation
-from policy_system.rules.conformance import load_conformance_vectors
-from policy_system.rules.jurisdiction_calendar import today_in
-from policy_system.rules.staleness import (
-    SourceApiUnavailableError,
-    audit_sql_parameter_windows,
-    check_regulatory_sources,
-)
 from policy_system.settings import load_settings
 
 
@@ -306,7 +306,7 @@ def main(argv: list[str] | None = None) -> int:
     args = parser.parse_args(argv)
     command = args.command or "serve"
     if command == "check-verification-rules":
-        from policy_system.intake.verification_rule_reconciliation import (
+        from policy_system.check_documents.verification_rule_reconciliation import (
             run_verification_rule_check,
         )
 

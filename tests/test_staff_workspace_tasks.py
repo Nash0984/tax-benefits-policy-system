@@ -16,13 +16,13 @@ from unittest.mock import patch
 from fastapi.testclient import TestClient
 from PIL import Image, ImageDraw, ImageFont
 
-from policy_system.intake.local_document_reading import PayCandidate, extract_document
+from policy_system.check_documents.local_document_reading import PayCandidate, extract_document
+from policy_system.decide_eligibility.rules.evaluator import DwellingAndCaseFacts
+from policy_system.decide_eligibility.rules.household_units import PersonFact
 from policy_system.interfaces.api_models import EvaluationRequest
 from policy_system.interfaces.http_api import PolicyService, create_app_and_mcp
 from policy_system.persistence.repository import AuditChainVerificationReport
 from policy_system.persistence.seed_repository import SeedSqlMemoryRepository
-from policy_system.rules.evaluator import DwellingAndCaseFacts
-from policy_system.rules.household_units import PersonFact
 from policy_system.security.staff_access import StaffPrincipal, require_staff_principal
 from policy_system.settings import PolicySystemSettings, load_settings, suppress_audit_logging
 from policy_system.staff_workspace.case_sessions import (

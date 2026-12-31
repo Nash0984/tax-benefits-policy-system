@@ -17,19 +17,19 @@ from datetime import UTC, date, datetime
 
 import pytest
 
-from policy_system.persistence.chapter_text_from_figures import chapter_text_updates
-from policy_system.persistence.repository_models import verify_parameter_against_quote
-from policy_system.persistence.seed_repository import SeedSqlMemoryRepository
-from policy_system.rules.evaluator import MultiProgramEvaluator
-from policy_system.rules.evaluator_models import DwellingAndCaseFacts
-from policy_system.rules.evaluator_params import (
+from policy_system.decide_eligibility.rules.evaluator import MultiProgramEvaluator
+from policy_system.decide_eligibility.rules.evaluator_models import DwellingAndCaseFacts
+from policy_system.decide_eligibility.rules.evaluator_params import (
     resolve_scaled_fpl_monthly_cents,
     resolve_snap_bbce_raised_gross_limit,
 )
-from policy_system.rules.household_units import PersonFact
-from policy_system.rules.ir_ast import evaluate_concrete
-from policy_system.rules.ir_programs_core_benefits import build_snap_rule_ir
-from policy_system.verification.prover_denial import prove_snap_denial_unsat_core
+from policy_system.decide_eligibility.rules.household_units import PersonFact
+from policy_system.decide_eligibility.rules.ir_ast import evaluate_concrete
+from policy_system.decide_eligibility.rules.ir_programs_core_benefits import build_snap_rule_ir
+from policy_system.decide_eligibility.verification.prover_denial import prove_snap_denial_unsat_core
+from policy_system.persistence.chapter_text_from_figures import chapter_text_updates
+from policy_system.persistence.repository_models import verify_parameter_against_quote
+from policy_system.persistence.seed_repository import SeedSqlMemoryRepository
 
 REPO = SeedSqlMemoryRepository()
 ON = date(2026, 12, 5)

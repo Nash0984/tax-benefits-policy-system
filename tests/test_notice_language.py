@@ -6,13 +6,16 @@ from datetime import date
 from pathlib import Path
 from unittest.mock import patch
 
+from policy_system.decide_eligibility.rules.evaluator import (
+    DwellingAndCaseFacts,
+    MultiProgramEvaluator,
+)
+from policy_system.decide_eligibility.rules.household_units import PersonFact
 from policy_system.notices.draft_translation import REASONS, translate_reason
 from policy_system.notices.notice_drafts import NoticeDraftRequest, generate_notice_draft
 from policy_system.persistence.seed_repository import SeedSqlMemoryRepository
-from policy_system.rules.evaluator import DwellingAndCaseFacts, MultiProgramEvaluator
-from policy_system.rules.household_units import PersonFact
 
-RULE_MODULES = sorted(Path("src/policy_system/rules").glob("*.py"))
+RULE_MODULES = sorted(Path("src/policy_system/decide_eligibility/rules").glob("*.py"))
 
 
 class NoticeLanguageTests(unittest.TestCase):

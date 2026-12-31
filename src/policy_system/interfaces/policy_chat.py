@@ -7,6 +7,17 @@ from typing import TYPE_CHECKING, Any, Literal, cast
 
 from fastapi.encoders import jsonable_encoder
 
+from policy_system.decide_eligibility.rules.household_units import PersonFact
+from policy_system.decide_eligibility.rules.jurisdiction_calendar import a_year_before
+from policy_system.decide_eligibility.verification.prover_denial import (
+    clone_case_with_updates,
+    clone_person_with_updates,
+)
+from policy_system.decide_eligibility.verification.z3_session import (
+    Z3ProofVerificationResult,
+    Z3SessionTurnResult,
+    verify_response_against_z3_proof,
+)
 from policy_system.persistence.repository import (
     ParameterRecord,
     PolicyChapterRecord,
@@ -14,18 +25,7 @@ from policy_system.persistence.repository import (
 )
 from policy_system.persistence.repository_models import active_parameters_by_chapter
 from policy_system.quality_control.pre_issuance import PayFrequency, convert_pay_to_monthly_cents
-from policy_system.rules.household_units import PersonFact
-from policy_system.rules.jurisdiction_calendar import a_year_before
 from policy_system.settings import PolicySystemSettings, load_settings
-from policy_system.verification.prover_denial import (
-    clone_case_with_updates,
-    clone_person_with_updates,
-)
-from policy_system.verification.z3_session import (
-    Z3ProofVerificationResult,
-    Z3SessionTurnResult,
-    verify_response_against_z3_proof,
-)
 
 if TYPE_CHECKING:
     from policy_system.interfaces.http_api import (

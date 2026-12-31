@@ -7,14 +7,17 @@ from typing import Literal
 
 from pydantic import BaseModel, Field
 
+from policy_system.decide_eligibility.rules.evaluator import (
+    DwellingAndCaseFacts,
+    MultiProgramEvaluator,
+)
+from policy_system.decide_eligibility.rules.household_units import PersonFact
 from policy_system.interfaces.policy_chat import enforce_no_ssn
 from policy_system.persistence.repository import PolicyRepositoryProtocol
 from policy_system.quality_control.pre_issuance import (
     resolve_snap_qc_tolerance,
     run_pre_issuance_qc_check,
 )
-from policy_system.rules.evaluator import DwellingAndCaseFacts, MultiProgramEvaluator
-from policy_system.rules.household_units import PersonFact
 
 # Strictly restricted to the 7 SNAP 7 CFR Part 275 state/district jurisdictions in our 11-jurisdiction scope
 # (phl -> PA 42; nyc -> NY 36; pr is explicitly blocked under 7 U.S.C. 2028 PAN block grant)
