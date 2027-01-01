@@ -46,6 +46,7 @@ ENGINE_CORRECTION_FILES = (
     "046_ccdf_copay_cap_until_it_was_rescinded.sql",
     "047_nevada_medicaid_pregnancy_limit_by_period.sql",
     "056_utah_and_new_mexico_2027_unemployment_figures.sql",
+    "057_savers_credit_limits_end_when_the_savers_match_starts.sql",
 )
 CORRECTION_RECORDED_AT = datetime(2026, 12, 12, tzinfo=UTC)
 QUOTE_REPLACEMENT_RECORDED_AT = datetime(2026, 12, 19, tzinfo=UTC)

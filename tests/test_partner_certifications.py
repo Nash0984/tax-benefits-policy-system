@@ -86,6 +86,7 @@ POSTGRES_MIGRATIONS = (
     "048_partner_and_workspace_records_kept_to_their_own_organization.sql",
     # 056 gives Utah and New Mexico their published 2027 unemployment figures.
     "056_utah_and_new_mexico_2027_unemployment_figures.sql",
+    "057_savers_credit_limits_end_when_the_savers_match_starts.sql",
 )
 CAN_RUN_POSTGRES = shutil.which("initdb") is not None and os.geteuid() != 0
 
