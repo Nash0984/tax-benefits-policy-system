@@ -41,7 +41,7 @@ _YEARLY_PROGRAMS = frozenset(_TAX_CREDIT_PROGRAMS) | {
     "Philadelphia Longtime Owner Occupants Program",
     "NYC School Tax Credit",
 }
-_MAIN_PROGRAMS = frozenset({"SNAP", "Medicaid"})
+_MAIN_PROGRAMS = frozenset({"SNAP", "Medicaid", "Medicaid for adults"})
 
 
 def plain_text(text: str) -> str:
@@ -117,8 +117,18 @@ def _totals(response: HumanCenteredEvaluationResponse) -> list[dict[str, str]]:
     ]
 
 
-def result_view(response: HumanCenteredEvaluationResponse) -> dict[str, Any]:
+def result_view(
+    response: HumanCenteredEvaluationResponse, *, has_children: bool = False
+) -> dict[str, Any]:
     cards = [card for card in response.program_cards if card.program != _NOT_A_PROGRAM]
+    # The Medicaid card answers for adults. Say so when there are children it does not cover.
+    if has_children:
+        cards = [
+            card.model_copy(update={"program": "Medicaid for adults"})
+            if card.program == "Medicaid"
+            else card
+            for card in cards
+        ]
     missing = list(dict.fromkeys(_needed(field) for field in response.missing_fields_summary))
     likely = [_entry(c) for c in cards if c.status == "ELIGIBLE"] + _children_on_medicaid(cards)
     unsure = [_entry(c) for c in cards if c.status not in ("ELIGIBLE", "INELIGIBLE")]

@@ -103,6 +103,25 @@ class MultiProgramEvaluator(EvaluatorBenefitsMixin, EvaluatorTaxMixin):
             self._eval_cross_program_refund_shield(case),
         ]
 
+        # These three are figured on the food-sharing group. With it unknown, none can be decided.
+        food_unknown = [
+            fact
+            for fact in units.snap_missing_facts
+            if fact.endswith(".purchases_and_prepares_together")
+        ]
+        if food_unknown:
+            results = [
+                ProgramDetermination(
+                    program=result.program,
+                    status="MISSING_FACTS",
+                    missing_fields=food_unknown,
+                    reason="Who buys and cooks food together is not known yet.",
+                )
+                if result.program in ("LIHEAP", "TANF", "Child Care Assistance (CCDF)")
+                else result
+                for result in results
+            ]
+
         state_eitc = self._eval_state_eitc(by_id, units, eitc_det, case)
         if state_eitc is not None:
             results.append(state_eitc)

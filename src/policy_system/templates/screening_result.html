@@ -29,7 +29,7 @@
 
 <h2>You may get</h2>
 {% if view.likely %}
-<ul class="screening-cards">
+<ul class="screening-cards" role="list">
   {% for item in view.likely %}
   <li class="screening-card">
     <h3>{{ item.program }}</h3>

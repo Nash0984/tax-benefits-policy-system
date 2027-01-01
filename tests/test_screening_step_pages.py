@@ -286,3 +286,40 @@ def test_a_step_is_short(client: TestClient, step: str) -> None:
     previous = {"who": "where", "income": "who", "costs": "income"}[step]
     page = post(client, previous, people="1")
     assert words_shown(page) <= 45
+
+
+def likely_part(page: str) -> str:
+    return page[page.index(f">{HEADINGS[0]}<") : page.index(f">{HEADINGS[1]}<")]
+
+
+def test_unknown_food_sharing_withholds_liheap_and_tanf(service: PolicyService) -> None:
+    members, case = household(parse_answers(BASE | COMPLETE | {"p3_age": "24", "p3_food": ""}))
+    response = service.evaluate_household_ephemeral(
+        EvaluationRequest(audience="public", members=members, case=case)
+    )
+    status = {card.program: card.status for card in response.program_cards}
+    assert status["LIHEAP"] == "MISSING_FACTS" and status["TANF"] == "MISSING_FACTS"
+
+
+def test_one_child_on_medicaid_and_one_on_chip_are_both_shown(client: TestClient) -> None:
+    page = result(client, p1_pay="4200", p3_age="0", people="4", p4_age="10", p4_relation="child",
+                  p4_pay="0", p4_other_income="0")
+    likely = likely_part(page)
+    assert "Medicaid for the children" in likely and "<h3>CHIP</h3>" in likely
+
+
+def test_the_adult_medicaid_card_is_named_for_adults(client: TestClient) -> None:
+    page = result(client, p1_pay="4200", p3_age="0")
+    assert "<summary>Medicaid for adults (likely not)</summary>" in page
+
+
+def test_the_card_list_keeps_its_list_role(client: TestClient) -> None:
+    assert '<ul class="screening-cards" role="list">' in result(client)
+
+
+def test_an_applicant_can_name_a_parent(service: PolicyService) -> None:
+    members, case = household(parse_answers(
+        BASE | COMPLETE | {"p1_age": "20", "p2_relation": "parent", "p2_age": "48", "p2_food": "no",
+                           "people": "2"}))
+    assert members[0].parent_ids == ["p2"]
+    assert members[1].parent_ids == [] and members[1].spouse_id is None

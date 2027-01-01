@@ -91,3 +91,20 @@ def test_grouped_thousands_are_read() -> None:
 def test_a_child_of_22_or_older_is_asked_about_food(age: str, food: str, expected: bool | None) -> None:
     members, _ = household(parse_answers(BASE | {"p3_age": age, "p3_food": food}))
     assert members[2].purchases_and_prepares_together is expected
+
+
+def test_a_third_parent_is_refused() -> None:
+    answers = parse_answers(BASE | {"people": "4", "p2_relation": "parent", "p3_relation": "parent",
+                                    "p4_relation": "parent", "p4_age": "60"})
+    assert "p4_relation" in [e.field for e in errors_for_step(answers, "who")]
+
+
+@pytest.mark.parametrize("age,food,expected", [("20", "no", True), ("30", "no", False),
+                                               ("30", "", None)])
+def test_a_parent_shares_food_by_rule_only_when_you_are_under_22(
+    age: str, food: str, expected: bool | None
+) -> None:
+    members, _ = household(parse_answers(
+        BASE | {"p1_age": age, "p2_relation": "parent", "p2_age": "55", "p2_food": food}))
+    assert members[0].parent_ids == ["p2"]
+    assert members[1].purchases_and_prepares_together is expected
