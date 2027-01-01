@@ -84,6 +84,8 @@ POSTGRES_MIGRATIONS = (
     "047_nevada_medicaid_pregnancy_limit_by_period.sql",
     # 048 gives the partner tables and saved workspaces row rules for the runtime role.
     "048_partner_and_workspace_records_kept_to_their_own_organization.sql",
+    # 056 gives Utah and New Mexico their published 2027 unemployment figures.
+    "056_utah_and_new_mexico_2027_unemployment_figures.sql",
 )
 CAN_RUN_POSTGRES = shutil.which("initdb") is not None and os.geteuid() != 0
 
