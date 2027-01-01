@@ -6,9 +6,10 @@ import re
 import pytest
 from fastapi.testclient import TestClient
 
-from policy_system.connect_software.api_models import EvaluationRequest
+from policy_system.connect_software.api_models import EvaluationRequest, ProgramViewCard
 from policy_system.connect_software.http_api import create_app_and_mcp
 from policy_system.screen_a_household.step_answers import household, parse_answers
+from policy_system.screen_a_household.step_result import _amount
 from policy_system.stored_records.seed_repository import SeedSqlMemoryRepository
 from policy_system.web_app.policy_service import PolicyService
 
@@ -250,3 +251,18 @@ def test_a_likely_not_program_says_why(client: TestClient) -> None:
 
 def test_result_states_the_citizenship_assumption(client: TestClient) -> None:
     assert "assumes everyone is a U.S. citizen" in result(client)
+
+
+@pytest.mark.parametrize(
+    "program", ["State Child Tax Credit", "LIHEAP", "Pennsylvania Property Tax Rent Rebate Program",
+                "Philadelphia Homestead Exemption", "A program not yet listed"]
+)
+def test_money_paid_by_the_year_is_shown_by_the_year(program: str) -> None:
+    monthly = "$0.00" if program == "A program not yet listed" else "$37.50"
+    card = ProgramViewCard(program=program, status="ELIGIBLE", badge_text="ELIGIBLE",
+                           monthly_display=monthly, annual_display="$450.00", explanation="Met.")
+    assert _amount(card) == "$450.00 a year"
+
+
+def test_the_monthly_total_is_called_an_average(client: TestClient) -> None:
+    assert "a month on average, outside tax credits" in result(client)

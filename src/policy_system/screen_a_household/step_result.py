@@ -29,7 +29,18 @@ _HOME_WORDS = {
 # A note about tax refunds that applies across programs. It is not a program a person can get.
 _NOT_A_PROGRAM = "Cross Program"
 _NO_AMOUNT = ("$0.00", "")
-_YEARLY_PROGRAMS = frozenset(_TAX_CREDIT_PROGRAMS) | {"Summer EBT"}
+# Money that arrives by the year. The rules also give a twelfth of it as a monthly figure.
+_YEARLY_PROGRAMS = frozenset(_TAX_CREDIT_PROGRAMS) | {
+    "Summer EBT",
+    "LIHEAP",
+    "State Child Tax Credit",
+    "Child and Dependent Care Tax Credit",
+    "Saver's Credit and Saver's Match",
+    "Pennsylvania Property Tax Rent Rebate Program",
+    "Philadelphia Homestead Exemption",
+    "Philadelphia Longtime Owner Occupants Program",
+    "NYC School Tax Credit",
+}
 _MAIN_PROGRAMS = frozenset({"SNAP", "Medicaid"})
 
 
@@ -49,7 +60,8 @@ def _needed(field: str) -> str:
 
 def _amount(card: ProgramViewCard) -> str:
     """The card's money with the period it is paid for. Tax credits are paid by the year."""
-    yearly = card.program in _YEARLY_PROGRAMS
+    # With no monthly figure, a yearly one must still be shown.
+    yearly = card.program in _YEARLY_PROGRAMS or card.monthly_display.split("/")[0] in _NO_AMOUNT
     figure = (card.annual_display if yearly else card.monthly_display).split("/")[0]
     if figure in _NO_AMOUNT:
         return ""
@@ -94,7 +106,7 @@ def _children_on_medicaid(cards: list[ProgramViewCard]) -> list[dict[str, Any]]:
 
 def _totals(response: HumanCenteredEvaluationResponse) -> list[dict[str, str]]:
     amounts = (
-        (response.combined_monthly_support_cents, "estimated each month"),
+        (response.combined_monthly_support_cents, "estimated a month on average, outside tax credits"),
         (response.combined_annual_tax_credits_cents, "estimated each year in tax credits"),
     )
     if not any(cents for cents, _ in amounts):

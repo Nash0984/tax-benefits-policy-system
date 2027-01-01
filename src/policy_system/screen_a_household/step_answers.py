@@ -150,11 +150,11 @@ def household(answers: ScreeningAnswers) -> tuple[list[PersonFact], DwellingAndC
                 is_elderly_or_disabled=bool(answers.get(f"p{n}_disabled")),
                 is_permanently_totally_disabled=bool(answers.get(f"p{n}_disabled")),
                 is_pregnant=bool(answers.get(f"p{n}_pregnant")),
-                # A husband, wife or child is counted together. Anyone else is asked.
+                # A husband, wife or child under 22 is counted together. Anyone else is asked.
                 purchases_and_prepares_together={"yes": True, "no": False}.get(
                     answers.get(f"p{n}_food")
                 )
-                if relation[n] == "other"
+                if relation[n] == "other" or (child and _age(answers, n) >= 22)
                 else True,
                 monthly_wages_cents=_cents(answers, f"p{n}_pay"),
                 monthly_unearned_income_cents=_cents(answers, f"p{n}_other_income"),

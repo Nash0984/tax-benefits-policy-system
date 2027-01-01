@@ -96,7 +96,7 @@
       </select>
     </div>
     {% set food = "p" ~ n ~ "_food" %}
-    <label class="usa-label" for="{{ food }}">Do they buy and cook food with you? This matters for someone else, such as a roommate.</label>
+    <label class="usa-label" for="{{ food }}">Do they buy and cook food with you? This matters for a child 22 or older, or someone else such as a roommate.</label>
     <select class="usa-select" id="{{ food }}" name="{{ food }}">
       <option value="">I am not sure</option>
       <option value="yes"{{ ' selected' if values[food] == "yes" }}>Yes</option>

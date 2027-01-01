@@ -84,3 +84,10 @@ def test_a_misplaced_comma_is_not_read_as_a_bigger_amount(text: str) -> None:
 def test_grouped_thousands_are_read() -> None:
     members, _ = household(parse_answers(BASE | {"p1_pay": "$12,000.50"}))
     assert members[0].monthly_wages_cents == 1_200_050
+
+
+@pytest.mark.parametrize("age,food,expected", [("24", "no", False), ("24", "", None),
+                                               ("22", "yes", True), ("21", "no", True)])
+def test_a_child_of_22_or_older_is_asked_about_food(age: str, food: str, expected: bool | None) -> None:
+    members, _ = household(parse_answers(BASE | {"p3_age": age, "p3_food": food}))
+    assert members[2].purchases_and_prepares_together is expected
