@@ -55,3 +55,39 @@ def test_good_answers_have_no_errors() -> None:
 def test_cents_round_half_up() -> None:
     case = household(parse_answers(BASE | {"rent": "0.005"}))[1]
     assert case.monthly_rent_or_mortgage_cents == 1
+
+
+@pytest.mark.parametrize("relation", ["", "boss"])
+def test_an_added_person_needs_a_chosen_relation(relation: str) -> None:
+    answers = parse_answers(BASE | {"p3_relation": relation})
+    assert "p3_relation" in [e.field for e in errors_for_step(answers, "who")]
+
+
+def test_a_second_spouse_is_refused() -> None:
+    answers = parse_answers(BASE | {"p3_relation": "spouse"})
+    assert "p3_relation" in [e.field for e in errors_for_step(answers, "who")]
+
+
+@pytest.mark.parametrize("answer,expected", [("yes", True), ("no", False), ("", None)])
+def test_food_sharing_is_asked_not_assumed(answer: str, expected: bool | None) -> None:
+    members, _ = household(parse_answers(BASE | {"p3_relation": "other", "p3_food": answer}))
+    assert members[2].purchases_and_prepares_together is expected
+    assert members[1].purchases_and_prepares_together is True
+
+
+@pytest.mark.parametrize("text", ["1,50", "12,00.5", ",5", "1,0000"])
+def test_a_misplaced_comma_is_not_read_as_a_bigger_amount(text: str) -> None:
+    answers = parse_answers(BASE | {"p1_pay": text})
+    assert "p1_pay" in [e.field for e in errors_for_step(answers, "income")]
+
+
+def test_grouped_thousands_are_read() -> None:
+    members, _ = household(parse_answers(BASE | {"p1_pay": "$12,000.50"}))
+    assert members[0].monthly_wages_cents == 1_200_050
+
+
+@pytest.mark.parametrize("age,food,expected", [("24", "no", False), ("24", "", None),
+                                               ("22", "yes", True), ("21", "no", True)])
+def test_a_child_of_22_or_older_is_asked_about_food(age: str, food: str, expected: bool | None) -> None:
+    members, _ = household(parse_answers(BASE | {"p3_age": age, "p3_food": food}))
+    assert members[2].purchases_and_prepares_together is expected

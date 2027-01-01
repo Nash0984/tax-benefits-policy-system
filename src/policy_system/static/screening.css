@@ -1,0 +1,120 @@
+/* Layout for the screening steps and result. Colors and type stay with USWDS and the brand tokens. */
+.screening {
+  max-width: 40rem;
+  margin: 0 auto;
+  padding: 2rem 0 3rem;
+}
+
+.screening--result {
+  max-width: 52rem;
+}
+
+.screening h1 {
+  margin: 0 0 1.5rem;
+}
+
+.screening .usa-step-indicator,
+.screening .usa-step-indicator__segment::after {
+  background-color: transparent;
+}
+
+.screening .usa-step-indicator__segment::after {
+  background-color: #a9aeb1;
+}
+
+.screening .usa-step-indicator__segment--complete::after {
+  background-color: #162e51;
+}
+
+.screening .usa-step-indicator__segment--current::after {
+  background-color: #005ea2;
+}
+
+.screening .usa-step-indicator__segment {
+  max-width: none;
+}
+
+.screening-panel {
+  background: #fff;
+  border: 1px solid #dfe1e2;
+  border-radius: 0.5rem;
+  padding: 1.5rem;
+}
+
+.screening-panel .usa-form,
+.screening-panel .usa-input,
+.screening-panel .usa-select {
+  max-width: 100%;
+}
+
+.screening-panel .usa-button {
+  width: auto;
+  margin-right: 0.75rem;
+}
+
+.screening-totals {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 1rem;
+  margin: 0 0 1rem;
+}
+
+.screening-total {
+  flex: 1 1 14rem;
+  background: #fff;
+  border: 1px solid #dfe1e2;
+  border-top: 0.5rem solid #005ea2;
+  border-radius: 0.5rem;
+  padding: 1rem 1.25rem;
+}
+
+.screening-total strong {
+  display: block;
+  font-size: 2.25rem;
+  line-height: 1.2;
+}
+
+.screening-cards {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(15rem, 1fr));
+  gap: 1rem;
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+.screening-card {
+  background: #fff;
+  border: 1px solid #dfe1e2;
+  border-radius: 0.5rem;
+  padding: 1rem 1.25rem;
+}
+
+.screening-card h3 {
+  margin: 0 0 0.5rem;
+  font-size: 1.06rem;
+}
+
+.screening-card p {
+  margin: 0;
+}
+
+.screening-card .screening-amount {
+  font-size: 1.5rem;
+  font-weight: 700;
+  margin-bottom: 0.5rem;
+}
+
+.screening-panel .usa-form > :first-child,
+.screening-panel .usa-form > input[type="hidden"] + * {
+  margin-top: 0;
+}
+
+.screening-note {
+  color: #565c65;
+  margin: 0 0 0.75rem;
+}
+
+.screening .usa-step-indicator {
+  margin-bottom: 1.5rem;
+}

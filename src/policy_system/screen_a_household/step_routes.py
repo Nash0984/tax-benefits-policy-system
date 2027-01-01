@@ -49,7 +49,7 @@ def _names_on(step: str, people: int) -> set[str]:
     if step == "where":
         return {"jurisdiction", "as_of"}
     if step == "who":
-        return {f"p{n}_{part}" for n in numbers for part in ("age", "relation", "disabled", "pregnant")}
+        return {f"p{n}_{part}" for n in numbers for part in ("age", "relation", "food", "disabled", "pregnant")}
     if step == "income":
         return {f"p{n}_{part}" for n in numbers for part in ("pay", "other_income")}
     return {"rent", "heating"}

@@ -15,27 +15,31 @@
   </div>
 {%- endmacro %}
 
+{% block head_extra %}
+  <link rel="stylesheet" href="/static/screening.css" />
+{% endblock %}
+
+{% block footer %}
+<footer class="usa-footer site-footer">
+  <div class="grid-container usa-footer__secondary-section">
+    <p>Independent tool, not a government website. <a class="usa-link" href="/#about">About and sources</a></p>
+  </div>
+</footer>
+{% endblock %}
+
 {% block content %}
-<h1>Check what you may get</h1>
-<div class="usa-step-indicator" aria-label="progress">
+<div class="screening">
+<p class="screening-note">Step {{ step_number }} of {{ steps | length }}</p>
+<div class="usa-step-indicator usa-step-indicator--no-labels" aria-label="progress">
   <ol class="usa-step-indicator__segments">
     {% for name, title in steps %}
     <li class="usa-step-indicator__segment{{ ' usa-step-indicator__segment--complete' if loop.index < step_number }}{{ ' usa-step-indicator__segment--current' if name == step }}"{% if name == step %} aria-current="true"{% endif %}>
-      <span class="usa-step-indicator__segment-label">{{ title }}</span>
+      <span class="usa-sr-only">{{ title }}</span>
     </li>
     {% endfor %}
   </ol>
-  <div class="usa-step-indicator__header">
-    <h2 class="usa-step-indicator__heading">
-      <span class="usa-step-indicator__heading-counter">
-        <span class="usa-sr-only">Step</span>
-        <span class="usa-step-indicator__current-step">{{ step_number }}</span>
-        <span class="usa-step-indicator__total-steps">of {{ steps | length }}</span>
-      </span>
-      <span class="usa-step-indicator__heading-text">{{ step_title }}</span>
-    </h2>
-  </div>
 </div>
+<h1>{{ step_title }}</h1>
 
 {% if errors %}
 <div class="usa-alert usa-alert--error" role="alert">
@@ -43,6 +47,7 @@
 </div>
 {% endif %}
 
+<div class="screening-panel">
 <form class="usa-form usa-form--large" method="post" action="/screener/steps" novalidate>
   <input type="hidden" name="step" value="{{ step }}" />
   <input type="hidden" name="people" value="{{ people }}" />
@@ -52,7 +57,7 @@
 
   {% if step == "where" %}
   <div class="usa-form-group{{ ' usa-form-group--error' if errors.get('jurisdiction') }}">
-    <label class="usa-label" for="jurisdiction">Where do you live?</label>
+    <label class="usa-label" for="jurisdiction">State or city</label>
     {{ field_error("jurisdiction") }}
     <select class="usa-select" id="jurisdiction" name="jurisdiction" {{ invalid("jurisdiction") }}>
       {% for jur in jurisdictions %}
@@ -61,7 +66,7 @@
     </select>
   </div>
   <div class="usa-form-group{{ ' usa-form-group--error' if errors.get('as_of') }}">
-    <label class="usa-label" for="as_of">Use the rules in effect on</label>
+    <label class="usa-label" for="as_of">Rules as of</label>
     {{ field_error("as_of") }}
     <input class="usa-input" id="as_of" name="as_of" type="date" value="{{ values['as_of'] }}" {{ invalid("as_of") }} />
   </div>
@@ -79,11 +84,22 @@
     </div>
     {% if n > 1 %}
     {% set relation = "p" ~ n ~ "_relation" %}
-    <label class="usa-label" for="{{ relation }}">Who is this person to you?</label>
-    <select class="usa-select" id="{{ relation }}" name="{{ relation }}">
-      {% for key, label in relations.items() if key != "you" %}
-      <option value="{{ key }}"{{ ' selected' if key == values[relation] }}>{{ label }}</option>
-      {% endfor %}
+    <div class="usa-form-group{{ ' usa-form-group--error' if errors.get(relation) }}">
+      <label class="usa-label" for="{{ relation }}">Relation to you</label>
+      {{ field_error(relation) }}
+      <select class="usa-select" id="{{ relation }}" name="{{ relation }}" {{ invalid(relation) }}>
+        <option value="">Choose one</option>
+        {% for key, label in relations.items() if key != "you" %}
+        <option value="{{ key }}"{{ ' selected' if key == values[relation] }}>{{ label }}</option>
+        {% endfor %}
+      </select>
+    </div>
+    {% set food = "p" ~ n ~ "_food" %}
+    <label class="usa-label" for="{{ food }}">Shares food with you?</label>
+    <select class="usa-select" id="{{ food }}" name="{{ food }}">
+      <option value="">I am not sure</option>
+      <option value="yes"{{ ' selected' if values[food] == "yes" }}>Yes</option>
+      <option value="no"{{ ' selected' if values[food] == "no" }}>No</option>
     </select>
     {% endif %}
     {% for part, label in [("disabled", "Has a disability"), ("pregnant", "Is pregnant")] %}
@@ -97,18 +113,18 @@
   {% endfor %}
 
   {% elif step == "income" %}
-  <p>Enter amounts before taxes, for one month. Leave a box empty if you do not know. Enter 0 for none.</p>
+  <p>Monthly, before taxes. Enter 0 for none.</p>
   {% for n in range(1, people + 1) %}
   <fieldset class="usa-fieldset">
     <legend class="usa-legend">{{ "You" if n == 1 else "Person " ~ n ~ ", age " ~ values["p" ~ n ~ "_age"] }}</legend>
-    {{ money("p" ~ n ~ "_pay", "Pay from work each month") }}
-    {{ money("p" ~ n ~ "_other_income", "Other money each month, such as benefits or a pension") }}
+    {{ money("p" ~ n ~ "_pay", "Pay from work") }}
+    {{ money("p" ~ n ~ "_other_income", "Other money") }}
   </fieldset>
   {% endfor %}
 
   {% else %}
-  {{ money("rent", "Rent or mortgage each month") }}
-  <label class="usa-label" for="heating">Do you pay for heating or cooling?</label>
+  {{ money("rent", "Monthly rent or mortgage") }}
+  <label class="usa-label" for="heating">Pay for heating or cooling?</label>
   <select class="usa-select" id="heating" name="heating">
     <option value="">I am not sure</option>
     {% for key, label in heating_choices.items() %}
@@ -127,4 +143,6 @@
   {% if people > 1 %}<button class="usa-button usa-button--unstyled" type="submit" name="action" value="remove_person">Remove the last person</button>{% endif %}
   {% endif %}
 </form>
+</div>
+</div>
 {% endblock %}
