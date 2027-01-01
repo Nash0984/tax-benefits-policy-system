@@ -181,6 +181,9 @@ class RegulatoryStalenessReport(BaseModel):
 SERIES_ENDS_MARKER = "the figure ends here because the schedule has no such bracket after this date"
 # The same for a figure whose rule was rescinded, as the federal CCDF co-payment cap was.
 RULE_RESCINDED_MARKER = "the figure ends here because the rule that set it was rescinded"
+# The same for a figure a later law replaced, as the Saver's Match replaced the Saver's Credit.
+RULE_REPLACED_MARKER = "the figure ends here because a later law replaced the rule that set it"
+LAW_ENDS_MARKERS = (SERIES_ENDS_MARKER, RULE_RESCINDED_MARKER, RULE_REPLACED_MARKER)
 
 
 def _load_pending_publications(repo: PolicyRepositoryProtocol) -> list[dict[str, str]]:
@@ -254,11 +257,10 @@ def audit_sql_parameter_windows(
             deprecated_count += 1
             continue
         last = rows[-1]
-        if (
-            (SERIES_ENDS_MARKER in last.citation or RULE_RESCINDED_MARKER in last.citation)
-            and last.effective_to is not None
-            and as_of_date >= last.effective_to
-        ):
+        ends_by_law = last.effective_to is not None and any(
+            marker in last.citation for marker in LAW_ENDS_MARKERS
+        )
+        if ends_by_law and last.effective_to is not None and as_of_date >= last.effective_to:
             # The law ended this figure, as when a tax schedule drops a bracket.
             deprecated_count += 1
             continue
@@ -315,6 +317,9 @@ def audit_sql_parameter_windows(
                 )
                 if days_left <= warn_within_days and not has_contiguous_successor:
                     if (_jur, _key, _dim) in pending_keys and as_of_date.year <= 2027:
+                        continue
+                    if ends_by_law and rec is last:
+                        # The law ends the figure on this date; no successor is due.
                         continue
                     expiring_soon.append(
                         ParameterWindowItem(
