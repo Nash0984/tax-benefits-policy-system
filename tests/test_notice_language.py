@@ -57,6 +57,8 @@ class NoticeLanguageTests(unittest.TestCase):
             "Gross income exceeds the LIHEAP ceiling set by 60% SMI.",
             "Stacks 30% NYS EITC with 15.25% sliding-scale NYC EITC.",
             "Unknown jurisdiction code 'unknown'.",
+            "Other children in the home qualify for Medicaid. "
+            "Children under age 19 meet the jurisdiction CHIP MAGI income limit.",
             "Household meets statutory Summer EBT eligibility criteria in pa.",
             "Household failed Basic Health Program guard(s): BHP_ABOVE_MEDICAID_GATE.",
             "Household qualifies for $1,308.28/mo TANF cash grant.",

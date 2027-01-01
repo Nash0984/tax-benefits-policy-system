@@ -20,6 +20,7 @@ RELATIONS: dict[str, str] = {
     "you": "You",
     "spouse": "Your husband or wife",
     "child": "Your child",
+    "parent": "Your parent",
     "other": "Someone else",
 }
 HEATING: dict[str, str] = {
@@ -110,7 +111,7 @@ def errors_for_step(answers: ScreeningAnswers, step: str) -> list[AnswerError]:
     elif step == "who":
         if answers.get("people") != str(answers.people):
             errors.append(AnswerError("people", f"Choose from 1 to {MAX_PEOPLE} people."))
-        spouses = 0
+        spouses = parents = 0
         for number in range(1, answers.people + 1):
             check(_age, answers, number)
             if number == 1:
@@ -118,10 +119,13 @@ def errors_for_step(answers: ScreeningAnswers, step: str) -> list[AnswerError]:
             name = f"p{number}_relation"
             relation = answers.get(name)
             spouses += relation == "spouse"
-            if relation not in ("spouse", "child", "other"):
+            parents += relation == "parent"
+            if relation not in ("spouse", "child", "parent", "other"):
                 errors.append(AnswerError(name, "Choose who this person is to you."))
             elif relation == "spouse" and spouses > 1:
                 errors.append(AnswerError(name, "Only one person can be your husband or wife."))
+            elif relation == "parent" and parents > 2:
+                errors.append(AnswerError(name, "Only two people can be your parents."))
     elif step == "income":
         for number in range(1, answers.people + 1):
             check(_cents, answers, f"p{number}_pay")
@@ -136,6 +140,9 @@ def household(answers: ScreeningAnswers) -> tuple[list[PersonFact], DwellingAndC
     numbers = range(1, answers.people + 1)
     relation = {n: "you" if n == 1 else answers.get(f"p{n}_relation") or "other" for n in numbers}
     spouse = next((f"p{n}" for n in numbers if relation[n] == "spouse"), None)
+    my_parents = [f"p{n}" for n in numbers if relation[n] == "parent"]
+    # Someone under 22 living with a parent is counted with them, whatever they cook.
+    with_parents = _age(answers, 1) < 22
     members = []
     for n in numbers:
         child = relation[n] == "child"
@@ -145,7 +152,11 @@ def household(answers: ScreeningAnswers) -> tuple[list[PersonFact], DwellingAndC
                 age=_age(answers, n),
                 is_primary_applicant=n == 1,
                 spouse_id=spouse if n == 1 else "p1" if f"p{n}" == spouse else None,
-                parent_ids=["p1", *([spouse] if spouse else [])] if child else [],
+                parent_ids=["p1", *([spouse] if spouse else [])]
+                if child
+                else my_parents
+                if n == 1
+                else [],
                 claimed_as_dependent_by="p1" if child else None,
                 is_elderly_or_disabled=bool(answers.get(f"p{n}_disabled")),
                 is_permanently_totally_disabled=bool(answers.get(f"p{n}_disabled")),
@@ -154,7 +165,9 @@ def household(answers: ScreeningAnswers) -> tuple[list[PersonFact], DwellingAndC
                 purchases_and_prepares_together={"yes": True, "no": False}.get(
                     answers.get(f"p{n}_food")
                 )
-                if relation[n] == "other" or (child and _age(answers, n) >= 22)
+                if relation[n] == "other"
+                or (child and _age(answers, n) >= 22)
+                or (relation[n] == "parent" and not with_parents)
                 else True,
                 monthly_wages_cents=_cents(answers, f"p{n}_pay"),
                 monthly_unearned_income_cents=_cents(answers, f"p{n}_other_income"),

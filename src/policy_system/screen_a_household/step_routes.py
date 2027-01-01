@@ -113,7 +113,9 @@ def create_screening_step_router(service_provider: Callable[[], PolicyService]) 
             )
         context.update(
             {
-                "view": result_view(response),
+                "view": result_view(
+                    response, has_children=any((m.age or 0) < 19 for m in members)
+                ),
                 "people": answers.people,
                 "as_of": case.as_of_date.isoformat(),
                 "jurisdiction": case.jurisdiction,

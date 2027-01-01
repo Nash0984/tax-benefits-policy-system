@@ -369,6 +369,7 @@ class EvaluatorBenefitsMixin(EvaluatorSnapMixin):
         limit_bps = params[("chip_child_magi_limit_bps", "default")].value_int
         cite = params[("chip_child_magi_limit_bps", "default")].citation
 
+        medicaid_children: list[str] = []
         if children_u19:
             # A child eligible for Medicaid is not a targeted low-income child, so CHIP covers only
             # children above their Medicaid limit (42 CFR 457.310(b)(2)(i)). Each child's limit
@@ -384,7 +385,6 @@ class EvaluatorBenefitsMixin(EvaluatorSnapMixin):
                 as_of_recorded=case.as_of_recorded,
             )
             chip_children: list[str] = []
-            medicaid_children: list[str] = []
             chip_limits: dict[str, tuple[int, str]] = {}
             child_lines: list[WorksheetLine] = []
             for cid in children_u19:
@@ -502,6 +502,9 @@ class EvaluatorBenefitsMixin(EvaluatorSnapMixin):
                 ),
             ],
             reason=(
+                "Other children in the home qualify for Medicaid. " if eligible and medicaid_children else ""
+            )
+            + (
                 "Children under age 19 meet the jurisdiction CHIP MAGI income limit."
                 if eligible
                 else "Household MAGI exceeds CHIP ceiling."
