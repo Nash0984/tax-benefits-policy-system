@@ -57,6 +57,12 @@ REASONS = {
         "No hay menores de 19 a\u00f1os en el hogar MAGI.",
     "Children under age 19 meet the jurisdiction CHIP MAGI income limit.":
         "Los menores de 19 a\u00f1os cumplen el l\u00edmite de ingresos MAGI de CHIP.",
+    "Other children in the home qualify for Medicaid. Children under age 19 meet the "
+    "jurisdiction CHIP MAGI income limit.":
+        "Otros menores del hogar califican para Medicaid. Los menores de 19 a\u00f1os cumplen "
+        "el l\u00edmite de ingresos MAGI de CHIP.",
+    "Who buys and cooks food together is not known yet.":
+        "Todav\u00eda no se sabe qui\u00e9n compra y cocina los alimentos en conjunto.",
     "Household MAGI exceeds CHIP ceiling.":
         "Los ingresos MAGI del hogar superan el l\u00edmite de CHIP.",
     "The children's income is within the Medicaid limit for children, so they qualify for "

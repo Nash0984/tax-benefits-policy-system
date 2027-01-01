@@ -53,6 +53,7 @@ MIGRATION = ROOT / "migrations" / "014_brand_settings_and_site_navigation.sql"
 PRODUCT_JOURNEY_MIGRATION = ROOT / "migrations" / "024_product_journeys.sql"
 REVIEW_QUEUE_ACCESS_MIGRATION = ROOT / "migrations" / "025_review_queue_access.sql"
 SOFTWARE_WORKSPACE_MIGRATION = ROOT / "migrations" / "054_audience_based_software_workspace.sql"
+SCREENING_STEPS_MIGRATION = ROOT / "migrations" / "055_screening_step_pages.sql"
 NAVIGATOR_RENAME_MIGRATION = (
     ROOT / "migrations" / "015_rename_saved_brand_to_tax_and_benefits_policy_navigator.sql"
 )
@@ -96,6 +97,7 @@ def connection(postgres_socket: str) -> Iterator[psycopg.Connection]:
         conn.execute(PRODUCT_JOURNEY_MIGRATION.read_text())
         conn.execute(REVIEW_QUEUE_ACCESS_MIGRATION.read_text())
         conn.execute(SOFTWARE_WORKSPACE_MIGRATION.read_text())
+        conn.execute(SCREENING_STEPS_MIGRATION.read_text())
         conn.execute("TRUNCATE product_brand_settings")
         yield conn
 
@@ -438,6 +440,7 @@ def test_postgres_and_seed_repositories_read_the_same_site_navigation(connection
             PRODUCT_JOURNEY_MIGRATION.read_text(),
             REVIEW_QUEUE_ACCESS_MIGRATION.read_text(),
             SOFTWARE_WORKSPACE_MIGRATION.read_text(),
+            SCREENING_STEPS_MIGRATION.read_text(),
         ))
     )
     from_tables = PolicyRepository(connection).read_site_navigation()
@@ -452,4 +455,5 @@ def test_postgres_and_seed_repositories_read_the_same_site_navigation(connection
     connection.execute(PRODUCT_JOURNEY_MIGRATION.read_text())
     connection.execute(REVIEW_QUEUE_ACCESS_MIGRATION.read_text())
     connection.execute(SOFTWARE_WORKSPACE_MIGRATION.read_text())
+    connection.execute(SCREENING_STEPS_MIGRATION.read_text())
     assert PolicyRepository(connection).read_site_navigation() == from_seed
