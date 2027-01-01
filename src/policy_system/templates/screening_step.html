@@ -15,7 +15,12 @@
   </div>
 {%- endmacro %}
 
+{% block head_extra %}
+  <link rel="stylesheet" href="/static/screening.css" />
+{% endblock %}
+
 {% block content %}
+<div class="screening">
 <h1>Check what you may get</h1>
 <div class="usa-step-indicator" aria-label="progress">
   <ol class="usa-step-indicator__segments">
@@ -43,6 +48,7 @@
 </div>
 {% endif %}
 
+<div class="screening-panel">
 <form class="usa-form usa-form--large" method="post" action="/screener/steps" novalidate>
   <input type="hidden" name="step" value="{{ step }}" />
   <input type="hidden" name="people" value="{{ people }}" />
@@ -79,11 +85,22 @@
     </div>
     {% if n > 1 %}
     {% set relation = "p" ~ n ~ "_relation" %}
-    <label class="usa-label" for="{{ relation }}">Who is this person to you?</label>
-    <select class="usa-select" id="{{ relation }}" name="{{ relation }}">
-      {% for key, label in relations.items() if key != "you" %}
-      <option value="{{ key }}"{{ ' selected' if key == values[relation] }}>{{ label }}</option>
-      {% endfor %}
+    <div class="usa-form-group{{ ' usa-form-group--error' if errors.get(relation) }}">
+      <label class="usa-label" for="{{ relation }}">Who is this person to you?</label>
+      {{ field_error(relation) }}
+      <select class="usa-select" id="{{ relation }}" name="{{ relation }}" {{ invalid(relation) }}>
+        <option value="">Choose one</option>
+        {% for key, label in relations.items() if key != "you" %}
+        <option value="{{ key }}"{{ ' selected' if key == values[relation] }}>{{ label }}</option>
+        {% endfor %}
+      </select>
+    </div>
+    {% set food = "p" ~ n ~ "_food" %}
+    <label class="usa-label" for="{{ food }}">Do they buy and cook food with you? This matters for someone else, such as a roommate.</label>
+    <select class="usa-select" id="{{ food }}" name="{{ food }}">
+      <option value="">I am not sure</option>
+      <option value="yes"{{ ' selected' if values[food] == "yes" }}>Yes</option>
+      <option value="no"{{ ' selected' if values[food] == "no" }}>No</option>
     </select>
     {% endif %}
     {% for part, label in [("disabled", "Has a disability"), ("pregnant", "Is pregnant")] %}
@@ -127,4 +144,6 @@
   {% if people > 1 %}<button class="usa-button usa-button--unstyled" type="submit" name="action" value="remove_person">Remove the last person</button>{% endif %}
   {% endif %}
 </form>
+</div>
+</div>
 {% endblock %}

@@ -108,7 +108,6 @@ def test_result_matches_the_rules_engine(client: TestClient, service: PolicyServ
         EvaluationRequest(audience="public", members=members, case=case)
     )
     page = result(client)
-    assert html.escape(expected.headline_summary) in page
     programs = [card.program for card in expected.program_cards if card.program != "Cross Program"]
     assert all(html.escape(program) in page for program in programs)
 
@@ -177,3 +176,77 @@ def test_missing_housing_answers_are_named_in_plain_words(client: TestClient) ->
     assert "Whether you pay for heating or cooling" in needed
     assert "Rent or mortgage each month" in needed
     assert "Another detail" not in needed and "Cross Program" not in page
+
+
+def test_result_leads_with_large_totals(client: TestClient, service: PolicyService) -> None:
+    members, case = household(parse_answers(BASE | COMPLETE))
+    expected = service.evaluate_household_ephemeral(
+        EvaluationRequest(audience="public", members=members, case=case)
+    )
+    monthly = f"${expected.combined_monthly_support_cents / 100:,.2f}"
+    yearly = f"${expected.combined_annual_tax_credits_cents / 100:,.2f}"
+    page = result(client)
+    top = page[page.index("<h1>") : page.index(f">{HEADINGS[0]}<")]
+    assert 'class="screening-total"' in top and monthly in top and yearly in top
+    assert "Estimated recurring monthly support" not in page
+
+
+def test_each_likely_program_is_a_card_with_a_period(client: TestClient) -> None:
+    page = result(client)
+    cards = page[page.index(f">{HEADINGS[0]}<") : page.index(f">{HEADINGS[1]}<")]
+    assert 'class="screening-card"' in cards
+    assert "a month" in cards and "a year" in cards
+
+
+def test_totals_with_open_questions_say_so_far(client: TestClient) -> None:
+    assert "So far." in result(client, heating="")
+
+
+def test_screening_pages_load_their_layout_styles(client: TestClient) -> None:
+    for page in (client.get("/screener/steps").text, result(client)):
+        assert 'href="/static/screening.css"' in page and 'class="screening' in page
+    assert client.get("/static/screening.css").status_code == 200
+
+
+def card_text(page: str, program: str) -> str:
+    start = page.index(f"<h3>{program}</h3>")
+    return page[start : page.index("</li>", start)]
+
+
+def test_relation_is_not_preselected(client: TestClient) -> None:
+    page = post(client, "who", "add_person")
+    select = page[page.index('id="p4_relation"') :]
+    assert select.index('<option value="">') < select.index('value="spouse"')
+    assert 'value="spouse" selected' not in select[: select.index("</select>")]
+
+
+def test_yearly_money_is_shown_by_the_year(client: TestClient) -> None:
+    page = result(client)
+    assert "$4,417.00 a year" in card_text(page, "EITC")
+    assert "a month" not in card_text(page, "EITC")
+    assert "$120.00 a year" in card_text(page, "Summer EBT")
+    assert "a month" in card_text(page, "SNAP")
+
+
+def test_children_covered_by_medicaid_are_not_listed_as_likely_not(client: TestClient) -> None:
+    page = result(client, p1_pay="4200", p3_age="0")
+    likely = page[page.index(f">{HEADINGS[0]}<") : page.index(f">{HEADINGS[1]}<")]
+    assert "Medicaid for the children" in likely
+
+
+def test_a_date_without_rules_says_it_cannot_estimate(client: TestClient) -> None:
+    page = result(client, as_of="1990-01-01")
+    assert "We cannot estimate an amount yet." in page
+    assert "screening-total" not in page and "Nothing matched" not in page
+
+
+def test_a_likely_not_program_says_why(client: TestClient) -> None:
+    page = result(client, p1_pay="900000", p2_relation="other", p3_relation="other",
+                  p2_food="yes", p3_food="yes")
+    why = page[page.index(">Why<") :]
+    lifeline = why[why.index("<summary>Lifeline") : why.index("</details>", why.index("<summary>Lifeline"))]
+    assert "Your answers do not meet this program" in lifeline or "income" in lifeline.lower()
+
+
+def test_result_states_the_citizenship_assumption(client: TestClient) -> None:
+    assert "assumes everyone is a U.S. citizen" in result(client)

@@ -1,10 +1,11 @@
 """Turn the answers given on the screening steps into the household the rules read.
 
-A blank answer stays unknown. Nothing the person was not asked is filled in.
+A blank answer stays unknown. Citizenship is not asked, and the result page says what is assumed.
 """
 
 from __future__ import annotations
 
+import re
 from collections.abc import Mapping
 from dataclasses import dataclass
 from datetime import date
@@ -26,7 +27,9 @@ HEATING: dict[str, str] = {
     "no": "No",
     "assistance_only": "Only through energy assistance",
 }
-PERSON_FIELDS = ("age", "relation", "disabled", "pregnant", "pay", "other_income")
+PERSON_FIELDS = ("age", "relation", "food", "disabled", "pregnant", "pay", "other_income")
+# Commas are accepted only between groups of three digits, so "1,50" is not read as 150.
+_GROUPED = re.compile(r"\d{1,3}(,\d{3})+(\.\d*)?")
 _MAX_DOLLARS = Decimal(10_000_000)
 
 
@@ -66,9 +69,13 @@ def parse_answers(form: Mapping[str, str]) -> ScreeningAnswers:
 
 
 def _cents(answers: ScreeningAnswers, name: str) -> int | None:
-    text = answers.get(name).replace(",", "").removeprefix("$")
+    text = answers.get(name).removeprefix("$")
     if not text:
         return None
+    if "," in text:
+        if not _GROUPED.fullmatch(text):
+            raise AnswerError(name, "Check the comma. Enter an amount such as 1200 or 1,200.")
+        text = text.replace(",", "")
     try:
         dollars = Decimal(text)
     except InvalidOperation as exc:
@@ -103,8 +110,18 @@ def errors_for_step(answers: ScreeningAnswers, step: str) -> list[AnswerError]:
     elif step == "who":
         if answers.get("people") != str(answers.people):
             errors.append(AnswerError("people", f"Choose from 1 to {MAX_PEOPLE} people."))
+        spouses = 0
         for number in range(1, answers.people + 1):
             check(_age, answers, number)
+            if number == 1:
+                continue
+            name = f"p{number}_relation"
+            relation = answers.get(name)
+            spouses += relation == "spouse"
+            if relation not in ("spouse", "child", "other"):
+                errors.append(AnswerError(name, "Choose who this person is to you."))
+            elif relation == "spouse" and spouses > 1:
+                errors.append(AnswerError(name, "Only one person can be your husband or wife."))
     elif step == "income":
         for number in range(1, answers.people + 1):
             check(_cents, answers, f"p{number}_pay")
@@ -133,6 +150,12 @@ def household(answers: ScreeningAnswers) -> tuple[list[PersonFact], DwellingAndC
                 is_elderly_or_disabled=bool(answers.get(f"p{n}_disabled")),
                 is_permanently_totally_disabled=bool(answers.get(f"p{n}_disabled")),
                 is_pregnant=bool(answers.get(f"p{n}_pregnant")),
+                # A husband, wife or child is counted together. Anyone else is asked.
+                purchases_and_prepares_together={"yes": True, "no": False}.get(
+                    answers.get(f"p{n}_food")
+                )
+                if relation[n] == "other"
+                else True,
                 monthly_wages_cents=_cents(answers, f"p{n}_pay"),
                 monthly_unearned_income_cents=_cents(answers, f"p{n}_other_income"),
             )
