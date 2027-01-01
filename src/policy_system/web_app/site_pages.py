@@ -31,6 +31,7 @@ TEMPLATES_DIR = PACKAGE_DIR / "templates"
 
 # Template keys used to apply shared date and audience context to existing server-rendered pages.
 PAGE_PATHS: dict[str, str] = {
+    "screening_steps": "/screener/steps",
     "overview": "/",
     "chat": "/chat",
     "navigator": "/navigator",

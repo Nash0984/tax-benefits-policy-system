@@ -1,0 +1,65 @@
+{% extends "layout.html" %}
+{% block title %}What you may get{% endblock %}
+
+{% block content %}
+<h1>Your estimate</h1>
+<p class="usa-intro">{{ view.summary }}</p>
+<p>These are estimates. The agency that runs each program decides.</p>
+
+<h2>What you may get</h2>
+{% if view.likely %}
+<ul class="usa-list">
+  {% for item in view.likely %}
+  <li><strong>{{ item.program }}</strong>{% if item.amount %}: {{ item.amount }}{% endif %}</li>
+  {% endfor %}
+</ul>
+{% else %}
+<p>Nothing matched with these answers.</p>
+{% endif %}
+
+<h2>What we still need to know</h2>
+{% if view.missing %}
+<ul class="usa-list">
+  {% for item in view.missing %}<li>{{ item }}</li>{% endfor %}
+</ul>
+{% endif %}
+{% if view.unsure %}
+<p>We cannot tell yet about these programs:</p>
+<ul class="usa-list">
+  {% for item in view.unsure %}<li>{{ item.program }}</li>{% endfor %}
+</ul>
+{% endif %}
+{% if not view.missing and not view.unsure %}
+<p>Nothing else.</p>
+{% endif %}
+
+<h2>Why</h2>
+{% for item in view.likely + view.unsure + view.unlikely %}
+<details class="margin-bottom-1">
+  <summary>{{ item.program }}{% if item in view.unlikely %} (likely not){% endif %}</summary>
+  <p>{{ item.explanation }}</p>
+  {% if item.sources %}
+  <ul class="usa-list">
+    {% for source in item.sources %}
+    <li>{% if source.source_url %}<a class="usa-link" href="{{ source.source_url }}">{{ source.citation }}</a>{% else %}{{ source.citation }}{% endif %}</li>
+    {% endfor %}
+  </ul>
+  {% endif %}
+</details>
+{% endfor %}
+<p class="text-base">Answered by Navigator rules (Python), using the rules in effect on {{ as_of }}.</p>
+
+<h2>What to do next</h2>
+<form class="usa-form" method="post" action="/screener/steps">
+  <input type="hidden" name="step" value="who" />
+  <input type="hidden" name="people" value="{{ people }}" />
+  {% for name, value in carried %}
+  <input type="hidden" name="{{ name }}" value="{{ value }}" />
+  {% endfor %}
+  <button class="usa-button" type="submit" name="action" value="back">Change your answers</button>
+</form>
+<ul class="usa-list">
+  <li><a class="usa-link" href="/documents?jurisdiction={{ jurisdiction }}">Check which documents you may need</a></li>
+  <li><a class="usa-link" href="/screener?jurisdiction={{ jurisdiction }}">Open the detailed screener for notices and application packets (it starts with an example household)</a></li>
+</ul>
+{% endblock %}

@@ -245,6 +245,7 @@ class SeedSiteNavigationMixin:
                 REPO_ROOT_DIR / "migrations" / "024_product_journeys.sql",
                 REPO_ROOT_DIR / "migrations" / "025_review_queue_access.sql",
                 REPO_ROOT_DIR / "migrations" / "054_audience_based_software_workspace.sql",
+                REPO_ROOT_DIR / "migrations" / "055_screening_step_pages.sql",
             )
             with _SEED_LOCK:
                 if self._site_navigation is None:

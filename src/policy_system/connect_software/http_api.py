@@ -148,6 +148,7 @@ def create_app_and_mcp(
         create_document_check_router,
     )
     from policy_system.screen_a_household.public_directory_api import create_public_directory_router
+    from policy_system.screen_a_household.step_routes import create_screening_step_router
     from policy_system.web_app.brand_routes import create_brand_router
     from policy_system.web_app.site_page_routes import create_site_page_router
     from policy_system.web_app.web_ui import create_web_router
@@ -780,6 +781,7 @@ def create_app_and_mcp(
     register_extended_api_and_mcp_routes(app, mcp, service_provider)
     register_engine_mcp_tools(mcp, service_provider)
     app.include_router(create_pay_conversion_router(service_provider))
+    app.include_router(create_screening_step_router(service_provider))
     app.include_router(create_document_workflow_router(service_provider))
 
     app.include_router(create_document_check_router(service_provider, mcp))
