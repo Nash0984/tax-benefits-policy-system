@@ -103,8 +103,9 @@ class TestVerificationOracleAndSimulator(unittest.TestCase):
             self.assertEqual(rep.expiring_soon_count, 0, f"Unexpected expiring_soon params on {check_dt}")
             # One retired series (Pennsylvania's EITC cap), 17 tax bracket series that Ohio, Oklahoma
             # and South Carolina dropped from their 2026 schedules (migration 037), and the federal CCDF
-            # co-payment cap, rescinded July 13, 2026 (migration 046).
-            self.assertEqual(rep.deprecated_retired_count, 19)
+            # co-payment cap, rescinded July 13, 2026 (migration 046). From January 1, 2027 also the
+            # ten Saver's Credit limit series, which the Saver's Match replaced (migration 057).
+            self.assertEqual(rep.deprecated_retired_count, 19 if check_dt.year == 2026 else 29)
             self.assertEqual(rep.pending_agency_publication_count, 2)
 
         self.assertEqual(
