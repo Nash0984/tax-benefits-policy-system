@@ -5,6 +5,14 @@
   <link rel="stylesheet" href="/static/screening.css" />
 {% endblock %}
 
+{% block footer %}
+<footer class="usa-footer site-footer">
+  <div class="grid-container usa-footer__secondary-section">
+    <p>Independent tool, not a government website. <a class="usa-link" href="/#about">About and sources</a></p>
+  </div>
+</footer>
+{% endblock %}
+
 {% block content %}
 <div class="screening screening--result">
 <h1>Your estimate</h1>
@@ -14,62 +22,54 @@
   <p class="screening-total"><strong>{{ total.amount }}</strong>{{ total.label }}</p>
   {% endfor %}
 </div>
-{% if view.missing or view.unsure %}<p>So far. These totals leave out the programs we cannot tell about yet.</p>{% endif %}
 {% else %}
 <p class="usa-intro">{{ view.summary }}</p>
 {% endif %}
-<p>These are estimates. The agency that runs each program decides.</p>
+<p class="screening-note">{% if view.totals and (view.missing or view.unsure) %}So far. {% endif %}The agency decides. This assumes everyone is a U.S. citizen.</p>
 
-<p>This estimate assumes everyone is a U.S. citizen. Immigration status can change the answer.</p>
-
-<h2>What you may get</h2>
+<h2>You may get</h2>
 {% if view.likely %}
 <ul class="screening-cards">
   {% for item in view.likely %}
   <li class="screening-card">
     <h3>{{ item.program }}</h3>
     {% if item.amount %}<p class="screening-amount">{{ item.amount }}</p>{% endif %}
-    <p>{{ item.reason }}</p>
   </li>
   {% endfor %}
 </ul>
 {% else %}
-<p>{{ "We cannot tell yet." if view.cannot_estimate else "Nothing matched with these answers." }}</p>
+<p>{{ "We cannot tell yet." if view.cannot_estimate else "Nothing matched." }}</p>
 {% endif %}
 
-<h2>What we still need to know</h2>
+<h2>We still need</h2>
 {% if view.missing %}
 <ul class="usa-list">
   {% for item in view.missing %}<li>{{ item }}</li>{% endfor %}
 </ul>
 {% endif %}
-{% if view.unsure %}
-<p>We cannot tell yet about these programs:</p>
-<ul class="usa-list">
-  {% for item in view.unsure %}<li>{{ item.program }}</li>{% endfor %}
-</ul>
-{% endif %}
-{% if not view.missing and not view.unsure %}
-<p>Nothing else.</p>
-{% endif %}
+{% if view.unsure %}<p>Not sure yet: {{ view.unsure | map(attribute="program") | join(", ") }}.</p>{% endif %}
+{% if not view.missing and not view.unsure %}<p>Nothing else.</p>{% endif %}
 
 <h2>Why</h2>
-{% for item in view.likely + view.unsure + view.unlikely %}
-<details class="margin-bottom-1">
-  <summary>{{ item.program }}{% if item in view.unlikely %} (likely not){% endif %}</summary>
-  <p>{{ item.explanation }}</p>
-  {% if item.sources %}
-  <ul class="usa-list">
-    {% for source in item.sources %}
-    <li>{% if source.source_url %}<a class="usa-link" href="{{ source.source_url }}">{{ source.citation }}</a>{% else %}{{ source.citation }}{% endif %}</li>
-    {% endfor %}
-  </ul>
-  {% endif %}
+<details class="screening-panel">
+  <summary>Reasons and sources</summary>
+  {% for item in view.likely + view.unsure + view.unlikely %}
+  <details class="margin-top-1">
+    <summary>{{ item.program }}{% if item in view.unlikely %} (likely not){% endif %}</summary>
+    <p>{{ item.explanation }}</p>
+    {% if item.sources %}
+    <ul class="usa-list">
+      {% for source in item.sources %}
+      <li>{% if source.source_url %}<a class="usa-link" href="{{ source.source_url }}">{{ source.citation }}</a>{% else %}{{ source.citation }}{% endif %}</li>
+      {% endfor %}
+    </ul>
+    {% endif %}
+  </details>
+  {% endfor %}
+  <p class="text-base margin-top-1">Navigator rules (Python), in effect {{ as_of }}.</p>
 </details>
-{% endfor %}
-<p class="text-base">Answered by Navigator rules (Python), using the rules in effect on {{ as_of }}.</p>
 
-<h2>What to do next</h2>
+<h2>Next</h2>
 <form class="usa-form" method="post" action="/screener/steps">
   <input type="hidden" name="step" value="who" />
   <input type="hidden" name="people" value="{{ people }}" />
@@ -79,8 +79,8 @@
   <button class="usa-button" type="submit" name="action" value="back">Change your answers</button>
 </form>
 <ul class="usa-list">
-  <li><a class="usa-link" href="/documents?jurisdiction={{ jurisdiction }}">Check which documents you may need</a></li>
-  <li><a class="usa-link" href="/screener?jurisdiction={{ jurisdiction }}">Open the detailed screener for notices and application packets (it starts with an example household)</a></li>
+  <li><a class="usa-link" href="/documents?jurisdiction={{ jurisdiction }}">Documents you may need</a></li>
+  <li><a class="usa-link" href="/screener?jurisdiction={{ jurisdiction }}">Detailed screener (example household)</a></li>
 </ul>
 </div>
 {% endblock %}

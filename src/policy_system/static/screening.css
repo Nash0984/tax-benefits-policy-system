@@ -109,3 +109,12 @@
 .screening-panel .usa-form > input[type="hidden"] + * {
   margin-top: 0;
 }
+
+.screening-note {
+  color: #565c65;
+  margin: 0 0 0.75rem;
+}
+
+.screening .usa-step-indicator {
+  margin-bottom: 1.5rem;
+}

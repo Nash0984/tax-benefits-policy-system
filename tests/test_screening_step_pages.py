@@ -96,7 +96,7 @@ COMPLETE = {
     "p1_other_income": "0", "p2_pay": "0", "p2_other_income": "0",
     "p3_pay": "0", "p3_other_income": "0",
 }
-HEADINGS = ["What you may get", "What we still need to know", "Why", "What to do next"]
+HEADINGS = ["You may get", "We still need", "Why", "Next"]
 
 
 def result(client: TestClient, **changes: str) -> str:
@@ -144,7 +144,7 @@ def test_nothing_is_recorded(
 
 def test_high_income_still_offers_next_actions(client: TestClient) -> None:
     page = result(client, p1_pay="900000", p2_relation="other", p3_relation="other")
-    assert "What to do next" in page and 'href="/documents' in page
+    assert ">Next<" in page and 'href="/documents' in page
 
 
 def test_answers_can_be_changed_from_the_result(client: TestClient) -> None:
@@ -266,3 +266,23 @@ def test_money_paid_by_the_year_is_shown_by_the_year(program: str) -> None:
 
 def test_the_monthly_total_is_called_an_average(client: TestClient) -> None:
     assert "a month on average, outside tax credits" in result(client)
+
+
+def words_shown(page: str) -> int:
+    """Words a person sees in the page body before opening anything."""
+    body = page[page.index("<main") : page.index("</main>")]
+    body = re.sub(r"<details.*?</details>|<select.*?</select>", " ", body, flags=re.S)
+    return len(re.sub(r"<[^>]+>", " ", body).split())
+
+
+def test_the_result_is_short(client: TestClient) -> None:
+    page = result(client)
+    assert words_shown(page) <= 130
+    assert page.count("<footer") == 1 and "For public calculators" not in page
+
+
+@pytest.mark.parametrize("step", ["who", "income", "costs"])
+def test_a_step_is_short(client: TestClient, step: str) -> None:
+    previous = {"who": "where", "income": "who", "costs": "income"}[step]
+    page = post(client, previous, people="1")
+    assert words_shown(page) <= 45
