@@ -226,6 +226,28 @@ def _pfml_schedule(chapter_id: str, name: str) -> FigureChapterText:
     )
 
 
+def _ui_schedule(chapter_id: str, name: str) -> FigureChapterText:
+    return FigureChapterText(
+        chapter_id=chapter_id,
+        param_key="ui_max_wba_cents",
+        dimension="default",
+        title=f"{name} Unemployment Insurance Maximum Weekly Benefit, Duration, and Wage Base",
+        public_summary=(
+            f"The most {name} Unemployment Insurance pays a week is {{limit}}. It pays for up to "
+            "{max_weeks} weeks. Employers pay unemployment tax on the first {wage_base} of each "
+            "worker's wages in a year."
+        ),
+        practitioner_guide=(
+            "Use the weekly maximum for the date of the case: {limit}. UI benefits count as "
+            "unearned income across SNAP, TANF, LIHEAP, and MAGI tax/Medicaid calculations."
+        ),
+        also=(
+            ("max_weeks", "ui_max_weeks"),
+            ("wage_base", "ui_taxable_wage_base_cents"),
+        ),
+    )
+
+
 def _ui_base_period(chapter_id: str, code: str) -> FigureChapterText:
     return FigureChapterText(
         chapter_id=chapter_id,
@@ -276,6 +298,62 @@ PFML_SCHEDULE_CHAPTERS: tuple[tuple[str, str], ...] = (
     ("f781c937-ff3b-593c-93da-4acc53e74a61", "Washington"),
 )
 
+UI_SCHEDULE_CHAPTERS: tuple[tuple[str, str], ...] = (
+    ("ad3a5339-f52c-5f9f-aabc-f678adbc09bc", "Alabama"),
+    ("4535b910-b626-5b11-a138-5d15c2e78110", "Alaska"),
+    ("de7cb000-04a4-545e-85c5-ce4abfe3cee9", "Arizona"),
+    ("0f971667-34e0-52dc-bf0f-b3da22d81f89", "Arkansas"),
+    ("49c2c79c-25c2-53e3-8db1-e856cb4f0a32", "California"),
+    ("54ad2c34-308c-5eec-8f06-c85694b867ec", "Colorado"),
+    ("dcd8316e-8c14-5663-b67e-a33fe0eea430", "Connecticut"),
+    ("bc80b1d8-767d-572f-b5c6-c1dc8481f301", "Delaware"),
+    ("0f680539-9a06-532f-8de5-64bc753b3e4f", "District of Columbia"),
+    ("4d43fcb9-b56b-5925-8d49-3704a52f9584", "Florida"),
+    ("8234cef3-3e27-5cd2-8c19-3d6145eb30ae", "Georgia"),
+    ("ebf43e79-2cfa-54b1-a5e5-240088fac28b", "Hawaii"),
+    ("7f4c070a-c957-5c59-be6e-2865be2faf7b", "Idaho"),
+    ("50f943eb-6134-5a5a-bf5e-62d0a1939875", "Illinois"),
+    ("e61981df-a994-5f83-a07a-133166f3cf69", "Indiana"),
+    ("e0708ed5-60be-5e45-ba08-b99c618fb55f", "Iowa"),
+    ("a54edcdd-f5d2-52e4-b4b4-7b49d2df883f", "Kansas"),
+    ("3c9a35af-9720-5c42-aacd-67b3d7ba149d", "Kentucky"),
+    ("af2fee0a-bd10-54e2-81b8-fdbcd1eb9c2a", "Louisiana"),
+    ("a2ebecd2-c9a3-5dec-97a8-0e8b331a60d3", "Maine"),
+    ("9ec35016-f4f6-565e-950c-4316213904cf", "Maryland"),
+    ("af1cde05-3ce5-5590-9fea-0dfdfd3734fc", "Massachusetts"),
+    ("879c2e04-4775-5769-8f0c-1ede44fcefa5", "Michigan"),
+    ("2d33b542-203e-5fd5-ab8c-74f3913f4e26", "Minnesota"),
+    ("6368bba3-b46c-5ffd-9931-eeba2116aa6f", "Mississippi"),
+    ("2c17a5a1-0fa1-5489-8aa0-fd3ce8126d90", "Missouri"),
+    ("5700a2e9-4d15-5e7a-a131-5b6b2327da94", "Montana"),
+    ("07bf4e58-771f-581a-a750-c28eeaceab45", "Nebraska"),
+    ("310c1feb-3bf2-555c-ae1a-5a8d2f724729", "Nevada"),
+    ("47cd43db-3394-5b60-8723-d0bbb1a9feec", "New Hampshire"),
+    ("ec9d4427-b1ad-5872-a13a-119fb704c681", "New Jersey"),
+    ("af607588-e8f9-54ec-9191-8e89fe7c0cc6", "New Mexico"),
+    ("d1e4e236-1faa-5168-8326-2c9c71124771", "New York"),
+    ("8757208b-501a-59d0-b915-cc175fe78270", "North Carolina"),
+    ("19c8cc14-8e33-5d96-98b2-2b63e3da51e0", "North Dakota"),
+    ("821a1b2a-0723-5ced-9685-f063163c399d", "Ohio"),
+    ("c3d2fff2-f0fb-5828-aa37-b3449ba72e11", "Oklahoma"),
+    ("e81498f5-9f3a-530a-888a-15986471a2f6", "Oregon"),
+    ("9cc4c6ae-614e-5166-8960-5686eb4a87e4", "Pennsylvania"),
+    ("5f856523-7a41-573a-a161-7c6075605670", "Rhode Island"),
+    ("baad9457-1810-5e4b-8210-bb20c5b62c2f", "South Carolina"),
+    ("df4821d0-a0a7-5112-bb91-3c68d64043e6", "South Dakota"),
+    ("e28c778b-d7e9-5d78-9781-bc1135410271", "Tennessee"),
+    ("30e883d0-cf90-5e5b-a50b-ef585e07a2b9", "Texas"),
+    ("91fb4320-3afa-550a-844a-344b764215f7", "Utah"),
+    ("59d7db2a-ba91-5e36-9d89-1f1ad4ecc2ba", "Vermont"),
+    ("cb5c6317-0431-5e7c-b6ad-8cc33fc1eb21", "Virginia"),
+    ("70240184-1de3-5a10-917c-6c6c7d85c820", "Washington"),
+    ("a1fc673b-0b1e-5ec3-a27a-f85d5d0bb529", "West Virginia"),
+    ("2b57d7bb-c0cf-5446-9864-f7cb50b3fe6e", "Wisconsin"),
+    ("376ca595-254e-53cb-a37b-68e34aedc819", "Wyoming"),
+    ("ad777b8a-a4b2-5f76-8e97-c44aa50e49e7", "Puerto Rico"),
+    ("ba57339e-9b8d-589f-928c-df1fa572f770", "U.S. Virgin Islands"),
+)
+
 UI_BASE_PERIOD_CHAPTERS: tuple[tuple[str, str], ...] = (
     ("4f11f47c-187d-5a88-95f8-8347263cd4c6", "PA"),
     ("8d135587-c9fe-569f-bf94-9672818b9d43", "NY"),
@@ -303,6 +381,7 @@ FIGURE_CHAPTER_TEXTS: tuple[FigureChapterText, ...] = (
         for chapter_id, name in SNAP_GROSS_LIMIT_CHAPTERS
     ),
     *(_pfml_schedule(chapter_id, name) for chapter_id, name in PFML_SCHEDULE_CHAPTERS),
+    *(_ui_schedule(chapter_id, name) for chapter_id, name in UI_SCHEDULE_CHAPTERS),
     *(_ui_base_period(chapter_id, code) for chapter_id, code in UI_BASE_PERIOD_CHAPTERS),
     *(_pfml_base_period(chapter_id, code) for chapter_id, code in PFML_BASE_PERIOD_CHAPTERS),
 )

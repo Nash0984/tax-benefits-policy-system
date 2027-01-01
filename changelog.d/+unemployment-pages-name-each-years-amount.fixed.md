@@ -1,0 +1,1 @@
+Each jurisdiction's unemployment page now takes its weekly maximum, weeks and wage base from the stored figures, with each year's amount and dates. The pages had kept one 2026 amount, so Utah's still read $806 after January 1, 2027.
