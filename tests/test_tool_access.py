@@ -30,6 +30,7 @@ UI_PAGE_ROUTES = {
     "tasks.html": "/tasks",
     "capabilities.html": "/capabilities",
     "screener.html": "/screener",
+    "screening_step.html": "/screener/steps",
     "chat.html": "/chat",
     "navigator.html": "/navigator",
     "glossary.html": "/glossary",
@@ -53,7 +54,8 @@ UI_PAGE_ROUTES = {
 SIGNED_IN_TEMPLATES = {"staff.html", "partners.html"}
 # The partner-records page waits for the partners part's routes; see the
 # integration notes. It renders here so it stays ready.
-UNROUTED_TEMPLATES = {"partner_certification_records.html"}
+# screening_result.html answers a form post; test_screening_step_pages.py renders it.
+UNROUTED_TEMPLATES = {"partner_certification_records.html", "screening_result.html"}
 SHELL_TEMPLATES = {"layout.html", "base.html"}
 
 

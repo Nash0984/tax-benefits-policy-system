@@ -75,7 +75,7 @@ def create_screening_step_router(service_provider: Callable[[], PolicyService]) 
     ) -> HTMLResponse:
         jurisdiction = answers.get("jurisdiction") or "pa"
         context: dict[str, Any] = _base_template_context(
-            svc, "screener", jurisdiction, today_in(jurisdiction), "public", request
+            svc, "screening_steps", jurisdiction, today_in(jurisdiction), "public", request
         )
         shown = _names_on(step, answers.people)
         context.update(
@@ -106,7 +106,7 @@ def create_screening_step_router(service_provider: Callable[[], PolicyService]) 
         members, case = household(answers)
         with svc.parameter_snapshot_scope():
             context = _base_template_context(
-                svc, "screener", case.jurisdiction, case.as_of_date, "public", request
+                svc, "screening_steps", case.jurisdiction, case.as_of_date, "public", request
             )
             response = svc.evaluate_household_ephemeral(
                 EvaluationRequest(audience="public", members=members, case=case)

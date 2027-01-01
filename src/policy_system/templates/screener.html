@@ -17,6 +17,7 @@
 {% block content %}
 {% set plain = ctx_audience == 'public' %}
 {% set status_words = {'ELIGIBLE': 'You may qualify', 'INELIGIBLE': 'You may not qualify', 'MISSING FACTS': 'We need more information', 'CONSENT REQUIRED': 'Tax information consent needed', 'NO VERIFIED AUTHORITY': 'Rule could not be verified'} %}
+<p><a class="usa-link" href="/screener/steps">Answer four short questions instead</a></p>
 
 <div class="card stack" style="margin-bottom:1rem;">
   <form method="get" action="/screener" style="display:flex; gap:0.65rem; flex-wrap:wrap; align-items:flex-end;">

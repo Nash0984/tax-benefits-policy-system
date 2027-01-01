@@ -109,7 +109,8 @@ def test_result_matches_the_rules_engine(client: TestClient, service: PolicyServ
     )
     page = result(client)
     assert html.escape(expected.headline_summary) in page
-    assert all(html.escape(card.program) in page for card in expected.program_cards)
+    programs = [card.program for card in expected.program_cards if card.program != "Cross Program"]
+    assert all(html.escape(program) in page for program in programs)
 
 
 def test_result_order_and_engine_name(client: TestClient) -> None:
@@ -149,3 +150,30 @@ def test_high_income_still_offers_next_actions(client: TestClient) -> None:
 def test_answers_can_be_changed_from_the_result(client: TestClient) -> None:
     page = result(client)
     assert 'name="p1_pay" value="2600"' in page and 'name="action" value="back"' in page
+
+
+def test_benefits_help_opens_the_step_pages(client: TestClient) -> None:
+    page = client.get("/journeys/benefits-help").text
+    assert 'href="/screener/steps' in page and 'href="/screener"' not in page
+
+
+def test_detailed_screener_offers_the_step_pages(client: TestClient) -> None:
+    assert 'href="/screener/steps"' in client.get("/screener").text
+
+
+def test_step_pages_sit_under_benefits_help(client: TestClient) -> None:
+    page = client.get("/screener/steps").text
+    assert 'href="/journeys/benefits-help"' in page[page.index('aria-label="Breadcrumb"') :]
+
+
+def test_result_has_one_main_and_one_current_link(client: TestClient) -> None:
+    page = result(client)
+    assert page.count('<main id="main-content"') == 1 and page.count('aria-current="page"') == 1
+
+
+def test_missing_housing_answers_are_named_in_plain_words(client: TestClient) -> None:
+    page = result(client, rent="", heating="")
+    needed = page[page.index(f">{HEADINGS[1]}<") : page.index(">Why<")]
+    assert "Whether you pay for heating or cooling" in needed
+    assert "Rent or mortgage each month" in needed
+    assert "Another detail" not in needed and "Cross Program" not in page

@@ -20,6 +20,12 @@ _FIELD_WORDS = {
     "monthly_wages_cents": "Pay from work each month",
     "monthly_unearned_income_cents": "Other money each month",
 }
+_HOME_WORDS = {
+    "has_heating_cooling_or_liheap_gt_20": "Whether you pay for heating or cooling",
+    "monthly_rent_or_mortgage_cents": "Rent or mortgage each month",
+}
+# A note about tax refunds that applies across programs. It is not a program a person can get.
+_NOT_A_PROGRAM = "Cross Program"
 _NO_AMOUNT = ("$0.00", "")
 
 
@@ -31,7 +37,7 @@ def plain_text(text: str) -> str:
 def _needed(field: str) -> str:
     match = _MISSING.match(field)
     if not match:
-        return "Another detail about your home"
+        return _HOME_WORDS.get(field, "Another detail about your home")
     number, name = int(match.group(1)), match.group(2)
     who = "you" if number == 1 else f"person {number}"
     return f"{_FIELD_WORDS.get(name, 'Another detail')}, for {who}"
@@ -52,7 +58,7 @@ def _entry(card: ProgramViewCard) -> dict[str, Any]:
 
 
 def result_view(response: HumanCenteredEvaluationResponse) -> dict[str, Any]:
-    cards = response.program_cards
+    cards = [card for card in response.program_cards if card.program != _NOT_A_PROGRAM]
     missing = list(dict.fromkeys(_needed(field) for field in response.missing_fields_summary))
     total = response.combined_monthly_support_cents + response.combined_annual_tax_credits_cents
     return {
