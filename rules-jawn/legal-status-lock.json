@@ -1,7 +1,7 @@
 {
   "repository": "Nash0984/rules-jawn",
-  "commit": "1826d6a01d961bcfd7597fb4cd83c33ccb74c6fb",
-  "commit_time": "2026-12-30T08:43:08-05:00",
+  "commit": "c11c49ca5a0b1c4fec2210df5255674b7296d47b",
+  "commit_time": "2027-01-01T12:24:45-05:00",
   "records": [
     {
       "path": "rules/US/eitc-ctc-aotc-adoption-credit/federal-refundable-credits-eligible-to-receive-refunded-portion.json",

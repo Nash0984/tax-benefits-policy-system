@@ -91,7 +91,7 @@ def test_repository_lock_names_a_matching_pack() -> None:
     lock = read_lock()
     data = (RULES_JAWN_DIR / lock["pack"]["path"]).read_bytes()
     assert hashlib.sha256(data).hexdigest() == lock["pack"]["sha256"]
-    assert lock["commit"] == "1826d6a01d961bcfd7597fb4cd83c33ccb74c6fb"
+    assert lock["commit"] == "c11c49ca5a0b1c4fec2210df5255674b7296d47b"
 
 
 def test_unpack_refuses_engine_hash_mismatch(tmp_path: Path, checkout: Path) -> None:

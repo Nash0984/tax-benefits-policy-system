@@ -54,16 +54,16 @@ def test_errors(kernel: Kernel, op: str, args: dict[str, object], status: int, c
     assert (caught.value.status, caught.value.code) == (status, code)
 
 
-def test_pa_snap_is_not_modelled(kernel: Kernel) -> None:
+def test_pa_snap_reports_partial_coverage(kernel: Kernel) -> None:
     result = kernel.ask(
         "evaluate_program", {"program": "snap", "jurisdiction": "PA", "on": ON, "facts": {}}
     )
-    assert (result["status"], result["coverage"]) == ("unsupported", "not_modelled")
+    assert (result["status"], result["coverage"]) == ("needs_facts", "partial")
 
 
 def test_release_names_commit_and_engine(kernel: Kernel) -> None:
     release = kernel.release()
-    assert release["commit"].startswith("1826d6a") and len(release["engine_sha256"]) == 64
+    assert release["commit"].startswith("c11c49ca") and len(release["engine_sha256"]) == 64
 
 
 def test_newlines_and_accents_keep_the_protocol(kernel: Kernel) -> None:
@@ -101,7 +101,7 @@ def test_hung_server_is_reported_unavailable(tmp_path: Path) -> None:
 
 def test_check_kernel_reports_the_release(capsys: pytest.CaptureFixture[str]) -> None:
     assert main(["check-kernel"]) == 0
-    assert "1826d6a" in capsys.readouterr().out
+    assert "c11c49ca" in capsys.readouterr().out
 
 
 def test_missing_node_is_unavailable(
