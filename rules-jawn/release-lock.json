@@ -1,7 +1,7 @@
 {
   "repository": "Nash0984/rules-jawn",
-  "commit": "1826d6a01d961bcfd7597fb4cd83c33ccb74c6fb",
-  "commit_time": "2026-12-30T08:43:08-05:00",
+  "commit": "c11c49ca5a0b1c4fec2210df5255674b7296d47b",
+  "commit_time": "2027-01-01T12:24:45-05:00",
   "records": [
     {
       "path": "rules/CA/policy-parameters/register-hcsua-cents-default-ca.json",
@@ -1126,7 +1126,7 @@
   ],
   "pack": {
     "path": "pack.tar.gz",
-    "sha256": "fc2f29466d192ab3949bcb47c7fb244bbaaf382d28d2f64bd86f4801c89c4ad1",
-    "engine_sha256": "49766d68677b269cfddb2cbde32f90ca8d7d4535d42df8c30db9e343fec8df3f"
+    "sha256": "148c84dc4c6a7925890cbecf4951299db7ef5a377564295d38b9622f41c72913",
+    "engine_sha256": "8ae623cf563ef93af735784f54e124938469c130d404ca986e8589833fc3df4d"
   }
 }
